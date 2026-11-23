@@ -8,13 +8,13 @@ import (
 	"html/template"
 	"strings"
 
-	packages_model "gitea.dev/models/packages"
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/htmlutil"
-	"gitea.dev/modules/httplib"
-	debian_module "gitea.dev/modules/packages/debian"
-	"gitea.dev/modules/util"
-	packages_service "gitea.dev/services/packages"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	debian_module "github.com/AI4Tuffy/ourfruit/modules/packages/debian"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 type Specialization struct {
@@ -81,8 +81,8 @@ func (s Specialization) RenderSetupManual(ctx context.Context, pkg *packages_mod
 	}
 	{
 		w.WriteHTML(`<div class="markup"><pre class="code-block"><code>`)
-		w.WriteFormatf(`sudo curl %s/api/packages/%s/debian/repository.key -o /etc/apt/keyrings/gitea-%s.asc`+nl+nl, appFullLink, pkg.Owner.Name, pkg.Owner.Name)
-		w.WriteFormatf(`echo "deb [signed-by=/etc/apt/keyrings/gitea-%s.asc] %s/api/packages/%s/debian <span>$distribution</span> <span>$component</span>" | sudo tee -a /etc/apt/sources.list.d/gitea.list`+nl+nl, pkg.Owner.Name, appFullLink, pkg.Owner.Name)
+		w.WriteFormatf(`sudo curl %s/api/packages/%s/debian/repository.key -o /etc/apt/keyrings/ourfruit-%s.asc`+nl+nl, appFullLink, pkg.Owner.Name, pkg.Owner.Name)
+		w.WriteFormatf(`echo "deb [signed-by=/etc/apt/keyrings/ourfruit-%s.asc] %s/api/packages/%s/debian <span>$distribution</span> <span>$component</span>" | sudo tee -a /etc/apt/sources.list.d/ourfruit.list`+nl+nl, pkg.Owner.Name, appFullLink, pkg.Owner.Name)
 		w.WriteHTML(`sudo apt update` + nl)
 		w.WriteHTML(`</code></pre></div>`)
 	}

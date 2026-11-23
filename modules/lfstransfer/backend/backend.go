@@ -12,9 +12,9 @@ import (
 	"net/url"
 	"strconv"
 
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/lfs"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/lfs"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/charmbracelet/git-lfs-transfer/transfer"
 )

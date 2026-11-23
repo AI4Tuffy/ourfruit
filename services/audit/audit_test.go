@@ -8,14 +8,14 @@ import (
 	"strings"
 	"testing"
 
-	audit_model "gitea.dev/models/audit"
-	repository_model "gitea.dev/models/repo"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/reqctx"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/test"
-	"gitea.dev/modules/web/middleware"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	repository_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 
 	"github.com/stretchr/testify/assert"
 )

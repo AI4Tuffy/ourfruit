@@ -6,8 +6,8 @@ package setting
 import (
 	"time"
 
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // UI settings
@@ -152,9 +152,9 @@ var UI = struct {
 		Description string
 		Keywords    string
 	}{
-		Author:      "Gitea - Git with a cup of tea",
-		Description: "Gitea (Git with a cup of tea) is a painless self-hosted Git service written in Go",
-		Keywords:    "go,git,self-hosted,gitea",
+		Author:      "ourfruit",
+		Description: "ourfruit is a self-hosted Git service",
+		Keywords:    "go,git,self-hosted,ourfruit",
 	},
 }
 

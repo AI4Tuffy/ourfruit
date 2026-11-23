@@ -7,12 +7,12 @@ import (
 	"net/http"
 	"strings"
 
-	actions_model "gitea.dev/models/actions"
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/storage"
-	"gitea.dev/services/context"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/storage"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // IsArtifactV4 detects whether the artifact is likely from v4.

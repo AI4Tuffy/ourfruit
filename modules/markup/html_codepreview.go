@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 
 	"golang.org/x/net/html"
 )

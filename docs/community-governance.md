@@ -1,6 +1,6 @@
 # Community governance and review process
 
-This document describes the project roles and what is expected of each, project governance, and the detailed pull request review workflow (labels, merge queue, commit message format). For what contributors should do when opening and updating a PR, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+This document describes the upstream Gitea project roles and what is expected of each, project governance, and the detailed pull request review workflow (labels, merge queue, commit message format). For what contributors should do when opening and updating a PR, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Table of contents
 
@@ -85,15 +85,7 @@ Every change to Gitea must be reviewed before it is merged, including changes fr
 
 ### Getting PRs merged
 
-When a PR has enough approvals, it gets the `lgtm/done` label. After that, the author mainly fixes merge conflicts and responds to or implements review requests; collaborators and maintainers drive getting the PR merged.
-
-If a PR has `lgtm/done`, no open discussions, and no merge conflicts, a maintainer rewrites its title and description into the final [commit message](#commit-messages) and clicks **Merge when ready**. That adds the PR to the [merge queue](https://github.com/go-gitea/gitea/queue/main), which tests it on top of the latest `main` and the PRs ahead of it, and merges it once CI passes. Edits to the title and description no longer reach the commit once the queue starts building the PR, so make them before queueing.
-
-Gitea uses its own tool, <https://github.com/go-gitea/gitea/blob/main/.github/workflows/giteabot.yml>, to automate parts of the review process. It:
-
-- Counts approvals and sets the `lgtm/*` labels and the `giteabot/lgtm` status.
-- Takes a PR out of the merge queue when it loses its approval.
-- Creates a backport PR when needed after the initial PR merges.
+Once a PR has the required approvals, resolve open discussions and merge conflicts. A maintainer reviews the test results and finalizes the [commit message](#commit-messages) before merging.
 
 ### Final call
 

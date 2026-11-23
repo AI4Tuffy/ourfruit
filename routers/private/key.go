@@ -6,9 +6,9 @@ package private
 import (
 	"net/http"
 
-	asymkey_model "gitea.dev/models/asymkey"
-	deploykey_model "gitea.dev/models/deploykey"
-	"gitea.dev/services/context"
+	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
+	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // UpdatePublicKeyInRepo update public key and deploy key updates

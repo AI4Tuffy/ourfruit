@@ -8,17 +8,17 @@ import (
 	"errors"
 	"net/http"
 
-	audit_model "gitea.dev/models/audit"
-	"gitea.dev/models/db"
-	"gitea.dev/models/organization"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	"gitea.dev/modules/web"
-	"gitea.dev/services/audit"
-	"gitea.dev/services/context"
-	"gitea.dev/services/forms"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
 
 const (

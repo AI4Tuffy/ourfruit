@@ -8,17 +8,17 @@ import (
 	"net/http"
 	"os"
 
-	git_model "gitea.dev/models/git"
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/models/unit"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/private"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/web"
-	"gitea.dev/services/agit"
-	gitea_context "gitea.dev/services/context"
-	pull_service "gitea.dev/services/pull"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/private"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/services/agit"
+	gitea_context "github.com/AI4Tuffy/ourfruit/services/context"
+	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 )
 
 type preReceiveContext struct {

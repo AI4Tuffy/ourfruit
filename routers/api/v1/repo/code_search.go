@@ -7,16 +7,16 @@ import (
 	"errors"
 	"net/http"
 
-	access_model "gitea.dev/models/perm/access"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unit"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/indexer"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/routers/api/v1/utils"
-	"gitea.dev/services/codesearch"
-	"gitea.dev/services/context"
-	"gitea.dev/services/convert"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
+	"github.com/AI4Tuffy/ourfruit/services/codesearch"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/convert"
 )
 
 const codeSearchResultWindow = 1000

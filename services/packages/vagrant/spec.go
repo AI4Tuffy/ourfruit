@@ -4,8 +4,8 @@
 package vagrant
 
 import (
-	vagrant_module "gitea.dev/modules/packages/vagrant"
-	packages_service "gitea.dev/services/packages"
+	vagrant_module "github.com/AI4Tuffy/ourfruit/modules/packages/vagrant"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 type Specialization struct {

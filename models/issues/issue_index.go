@@ -6,7 +6,7 @@ package issues
 import (
 	"context"
 
-	"gitea.dev/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/db"
 )
 
 // RecalculateIssueIndexForRepo create issue_index for repo if not exist and

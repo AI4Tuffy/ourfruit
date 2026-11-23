@@ -12,14 +12,14 @@ import (
 	"sort"
 	"strings"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/base"
-	"gitea.dev/modules/fileicon"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	"github.com/AI4Tuffy/ourfruit/modules/fileicon"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // GetTreeBySHA get the GitTreeResponse of a repository using a sha hash (id of a commit or a tree)

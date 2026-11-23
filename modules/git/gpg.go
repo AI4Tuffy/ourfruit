@@ -11,9 +11,9 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/process"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/process"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type CommitSignSettings struct {

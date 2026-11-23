@@ -6,7 +6,7 @@ package v1_22
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 )
 
 func AddCommitStatusSummary2(_ context.Context, x base.EngineMigration) error {

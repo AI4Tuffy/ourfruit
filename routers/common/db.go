@@ -8,13 +8,13 @@ import (
 	"errors"
 	"time"
 
-	"gitea.dev/modelmigration"
-	"gitea.dev/models/db"
-	system_model "gitea.dev/models/system"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/setting/config"
-	"gitea.dev/services/versioned_migration"
+	"github.com/AI4Tuffy/ourfruit/modelmigration"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	system_model "github.com/AI4Tuffy/ourfruit/models/system"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting/config"
+	"github.com/AI4Tuffy/ourfruit/services/versioned_migration"
 )
 
 // InitDBEngine In case of problems connecting to DB, retry connection. Eg, PGSQL in Docker Container on Synology

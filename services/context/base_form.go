@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.dev/modules/base"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // FormString returns the first value matching the provided key in the form as a string

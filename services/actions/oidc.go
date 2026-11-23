@@ -18,14 +18,14 @@ import (
 	"time"
 	"uuid"
 
-	actions_model "gitea.dev/models/actions"
-	repo_model "gitea.dev/models/repo"
-	actions_module "gitea.dev/modules/actions"
-	"gitea.dev/modules/actions/jobparser"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/oauth2_provider"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	actions_module "github.com/AI4Tuffy/ourfruit/modules/actions"
+	"github.com/AI4Tuffy/ourfruit/modules/actions/jobparser"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/oauth2_provider"
 
 	"github.com/golang-jwt/jwt/v5"
 )

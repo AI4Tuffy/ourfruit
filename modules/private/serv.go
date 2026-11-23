@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"net/url"
 
-	asymkey_model "gitea.dev/models/asymkey"
-	"gitea.dev/models/perm"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/setting"
+	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // KeyAndOwner is the response from ServNoCommand

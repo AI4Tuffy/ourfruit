@@ -18,11 +18,11 @@ import (
 	"sync/atomic"
 	texttemplate "text/template"
 
-	"gitea.dev/modules/assetfs"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates/scopedtmpl"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/assetfs"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates/scopedtmpl"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type TemplateExecutor scopedtmpl.TemplateExecutor

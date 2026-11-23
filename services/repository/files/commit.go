@@ -6,10 +6,10 @@ package files
 import (
 	"context"
 
-	"gitea.dev/models/asymkey"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/structs"
-	asymkey_service "gitea.dev/services/asymkey"
+	"github.com/AI4Tuffy/ourfruit/models/asymkey"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 )
 
 // GetPayloadCommitVerification returns the verification information of a commit

@@ -6,11 +6,11 @@ package v1_19
 import (
 	"testing"
 
-	"gitea.dev/modelmigration/migrationtest"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/secret"
-	"gitea.dev/modules/setting"
-	webhook_module "gitea.dev/modules/webhook"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/migrationtest"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/secret"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	webhook_module "github.com/AI4Tuffy/ourfruit/modules/webhook"
 
 	"github.com/stretchr/testify/assert"
 )

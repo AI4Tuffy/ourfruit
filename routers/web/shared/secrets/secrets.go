@@ -4,18 +4,18 @@
 package secrets
 
 import (
-	actions_model "gitea.dev/models/actions"
-	"gitea.dev/models/db"
-	repo_model "gitea.dev/models/repo"
-	secret_model "gitea.dev/models/secret"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/web"
-	"gitea.dev/services/audit"
-	"gitea.dev/services/context"
-	"gitea.dev/services/forms"
-	secret_service "gitea.dev/services/secrets"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	secret_model "github.com/AI4Tuffy/ourfruit/models/secret"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
+	secret_service "github.com/AI4Tuffy/ourfruit/services/secrets"
 )
 
 func SetSecretsContext(ctx *context.Context, scope actions_model.BelongingScope) {

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"gitea.dev/modules/generate"
+	"github.com/AI4Tuffy/ourfruit/modules/generate"
 )
 
 // LFS represents the server-side configuration for Git LFS.

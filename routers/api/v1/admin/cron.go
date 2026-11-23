@@ -6,12 +6,12 @@ package admin
 import (
 	"net/http"
 
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
-	"gitea.dev/routers/api/v1/utils"
-	"gitea.dev/services/context"
-	"gitea.dev/services/cron"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/cron"
 )
 
 // ListCronTasks api for getting cron tasks

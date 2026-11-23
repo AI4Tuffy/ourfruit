@@ -6,8 +6,8 @@ package repostats
 import (
 	"testing"
 
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/models/unittest"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
 	"github.com/stretchr/testify/assert"
 )

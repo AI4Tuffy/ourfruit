@@ -7,9 +7,9 @@ import (
 	"errors"
 	"net/http"
 
-	"gitea.dev/modules/templates"
-	"gitea.dev/services/context"
-	contributors_service "gitea.dev/services/repository"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	contributors_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 const (

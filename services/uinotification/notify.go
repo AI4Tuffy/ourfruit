@@ -6,16 +6,16 @@ package uinotification
 import (
 	"context"
 
-	activities_model "gitea.dev/models/activities"
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/queue"
-	notify_service "gitea.dev/services/notify"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/queue"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 type (

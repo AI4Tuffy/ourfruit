@@ -8,8 +8,8 @@ import (
 	"html/template"
 	"sync"
 
-	packages_model "gitea.dev/models/packages"
-	user_model "gitea.dev/models/user"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 )
 
 type SpecGetViewPackageVersionData struct{}

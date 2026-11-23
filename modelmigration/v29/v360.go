@@ -6,10 +6,10 @@ package v29
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/timeutil"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"xorm.io/xorm"
 )

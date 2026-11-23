@@ -8,11 +8,11 @@ import (
 	"errors"
 	"fmt"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/auth/password"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/setting"
-	user_service "gitea.dev/services/user"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/auth/password"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	user_service "github.com/AI4Tuffy/ourfruit/services/user"
 
 	"github.com/urfave/cli/v3"
 )

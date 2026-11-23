@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"strings"
 
-	"gitea.dev/modules/references"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/references"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"golang.org/x/net/html"
 )

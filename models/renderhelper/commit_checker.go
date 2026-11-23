@@ -7,9 +7,9 @@ import (
 	"context"
 	"io"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 type commitChecker struct {

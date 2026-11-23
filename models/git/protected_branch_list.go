@@ -7,10 +7,10 @@ import (
 	"context"
 	"sort"
 
-	"gitea.dev/models/db"
-	"gitea.dev/modules/glob"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/glob"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 )
 
 type ProtectedBranchRules []*ProtectedBranch

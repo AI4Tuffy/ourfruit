@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/models/db"
-	"gitea.dev/modules/timeutil"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"xorm.io/builder"
 )

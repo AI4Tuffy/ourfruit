@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/models/db"
-	"gitea.dev/modules/base"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
 
 	"xorm.io/builder"
 )

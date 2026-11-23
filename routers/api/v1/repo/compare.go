@@ -6,12 +6,12 @@ package repo
 import (
 	"net/http"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/git"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/services/context"
-	"gitea.dev/services/convert"
-	git_service "gitea.dev/services/git"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/convert"
+	git_service "github.com/AI4Tuffy/ourfruit/services/git"
 )
 
 // CompareDiff compare two branches or commits

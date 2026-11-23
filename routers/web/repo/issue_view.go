@@ -13,35 +13,35 @@ import (
 	"sort"
 	"strconv"
 
-	"gitea.dev/models/db"
-	git_model "gitea.dev/models/git"
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/models/organization"
-	access_model "gitea.dev/models/perm/access"
-	project_model "gitea.dev/models/project"
-	pull_model "gitea.dev/models/pull"
-	"gitea.dev/models/renderhelper"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/emoji"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/markup"
-	"gitea.dev/modules/markup/markdown"
-	"gitea.dev/modules/references"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates/vars"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/web/middleware"
-	asymkey_service "gitea.dev/services/asymkey"
-	"gitea.dev/services/context"
-	"gitea.dev/services/context/upload"
-	issue_service "gitea.dev/services/issue"
-	"gitea.dev/services/notifications"
-	pull_service "gitea.dev/services/pull"
-	repo_service "gitea.dev/services/repository"
-	user_service "gitea.dev/services/user"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	project_model "github.com/AI4Tuffy/ourfruit/models/project"
+	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
+	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/emoji"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
+	"github.com/AI4Tuffy/ourfruit/modules/references"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates/vars"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
+	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/context/upload"
+	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
+	"github.com/AI4Tuffy/ourfruit/services/notifications"
+	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
+	user_service "github.com/AI4Tuffy/ourfruit/services/user"
 )
 
 // roleDescriptor returns the role descriptor for a comment in/with the given repo, poster and issue
@@ -319,7 +319,7 @@ func ViewIssue(ctx *context.Context) {
 	}
 
 	// Make sure type and URL matches.
-	if ctx.PathParam("type") == "issues" && issue.IsPull {
+	if (ctx.PathParam("type") == "issues" || ctx.PathParam("type") == "discussions") && issue.IsPull {
 		ctx.Redirect(issue.Link())
 		return
 	} else if ctx.PathParam("type") == "pulls" && !issue.IsPull {
@@ -340,6 +340,7 @@ func ViewIssue(ctx *context.Context) {
 			return
 		}
 		ctx.Data["PageIsIssueList"] = true
+		ctx.Data["PageIsPaperDiscussions"] = true
 		ctx.Data["NewIssueChooseTemplate"] = issue_service.HasTemplatesOrContactLinks(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo)
 	}
 

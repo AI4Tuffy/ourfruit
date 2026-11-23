@@ -8,9 +8,9 @@ import (
 	"errors"
 	"fmt"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/globallock"
-	"gitea.dev/modules/util"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/globallock"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // GetOrCreateKeyPair gets the owner's key pair used to sign repository files,

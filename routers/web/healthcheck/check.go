@@ -9,11 +9,11 @@ import (
 	"os"
 	"time"
 
-	"gitea.dev/models/db"
-	"gitea.dev/modules/cache"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/cache"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 type status string

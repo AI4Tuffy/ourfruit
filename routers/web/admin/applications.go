@@ -6,12 +6,12 @@ package admin
 import (
 	"net/http"
 
-	"gitea.dev/models/auth"
-	"gitea.dev/models/db"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	user_setting "gitea.dev/routers/web/user/setting"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	user_setting "github.com/AI4Tuffy/ourfruit/routers/web/user/setting"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 var (

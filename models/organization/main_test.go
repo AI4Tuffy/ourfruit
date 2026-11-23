@@ -6,14 +6,14 @@ package organization_test
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
-	_ "gitea.dev/models"
-	_ "gitea.dev/models/actions"
-	_ "gitea.dev/models/activities"
-	_ "gitea.dev/models/organization"
-	_ "gitea.dev/models/repo"
-	_ "gitea.dev/models/user"
+	_ "github.com/AI4Tuffy/ourfruit/models"
+	_ "github.com/AI4Tuffy/ourfruit/models/actions"
+	_ "github.com/AI4Tuffy/ourfruit/models/activities"
+	_ "github.com/AI4Tuffy/ourfruit/models/organization"
+	_ "github.com/AI4Tuffy/ourfruit/models/repo"
+	_ "github.com/AI4Tuffy/ourfruit/models/user"
 )
 
 func TestMain(m *testing.M) {

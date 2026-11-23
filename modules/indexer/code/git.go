@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/indexer/code/internal"
-	"gitea.dev/modules/log"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer/code/internal"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 func getDefaultBranchSha(ctx context.Context, repo *repo_model.Repository) (string, error) {

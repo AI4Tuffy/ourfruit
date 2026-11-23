@@ -6,7 +6,7 @@ package gitrepo
 import (
 	"strings"
 
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 func RepoCodeGitRepoRelativePath(ownerName, repoName string) string {

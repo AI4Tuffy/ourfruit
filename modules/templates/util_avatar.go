@@ -9,14 +9,14 @@ import (
 	"html/template"
 	"strconv"
 
-	activities_model "gitea.dev/models/activities"
-	"gitea.dev/models/avatars"
-	"gitea.dev/models/organization"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	gitea_html "gitea.dev/modules/htmlutil"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	"github.com/AI4Tuffy/ourfruit/models/avatars"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	gitea_html "github.com/AI4Tuffy/ourfruit/modules/htmlutil"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type AvatarUtils struct {

@@ -20,7 +20,9 @@
 			{{if $canEditIssueTitle}}
 			<button type="button" id="issue-title-edit-show" class="ui small basic button">{{ctx.Locale.Tr "repo.issues.edit"}}</button>
 			{{end}}
-			{{if not .Issue.IsPull}}
+			{{if .PageIsPaperDiscussions}}
+			<a class="ui small basic button" href="{{.RepoLink}}/discussions">{{ctx.Locale.Tr "repo.paper.discussions"}}</a>
+			{{else if not .Issue.IsPull}}
 			<a role="button" class="ui small primary button" href="{{.RepoLink}}/issues/new{{if .NewIssueChooseTemplate}}/choose{{end}}">{{ctx.Locale.Tr "repo.issues.new"}}</a>
 			{{end}}
 		</div>
@@ -39,7 +41,9 @@
 	</form>
 	{{end}}
 	<div class="issue-title-meta flex-text-block">
-		{{if .HasMerged}}
+		{{if .PageIsPaperDiscussions}}
+			<span class="flex-text-inline">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discussions"}}</span>
+		{{else if .HasMerged}}
 			<div class="ui purple label issue-state-label">{{svg "octicon-git-merge" 16 "tw-mr-1"}} {{if eq .Issue.PullRequest.Status 3}}{{ctx.Locale.Tr "repo.pulls.manually_merged"}}{{else}}{{ctx.Locale.Tr "repo.pulls.merged"}}{{end}}</div>
 		{{else if .Issue.IsClosed}}
 			<div class="ui red label issue-state-label">{{svg (Iif .Issue.IsPull "octicon-git-pull-request-closed" "octicon-issue-closed")}} {{ctx.Locale.Tr "repo.issues.closed_title"}}</div>

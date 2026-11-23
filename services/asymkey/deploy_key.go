@@ -7,12 +7,12 @@ import (
 	"context"
 	"fmt"
 
-	asymkey_model "gitea.dev/models/asymkey"
-	audit_model "gitea.dev/models/audit"
-	"gitea.dev/models/db"
-	deploykey_model "gitea.dev/models/deploykey"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/services/audit"
+	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 // DeleteRepoDeployKeys deletes all deploy keys of a repository. permissions check should be done outside

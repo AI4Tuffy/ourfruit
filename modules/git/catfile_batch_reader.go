@@ -15,9 +15,9 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type catFileBatchCommunicator struct {

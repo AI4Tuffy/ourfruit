@@ -6,10 +6,10 @@ package actions
 import (
 	"context"
 
-	actions_model "gitea.dev/models/actions"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/audit"
-	secret_service "gitea.dev/services/secrets"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	secret_service "github.com/AI4Tuffy/ourfruit/services/secrets"
 )
 
 func CreateVariable(ctx context.Context, scope actions_model.BelongingScope, name, data, description string) (*actions_model.ActionVariable, error) {

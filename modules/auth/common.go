@@ -4,8 +4,8 @@
 package auth
 
 import (
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 func UnmarshalGroupTeamMapping(raw string) (map[string]map[string][]string, error) {

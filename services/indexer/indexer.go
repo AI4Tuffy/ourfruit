@@ -6,10 +6,10 @@ package indexer
 import (
 	"sync"
 
-	code_indexer "gitea.dev/modules/indexer/code"
-	issue_indexer "gitea.dev/modules/indexer/issues"
-	stats_indexer "gitea.dev/modules/indexer/stats"
-	notify_service "gitea.dev/services/notify"
+	code_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/code"
+	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
+	stats_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/stats"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 var startup sync.WaitGroup

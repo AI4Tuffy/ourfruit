@@ -6,9 +6,9 @@ package auth
 import (
 	"net/http"
 
-	deploykey_model "gitea.dev/models/deploykey"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/log"
+	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 var _ Method = &DeployToken{}

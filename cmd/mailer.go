@@ -6,8 +6,8 @@ package cmd
 import (
 	"context"
 
-	"gitea.dev/modules/private"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/private"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/urfave/cli/v3"
 )

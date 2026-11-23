@@ -13,16 +13,16 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.dev/models/db"
-	"gitea.dev/models/system"
-	"gitea.dev/modules/cache"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/setting/config"
-	"gitea.dev/modules/storage"
-	"gitea.dev/modules/tempdir"
-	"gitea.dev/modules/testlogger"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/system"
+	"github.com/AI4Tuffy/ourfruit/modules/cache"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting/config"
+	"github.com/AI4Tuffy/ourfruit/modules/storage"
+	"github.com/AI4Tuffy/ourfruit/modules/tempdir"
+	"github.com/AI4Tuffy/ourfruit/modules/testlogger"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/stretchr/testify/assert"
 	"xorm.io/xorm"
@@ -46,7 +46,7 @@ func MainTest(m *testing.M, testOptsArg ...*TestOptions) {
 func mainTest(m *testing.M, testOptsArg ...*TestOptions) int {
 	testOpts := util.OptionalArg(testOptsArg, &TestOptions{})
 
-	tempWorkPath, tempCleanup, err := tempdir.OsTempDir("gitea-test").MkdirTempRandom("unit-test-dir-")
+	tempWorkPath, tempCleanup, err := tempdir.OsTempDir("ourfruit-test").MkdirTempRandom("unit-test-dir-")
 	if err != nil {
 		return testlogger.MainErrorf("Failed to create temp dir for unit test: %v", err)
 	}
@@ -223,7 +223,7 @@ func CreateTestEngine(testSQLiteFile string, opts FixturesOptions) error {
 	if err = db.SyncAllTables(); err != nil {
 		return err
 	}
-	switch os.Getenv("GITEA_TEST_LOG_SQL") {
+	switch os.Getenv("OURFRUIT_TEST_LOG_SQL") {
 	case "true", "1":
 		x.ShowSQL(true)
 	}

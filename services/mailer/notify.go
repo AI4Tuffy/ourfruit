@@ -7,14 +7,14 @@ import (
 	"context"
 	"fmt"
 
-	actions_model "gitea.dev/models/actions"
-	activities_model "gitea.dev/models/activities"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/log"
-	issue_service "gitea.dev/services/issue"
-	notify_service "gitea.dev/services/notify"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 type mailNotifier struct {

@@ -9,9 +9,9 @@ import (
 	"image/png"
 	"testing"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unittest"
-	"gitea.dev/modules/avatar"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/modules/avatar"
 
 	"github.com/stretchr/testify/assert"
 )

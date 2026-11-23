@@ -6,15 +6,15 @@ package shared
 import (
 	"net/http"
 
-	actions_model "gitea.dev/models/actions"
-	"gitea.dev/models/db"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/web"
-	"gitea.dev/routers/api/v1/utils"
-	"gitea.dev/services/audit"
-	"gitea.dev/services/context"
-	"gitea.dev/services/convert"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/convert"
 )
 
 // RegistrationToken is response related to registration token

@@ -6,7 +6,7 @@ package asymkey
 import (
 	"fmt"
 
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // ErrKeyUnableVerify represents a "KeyUnableVerify" kind of error.

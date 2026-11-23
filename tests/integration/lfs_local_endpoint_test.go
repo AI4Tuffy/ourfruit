@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitea.dev/modules/lfs"
+	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 
 	"github.com/stretchr/testify/assert"
 )

@@ -6,8 +6,8 @@ package rpm
 import (
 	"strings"
 
-	packages_module "gitea.dev/modules/packages"
-	rpm_module "gitea.dev/modules/packages/rpm"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	rpm_module "github.com/AI4Tuffy/ourfruit/modules/packages/rpm"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
 )

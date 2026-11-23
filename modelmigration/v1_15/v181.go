@@ -7,7 +7,7 @@ import (
 	"context"
 	"strings"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 )
 
 func AddPrimaryEmail2EmailAddress(_ context.Context, x base.EngineMigration) error {

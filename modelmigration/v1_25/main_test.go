@@ -6,7 +6,7 @@ package v1_25
 import (
 	"testing"
 
-	"gitea.dev/modelmigration/migrationtest"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/migrationtest"
 )
 
 func TestMain(m *testing.M) {

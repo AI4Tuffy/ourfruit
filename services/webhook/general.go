@@ -10,13 +10,13 @@ import (
 	"net/url"
 	"strings"
 
-	user_model "gitea.dev/models/user"
-	webhook_model "gitea.dev/models/webhook"
-	"gitea.dev/modules/base"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
-	webhook_module "gitea.dev/modules/webhook"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	webhook_model "github.com/AI4Tuffy/ourfruit/models/webhook"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	webhook_module "github.com/AI4Tuffy/ourfruit/modules/webhook"
 )
 
 type linkFormatter = func(string, string) string

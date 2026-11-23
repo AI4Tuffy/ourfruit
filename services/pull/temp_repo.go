@@ -12,13 +12,13 @@ import (
 	"os"
 	"path/filepath"
 
-	git_model "gitea.dev/models/git"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/git/gitrepo"
-	repo_module "gitea.dev/modules/repository"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
+	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
 )
 
 // Temporary repos created here use standard branch names to help simplify

@@ -6,9 +6,9 @@ package auth
 import (
 	"context"
 
-	"gitea.dev/models/auth"
-	"gitea.dev/models/db"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // SyncExternalUsers is used to synchronize users with external authorization source

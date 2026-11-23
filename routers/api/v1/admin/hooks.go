@@ -7,16 +7,16 @@ import (
 	"errors"
 	"net/http"
 
-	"gitea.dev/models/webhook"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/web"
-	"gitea.dev/routers/api/v1/utils"
-	"gitea.dev/services/audit"
-	"gitea.dev/services/context"
-	webhook_service "gitea.dev/services/webhook"
+	"github.com/AI4Tuffy/ourfruit/models/webhook"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	webhook_service "github.com/AI4Tuffy/ourfruit/services/webhook"
 )
 
 // ListHooks list system's webhooks

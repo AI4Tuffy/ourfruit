@@ -6,11 +6,11 @@ package repo
 import (
 	"net/http"
 
-	repo_model "gitea.dev/models/repo"
-	unit_model "gitea.dev/models/unit"
-	"gitea.dev/services/context"
-	"gitea.dev/services/convert"
-	release_service "gitea.dev/services/release"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/convert"
+	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 )
 
 // GetReleaseByTag get a single release of a repository by tag name

@@ -11,9 +11,9 @@ import (
 	"regexp"
 	"strings"
 
-	"gitea.dev/models/db" //nolint:depguard // allow to access db in migration
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/models/db" //nolint:depguard // allow to access db in migration
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"xorm.io/builder"
 	"xorm.io/xorm/schemas"

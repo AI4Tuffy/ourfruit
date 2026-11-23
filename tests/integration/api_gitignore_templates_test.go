@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"testing"
 
-	"gitea.dev/modules/options"
-	repo_module "gitea.dev/modules/repository"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/tests"
+	"github.com/AI4Tuffy/ourfruit/modules/options"
+	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
 )

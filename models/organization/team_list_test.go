@@ -6,10 +6,10 @@ package organization_test
 import (
 	"testing"
 
-	org_model "gitea.dev/models/organization"
-	"gitea.dev/models/perm"
-	"gitea.dev/models/unit"
-	"gitea.dev/models/unittest"
+	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
 	"github.com/stretchr/testify/assert"
 )

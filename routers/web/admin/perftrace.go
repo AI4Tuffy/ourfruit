@@ -6,8 +6,8 @@ package admin
 import (
 	"net/http"
 
-	"gitea.dev/modules/tailmsg"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/tailmsg"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func PerfTrace(ctx *context.Context) {

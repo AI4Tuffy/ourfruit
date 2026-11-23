@@ -6,9 +6,9 @@ package rpm
 import (
 	"context"
 
-	packages_model "gitea.dev/models/packages"
-	rpm_module "gitea.dev/modules/packages/rpm"
-	packages_service "gitea.dev/services/packages"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	rpm_module "github.com/AI4Tuffy/ourfruit/modules/packages/rpm"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 type Specialization struct {

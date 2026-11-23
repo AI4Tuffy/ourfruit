@@ -9,17 +9,17 @@ import (
 	"os"
 	"strings"
 
-	asymkey_model "gitea.dev/models/asymkey"
-	"gitea.dev/models/auth"
-	"gitea.dev/models/db"
-	git_model "gitea.dev/models/git"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/process"
-	"gitea.dev/modules/setting"
+	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/process"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 type signingMode string

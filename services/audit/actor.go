@@ -6,9 +6,9 @@ package audit
 import (
 	"context"
 
-	audit_model "gitea.dev/models/audit"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/web/middleware"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 )
 
 type doerContextKeyType struct{}

@@ -6,10 +6,10 @@ package user
 import (
 	"net/http"
 
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/services/context"
-	"gitea.dev/services/convert"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/convert"
 )
 
 // GetStopwatches get all stopwatches

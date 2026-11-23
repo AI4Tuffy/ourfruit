@@ -9,7 +9,7 @@ import (
 	"os/exec"
 	"syscall"
 
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 func setSysProcAttribute(cmd *exec.Cmd) {

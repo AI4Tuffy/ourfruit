@@ -11,7 +11,7 @@ RUN make frontend
 # Cross-compile backend on the native platform
 FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27-alpine3.24 AS build-env
 
-ARG GITEA_VERSION
+ARG OURFRUIT_VERSION
 ARG TAGS=""
 ENV TAGS="bindata timetzdata $TAGS"
 ARG CGO_EXTRA_CFLAGS
@@ -21,7 +21,7 @@ RUN apk --no-cache add \
     build-base \
     git
 
-WORKDIR ${GOPATH}/src/gitea.dev
+WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 # See the comments in Dockerfile
@@ -32,18 +32,18 @@ RUN --mount=type=cache,target="/root/.cache/go-build" make generate-backend
 ARG TARGETOS
 ARG TARGETARCH
 ARG TARGETVARIANT
-# Build gitea, .git mount is required for version data
+# Build ourfruit, .git mount is required for version data
 RUN --mount=type=cache,target="/root/.cache/go-build" \
     --mount=type=bind,source=".git/",target=".git/" \
-    GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} make gitea
+    GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} make ourfruit
 
 COPY docker/rootless /tmp/local
 
 # Set permissions for builds that made under windows which strips the executable bit from file
 RUN chmod 755 /tmp/local/usr/local/bin/* \
-              /go/src/gitea.dev/gitea
+              /src/ourfruit
 
-FROM docker.io/library/alpine:3.24 AS gitea-rootless
+FROM docker.io/library/alpine:3.24 AS ourfruit-rootless
 
 EXPOSE 2222 3000
 
@@ -62,30 +62,30 @@ RUN addgroup \
     git && \
   adduser \
     -S -H -D \
-    -h /var/lib/gitea/git \
+    -h /var/lib/ourfruit/git \
     -s /bin/bash \
     -u 1000 \
     -G git \
     git
 
-RUN mkdir -p /var/lib/gitea /etc/gitea
-RUN chown git:git /var/lib/gitea /etc/gitea
+RUN mkdir -p /var/lib/ourfruit /etc/ourfruit
+RUN chown git:git /var/lib/ourfruit /etc/ourfruit
 
 COPY --from=build-env /tmp/local /
-COPY --from=build-env --chown=root:root /go/src/gitea.dev/gitea /app/gitea/gitea
+COPY --from=build-env --chown=root:root /src/ourfruit /app/ourfruit/ourfruit
 
 # git:git
 USER 1000:1000
-ENV GITEA_WORK_DIR=/var/lib/gitea
-ENV GITEA_CUSTOM=/var/lib/gitea/custom
-ENV GITEA_TEMP=/tmp/gitea
-ENV TMPDIR=/tmp/gitea
+ENV OURFRUIT_WORK_DIR=/var/lib/ourfruit
+ENV OURFRUIT_CUSTOM=/var/lib/ourfruit/custom
+ENV OURFRUIT_TEMP=/tmp/ourfruit
+ENV TMPDIR=/tmp/ourfruit
 
 # TODO add to docs the ability to define the ini to load (useful to test and revert a config)
-ENV GITEA_APP_INI=/etc/gitea/app.ini
-ENV HOME="/var/lib/gitea/git"
-VOLUME ["/var/lib/gitea", "/etc/gitea"]
-WORKDIR /var/lib/gitea
+ENV OURFRUIT_APP_INI=/etc/ourfruit/app.ini
+ENV HOME="/var/lib/ourfruit/git"
+VOLUME ["/var/lib/ourfruit", "/etc/ourfruit"]
+WORKDIR /var/lib/ourfruit
 
 # HINT: HEALTH-CHECK-ENDPOINT: don't use HEALTHCHECK, search this hint keyword for more information
 ENTRYPOINT ["/usr/bin/dumb-init", "--", "/usr/local/bin/docker-entrypoint.sh"]

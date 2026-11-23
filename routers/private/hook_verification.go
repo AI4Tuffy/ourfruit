@@ -8,10 +8,10 @@ import (
 	"context"
 	"io"
 
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/log"
-	asymkey_service "gitea.dev/services/asymkey"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 )
 
 // This file contains commit verification functions for refs passed across in hooks

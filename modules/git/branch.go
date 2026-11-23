@@ -8,7 +8,7 @@ import (
 	"errors"
 	"strings"
 
-	"gitea.dev/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 )
 
 // GetBranchesByPath returns a branch by its path

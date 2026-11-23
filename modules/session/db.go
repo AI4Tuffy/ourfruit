@@ -6,9 +6,9 @@ package session
 import (
 	"context"
 
-	"gitea.dev/models/auth"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 )
 
 type dbBackend struct {

@@ -16,12 +16,12 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/git/gitrepo"
-	"gitea.dev/modules/git/internal" //nolint:depguard // only this file can use the internal type CmdArg, other files and packages should use AddXxx functions
-	"gitea.dev/modules/gtprof"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/process"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/git/internal" //nolint:depguard // only this file can use the internal type CmdArg, other files and packages should use AddXxx functions
+	"github.com/AI4Tuffy/ourfruit/modules/gtprof"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/process"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // TrustedCmdArgs returns the trusted arguments for git command.

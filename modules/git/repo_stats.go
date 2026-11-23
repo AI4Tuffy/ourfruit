@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 )
 
 // CodeActivityStats represents git statistics data

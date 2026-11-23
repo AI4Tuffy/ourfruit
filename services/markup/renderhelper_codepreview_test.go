@@ -6,11 +6,11 @@ package markup
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
-	"gitea.dev/modules/markup"
-	"gitea.dev/modules/templates"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/contexttest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/contexttest"
 
 	"github.com/stretchr/testify/assert"
 )

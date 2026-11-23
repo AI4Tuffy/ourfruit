@@ -4,8 +4,8 @@
 package nuget
 
 import (
-	nuget_module "gitea.dev/modules/packages/nuget"
-	packages_service "gitea.dev/services/packages"
+	nuget_module "github.com/AI4Tuffy/ourfruit/modules/packages/nuget"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 type Specialization struct {

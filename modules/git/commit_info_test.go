@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/modules/git/gitrepo"
-	"gitea.dev/modules/test"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

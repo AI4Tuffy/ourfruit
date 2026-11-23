@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.dev/modules/consts"
+	"github.com/AI4Tuffy/ourfruit/modules/consts"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

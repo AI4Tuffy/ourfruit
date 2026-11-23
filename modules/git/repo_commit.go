@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/git/gitrepo"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // GetBranchCommitID returns last commit ID string of given branch.

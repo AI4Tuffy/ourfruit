@@ -14,12 +14,12 @@ import (
 	"net/http"
 	"testing"
 
-	"gitea.dev/models/packages"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	alpine_module "gitea.dev/modules/packages/alpine"
-	alpine_service "gitea.dev/services/packages/alpine"
-	"gitea.dev/tests"
+	"github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	alpine_module "github.com/AI4Tuffy/ourfruit/modules/packages/alpine"
+	alpine_service "github.com/AI4Tuffy/ourfruit/services/packages/alpine"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
 )

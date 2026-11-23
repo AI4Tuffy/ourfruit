@@ -4,8 +4,8 @@
 package feed
 
 import (
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/services/context"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // checkRepoFeedTokenScope ensures an API token has repository read scope before a

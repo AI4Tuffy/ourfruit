@@ -1,7 +1,13 @@
-# Gitea - Docker
+# ourfruit container images
 
-Dockerfile is found in the root of the repository.
+Build either image from the repository root:
 
-Docker image can be found on [docker hub](https://hub.docker.com/r/gitea/gitea).
+```sh
+docker build -t ourfruit .
+docker build -f Dockerfile.rootless -t ourfruit:rootless .
+```
 
-Documentation on using docker image can be found on [Gitea Docs site](https://docs.gitea.com/installation/install-with-docker-rootless).
+Both images store persistent files under `/var/lib/ourfruit`. The rootless image
+also needs a persistent mount for `/etc/ourfruit`. Its process runs as UID 1000
+and needs write access to both directories. For an existing volume, see the
+[migration notes](../docs/build-source.md#existing-installations).

@@ -8,14 +8,14 @@ import (
 	"net/http"
 	"testing"
 
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/organization"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	api "gitea.dev/modules/structs"
-	repo_service "gitea.dev/services/repository"
-	"gitea.dev/tests"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
 )

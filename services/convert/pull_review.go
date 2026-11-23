@@ -8,11 +8,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	issues_model "gitea.dev/models/issues"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/charset"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/charset"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // ToPullReview convert a review to api format

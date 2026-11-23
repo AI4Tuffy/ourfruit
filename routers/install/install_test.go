@@ -9,9 +9,9 @@ import (
 	"os"
 	"testing"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/contexttest"
-	"gitea.dev/services/forms"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/contexttest"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -25,6 +25,7 @@ func TestRoutes(t *testing.T) {
 	r.ServeHTTP(w, req)
 	assert.Equal(t, 200, w.Code)
 	assert.Contains(t, w.Body.String(), `class="page-content install"`)
+	assert.NotContains(t, w.Body.String(), `name="enable_update_checker"`)
 
 	w = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodGet, "/no-such", nil)
@@ -47,8 +48,8 @@ func TestFillInstallConfig(t *testing.T) {
 	t.Run("WithEnv", func(t *testing.T) {
 		f := &forms.InstallForm{AppName: "TestAppName"}
 		cfg := fillInstallConfig(ctx, []string{
-			"GITEA__OAUTH2__JWT_SECRET_URI=any",
-			"GITEA____APP_NAME=EnvAppName",
+			"OURFRUIT__OAUTH2__JWT_SECRET_URI=any",
+			"OURFRUIT____APP_NAME=EnvAppName",
 		}, f)
 		assert.Equal(t, "EnvAppName", cfg.Section("").Key("APP_NAME").String())
 		assert.Empty(t, cfg.Section("oauth2").Key("JWT_SECRET").String())

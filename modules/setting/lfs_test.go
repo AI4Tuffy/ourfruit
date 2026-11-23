@@ -6,7 +6,7 @@ package setting
 import (
 	"testing"
 
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -74,7 +74,7 @@ STORAGE_TYPE = minio
 
 	assert.NoError(t, loadLFSFrom(cfg))
 	assert.EqualValues(t, "minio", LFS.Storage.Type)
-	assert.Equal(t, "gitea", LFS.Storage.MinioConfig.Bucket)
+	assert.Equal(t, "ourfruit", LFS.Storage.MinioConfig.Bucket)
 	assert.Equal(t, "lfs/", LFS.Storage.MinioConfig.BasePath)
 }
 

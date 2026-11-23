@@ -11,7 +11,7 @@ import (
 	"text/template"
 	"time"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 
 	"github.com/kballard/go-shellquote"
 )

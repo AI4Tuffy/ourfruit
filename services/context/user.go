@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"strings"
 
-	"gitea.dev/models/organization"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/session"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/session"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 func ReqContextUserVisibleToDoer() func(ctx *Context) {

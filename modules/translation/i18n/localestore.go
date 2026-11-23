@@ -10,8 +10,8 @@ import (
 	"html/template"
 	"slices"
 
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // This file implements the static LocaleStore that will not watch for changes

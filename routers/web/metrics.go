@@ -7,7 +7,7 @@ import (
 	"crypto/subtle"
 	"net/http"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )

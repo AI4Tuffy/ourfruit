@@ -12,17 +12,17 @@ import (
 	"sync"
 	"time"
 
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	secret_model "github.com/AI4Tuffy/ourfruit/models/secret"
+	"github.com/AI4Tuffy/ourfruit/modules/actions/jobparser"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+
 	"gitea.dev/actionslib/pkg/model"
 	runnerv1 "gitea.dev/actionslib/runner/v1"
-	actions_model "gitea.dev/models/actions"
-	"gitea.dev/models/db"
-	repo_model "gitea.dev/models/repo"
-	secret_model "gitea.dev/models/secret"
-	"gitea.dev/modules/actions/jobparser"
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-
 	"go.yaml.in/yaml/v4"
 	"google.golang.org/protobuf/types/known/structpb"
 )

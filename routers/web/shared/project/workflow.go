@@ -9,14 +9,14 @@ import (
 	"slices"
 	"strconv"
 
-	"gitea.dev/models/db"
-	project_model "gitea.dev/models/project"
-	"gitea.dev/modules/jsonlimit"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/templates"
-	"gitea.dev/services/context"
-	"gitea.dev/services/convert"
-	project_service "gitea.dev/services/projects"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	project_model "github.com/AI4Tuffy/ourfruit/models/project"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/convert"
+	project_service "github.com/AI4Tuffy/ourfruit/services/projects"
 )
 
 func RenderWorkflows(ctx *context.Context, canWrite bool, tpl templates.TplName) {

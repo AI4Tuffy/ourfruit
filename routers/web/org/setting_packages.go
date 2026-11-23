@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"net/http"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	shared "gitea.dev/routers/web/shared/packages"
-	shared_user "gitea.dev/routers/web/shared/user"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	shared "github.com/AI4Tuffy/ourfruit/routers/web/shared/packages"
+	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 const (

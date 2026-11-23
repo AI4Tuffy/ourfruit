@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"sort"
 
-	"gitea.dev/models/db"
-	access_model "gitea.dev/models/perm/access"
-	user_model "gitea.dev/models/user"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 
 	"xorm.io/builder"
 )

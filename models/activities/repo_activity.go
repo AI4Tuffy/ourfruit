@@ -9,11 +9,11 @@ import (
 	"sort"
 	"time"
 
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/git"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 
 	"xorm.io/builder"
 )

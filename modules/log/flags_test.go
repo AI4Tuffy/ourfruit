@@ -6,7 +6,7 @@ package log
 import (
 	"testing"
 
-	"gitea.dev/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 
 	"github.com/stretchr/testify/assert"
 )

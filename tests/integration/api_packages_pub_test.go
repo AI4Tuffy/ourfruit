@@ -14,13 +14,13 @@ import (
 	"testing"
 	"time"
 
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/packages"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	pub_module "gitea.dev/modules/packages/pub"
-	"gitea.dev/modules/test"
-	"gitea.dev/tests"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	pub_module "github.com/AI4Tuffy/ourfruit/modules/packages/pub"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
 )

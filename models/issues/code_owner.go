@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	org_model "gitea.dev/models/organization"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/glob"
-	"gitea.dev/modules/optional"
+	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/glob"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 
 	"github.com/dlclark/regexp2/v2"
 )

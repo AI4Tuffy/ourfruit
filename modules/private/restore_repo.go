@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // RestoreParams structure holds a data for restore repository

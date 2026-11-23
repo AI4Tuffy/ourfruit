@@ -3,7 +3,7 @@
 
 package forms
 
-import "gitea.dev/modules/web/middleware"
+import "github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 
 // NewBranchForm form for creating a new branch
 type NewBranchForm struct {

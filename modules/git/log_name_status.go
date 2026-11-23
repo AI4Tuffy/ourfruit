@@ -13,9 +13,9 @@ import (
 	"sort"
 	"strings"
 
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // logNameStatusRepo opens git log --raw in the provided repo and returns a parser

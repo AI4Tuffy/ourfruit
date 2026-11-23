@@ -7,9 +7,9 @@ package pull
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
-	_ "gitea.dev/models/actions"
+	_ "github.com/AI4Tuffy/ourfruit/models/actions"
 )
 
 func TestMain(m *testing.M) {

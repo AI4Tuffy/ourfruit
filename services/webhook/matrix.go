@@ -15,15 +15,15 @@ import (
 	"strings"
 	"sync"
 
-	webhook_model "gitea.dev/models/webhook"
-	"gitea.dev/modules/base"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
-	webhook_module "gitea.dev/modules/webhook"
+	webhook_model "github.com/AI4Tuffy/ourfruit/models/webhook"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	webhook_module "github.com/AI4Tuffy/ourfruit/modules/webhook"
 )
 
 func init() {

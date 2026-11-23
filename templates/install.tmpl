@@ -8,7 +8,7 @@
 			<div class="ui attached segment">
 				{{template "base/alert" .}}
 
-				<p>{{ctx.Locale.Tr "install.docker_helper" "https://docs.gitea.com/installation/install-with-docker"}}</p>
+				<p>{{ctx.Locale.Tr "install.docker_helper" "https://github.com/AI4Tuffy/gitea/blob/main/docker/README.md"}}</p>
 
 				<form class="ui form" action="{{AppSubUrl}}/" method="post">
 					<!-- Database Settings -->
@@ -129,7 +129,7 @@
 					</div>
 					<div class="inline required field">
 						<label for="app_url">{{ctx.Locale.Tr "install.app_url"}}</label>
-						<input id="app_url" name="app_url" value="{{.app_url}}" placeholder="https://demo.gitea.com" required>
+						<input id="app_url" name="app_url" value="{{.app_url}}" placeholder="https://git.example.org" required>
 						<span class="help">{{ctx.Locale.Tr "install.app_url_helper"}}</span>
 					</div>
 					<div class="inline field">
@@ -148,12 +148,6 @@
 						<div class="ui checkbox">
 							<label data-tooltip-content="{{ctx.Locale.Tr "install.require_sign_in_view_popup"}}">{{ctx.Locale.Tr "install.require_sign_in_view"}}</label>
 							<input name="require_sign_in_view" type="checkbox" {{if .require_sign_in_view}}checked{{end}}>
-						</div>
-					</div>
-					<div class="inline field">
-						<div class="ui checkbox">
-							<label>{{ctx.Locale.Tr "install.enable_update_checker"}}</label>
-							<input name="enable_update_checker" type="checkbox" {{if .enable_update_checker}}checked{{end}}>
 						</div>
 					</div>
 
@@ -271,7 +265,7 @@
 							{{ctx.Locale.Tr "install.config_write_file_prompt" $filePath}}
 						</div>
 						<div class="right-content tw-mt-2">
-							{{ctx.Locale.Tr "install.config_edit_helper" "https://github.com/go-gitea/gitea/blob/main/custom/conf/app.example.ini"}}
+							{{ctx.Locale.Tr "install.config_edit_helper" "https://github.com/AI4Tuffy/gitea/blob/main/custom/conf/app.example.ini"}}
 						</div>
 						<div class="tw-mt-4 tw-mb-2 tw-text-center">
 							<button type="submit" class="ui primary button">{{ctx.Locale.Tr "install.install_btn_confirm"}}</button>

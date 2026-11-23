@@ -6,16 +6,16 @@ package issue
 import (
 	"context"
 
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/models/organization"
-	"gitea.dev/models/perm"
-	access_model "gitea.dev/models/perm/access"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/log"
-	"gitea.dev/services/automergequeue"
-	notify_service "gitea.dev/services/notify"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/services/automergequeue"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 // ReviewRequest add or remove a review request from a user for this PR, and make comment for it.

@@ -6,8 +6,8 @@ package v1_22
 import (
 	"testing"
 
-	"gitea.dev/modelmigration/migrationtest"
-	"gitea.dev/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/migrationtest"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 
 	"github.com/stretchr/testify/assert"
 )

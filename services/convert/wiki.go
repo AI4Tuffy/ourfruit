@@ -4,8 +4,8 @@
 package convert
 
 import (
-	"gitea.dev/modules/git"
-	api "gitea.dev/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 // ToWikiCommit convert a git commit into a WikiCommit

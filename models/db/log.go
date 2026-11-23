@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 
 	xormlog "xorm.io/xorm/log"
 )

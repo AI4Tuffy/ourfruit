@@ -6,8 +6,8 @@ package v1_16
 import (
 	"testing"
 
-	"gitea.dev/modelmigration/migrationtest"
-	"gitea.dev/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/migrationtest"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 
 	"github.com/stretchr/testify/assert"
 )

@@ -7,10 +7,10 @@ import (
 	"errors"
 	"net/http"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/context"
-	archiver_service "gitea.dev/services/repository/archiver"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	archiver_service "github.com/AI4Tuffy/ourfruit/services/repository/archiver"
 )
 
 func serveRepoArchive(ctx *context.APIContext, reqFileName string, paths []string) {

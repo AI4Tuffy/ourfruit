@@ -4,10 +4,10 @@
 package context
 
 import (
-	"gitea.dev/modules/web/middleware"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 )
 
-const CookieNameFlash = "gitea_flash"
+const CookieNameFlash = "ourfruit_flash"
 
 // SetSiteCookie convenience function to set most cookies consistently
 func (ctx *Context) SetSiteCookie(name, value string, maxAge int) {

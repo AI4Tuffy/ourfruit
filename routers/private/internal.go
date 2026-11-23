@@ -10,16 +10,16 @@ import (
 	"net/http"
 	"strings"
 
-	audit_model "gitea.dev/models/audit"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/private"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/validation"
-	"gitea.dev/modules/web"
-	"gitea.dev/modules/web/middleware"
-	"gitea.dev/routers/common"
-	"gitea.dev/routers/web/misc"
-	"gitea.dev/services/context"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/private"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
+	"github.com/AI4Tuffy/ourfruit/routers/common"
+	"github.com/AI4Tuffy/ourfruit/routers/web/misc"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func authInternal(next http.Handler) http.Handler {

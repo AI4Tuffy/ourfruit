@@ -6,10 +6,10 @@ package token
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 
-	_ "gitea.dev/models"
+	_ "github.com/AI4Tuffy/ourfruit/models"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

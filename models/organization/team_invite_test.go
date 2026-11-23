@@ -6,9 +6,9 @@ package organization_test
 import (
 	"testing"
 
-	"gitea.dev/models/organization"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 
 	"github.com/stretchr/testify/assert"
 )

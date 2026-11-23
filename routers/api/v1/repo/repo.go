@@ -13,35 +13,35 @@ import (
 	"strings"
 	"time"
 
-	activities_model "gitea.dev/models/activities"
-	audit_model "gitea.dev/models/audit"
-	"gitea.dev/models/db"
-	"gitea.dev/models/organization"
-	"gitea.dev/models/perm"
-	access_model "gitea.dev/models/perm/access"
-	repo_model "gitea.dev/models/repo"
-	unit_model "gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/markup"
-	"gitea.dev/modules/optional"
-	repo_module "gitea.dev/modules/repository"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/validation"
-	"gitea.dev/modules/web"
-	"gitea.dev/routers/api/v1/utils"
-	actions_service "gitea.dev/services/actions"
-	"gitea.dev/services/audit"
-	"gitea.dev/services/context"
-	"gitea.dev/services/convert"
-	feed_service "gitea.dev/services/feed"
-	"gitea.dev/services/issue"
-	"gitea.dev/services/migrations"
-	mirror_service "gitea.dev/services/mirror"
-	repo_service "gitea.dev/services/repository"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
+	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/convert"
+	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
+	"github.com/AI4Tuffy/ourfruit/services/issue"
+	"github.com/AI4Tuffy/ourfruit/services/migrations"
+	mirror_service "github.com/AI4Tuffy/ourfruit/services/mirror"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 // Search repositories via options
@@ -228,10 +228,6 @@ func Search(ctx *context.APIContext) {
 
 // CreateUserRepo create a repository for a user
 func CreateUserRepo(ctx *context.APIContext, owner *user_model.User, opt api.CreateRepoOption) {
-	if opt.AutoInit && opt.Readme == "" {
-		opt.Readme = "Default"
-	}
-
 	// If the readme template does not exist, a 400 will be returned.
 	if opt.AutoInit && len(opt.Readme) > 0 && !slices.Contains(repo_module.Readmes, opt.Readme) {
 		ctx.APIError(http.StatusBadRequest, fmt.Sprintf("readme template does not exist, available templates: %v", repo_module.Readmes))
@@ -245,6 +241,7 @@ func CreateUserRepo(ctx *context.APIContext, owner *user_model.User, opt api.Cre
 		Gitignores:       opt.Gitignores,
 		License:          opt.License,
 		Readme:           opt.Readme,
+		PaperTitle:       opt.PaperTitle,
 		IsPrivate:        opt.Private || setting.Repository.ForcePrivate,
 		AutoInit:         opt.AutoInit,
 		DefaultBranch:    opt.DefaultBranch,

@@ -8,14 +8,14 @@ import (
 	"slices"
 	"strings"
 
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	access_model "gitea.dev/models/perm/access"
-	project_model "gitea.dev/models/project"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/util"
-	notify_service "gitea.dev/services/notify"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	project_model "github.com/AI4Tuffy/ourfruit/models/project"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 
 	"xorm.io/builder"
 )

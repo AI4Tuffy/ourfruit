@@ -7,9 +7,9 @@ import (
 	"context"
 	"fmt"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/markup"
-	"gitea.dev/modules/util"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type RepoComment struct {

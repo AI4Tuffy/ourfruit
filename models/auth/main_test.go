@@ -6,13 +6,13 @@ package auth_test
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
-	_ "gitea.dev/models"
-	_ "gitea.dev/models/actions"
-	_ "gitea.dev/models/activities"
-	_ "gitea.dev/models/auth"
-	_ "gitea.dev/models/perm/access"
+	_ "github.com/AI4Tuffy/ourfruit/models"
+	_ "github.com/AI4Tuffy/ourfruit/models/actions"
+	_ "github.com/AI4Tuffy/ourfruit/models/activities"
+	_ "github.com/AI4Tuffy/ourfruit/models/auth"
+	_ "github.com/AI4Tuffy/ourfruit/models/perm/access"
 )
 
 func TestMain(m *testing.M) {

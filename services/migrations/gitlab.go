@@ -17,13 +17,13 @@ import (
 	"sync"
 	"time"
 
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/models/user"
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/log"
-	base "gitea.dev/modules/migration"
-	"gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	gitlab "gitlab.com/gitlab-org/api/client-go/v3"
 )

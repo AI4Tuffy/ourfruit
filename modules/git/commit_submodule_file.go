@@ -9,8 +9,8 @@ import (
 	"path"
 	"strings"
 
-	giturl "gitea.dev/modules/git/url"
-	"gitea.dev/modules/util"
+	giturl "github.com/AI4Tuffy/ourfruit/modules/git/url"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // CommitSubmoduleFile represents a file with submodule type.

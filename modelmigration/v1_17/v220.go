@@ -6,9 +6,9 @@ package v1_17
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
-	packages_model "gitea.dev/models/packages" //nolint:depguard // only consts are used
-	container_module "gitea.dev/modules/packages/container"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages" //nolint:depguard // only consts are used
+	container_module "github.com/AI4Tuffy/ourfruit/modules/packages/container"
 
 	"xorm.io/xorm/schemas"
 )

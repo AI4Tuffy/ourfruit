@@ -6,7 +6,7 @@ package webauthn
 import (
 	"testing"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/stretchr/testify/assert"

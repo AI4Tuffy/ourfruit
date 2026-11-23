@@ -6,11 +6,11 @@ package stats
 import (
 	"errors"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/queue"
-	"gitea.dev/modules/setting"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/queue"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // statsQueue represents a queue to handle repository stats updates

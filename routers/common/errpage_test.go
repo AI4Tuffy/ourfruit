@@ -10,9 +10,9 @@ import (
 	"net/url"
 	"testing"
 
-	"gitea.dev/models/unittest"
-	"gitea.dev/modules/reqctx"
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 )

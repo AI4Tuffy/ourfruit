@@ -6,14 +6,14 @@ package issues_test
 import (
 	"testing"
 
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/models/unittest"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
-	_ "gitea.dev/models"
-	_ "gitea.dev/models/actions"
-	_ "gitea.dev/models/activities"
-	_ "gitea.dev/models/repo"
-	_ "gitea.dev/models/user"
+	_ "github.com/AI4Tuffy/ourfruit/models"
+	_ "github.com/AI4Tuffy/ourfruit/models/actions"
+	_ "github.com/AI4Tuffy/ourfruit/models/activities"
+	_ "github.com/AI4Tuffy/ourfruit/models/repo"
+	_ "github.com/AI4Tuffy/ourfruit/models/user"
 
 	"github.com/stretchr/testify/assert"
 )

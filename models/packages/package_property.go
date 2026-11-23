@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 
-	"gitea.dev/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/db"
 
 	"xorm.io/builder"
 )

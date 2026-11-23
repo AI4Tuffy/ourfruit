@@ -6,8 +6,8 @@ package markup
 import (
 	"strings"
 
-	"gitea.dev/modules/htmlutil"
-	"gitea.dev/modules/markup/common"
+	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/common"
 
 	"golang.org/x/net/html"
 )

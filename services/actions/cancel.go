@@ -7,11 +7,12 @@ import (
 	"context"
 	"fmt"
 
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/actions/jobparser"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+
 	"gitea.dev/actionslib/pkg/expreval"
-	actions_model "gitea.dev/models/actions"
-	"gitea.dev/models/db"
-	"gitea.dev/modules/actions/jobparser"
-	"gitea.dev/modules/log"
 )
 
 // CancelRun cancels a run's cancellable jobs and returns the run's post-cancellation state.

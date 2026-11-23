@@ -6,8 +6,8 @@ package v1_20
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 func FixExternalTrackerAndExternalWikiAccessModeInOwnerAndAdminTeam(_ context.Context, x base.EngineMigration) error {

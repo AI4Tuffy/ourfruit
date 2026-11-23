@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -48,4 +48,12 @@ PROPORTION_TO_CHECK_PER_REPO = 0.1
 	assert.Equal(t, 7*time.Hour, config.LastUpdatedMoreThanAgo)
 	assert.Equal(t, int64(10), config.NumberToCheckPerRepo)
 	assert.InDelta(t, 0.1, config.ProportionToCheckPerRepo, 0.001)
+}
+
+func TestUpdateCheckerRequiresEndpoint(t *testing.T) {
+	cfg, err := setting.NewConfigProviderFromData("[cron.update_checker]\nENABLED=true\nRUN_AT_START=true")
+	assert.NoError(t, err)
+	defer test.MockVariableValue(&setting.CfgProvider, cfg)()
+	registerUpdateGiteaChecker()
+	assert.NotContains(t, tasksMap, "update_checker")
 }

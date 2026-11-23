@@ -6,15 +6,15 @@ package notify
 import (
 	"context"
 
-	actions_model "gitea.dev/models/actions"
-	git_model "gitea.dev/models/git"
-	issues_model "gitea.dev/models/issues"
-	packages_model "gitea.dev/models/packages"
-	project_model "gitea.dev/models/project"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/repository"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	project_model "github.com/AI4Tuffy/ourfruit/models/project"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/repository"
 )
 
 // Notifier defines an interface to notify receiver

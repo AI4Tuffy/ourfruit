@@ -2,9 +2,8 @@ root = "."
 tmp_dir = ".air"
 
 [build]
-pre_cmd = ["killall -9 gitea 2>/dev/null || true"] # kill off potential zombie processes from previous runs
 cmd = "make --no-print-directory backend"
-entrypoint = ["./gitea"]
+entrypoint = ["./ourfruit"]
 delay = 2000
 include_ext = ["go", "tmpl"]
 include_file = ["main.go"]

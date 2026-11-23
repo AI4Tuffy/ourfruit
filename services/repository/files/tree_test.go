@@ -7,11 +7,11 @@ import (
 	"html/template"
 	"testing"
 
-	"gitea.dev/models/unittest"
-	"gitea.dev/modules/fileicon"
-	"gitea.dev/modules/git"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/services/contexttest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/modules/fileicon"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/services/contexttest"
 
 	"github.com/stretchr/testify/assert"
 )

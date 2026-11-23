@@ -6,14 +6,14 @@ package shared
 import (
 	"net/http"
 
-	"gitea.dev/models/db"
-	project_model "gitea.dev/models/project"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/web"
-	"gitea.dev/routers/api/v1/utils"
-	"gitea.dev/services/context"
-	"gitea.dev/services/convert"
-	project_service "gitea.dev/services/projects"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	project_model "github.com/AI4Tuffy/ourfruit/models/project"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/convert"
+	project_service "github.com/AI4Tuffy/ourfruit/services/projects"
 )
 
 func findWorkflow(ctx *context.APIContext, project *project_model.Project) *project_model.Workflow {

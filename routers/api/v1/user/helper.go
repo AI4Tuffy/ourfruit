@@ -4,8 +4,8 @@
 package user
 
 import (
-	user_model "gitea.dev/models/user"
-	"gitea.dev/services/context"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // GetUserByPathParam get user by the path param name

@@ -12,10 +12,10 @@ import (
 	"runtime"
 	"strings"
 
-	"gitea.dev/modules/auth/password/hash"
-	"gitea.dev/modules/consts"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/auth/password/hash"
+	"github.com/AI4Tuffy/ourfruit/modules/consts"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/kballard/go-shellquote"
 )
@@ -54,7 +54,7 @@ func SetupGiteaTestEnv() {
 	}
 
 	initGiteaRoot := func() string {
-		giteaRoot := os.Getenv("GITEA_TEST_ROOT")
+		giteaRoot := os.Getenv("OURFRUIT_TEST_ROOT")
 		if giteaRoot == "" {
 			giteaRoot = detectGiteaTestRoot()
 		}
@@ -68,14 +68,14 @@ func SetupGiteaTestEnv() {
 		StaticRootPath = giteaRoot
 		// during testing, the AppPath must point to the pre-built Gitea binary in the source root
 		// it needs to be called by git hooks
-		AppPath = filepath.Join(giteaRoot, "gitea") + util.Iif(consts.IsWindows, ".exe", "")
+		AppPath = filepath.Join(giteaRoot, "ourfruit") + util.Iif(consts.IsWindows, ".exe", "")
 	}
 
 	initGiteaConf := func() string {
-		// giteaConf (GITEA_CONF) must be relative because it is used in the git hooks as "$GITEA_ROOT/$GITEA_CONF"
-		giteaConf := os.Getenv("GITEA_TEST_CONF")
+		// giteaConf (OURFRUIT_CONF) must be relative because it is used in the git hooks as "$OURFRUIT_ROOT/$OURFRUIT_CONF"
+		giteaConf := os.Getenv("OURFRUIT_TEST_CONF")
 		if giteaConf == "" {
-			// if no GITEA_TEST_CONF, then it is in unit test, use a temp (non-existing / empty) config file
+			// if no OURFRUIT_TEST_CONF, then it is in unit test, use a temp (non-existing / empty) config file
 			// do not really use such config file, the test can run concurrently, using the same config file will cause data-race between tests
 			giteaConf = "custom/conf/app-test-tmp.ini"
 			customConfBuiltin = filepath.Join(AppWorkPath, giteaConf)
@@ -83,17 +83,17 @@ func SetupGiteaTestEnv() {
 			_ = os.Remove(CustomConf)
 		} else {
 			// CustomConf must be absolute path to make tests pass.
-			// At the moment, GITEA_TEST_CONF is always in Gitea's source root
+			// At the moment, OURFRUIT_TEST_CONF is always in Gitea's source root
 			CustomConf = filepath.Join(giteaRoot, giteaConf)
 		}
 		return giteaConf
 	}
 
 	cleanUpEnv := func() {
-		// also unset unnecessary env vars for testing (only keep "GITEA_TEST_*" ones)
+		// also unset unnecessary env vars for testing (only keep "OURFRUIT_TEST_*" ones)
 		UnsetUnnecessaryEnvVars()
 		for _, env := range os.Environ() {
-			if strings.HasPrefix(env, "GIT_") || (strings.HasPrefix(env, "GITEA_") && !strings.HasPrefix(env, "GITEA_TEST_")) {
+			if strings.HasPrefix(env, "GIT_") || (strings.HasPrefix(env, "OURFRUIT_") && !strings.HasPrefix(env, "OURFRUIT_TEST_")) {
 				k, _, _ := strings.Cut(env, "=")
 				_ = os.Unsetenv(k)
 			}
@@ -126,25 +126,25 @@ func SetupGiteaTestEnv() {
 	SSH.RootPath = AppDataTempDir("ssh").JoinPath() // prevent tests from writing into ~/.ssh
 
 	// TODO: some git repo hooks (test fixtures) still use these env variables, need to be refactored in the future
-	_ = os.Setenv("GITEA_ROOT", giteaRoot)
-	_ = os.Setenv("GITEA_CONF", giteaConf) // test fixture git hooks use "$GITEA_ROOT/$GITEA_CONF" in their scripts
+	_ = os.Setenv("OURFRUIT_ROOT", giteaRoot)
+	_ = os.Setenv("OURFRUIT_CONF", giteaConf) // test fixture git hooks use "$OURFRUIT_ROOT/$OURFRUIT_CONF" in their scripts
 }
 
 // PrepareIntegrationTestConfig isolates each process for parallel runs
 func PrepareIntegrationTestConfig() (workPath string, err error) {
 	giteaTestRoot := detectGiteaTestRoot()
 	isInCI := os.Getenv("CI") != ""
-	testDatabase := os.Getenv("GITEA_TEST_DATABASE")
+	testDatabase := os.Getenv("OURFRUIT_TEST_DATABASE")
 	if testDatabase == "" {
 		if isInCI {
-			return "", errors.New("GITEA_TEST_DATABASE environment variable not set")
+			return "", errors.New("OURFRUIT_TEST_DATABASE environment variable not set")
 		}
 		// for local development, default to sqlite. CI needs to explicitly set a database to avoid unexpected results
 		testDatabase = "sqlite"
-		_, _ = fmt.Fprintf(os.Stderr, "Environment variable GITEA_TEST_DATABASE not set - defaulting to %s\n", testDatabase)
+		_, _ = fmt.Fprintf(os.Stderr, "Environment variable OURFRUIT_TEST_DATABASE not set - defaulting to %s\n", testDatabase)
 	}
 
-	workPath, err = os.MkdirTemp(filepath.Join(giteaTestRoot, "tests/integration"), "gitea-integration-"+testDatabase+"-")
+	workPath, err = os.MkdirTemp(filepath.Join(giteaTestRoot, "tests/integration"), "ourfruit-integration-"+testDatabase+"-")
 	if err != nil {
 		return "", err
 	}
@@ -153,8 +153,8 @@ func PrepareIntegrationTestConfig() (workPath string, err error) {
 	if err != nil {
 		return "", err
 	}
-	_ = os.Setenv("GITEA_TEST_ROOT", giteaTestRoot)
-	_ = os.Setenv("GITEA_TEST_CONF", giteaConf)
+	_ = os.Setenv("OURFRUIT_TEST_ROOT", giteaTestRoot)
+	_ = os.Setenv("OURFRUIT_TEST_CONF", giteaConf)
 
 	tmplBuf, err := os.ReadFile(filepath.Join(giteaTestRoot, "tests", testDatabase+".ini.tmpl"))
 	if err != nil {

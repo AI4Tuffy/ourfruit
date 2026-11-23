@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"gitea.dev/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/db"
 
 	"golang.org/x/crypto/ssh"
 	"xorm.io/builder"

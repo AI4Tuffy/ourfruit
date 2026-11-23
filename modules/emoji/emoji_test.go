@@ -7,9 +7,9 @@ package emoji
 import (
 	"testing"
 
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 )

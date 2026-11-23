@@ -4,7 +4,7 @@ import {apiCreateFiles, apiCreatePR, apiCreateRepo, login, randomString} from '.
 
 test('a copied pull request diff pastes as text', async ({page, request}) => {
   const repoName = `e2e-pr-diff-copy-${randomString(8)}`;
-  const owner = env.GITEA_TEST_E2E_USER;
+  const owner = env.OURFRUIT_TEST_E2E_USER;
   const [index] = await Promise.all([
     (async () => {
       await apiCreateRepo(request, {name: repoName});

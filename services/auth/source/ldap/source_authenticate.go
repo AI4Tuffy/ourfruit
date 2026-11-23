@@ -7,16 +7,16 @@ import (
 	"context"
 	"strings"
 
-	audit_model "gitea.dev/models/audit"
-	"gitea.dev/models/auth"
-	user_model "gitea.dev/models/user"
-	auth_module "gitea.dev/modules/auth"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/optional"
-	asymkey_service "gitea.dev/services/asymkey"
-	"gitea.dev/services/audit"
-	source_service "gitea.dev/services/auth/source"
-	user_service "gitea.dev/services/user"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	auth_module "github.com/AI4Tuffy/ourfruit/modules/auth"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	source_service "github.com/AI4Tuffy/ourfruit/services/auth/source"
+	user_service "github.com/AI4Tuffy/ourfruit/services/user"
 )
 
 // Authenticate queries if login/password is valid against the LDAP directory pool,

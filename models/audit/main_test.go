@@ -6,7 +6,7 @@ package audit
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 )
 
 func TestMain(m *testing.M) {

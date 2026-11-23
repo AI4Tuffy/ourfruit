@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"testing"
 
-	unit_model "gitea.dev/models/unit"
-	"gitea.dev/tests"
+	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/tests"
 )
 
 func TestOrgProjectAccess(t *testing.T) {

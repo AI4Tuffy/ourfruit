@@ -14,9 +14,9 @@ import (
 	"strconv"
 	"sync"
 
-	"gitea.dev/modules/cache"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/cache"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 const (

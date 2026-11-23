@@ -4,7 +4,7 @@
 package queue
 
 import (
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 type BaseConfig struct {

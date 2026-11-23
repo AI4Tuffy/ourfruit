@@ -8,14 +8,14 @@ import (
 	"net/http"
 	"strconv"
 
-	"gitea.dev/models/db"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/private"
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/context"
-	"gitea.dev/services/mailer"
-	sender_service "gitea.dev/services/mailer/sender"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/private"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/mailer"
+	sender_service "github.com/AI4Tuffy/ourfruit/services/mailer/sender"
 )
 
 // SendEmail pushes messages to mail queue

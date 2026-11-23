@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/indexer"
-	code_indexer "gitea.dev/modules/indexer/code"
-	"gitea.dev/modules/indexer/code/internal"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer"
+	code_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/code"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer/code/internal"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 const MaxResultLimit = 50

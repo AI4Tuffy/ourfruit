@@ -8,10 +8,10 @@ import (
 	"context"
 	"errors"
 
-	issues_model "gitea.dev/models/issues"
-	access_model "gitea.dev/models/perm/access"
-	unit_model "gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 )
 
 var ErrUserHasNoPermissionForAction = errors.New("user not allowed to do this action")

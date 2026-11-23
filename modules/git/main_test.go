@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitea.dev/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
 )
 
 const testReposDir = "tests/repos/"

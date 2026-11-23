@@ -9,11 +9,11 @@ import (
 	"io"
 	"strings"
 
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/packages"
-	"gitea.dev/modules/packages/container/helm"
-	"gitea.dev/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/packages/container/helm"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
 
 	oci "github.com/opencontainers/image-spec/specs-go/v1"
 )

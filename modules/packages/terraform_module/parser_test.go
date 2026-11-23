@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	packages_module "gitea.dev/modules/packages"
-	"gitea.dev/modules/test"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

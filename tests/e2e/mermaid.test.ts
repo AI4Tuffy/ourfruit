@@ -4,7 +4,7 @@ import {apiCreateRepo, apiCreateIssue, assertClipboardText, assertNoJsError, ran
 
 test('mermaid diagram in issue', async ({page, request}) => {
   const repoName = `e2e-mermaid-${randomString(8)}`;
-  const owner = env.GITEA_TEST_E2E_USER;
+  const owner = env.OURFRUIT_TEST_E2E_USER;
   await apiCreateRepo(request, {name: repoName, autoInit: false});
   const source = 'flowchart TD\n  Alpha --> Beta --> Gamma\n  Alpha --> Node1 & Node2 & Node3 & Node4 & Node5 & Node6 & Node7 & Node8';
   const {index} = await apiCreateIssue(request, {owner, repo: repoName, title: 'mermaid test', body: `\`\`\`mermaid\n${source}\n\`\`\`\n`});

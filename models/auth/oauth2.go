@@ -16,11 +16,11 @@ import (
 	"time"
 	"uuid"
 
-	"gitea.dev/models/db"
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/timeutil"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/oauth2"

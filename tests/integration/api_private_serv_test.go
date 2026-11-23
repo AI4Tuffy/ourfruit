@@ -8,10 +8,10 @@ import (
 	"net/url"
 	"testing"
 
-	deploykey_model "gitea.dev/models/deploykey"
-	"gitea.dev/models/perm"
-	"gitea.dev/models/user"
-	"gitea.dev/modules/private"
+	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	"github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/private"
 
 	"github.com/stretchr/testify/assert"
 )

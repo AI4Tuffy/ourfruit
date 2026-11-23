@@ -14,8 +14,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 const (
@@ -48,7 +48,7 @@ func (c *Client) CheckPassword(ctx context.Context, pw string, padding bool) (in
 
 	req := httplib.NewClientRequest(http.MethodGet, fmt.Sprintf("%s%s", passwordURL, prefix))
 	req.SetContext(ctx).SetTransport(c.mockTransport)
-	req.Header("User-Agent", "Gitea "+setting.AppVer)
+	req.Header("User-Agent", "ourfruit "+setting.AppVer)
 	if padding {
 		req.Header("Add-Padding", "true")
 	}

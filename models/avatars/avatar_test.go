@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"testing"
 
-	avatars_model "gitea.dev/models/avatars"
-	system_model "gitea.dev/models/system"
-	"gitea.dev/models/unittest"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/setting/config"
+	avatars_model "github.com/AI4Tuffy/ourfruit/models/avatars"
+	system_model "github.com/AI4Tuffy/ourfruit/models/system"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting/config"
 
 	"github.com/stretchr/testify/assert"
 )

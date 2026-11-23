@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"net/http"
 
-	webhook_model "gitea.dev/models/webhook"
-	"gitea.dev/modules/json"
-	api "gitea.dev/modules/structs"
-	webhook_module "gitea.dev/modules/webhook"
+	webhook_model "github.com/AI4Tuffy/ourfruit/models/webhook"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	webhook_module "github.com/AI4Tuffy/ourfruit/modules/webhook"
 )
 
 // payloadConvertor defines the interface to convert system payload to webhook payload

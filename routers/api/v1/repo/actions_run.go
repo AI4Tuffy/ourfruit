@@ -6,10 +6,10 @@ package repo
 import (
 	"net/http"
 
-	actions_model "gitea.dev/models/actions"
-	"gitea.dev/routers/common"
-	actions_service "gitea.dev/services/actions"
-	"gitea.dev/services/context"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	"github.com/AI4Tuffy/ourfruit/routers/common"
+	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func DownloadActionsRunJobLogs(ctx *context.APIContext) {

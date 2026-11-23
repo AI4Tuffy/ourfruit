@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	audit_model "gitea.dev/models/audit"
-	"gitea.dev/modules/log"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // Reserved placeholders, filled from the event itself rather than from metadata.

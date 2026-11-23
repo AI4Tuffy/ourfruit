@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.dev/models/db"
-	"gitea.dev/models/packages"
-	conan_module "gitea.dev/modules/packages/conan"
-	"gitea.dev/modules/timeutil"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/packages"
+	conan_module "github.com/AI4Tuffy/ourfruit/modules/packages/conan"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"xorm.io/builder"
 )

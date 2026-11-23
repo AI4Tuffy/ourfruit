@@ -4,11 +4,11 @@
 package actions
 
 import (
-	"gitea.dev/models/perm"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unit"
-	"gitea.dev/modules/actions/jobparser"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/modules/actions/jobparser"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"go.yaml.in/yaml/v4"
 )

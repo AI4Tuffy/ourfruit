@@ -8,7 +8,7 @@ import (
 	"encoding/hex"
 	"strings"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 
 	"golang.org/x/crypto/pbkdf2"
 )

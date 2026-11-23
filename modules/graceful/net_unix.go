@@ -16,14 +16,14 @@ import (
 	"sync"
 	"time"
 
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 const (
 	listenFDsEnv = "LISTEN_FDS"
 	startFD      = 3
-	unlinkFDsEnv = "GITEA_UNLINK_FDS"
+	unlinkFDsEnv = "OURFRUIT_UNLINK_FDS"
 
 	notifySocketEnv    = "NOTIFY_SOCKET"
 	watchdogTimeoutEnv = "WATCHDOG_USEC"

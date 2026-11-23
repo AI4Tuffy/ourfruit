@@ -24,7 +24,7 @@ import (
 	"sort"
 	"strings"
 
-	"gitea.dev/build/openapi3gen"
+	"github.com/AI4Tuffy/ourfruit/build/openapi3gen"
 )
 
 const (

@@ -12,18 +12,18 @@ import (
 	"strings"
 	"testing"
 
-	asymkey_model "gitea.dev/models/asymkey"
-	audit_model "gitea.dev/models/audit"
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/test"
-	"gitea.dev/modules/timeutil"
-	"gitea.dev/services/auth/source/oauth2"
-	"gitea.dev/tests"
+	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/markbates/goth"
 	"github.com/markbates/goth/gothic"
@@ -155,7 +155,7 @@ func TestAdminAuditLogExport(t *testing.T) {
 		disposition, params, err := mime.ParseMediaType(resp.Header().Get("Content-Disposition"))
 		require.NoError(t, err)
 		assert.Equal(t, "attachment", disposition)
-		assert.True(t, strings.HasPrefix(params["filename"], "gitea-audit-log-"))
+		assert.True(t, strings.HasPrefix(params["filename"], "ourfruit-audit-log-"))
 		assert.True(t, strings.HasSuffix(params["filename"], ".jsonl"))
 
 		found := false

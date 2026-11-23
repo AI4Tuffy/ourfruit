@@ -14,7 +14,7 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/db"
 
 	"go.yaml.in/yaml/v4"
 	"xorm.io/xorm"

@@ -9,11 +9,11 @@ import (
 	"io"
 	"strings"
 
-	"gitea.dev/modules/highlight"
-	"gitea.dev/modules/htmlutil"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/markup"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/highlight"
+	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/niklasfasching/go-org/org"
 )

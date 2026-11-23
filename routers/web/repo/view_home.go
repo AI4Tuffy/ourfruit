@@ -12,24 +12,24 @@ import (
 	"strings"
 	"time"
 
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/db"
-	git_model "gitea.dev/models/git"
-	repo_model "gitea.dev/models/repo"
-	unit_model "gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/citation"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/htmlutil"
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/log"
-	repo_module "gitea.dev/modules/repository"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/svg"
-	"gitea.dev/modules/util"
-	"gitea.dev/routers/web/feed"
-	"gitea.dev/services/context"
-	repo_service "gitea.dev/services/repository"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/citation"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/svg"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/routers/web/feed"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 func checkOutdatedBranch(ctx *context.Context) {
@@ -96,7 +96,11 @@ func prepareClonePanel(ctx *context.Context) {
 }
 
 func prepareHomeSidebarCitationFile(ctx *context.Context) {
-	allEntries, err := ctx.Repo.Commit.Tree().ListEntries(ctx, ctx.Repo.GitRepo)
+	prepareCitationFile(ctx, ctx.Repo.Commit)
+}
+
+func prepareCitationFile(ctx *context.Context, commit *git.Commit) {
+	allEntries, err := commit.Tree().ListEntries(ctx, ctx.Repo.GitRepo)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
@@ -115,7 +119,7 @@ func prepareHomeSidebarCitationFile(ctx *context.Context) {
 		}
 		entry := allEntries[idx]
 		if entry.IsLink() {
-			res, err := git.EntryFollowLinks(ctx, ctx.Repo.GitRepo, ctx.Repo.Commit, entry.Name(), entry)
+			res, err := git.EntryFollowLinks(ctx, ctx.Repo.GitRepo, commit, entry.Name(), entry)
 			if err != nil || !isBlobSupported(res.TargetEntry) {
 				continue
 			}
@@ -123,7 +127,7 @@ func prepareHomeSidebarCitationFile(ctx *context.Context) {
 		}
 		content, err := entry.Blob(ctx.Repo.GitRepo).GetBlobContent(ctx, citation.MaxContentSize+1)
 		if err != nil {
-			log.Error("prepareHomeSidebarCitationFile: GetBlobContent: %v", err)
+			log.Error("prepareCitationFile: GetBlobContent: %v", err)
 			continue
 		}
 		apa, bibtex := "", content
@@ -273,7 +277,17 @@ func handleRepoEmptyOrBroken(ctx *context.Context) {
 		}
 	}
 	if showEmpty {
-		ctx.HTML(http.StatusOK, tplRepoEMPTY)
+		if ctx.Data["PageIsPaper"] == true && !ctx.Repo.Repository.IsBroken() {
+			if ctx.FormString("paper_commit") != "" || ctx.FormString("revision") != "" {
+				ctx.NotFound()
+				return
+			}
+			ctx.Data["PaperMissing"] = true
+			ctx.Data["PaperAtBranchHead"] = true
+			ctx.HTML(http.StatusOK, "repo/paper/read")
+		} else {
+			ctx.HTML(http.StatusOK, tplRepoEMPTY)
+		}
 		return
 	}
 
@@ -457,6 +471,12 @@ func Home(ctx *context.Context) {
 		return
 	}
 
+	// Previously shared materials links pointed to the root of a Git ref.
+	if ctx.Repo.TreePath == "" && ctx.Repo.RefFullName.RefType() == git.RefTypeCommit && strings.TrimSuffix(ctx.PathParam("*"), "/") == ctx.Repo.Commit.ID.String() && !isViewHomeOnlyContent(ctx) {
+		ctx.Redirect(ctx.Repo.RepoLink + "/materials?paper_commit=" + ctx.Repo.Commit.ID.String())
+		return
+	}
+
 	prepareHomeTreeSideBarSwitch(ctx)
 
 	// get the current git entry which doer user is currently looking at.
@@ -483,8 +503,7 @@ func Home(ctx *context.Context) {
 
 	if isTreePathRoot {
 		prepareFuncs = append(prepareFuncs,
-			checkOutdatedBranch,
-			prepareUpstreamDivergingInfo,
+			checkOutdatedBranch, prepareUpstreamDivergingInfo,
 			prepareHomeSidebarLicenses,
 			prepareHomeSidebarCitationFile,
 			prepareHomeSidebarLanguageStats,

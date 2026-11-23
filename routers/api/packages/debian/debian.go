@@ -11,16 +11,16 @@ import (
 	"net/http"
 	"strings"
 
-	"gitea.dev/models/db"
-	packages_model "gitea.dev/models/packages"
-	packages_module "gitea.dev/modules/packages"
-	debian_module "gitea.dev/modules/packages/debian"
-	"gitea.dev/modules/util"
-	"gitea.dev/routers/api/packages/helper"
-	"gitea.dev/services/context"
-	notify_service "gitea.dev/services/notify"
-	packages_service "gitea.dev/services/packages"
-	debian_service "gitea.dev/services/packages/debian"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	debian_module "github.com/AI4Tuffy/ourfruit/modules/packages/debian"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/routers/api/packages/helper"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
+	debian_service "github.com/AI4Tuffy/ourfruit/services/packages/debian"
 )
 
 func apiError(ctx *context.Context, status int, obj any) {

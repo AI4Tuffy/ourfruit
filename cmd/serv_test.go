@@ -6,8 +6,8 @@ package cmd
 import (
 	"testing"
 
-	"gitea.dev/models/perm"
-	"gitea.dev/modules/git"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 
 	"github.com/stretchr/testify/assert"
 )

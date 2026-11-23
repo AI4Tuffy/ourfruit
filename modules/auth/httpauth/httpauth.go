@@ -7,7 +7,7 @@ import (
 	"encoding/base64"
 	"strings"
 
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type BasicAuth struct {

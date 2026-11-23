@@ -9,11 +9,11 @@ import (
 	"io"
 	"time"
 
-	"gitea.dev/models/db"
-	packages_model "gitea.dev/models/packages"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"xorm.io/builder"
 )

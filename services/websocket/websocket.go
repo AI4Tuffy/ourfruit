@@ -7,11 +7,11 @@ import (
 	"bytes"
 	"context"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/setting"
-	notify_service "gitea.dev/services/notify"
-	"gitea.dev/services/pubsub"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
+	"github.com/AI4Tuffy/ourfruit/services/pubsub"
 )
 
 type wsNotifier struct {

@@ -20,10 +20,10 @@ import (
 	"testing/synctest"
 	"time"
 
-	"gitea.dev/modules/egress/policy"
-	"gitea.dev/modules/json"
-	base "gitea.dev/modules/migration"
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/egress/policy"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/google/go-github/v93/github"
 	"github.com/stretchr/testify/assert"

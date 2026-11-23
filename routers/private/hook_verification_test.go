@@ -6,8 +6,8 @@ package private
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
-	"gitea.dev/modules/git"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

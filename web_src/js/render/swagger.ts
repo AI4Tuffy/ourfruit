@@ -40,6 +40,7 @@ export function initSwaggerUI(container: HTMLElement, opts: {specText: string}):
 
   SwaggerUI({
     spec,
+    validatorUrl: null,
     domNode: container,
     deepLinking: window.location.protocol !== 'about:', // pushState fails inside about:srcdoc iframes
     docExpansion: 'none',

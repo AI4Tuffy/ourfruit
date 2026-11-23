@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	packages_model "gitea.dev/models/packages"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/json"
-	npm_module "gitea.dev/modules/packages/npm"
-	"gitea.dev/modules/timeutil"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	npm_module "github.com/AI4Tuffy/ourfruit/modules/packages/npm"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 
 	"github.com/hashicorp/go-version"
 	"github.com/stretchr/testify/assert"

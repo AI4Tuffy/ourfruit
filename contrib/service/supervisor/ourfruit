@@ -1,0 +1,16 @@
+[program:ourfruit]
+directory=/var/lib/ourfruit
+command=/usr/local/bin/ourfruit web --config /etc/ourfruit/app.ini
+autostart=true
+autorestart=true
+startsecs=10
+stdout_logfile=/var/log/ourfruit/stdout.log
+stdout_logfile_maxbytes=1MB
+stdout_logfile_backups=10
+stdout_capture_maxbytes=1MB
+stderr_logfile=/var/log/ourfruit/stderr.log
+stderr_logfile_maxbytes=1MB
+stderr_logfile_backups=10
+stderr_capture_maxbytes=1MB
+user = git
+environment = HOME="/home/git", USER="git", OURFRUIT_WORK_DIR="/var/lib/ourfruit"

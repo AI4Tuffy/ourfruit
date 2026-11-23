@@ -7,10 +7,10 @@ import (
 	"html/template"
 	"testing"
 
-	pull_model "gitea.dev/models/pull"
-	"gitea.dev/modules/fileicon"
-	"gitea.dev/modules/git"
-	"gitea.dev/services/gitdiff"
+	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
+	"github.com/AI4Tuffy/ourfruit/modules/fileicon"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 
 	"github.com/stretchr/testify/assert"
 )

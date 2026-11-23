@@ -6,8 +6,8 @@ package rpm
 import (
 	"context"
 
-	packages_model "gitea.dev/models/packages"
-	rpm_module "gitea.dev/modules/packages/rpm"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	rpm_module "github.com/AI4Tuffy/ourfruit/modules/packages/rpm"
 )
 
 // GetGroups gets all available groups

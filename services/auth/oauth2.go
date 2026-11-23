@@ -11,16 +11,16 @@ import (
 	"strings"
 	"time"
 
-	actions_model "gitea.dev/models/actions"
-	auth_model "gitea.dev/models/auth"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/auth/httpauth"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/timeutil"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/actions"
-	"gitea.dev/services/oauth2_provider"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/auth/httpauth"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/actions"
+	"github.com/AI4Tuffy/ourfruit/services/oauth2_provider"
 )
 
 var _ Method = &OAuth2{}

@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	module_git "gitea.dev/modules/git"
+	module_git "github.com/AI4Tuffy/ourfruit/modules/git"
 )
 
 // IsRefProtected checks whether a branch or tag ref is protected.

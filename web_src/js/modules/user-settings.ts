@@ -1,8 +1,5 @@
 /* eslint-disable no-restricted-globals -- this is the wrapper the rule points to */
-// Some people deploy Gitea under a subpath, so it needs prefix to avoid local storage key conflicts.
-// And these keys are for user settings only, it also needs a specific prefix,
-// in case in the future there are other uses of local storage, and/or we need to clear some keys when the quota is exceeded.
-const itemKeyPrefix = 'gitea:setting:';
+const itemKeyPrefix = 'ourfruit:setting:';
 
 function handleLocalStorageError(e: any) {
   // in the future, maybe we need to handle quota exceeded errors differently
@@ -10,21 +7,13 @@ function handleLocalStorageError(e: any) {
 }
 
 function getLocalStorageUserSetting(settingKey: string): string | null {
-  const legacyKey = settingKey;
   const itemKey = `${itemKeyPrefix}${settingKey}`;
   try {
-    const legacyValue = localStorage?.getItem(legacyKey) ?? null;
-    const value = localStorage?.getItem(itemKey) ?? null; // avoid undefined
-    if (value !== null && legacyValue !== null) {
-      // if both values exist, remove the legacy one
-      localStorage?.removeItem(legacyKey);
-    } else if (value === null && legacyValue !== null) {
-      // migrate legacy value to new key
-      localStorage?.removeItem(legacyKey);
-      localStorage?.setItem(itemKey, legacyValue);
-      return legacyValue;
-    }
-    return value;
+    const currentValue = localStorage?.getItem(itemKey) ?? null;
+    if (currentValue !== null) return currentValue;
+    const previousValue = localStorage?.getItem(`gitea:setting:${settingKey}`) ?? localStorage?.getItem(settingKey) ?? null;
+    if (previousValue !== null) localStorage?.setItem(itemKey, previousValue);
+    return previousValue;
   } catch (e) {
     handleLocalStorageError(e);
   }
@@ -32,10 +21,8 @@ function getLocalStorageUserSetting(settingKey: string): string | null {
 }
 
 function setLocalStorageUserSetting(settingKey: string, value: string) {
-  const legacyKey = settingKey;
   const itemKey = `${itemKeyPrefix}${settingKey}`;
   try {
-    localStorage?.removeItem(legacyKey);
     localStorage?.setItem(itemKey, value);
   } catch (e) {
     handleLocalStorageError(e);

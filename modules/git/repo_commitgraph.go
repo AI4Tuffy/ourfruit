@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"gitea.dev/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 )
 
 // WriteCommitGraph write commit graph to speed up repo access

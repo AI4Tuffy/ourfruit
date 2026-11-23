@@ -4,17 +4,17 @@
 package pkgspec
 
 import (
-	packages_model "gitea.dev/models/packages"
-	packages_service "gitea.dev/services/packages"
-	"gitea.dev/services/packages/alpine"
-	"gitea.dev/services/packages/arch"
-	"gitea.dev/services/packages/conan"
-	"gitea.dev/services/packages/conda"
-	"gitea.dev/services/packages/debian"
-	"gitea.dev/services/packages/nuget"
-	"gitea.dev/services/packages/rpm"
-	"gitea.dev/services/packages/terraform"
-	"gitea.dev/services/packages/vagrant"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
+	"github.com/AI4Tuffy/ourfruit/services/packages/alpine"
+	"github.com/AI4Tuffy/ourfruit/services/packages/arch"
+	"github.com/AI4Tuffy/ourfruit/services/packages/conan"
+	"github.com/AI4Tuffy/ourfruit/services/packages/conda"
+	"github.com/AI4Tuffy/ourfruit/services/packages/debian"
+	"github.com/AI4Tuffy/ourfruit/services/packages/nuget"
+	"github.com/AI4Tuffy/ourfruit/services/packages/rpm"
+	"github.com/AI4Tuffy/ourfruit/services/packages/terraform"
+	"github.com/AI4Tuffy/ourfruit/services/packages/vagrant"
 )
 
 func InitManager() error {

@@ -4,7 +4,7 @@ import {login, apiCreateFiles, apiCreateRepo, randomString} from './utils.ts';
 
 test('codeeditor textarea updates correctly', async ({page, request}) => {
   const repoName = `e2e-codeeditor-${randomString(8)}`;
-  const owner = env.GITEA_TEST_E2E_USER;
+  const owner = env.OURFRUIT_TEST_E2E_USER;
   await Promise.all([
     (async () => {
       await apiCreateRepo(request, {name: repoName});
@@ -20,7 +20,7 @@ test('codeeditor textarea updates correctly', async ({page, request}) => {
 
 test('preview and propose a markdown edit', async ({page, request}) => {
   const repoName = `e2e-editor-preview-${randomString(8)}`;
-  const owner = env.GITEA_TEST_E2E_USER;
+  const owner = env.OURFRUIT_TEST_E2E_USER;
   const repoPath = `/${owner}/${repoName}`;
   const filePath = 'docs/guide.md';
   const unchangedLine = 'Original guide context.';

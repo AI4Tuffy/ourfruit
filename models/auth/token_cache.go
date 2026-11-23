@@ -6,7 +6,7 @@ package auth
 import (
 	"sync"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	lru "github.com/hashicorp/golang-lru/v2"
 )

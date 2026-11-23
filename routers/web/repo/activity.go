@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"time"
 
-	activities_model "gitea.dev/models/activities"
-	git_model "gitea.dev/models/git"
-	"gitea.dev/models/unit"
-	"gitea.dev/modules/templates"
-	"gitea.dev/services/context"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 const (

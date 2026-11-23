@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	asymkey_model "gitea.dev/models/asymkey"
-	"gitea.dev/models/db"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util"
+	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"xorm.io/builder"
 )
@@ -74,7 +74,7 @@ func rewriteAllPrincipalKeys(ctx context.Context) error {
 			return err
 		}
 		if isExist {
-			bakPath := fmt.Sprintf("%s_%d.gitea_bak", fPath, time.Now().Unix())
+			bakPath := fmt.Sprintf("%s_%d.ourfruit_bak", fPath, time.Now().Unix())
 			if err = util.CopyFile(fPath, bakPath); err != nil {
 				return err
 			}

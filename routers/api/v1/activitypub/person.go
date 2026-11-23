@@ -6,7 +6,7 @@ package activitypub
 import (
 	"net/http"
 
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func NotImplemented(ctx *context.APIContext) {

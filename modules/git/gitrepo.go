@@ -7,9 +7,9 @@ import (
 	"context"
 	"io"
 
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/reqctx"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // contextKey is a value for use with context.WithValue.

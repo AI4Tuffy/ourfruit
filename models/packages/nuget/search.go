@@ -7,8 +7,8 @@ import (
 	"context"
 	"strings"
 
-	"gitea.dev/models/db"
-	packages_model "gitea.dev/models/packages"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 
 	"xorm.io/builder"
 )

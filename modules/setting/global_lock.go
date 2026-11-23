@@ -4,8 +4,8 @@
 package setting
 
 import (
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/nosql"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/nosql"
 )
 
 // GlobalLock represents configuration of global lock

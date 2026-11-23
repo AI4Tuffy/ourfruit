@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/cache"
+	"github.com/AI4Tuffy/ourfruit/modules/cache"
 )
 
 // LookupFederatedHost returns the avatar host from the email domain's SRV record. https://wiki.libravatar.org/api/

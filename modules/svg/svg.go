@@ -10,9 +10,9 @@ import (
 	"strings"
 	"sync"
 
-	gitea_html "gitea.dev/modules/htmlutil"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/public"
+	gitea_html "github.com/AI4Tuffy/ourfruit/modules/htmlutil"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/public"
 )
 
 type svgIconItem struct {

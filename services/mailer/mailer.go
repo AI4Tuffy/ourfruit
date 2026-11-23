@@ -7,13 +7,13 @@ package mailer
 import (
 	"context"
 
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/queue"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	sender_service "gitea.dev/services/mailer/sender"
-	notify_service "gitea.dev/services/notify"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/queue"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	sender_service "github.com/AI4Tuffy/ourfruit/services/mailer/sender"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 var mailQueue *queue.WorkerPoolQueue[*sender_service.Message]

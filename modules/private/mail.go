@@ -6,7 +6,7 @@ package private
 import (
 	"context"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // Email structure holds a data for sending general emails

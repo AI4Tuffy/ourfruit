@@ -10,14 +10,14 @@ import (
 	"reflect"
 	"strings"
 
-	"gitea.dev/modules/htmlutil"
-	"gitea.dev/modules/public"
-	"gitea.dev/modules/reqctx"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/translation"
-	"gitea.dev/modules/validation"
-	"gitea.dev/modules/web/middleware"
-	"gitea.dev/modules/web/types"
+	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
+	"github.com/AI4Tuffy/ourfruit/modules/public"
+	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
+	"github.com/AI4Tuffy/ourfruit/modules/web/types"
 
 	"github.com/go-chi/chi/v5"
 )

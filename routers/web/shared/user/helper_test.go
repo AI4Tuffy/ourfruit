@@ -6,7 +6,7 @@ package user
 import (
 	"testing"
 
-	"gitea.dev/models/user"
+	"github.com/AI4Tuffy/ourfruit/models/user"
 
 	"github.com/stretchr/testify/assert"
 )

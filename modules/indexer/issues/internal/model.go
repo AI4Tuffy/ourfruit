@@ -6,10 +6,10 @@ package internal
 import (
 	"strconv"
 
-	"gitea.dev/models/db"
-	"gitea.dev/modules/indexer"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 )
 
 // IndexerData data stored in the issue indexer

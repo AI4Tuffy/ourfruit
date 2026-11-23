@@ -10,7 +10,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/go-redsync/redsync/v4"
 	"github.com/stretchr/testify/assert"

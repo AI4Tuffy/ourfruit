@@ -7,7 +7,7 @@ package migration
 import (
 	"context"
 
-	"gitea.dev/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 // Downloader downloads the site repo information

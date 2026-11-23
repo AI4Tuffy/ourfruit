@@ -18,13 +18,13 @@ import (
 	"sync"
 	"syscall"
 
-	asymkey_model "gitea.dev/models/asymkey"
-	"gitea.dev/modules/generate"
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/process"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util"
+	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
+	"github.com/AI4Tuffy/ourfruit/modules/generate"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/process"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	gossh "golang.org/x/crypto/ssh"
 )
@@ -330,12 +330,11 @@ func GenKeyPair(keyPath string, keyType generate.SSHKeyType, bits int) error {
 
 // InitDefaultHostKeys mirrors how ssh-keygen -A operates
 // it runs checks if public and private keys are already defined and creates new ones if not present
-// key naming does not follow the OpenSSH convention due to existing settings being gitea.{KeyType} so generation follows gitea convention
 func InitDefaultHostKeys(path string) (keyFiles []string, _ error) {
 	var errs []error
 	keyTypes := []generate.SSHKeyType{generate.SSHKeyRSA, generate.SSHKeyECDSA, generate.SSHKeyED25519}
 	for _, keyType := range keyTypes {
-		keyPath := filepath.Join(path, "gitea."+string(keyType))
+		keyPath := filepath.Join(path, "ourfruit."+string(keyType))
 		_, errStatPriv := os.Stat(keyPath)
 		if errStatPriv != nil {
 			err := GenKeyPair(keyPath, keyType, 0)

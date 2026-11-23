@@ -8,11 +8,11 @@ import (
 	"errors"
 	"sync"
 
-	activities_model "gitea.dev/models/activities"
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/modules/log"
-	"gitea.dev/services/context"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // StopwatchTmplInfo is a view on a stopwatch specifically for template rendering

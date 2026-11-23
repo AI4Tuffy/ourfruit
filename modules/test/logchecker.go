@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 type LogChecker struct {

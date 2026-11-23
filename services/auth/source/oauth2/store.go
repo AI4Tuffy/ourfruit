@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"gitea.dev/modules/log"
-	session_module "gitea.dev/modules/session"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	session_module "github.com/AI4Tuffy/ourfruit/modules/session"
 
 	"github.com/gorilla/sessions"
 )

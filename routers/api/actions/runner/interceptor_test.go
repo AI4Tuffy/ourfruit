@@ -7,8 +7,8 @@ import (
 	"crypto/sha256"
 	"testing"
 
-	actions_model "gitea.dev/models/actions"
-	auth_model "gitea.dev/models/auth"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 
 	"github.com/stretchr/testify/assert"
 )

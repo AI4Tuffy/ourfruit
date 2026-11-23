@@ -8,8 +8,8 @@ import (
 	"errors"
 	"fmt"
 
-	"gitea.dev/modules/auth/password/pwn"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/auth/password/pwn"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 var ErrIsPwned = errors.New("password has been pwned")

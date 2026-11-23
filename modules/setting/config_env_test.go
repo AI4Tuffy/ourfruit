@@ -31,10 +31,10 @@ func TestDecodeEnvSectionKey(t *testing.T) {
 }
 
 func TestDecodeEnvironmentKey(t *testing.T) {
-	prefix := "GITEA__"
+	prefix := "OURFRUIT__"
 	suffix := "__FILE"
 
-	for _, input := range []string{"SEC__KEY", "GITEA__SEC"} {
+	for _, input := range []string{"SEC__KEY", "OURFRUIT__SEC"} {
 		ok, section, key, file := decodeEnvironmentKey(prefix, suffix, input)
 		assert.False(t, ok)
 		assert.Empty(t, section)
@@ -42,13 +42,13 @@ func TestDecodeEnvironmentKey(t *testing.T) {
 		assert.False(t, file)
 	}
 
-	ok, section, key, file := decodeEnvironmentKey(prefix, suffix, "GITEA____KEY")
+	ok, section, key, file := decodeEnvironmentKey(prefix, suffix, "OURFRUIT____KEY")
 	assert.True(t, ok)
 	assert.Empty(t, section)
 	assert.Equal(t, "KEY", key)
 	assert.False(t, file)
 
-	ok, section, key, file = decodeEnvironmentKey(prefix, suffix, "GITEA__SEC__KEY")
+	ok, section, key, file = decodeEnvironmentKey(prefix, suffix, "OURFRUIT__SEC__KEY")
 	assert.True(t, ok)
 	assert.Equal(t, "sec", section)
 	assert.Equal(t, "KEY", key)
@@ -56,13 +56,13 @@ func TestDecodeEnvironmentKey(t *testing.T) {
 
 	// with "__FILE" suffix, it doesn't support to write "[sec].FILE" to config (no such key FILE is used in Gitea)
 	// but it could be fixed in the future by adding a new suffix like "__VALUE" (no such key VALUE is used in Gitea either)
-	ok, section, key, file = decodeEnvironmentKey(prefix, suffix, "GITEA__SEC__FILE")
+	ok, section, key, file = decodeEnvironmentKey(prefix, suffix, "OURFRUIT__SEC__FILE")
 	assert.False(t, ok)
 	assert.Empty(t, section)
 	assert.Empty(t, key)
 	assert.True(t, file)
 
-	ok, section, key, file = decodeEnvironmentKey(prefix, suffix, "GITEA__SEC__KEY__FILE")
+	ok, section, key, file = decodeEnvironmentKey(prefix, suffix, "OURFRUIT__SEC__KEY__FILE")
 	assert.True(t, ok)
 	assert.Equal(t, "sec", section)
 	assert.Equal(t, "KEY", key)
@@ -84,16 +84,22 @@ key = old
 `)
 	assert.NoError(t, err)
 
-	changed = EnvironmentToConfig(cfg, []string{"GITEA__sec__key=new"})
+	changed = EnvironmentToConfig(cfg, []string{"OURFRUIT__sec__key=new"})
 	assert.True(t, changed)
 	assert.Equal(t, "new", cfg.Section("sec").Key("key").String())
 
-	changed = EnvironmentToConfig(cfg, []string{"GITEA__sec__key=new"})
+	changed = EnvironmentToConfig(cfg, []string{"OURFRUIT__sec__key=new"})
 	assert.False(t, changed)
+
+	envs := []string{"OURFRUIT__sec__key=new", "GITEA__SEC__KEY=legacy", "GITEA__sec__other=old"}
+	assert.True(t, EnvironmentToConfig(cfg, envs))
+	assert.Equal(t, "new", cfg.Section("sec").Key("key").String())
+	assert.Equal(t, "old", cfg.Section("sec").Key("other").String())
+	assert.False(t, EnvironmentToConfig(cfg, envs))
 
 	tmpFile := t.TempDir() + "/the-file"
 	_ = os.WriteFile(tmpFile, []byte("value-from-file"), 0o644)
-	changed = EnvironmentToConfig(cfg, []string{"GITEA__sec__key__FILE=" + tmpFile})
+	changed = EnvironmentToConfig(cfg, []string{"OURFRUIT__sec__key__FILE=" + tmpFile})
 	assert.True(t, changed)
 	assert.Equal(t, "value-from-file", cfg.Section("sec").Key("key").String())
 
@@ -106,7 +112,7 @@ key = old
 	} {
 		cfg, _ = NewConfigProviderFromData("")
 		_ = os.WriteFile(tmpFile, []byte(tc.content), 0o644)
-		EnvironmentToConfig(cfg, []string{"GITEA__sec__key__FILE=" + tmpFile})
+		EnvironmentToConfig(cfg, []string{"OURFRUIT__sec__key__FILE=" + tmpFile})
 		assert.Equal(t, tc.want, cfg.Section("sec").Key("key").String())
 	}
 }
@@ -120,7 +126,7 @@ key = some
 `)
 	assert.NoError(t, err)
 
-	changed := EnvironmentToConfig(cfg, []string{"GITEA__sec_0X2E_sub__key=some"})
+	changed := EnvironmentToConfig(cfg, []string{"OURFRUIT__sec_0X2E_sub__key=some"})
 	assert.True(t, changed)
 
 	tmpFile := t.TempDir() + "/test-sub-sec-key.ini"

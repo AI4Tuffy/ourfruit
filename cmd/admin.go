@@ -8,12 +8,12 @@ import (
 	"context"
 	"fmt"
 
-	"gitea.dev/models/db"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
-	repo_module "gitea.dev/modules/repository"
-	"gitea.dev/services/audit"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"github.com/urfave/cli/v3"
 )

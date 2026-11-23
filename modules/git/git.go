@@ -12,13 +12,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitea.dev/modules/cache"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/globallock"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/tempdir"
-	"gitea.dev/modules/testlogger"
+	"github.com/AI4Tuffy/ourfruit/modules/cache"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/globallock"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/tempdir"
+	"github.com/AI4Tuffy/ourfruit/modules/testlogger"
 
 	"github.com/hashicorp/go-version"
 )
@@ -189,7 +189,7 @@ func RunGitTests(m interface{ Run() int }) {
 
 func runGitTests(m interface{ Run() int }) int {
 	_ = cache.Init()
-	gitHomePath, cleanup, err := tempdir.OsTempDir("gitea-test").MkdirTempRandom("git-home")
+	gitHomePath, cleanup, err := tempdir.OsTempDir("ourfruit-test").MkdirTempRandom("git-home")
 	if err != nil {
 		return testlogger.MainErrorf("unable to create temp dir: %v", err)
 	}

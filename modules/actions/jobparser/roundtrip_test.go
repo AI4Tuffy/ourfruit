@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"gitea.dev/actionslib/pkg/model"
-
 	"github.com/stretchr/testify/require"
 )
 

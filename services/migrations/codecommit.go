@@ -16,12 +16,12 @@ import (
 	"strings"
 	"time"
 
-	git_module "gitea.dev/modules/git"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/log"
-	base "gitea.dev/modules/migration"
-	"gitea.dev/modules/structs"
+	git_module "github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 var (

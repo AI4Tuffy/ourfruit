@@ -9,11 +9,11 @@ import (
 	"path"
 	"strconv"
 
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/markup/markdown"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"go.yaml.in/yaml/v4"
 )

@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"os"
 
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/git/gitrepo"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type FastImportInit struct {

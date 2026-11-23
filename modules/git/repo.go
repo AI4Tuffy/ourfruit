@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"gitea.dev/modules/cache"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/git/gitrepo"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/cache"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type RepositoryFacade = gitrepo.RepositoryFacade

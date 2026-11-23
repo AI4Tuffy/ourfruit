@@ -8,13 +8,13 @@ import (
 	"html"
 	"net/http"
 
-	"gitea.dev/modules/public"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/web"
-	"gitea.dev/routers/common"
-	"gitea.dev/routers/web/healthcheck"
-	"gitea.dev/routers/web/misc"
-	"gitea.dev/services/forms"
+	"github.com/AI4Tuffy/ourfruit/modules/public"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/routers/common"
+	"github.com/AI4Tuffy/ourfruit/routers/web/healthcheck"
+	"github.com/AI4Tuffy/ourfruit/routers/web/misc"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
 
 // Routes registers the installation routes

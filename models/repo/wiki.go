@@ -8,8 +8,8 @@ import (
 	"context"
 	"fmt"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/util"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // ErrWikiAlreadyExist represents a "WikiAlreadyExist" kind of error.

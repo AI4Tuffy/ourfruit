@@ -25,13 +25,13 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/models/packages"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	chef_module "gitea.dev/modules/packages/chef"
-	"gitea.dev/modules/setting"
-	chef_router "gitea.dev/routers/api/packages/chef"
-	"gitea.dev/tests"
+	"github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	chef_module "github.com/AI4Tuffy/ourfruit/modules/packages/chef"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	chef_router "github.com/AI4Tuffy/ourfruit/routers/api/packages/chef"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
 )

@@ -7,13 +7,13 @@ import (
 	"net/http"
 	"strings"
 
-	user_model "gitea.dev/models/user"
-	chef_module "gitea.dev/modules/packages/chef"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	"gitea.dev/modules/util"
-	shared "gitea.dev/routers/web/shared/packages"
-	"gitea.dev/services/context"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	chef_module "github.com/AI4Tuffy/ourfruit/modules/packages/chef"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	shared "github.com/AI4Tuffy/ourfruit/routers/web/shared/packages"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 const (

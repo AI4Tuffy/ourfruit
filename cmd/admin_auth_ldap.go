@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"strings"
 
-	"gitea.dev/models/auth"
-	"gitea.dev/modules/util"
-	auth_service "gitea.dev/services/auth"
-	"gitea.dev/services/auth/source/ldap"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	auth_service "github.com/AI4Tuffy/ourfruit/services/auth"
+	"github.com/AI4Tuffy/ourfruit/services/auth/source/ldap"
 
 	"github.com/urfave/cli/v3"
 )

@@ -7,15 +7,15 @@ import (
 	"html/template"
 	"net/http"
 
-	actions_model "gitea.dev/models/actions"
-	git_model "gitea.dev/models/git"
-	issues_model "gitea.dev/models/issues"
-	pull_model "gitea.dev/models/pull"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	actions_module "gitea.dev/modules/actions"
-	"gitea.dev/modules/commitstatus"
-	"gitea.dev/services/context"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	actions_module "github.com/AI4Tuffy/ourfruit/modules/actions"
+	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func DevtestPullMergeBox(ctx *context.Context) {

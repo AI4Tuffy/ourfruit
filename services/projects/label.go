@@ -6,9 +6,9 @@ package project
 import (
 	"context"
 
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	project_model "gitea.dev/models/project"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 )
 
 func GetProjectLabels(ctx context.Context, project *project_model.Project) ([]*issues_model.Label, error) {

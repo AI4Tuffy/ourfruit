@@ -11,8 +11,8 @@ import (
 	"runtime"
 	"time"
 
-	process_module "gitea.dev/modules/process"
-	"gitea.dev/services/context"
+	process_module "github.com/AI4Tuffy/ourfruit/modules/process"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // Processes prints out the processes

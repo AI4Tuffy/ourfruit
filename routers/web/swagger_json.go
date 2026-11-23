@@ -8,10 +8,10 @@ import (
 	"net/http"
 	"strings"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func swaggerJsonServe(ctx *context.Context, file string) {
@@ -21,8 +21,8 @@ func swaggerJsonServe(ctx *context.Context, file string) {
 		return
 	}
 	r := strings.NewReplacer(
-		"0.0.0+GITEA-API-APP-VERSION", template.JSEscapeString(setting.AppVer),
-		"/GITEA-API-APP-SUBURL/", template.JSEscapeString(setting.AppSubURL)+"/",
+		"0.0.0+OURFRUIT-API-APP-VERSION", template.JSEscapeString(setting.AppVer),
+		"/OURFRUIT-API-APP-SUBURL/", template.JSEscapeString(setting.AppSubURL)+"/",
 	)
 	ctx.Resp.Header().Set("Content-Type", "application/json")
 	_, _ = r.WriteString(ctx.Resp, util.UnsafeBytesToString(buf))

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 )
 
 // CommitsCountOptions the options when counting commits

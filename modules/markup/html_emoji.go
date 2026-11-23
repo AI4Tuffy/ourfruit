@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode"
 
-	"gitea.dev/modules/emoji"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/emoji"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"

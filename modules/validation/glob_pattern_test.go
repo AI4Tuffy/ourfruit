@@ -6,7 +6,7 @@ package validation
 import (
 	"testing"
 
-	"gitea.dev/modules/glob"
+	"github.com/AI4Tuffy/ourfruit/modules/glob"
 )
 
 func getGlobPatternErrorString(pattern string) string {

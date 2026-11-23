@@ -9,15 +9,15 @@ import (
 	"io/fs"
 	"strings"
 
-	"gitea.dev/models/git"
-	"gitea.dev/models/packages"
-	"gitea.dev/models/repo"
-	"gitea.dev/models/user"
-	"gitea.dev/modules/log"
-	packages_module "gitea.dev/modules/packages"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/storage"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/models/git"
+	"github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/storage"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type commonStorageCheckOptions struct {

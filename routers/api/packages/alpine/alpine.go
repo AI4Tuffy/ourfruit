@@ -13,15 +13,15 @@ import (
 	"net/http"
 	"strings"
 
-	packages_model "gitea.dev/models/packages"
-	"gitea.dev/modules/json"
-	packages_module "gitea.dev/modules/packages"
-	alpine_module "gitea.dev/modules/packages/alpine"
-	"gitea.dev/modules/util"
-	"gitea.dev/routers/api/packages/helper"
-	"gitea.dev/services/context"
-	packages_service "gitea.dev/services/packages"
-	alpine_service "gitea.dev/services/packages/alpine"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	alpine_module "github.com/AI4Tuffy/ourfruit/modules/packages/alpine"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/routers/api/packages/helper"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
+	alpine_service "github.com/AI4Tuffy/ourfruit/services/packages/alpine"
 )
 
 func apiError(ctx *context.Context, status int, obj any) {

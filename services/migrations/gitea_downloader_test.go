@@ -17,15 +17,15 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/models/unittest"
-	base "gitea.dev/modules/migration"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestGiteaDownloadRepo(t *testing.T) {
-	token := os.Getenv("GITEA_TEST_OFFICIAL_SITE_TOKEN")
+	token := os.Getenv("OURFRUIT_TEST_OFFICIAL_SITE_TOKEN")
 	liveMode := token != ""
 
 	_, callerFile, _, _ := runtime.Caller(0)

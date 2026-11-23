@@ -7,9 +7,9 @@ import (
 	"context"
 	"encoding/binary"
 
-	"gitea.dev/modelmigration/base"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // unmarshalHandleDoubleEncode - due to a bug in xorm (see https://gitea.com/xorm/xorm/pulls/1957) - it's

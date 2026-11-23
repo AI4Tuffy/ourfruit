@@ -4,8 +4,8 @@
 package web
 
 import (
-	"gitea.dev/modules/web"
-	"gitea.dev/routers/web/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/routers/web/repo"
 )
 
 func addOwnerRepoGitHTTPRouters(m *web.Router, middlewares ...any) {

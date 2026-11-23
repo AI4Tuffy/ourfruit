@@ -4,9 +4,9 @@
 package repo
 
 import (
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/services/context"
-	notify_service "gitea.dev/services/notify"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 // IssueStartStopwatch creates a stopwatch for the given issue.

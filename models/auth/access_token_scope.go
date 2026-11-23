@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"gitea.dev/models/perm"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
 )
 
 // AccessTokenScopeCategory represents the scope category for an access token

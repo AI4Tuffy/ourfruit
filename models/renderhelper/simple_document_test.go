@@ -6,7 +6,7 @@ package renderhelper
 import (
 	"testing"
 
-	"gitea.dev/modules/markup/markdown"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 
 	"github.com/stretchr/testify/assert"
 )

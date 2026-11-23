@@ -8,7 +8,7 @@ import (
 	"os/user"
 	"strings"
 
-	"gitea.dev/modules/consts"
+	"github.com/AI4Tuffy/ourfruit/modules/consts"
 )
 
 // CurrentUsername return current login OS username

@@ -1,9 +1,9 @@
 declare namespace NodeJS {
   interface ProcessEnv {
-    GITEA_TEST_E2E_DOMAIN: string;
-    GITEA_TEST_E2E_USER: string;
-    GITEA_TEST_E2E_EMAIL: string;
-    GITEA_TEST_E2E_PASSWORD: string;
-    GITEA_TEST_E2E_URL: string;
+    OURFRUIT_TEST_E2E_DOMAIN: string;
+    OURFRUIT_TEST_E2E_USER: string;
+    OURFRUIT_TEST_E2E_EMAIL: string;
+    OURFRUIT_TEST_E2E_PASSWORD: string;
+    OURFRUIT_TEST_E2E_URL: string;
   }
 }

@@ -7,14 +7,14 @@ import (
 	"context"
 	"slices"
 
-	issues_model "gitea.dev/models/issues"
-	project_model "gitea.dev/models/project"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/util"
-	issue_service "gitea.dev/services/issue"
-	notify_service "gitea.dev/services/notify"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	project_model "github.com/AI4Tuffy/ourfruit/models/project"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 func init() {

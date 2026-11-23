@@ -8,7 +8,7 @@ import (
 	"errors"
 	"net/http"
 
-	"gitea.dev/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 
 	"github.com/google/go-github/v93/github"
 )

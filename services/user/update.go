@@ -7,17 +7,17 @@ import (
 	"context"
 	"fmt"
 
-	audit_model "gitea.dev/models/audit"
-	auth_model "gitea.dev/models/auth"
-	user_model "gitea.dev/models/user"
-	password_module "gitea.dev/modules/auth/password"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/structs"
-	"gitea.dev/modules/system"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/audit"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	password_module "github.com/AI4Tuffy/ourfruit/modules/auth/password"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/system"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 type UpdateOptionField[T any] struct {

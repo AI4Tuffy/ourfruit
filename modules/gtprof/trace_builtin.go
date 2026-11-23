@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gitea.dev/modules/tailmsg"
+	"github.com/AI4Tuffy/ourfruit/modules/tailmsg"
 )
 
 type traceBuiltinStarter struct{}

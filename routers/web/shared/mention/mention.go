@@ -6,8 +6,8 @@ package mention
 import (
 	"context"
 
-	"gitea.dev/models/organization"
-	user_model "gitea.dev/models/user"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 )
 
 // Mention is the JSON structure returned by mention autocomplete endpoints.

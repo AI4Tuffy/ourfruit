@@ -7,8 +7,8 @@ import (
 	"context"
 	"fmt"
 
-	"gitea.dev/modelmigration/base"
-	"gitea.dev/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 )
 
 func FixReleaseSha1OnReleaseTable(ctx context.Context, x base.EngineMigration) error {

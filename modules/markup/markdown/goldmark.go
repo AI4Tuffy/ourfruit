@@ -6,11 +6,11 @@ package markdown
 import (
 	"fmt"
 
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/highlight"
-	"gitea.dev/modules/markup"
-	"gitea.dev/modules/markup/internal"
-	"gitea.dev/modules/markup/markdown/math"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/highlight"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/internal"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown/math"
 
 	"github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"

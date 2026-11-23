@@ -112,6 +112,6 @@ STORAGE_TYPE = minio
 
 	assert.NoError(t, loadAttachmentFrom(cfg))
 	assert.EqualValues(t, "minio", Attachment.Storage.Type)
-	assert.Equal(t, "gitea", Attachment.Storage.MinioConfig.Bucket)
+	assert.Equal(t, "ourfruit", Attachment.Storage.MinioConfig.Bucket)
 	assert.Equal(t, "attachments/", Attachment.Storage.MinioConfig.BasePath)
 }

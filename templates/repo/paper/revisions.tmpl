@@ -1,0 +1,41 @@
+{{template "base/head" .}}
+<main class="page-content repository" aria-label="{{.Title}}">
+	{{template "repo/header" .}}
+	<div class="ui container paper-reading-column">
+		<div class="flex-left-right tw-flex-wrap">
+			<h1>{{ctx.Locale.Tr "repo.paper.revisions"}}</h1>
+			<div class="flex-text-block">
+				<a href="{{.RepoLink}}?draft=true">{{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
+				{{if .PaperPublishCommit}}
+					<details>
+						<summary class="ui primary button">{{ctx.Locale.Tr "repo.paper.publish_revision"}}</summary>
+						<form class="ui form form-fetch-action tw-mt-3" method="post" action="{{.RepoLink}}/revisions">
+							<input type="hidden" name="commit" value="{{.PaperPublishCommit}}">
+							<div class="required field">
+								<label for="revision-title">{{ctx.Locale.Tr "repo.paper.revision_summary"}}</label>
+								<input id="revision-title" name="title" maxlength="255" required>
+							</div>
+							<button class="ui primary button" type="submit">{{ctx.Locale.Tr "repo.paper.publish_revision"}}</button>
+						</form>
+					</details>
+				{{end}}
+			</div>
+		</div>
+		<div class="flex-list">
+			{{range $release := .PaperRevisions}}
+				<div class="flex-item">
+					{{svg "octicon-history" 20}}
+					<div class="flex-item-main">
+						<div class="flex-item-title"><a href="{{$.RepoLink}}?revision={{$release.ID}}">{{ctx.Locale.Tr (Iif (eq $release.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.FullTime $release.PublishedUnix}}</a></div>
+						{{if ne $release.Title $release.TagName}}<div>{{$release.Title}}</div>{{end}}
+						{{if $release.Note}}<div class="muted tw-line-clamp-2">{{$release.Note}}</div>{{end}}
+					</div>
+				</div>
+			{{else}}
+				<p>{{ctx.Locale.Tr "repo.paper.no_revisions"}}</p>
+			{{end}}
+		</div>
+		{{template "base/paginate" .}}
+	</div>
+</main>
+{{template "base/footer" .}}

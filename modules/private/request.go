@@ -8,8 +8,8 @@ import (
 	"io"
 	"net/http"
 
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
 )
 
 // ResponseText is used to get the response as text, instead of parsing it as JSON.

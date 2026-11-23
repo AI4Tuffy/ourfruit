@@ -6,9 +6,9 @@ package actions
 import (
 	"net/http"
 
-	"gitea.dev/modules/web"
-	"gitea.dev/routers/api/actions/ping"
-	"gitea.dev/routers/api/actions/runner"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/routers/api/actions/ping"
+	"github.com/AI4Tuffy/ourfruit/routers/api/actions/runner"
 )
 
 func Routes(prefix string) *web.Router {

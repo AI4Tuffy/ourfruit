@@ -7,9 +7,9 @@ import (
 	"context"
 	"fmt"
 
-	git_model "gitea.dev/models/git"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/git"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 )
 
 // UpdateRepoSize updates the repository size, calculating it using getDirectorySize

@@ -10,11 +10,11 @@ import (
 	"io"
 	"strings"
 
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/packages"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/validation"
-	"gitea.dev/modules/zstd"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/zstd"
 )
 
 var (

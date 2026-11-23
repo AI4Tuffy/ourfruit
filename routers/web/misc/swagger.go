@@ -6,7 +6,7 @@ package misc
 import (
 	"net/http"
 
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func Swagger(ctx *context.Context) {

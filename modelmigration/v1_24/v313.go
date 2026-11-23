@@ -6,7 +6,7 @@ package v1_24
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 )
 
 func MovePinOrderToTableIssuePin(_ context.Context, x base.EngineMigration) error {

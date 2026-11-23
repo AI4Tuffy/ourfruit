@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.dev/modules/translation"
-	"gitea.dev/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
 
 	"github.com/stretchr/testify/assert"
 )

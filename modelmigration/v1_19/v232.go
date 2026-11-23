@@ -6,8 +6,8 @@ package v1_19
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 func AlterPackageVersionMetadataToLongText(_ context.Context, x base.EngineMigration) error {

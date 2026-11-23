@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 
-	"gitea.dev/modules/assetfs"
+	"github.com/AI4Tuffy/ourfruit/modules/assetfs"
 )
 
 func main() {

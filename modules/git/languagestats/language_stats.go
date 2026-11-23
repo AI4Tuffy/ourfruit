@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode"
 
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/git/attribute"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git/attribute"
 )
 
 const (

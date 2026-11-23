@@ -3,7 +3,7 @@
 
 package setting
 
-import "gitea.dev/modules/log"
+import "github.com/AI4Tuffy/ourfruit/modules/log"
 
 type OtherConfig struct {
 	ShowFooterVersion          bool

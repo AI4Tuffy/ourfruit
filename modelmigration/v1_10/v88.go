@@ -8,7 +8,7 @@ import (
 	"crypto/sha1"
 	"fmt"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 )
 
 func hashContext(context string) string {

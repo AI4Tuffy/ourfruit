@@ -12,14 +12,14 @@ import (
 	"sort"
 	"strings"
 
-	packages_model "gitea.dev/models/packages"
-	packages_module "gitea.dev/modules/packages"
-	vagrant_module "gitea.dev/modules/packages/vagrant"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util"
-	"gitea.dev/routers/api/packages/helper"
-	"gitea.dev/services/context"
-	packages_service "gitea.dev/services/packages"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	vagrant_module "github.com/AI4Tuffy/ourfruit/modules/packages/vagrant"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/routers/api/packages/helper"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 
 	"github.com/hashicorp/go-version"
 )

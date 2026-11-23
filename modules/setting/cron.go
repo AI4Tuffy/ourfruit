@@ -5,6 +5,10 @@ package setting
 
 import "reflect"
 
+func UpdateCheckerEndpoint() string {
+	return CfgProvider.Section("cron.update_checker").Key("HTTP_ENDPOINT").String()
+}
+
 // GetCronSettings maps the cron subsection to the provided config
 func GetCronSettings(name string, config any) (any, error) {
 	return getCronSettings(CfgProvider, name, config)

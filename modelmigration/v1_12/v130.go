@@ -6,9 +6,9 @@ package v1_12
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 func ExpandWebhooks(_ context.Context, x base.EngineMigration) error {

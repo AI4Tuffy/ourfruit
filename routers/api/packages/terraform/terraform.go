@@ -14,15 +14,15 @@ import (
 	"sync"
 	"unicode"
 
-	packages_model "gitea.dev/models/packages"
-	"gitea.dev/modules/globallock"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/optional"
-	packages_module "gitea.dev/modules/packages"
-	terraform_module "gitea.dev/modules/packages/terraform"
-	"gitea.dev/routers/api/packages/helper"
-	"gitea.dev/services/context"
-	packages_service "gitea.dev/services/packages"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/globallock"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	terraform_module "github.com/AI4Tuffy/ourfruit/modules/packages/terraform"
+	"github.com/AI4Tuffy/ourfruit/routers/api/packages/helper"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 var packageNameRegex = sync.OnceValue(func() *regexp.Regexp {

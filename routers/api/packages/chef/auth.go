@@ -25,10 +25,10 @@ import (
 	"sync"
 	"time"
 
-	user_model "gitea.dev/models/user"
-	chef_module "gitea.dev/modules/packages/chef"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/auth"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	chef_module "github.com/AI4Tuffy/ourfruit/modules/packages/chef"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/auth"
 )
 
 const (

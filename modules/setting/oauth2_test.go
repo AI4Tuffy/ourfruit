@@ -7,8 +7,8 @@ import (
 	"os"
 	"testing"
 
-	"gitea.dev/modules/generate"
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/generate"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 )

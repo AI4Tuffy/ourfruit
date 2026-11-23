@@ -25,9 +25,7 @@ and `backend`. The `bindata` tag embeds the frontend assets into the binary and 
 only needed when packaging a self-contained build, so leave it out during
 development.
 
-See `make help` for all available targets, and the workflows in
-[`.github/workflows`](https://github.com/go-gitea/gitea/tree/main/.github/workflows)
-to see how continuous integration builds and checks Gitea.
+See `make help` for all available targets.
 
 ## Building continuously
 
@@ -50,8 +48,7 @@ startup file to make it permanent.
 
 ## Formatting, linting and checks
 
-Continuous integration rejects pull requests that fail formatting, linting, or
-consistency checks. Format your code first:
+Format your code before running the checks:
 
 ```bash
 make fmt
@@ -68,8 +65,8 @@ make lint-frontend
 ```
 
 Many linters can fix issues automatically with `make lint-fix` (or the scoped
-`make lint-backend-fix` / `make lint-frontend-fix`). The combined consistency
-checks that CI runs are available as `make checks`.
+`make lint-backend-fix` / `make lint-frontend-fix`). Run the combined consistency
+checks with `make checks`.
 
 ## Building and adding SVGs
 
@@ -92,7 +89,7 @@ make generate-swagger
 make swagger-validate
 ```
 
-CI verifies the committed spec is up to date with:
+Verify the committed spec is up to date with:
 
 ```bash
 make swagger-check

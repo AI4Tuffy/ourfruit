@@ -7,14 +7,14 @@ import (
 	"errors"
 	"html/template"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/translation"
-	"gitea.dev/modules/util"
-	asymkey_service "gitea.dev/services/asymkey"
-	"gitea.dev/services/context"
-	pull_service "gitea.dev/services/pull"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 )
 
 var mergeStyleTrKeys = map[repo_model.MergeStyle]struct{ shortName, description string }{

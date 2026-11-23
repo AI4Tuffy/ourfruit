@@ -6,9 +6,9 @@ package issue
 import (
 	"context"
 
-	issues_model "gitea.dev/models/issues"
-	user_model "gitea.dev/models/user"
-	notify_service "gitea.dev/services/notify"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 func AssignOrRemoveProjects(ctx context.Context, issue *issues_model.Issue, doer *user_model.User, newProjectIDs []int64) error {

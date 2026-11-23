@@ -10,14 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/modules/indexer/issues/internal/tests"
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/internal/tests"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestElasticsearchIndexer(t *testing.T) {
-	// The elasticsearch instance started by pull-db-tests.yml > test-unit > services > elasticsearch
 	rawURL := test.ExternalServiceHTTP(t, "TEST_ELASTICSEARCH_URL", "http://elastic:changeme@elasticsearch:9200")
 
 	// Go's net/http does not auto-attach URL userinfo as Basic Auth, so extract

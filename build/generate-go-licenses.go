@@ -36,8 +36,8 @@ var globalVars = sync.OnceValue(func() (ret struct {
 
 // ignoredNames are LicenseEntry.Name values to exclude from the output.
 var ignoredNames = map[string]bool{
-	"gitea.dev":                 true,
-	"gitea.dev/options/license": true,
+	"github.com/AI4Tuffy/ourfruit":                 true,
+	"github.com/AI4Tuffy/ourfruit/options/license": true,
 }
 
 var excludedExt = map[string]bool{

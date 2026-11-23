@@ -6,8 +6,9 @@ package actions
 import (
 	"slices"
 
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
+
 	runnerv1 "gitea.dev/actionslib/runner/v1"
-	"gitea.dev/modules/translation"
 )
 
 // Status represents the status of ActionRun, ActionRunJob, ActionTask, or ActionTaskStep

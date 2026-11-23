@@ -9,8 +9,8 @@ import (
 	"html/template"
 	"io"
 
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/alecthomas/chroma/v2"
 )

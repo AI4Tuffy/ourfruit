@@ -1,0 +1,166 @@
+// Copyright 2026 The Gitea Authors. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+package integration
+
+import (
+	"archive/zip"
+	"bytes"
+	"encoding/base64"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestPaperReaderAndDiscussions(t *testing.T) {
+	onGiteaRun(t, func(t *testing.T, _ *url.URL) {
+		ctx := NewAPITestContext(t, "user2", "paper-reader")
+		create := NewRequestWithJSON(t, "POST", "/api/v1/user/repos", map[string]any{"name": ctx.Reponame, "paper_title": "New study", "private": true}).AddTokenAuth(ctx.Token)
+		ctx.Session.MakeRequest(t, create, http.StatusCreated)
+		root := "/user2/paper-reader"
+		call := func(method, path string, body any, status int) *api.FileResponse {
+			req := NewRequestWithJSON(t, method, "/api/v1/repos"+root+path, body).AddTokenAuth(ctx.Token)
+			return DecodeJSON(t, ctx.Session.MakeRequest(t, req, status), &api.FileResponse{})
+		}
+		encode := func(body string) string {
+			return base64.StdEncoding.EncodeToString([]byte("---\ntitle: Sample study\nauthors: [Ada, Lee]\n---\n## Results\n" + body))
+		}
+		apiRoot := "/api/v1/repos" + root
+		request := func(path string) *RequestWrapper { return NewRequest(t, "GET", apiRoot+path).AddTokenAuth(ctx.Token) }
+		snapshot := func(query string) *api.PaperSnapshot {
+			return DecodeJSON(t, ctx.Session.MakeRequest(t, request("/paper"+query), http.StatusOK), &api.PaperSnapshot{})
+		}
+		initial := snapshot("")
+		assert.Equal(t, "New study", initial.Title)
+		assert.True(t, initial.Draft)
+		ctx.Session.MakeRequest(t, request("/contents/README.md"), http.StatusNotFound)
+		current := DecodeJSON(t, ctx.Session.MakeRequest(t, request("/contents/paper.md"), http.StatusOK), &api.ContentsResponse{})
+		file := call("PUT", "/contents/paper.md", &api.UpdateFileOptions{SHA: current.SHA, ContentBase64: encode("First finding")}, http.StatusOK)
+		get := func(path string) string {
+			return ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+path), http.StatusOK).Body.String()
+		}
+		assert.Contains(t, get(""), "Working draft")
+		materialsPath := "/materials?paper_commit=" + file.Commit.SHA
+		materials := get(materialsPath)
+		assert.Contains(t, materials, "No supplementary materials accompany this revision.")
+		assert.NotContains(t, materials, materialsPath+"/paper.md")
+		assert.NotContains(t, materials, "/materials/zip/")
+		ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"/materials/zip/"+file.Commit.SHA), http.StatusNotFound)
+		assert.NotContains(t, materials, "Repository tools")
+		old := ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"/src/commit/"+file.Commit.SHA), http.StatusSeeOther)
+		assert.Equal(t, root+materialsPath, old.Header().Get("Location"))
+		for _, name := range []string{"materials/data/README.en.md", "materials/paper.pdf", "materials/.notes/draft.csv"} {
+			call("POST", "/contents/"+name, &api.CreateFileOptions{ContentBase64: encode("Internal")}, http.StatusCreated)
+		}
+		csv := "records,duplicates,unique\n1200,52,1148\n"
+		data := call("POST", "/contents/materials/data/counts.csv", &api.CreateFileOptions{ContentBase64: base64.StdEncoding.EncodeToString([]byte(csv))}, http.StatusCreated)
+		updated := get("/materials?paper_commit=" + data.Commit.SHA)
+		assert.Contains(t, updated, "/materials/file/"+data.Commit.SHA+"/data/counts.csv")
+		assert.NotContains(t, updated, "README")
+		assert.NotContains(t, updated, "paper.pdf")
+		assert.NotContains(t, updated, ".notes")
+		download := root + "/materials/zip/" + data.Commit.SHA
+		assert.Contains(t, updated, download)
+		assert.Equal(t, csv, get("/materials/file/"+data.Commit.SHA+"/data/counts.csv"))
+		for _, excluded := range []string{"data/README.en.md", "paper.pdf", ".notes/draft.csv"} {
+			ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"/materials/file/"+data.Commit.SHA+"/"+excluded), http.StatusNotFound)
+		}
+		pinned := snapshot("?paper_commit=" + data.Commit.SHA)
+		require.Len(t, pinned.Materials, 1)
+		assert.Equal(t, "data/counts.csv", pinned.Materials[0].Path)
+		materialURL, err := url.Parse(pinned.Materials[0].DownloadURL)
+		require.NoError(t, err)
+		downloaded := ctx.Session.MakeRequest(t, NewRequest(t, "GET", materialURL.RequestURI()).AddTokenAuth(ctx.Token), http.StatusOK)
+		assert.Equal(t, csv, downloaded.Body.String())
+		MakeRequest(t, NewRequest(t, "GET", download), http.StatusNotFound)
+		archive := ctx.Session.MakeRequest(t, NewRequest(t, "GET", download), http.StatusOK).Body.Bytes()
+		zr, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+		require.NoError(t, err)
+		require.Len(t, zr.File, 1)
+		assert.Equal(t, "data/counts.csv", zr.File[0].Name)
+		rc, err := zr.File[0].Open()
+		require.NoError(t, err)
+		got, err := io.ReadAll(rc)
+		require.NoError(t, err)
+		require.NoError(t, rc.Close())
+		assert.Equal(t, csv, string(got))
+		assert.NotContains(t, get(materialsPath), "data/counts.csv")
+		bib := base64.StdEncoding.EncodeToString([]byte("@article{study, title={Sample study}, author={Ada and Lee}}"))
+		call("POST", "/contents/CITATION.bib", &api.CreateFileOptions{ContentBase64: bib}, http.StatusCreated)
+		publish := func(tag, title string, draft bool) *api.Release {
+			req := NewRequestWithJSON(t, "POST", "/api/v1/repos"+root+"/releases", &api.CreateReleaseOption{TagName: tag, Title: title, IsDraft: draft}).AddTokenAuth(ctx.Token)
+			return DecodeJSON(t, ctx.Session.MakeRequest(t, req, http.StatusCreated), &api.Release{})
+		}
+		edition := publish("v1", "Initial study", false)
+		call("PUT", "/contents/paper.md", &api.UpdateFileOptions{SHA: file.Content.SHA, ContentBase64: encode("Corrected finding")}, http.StatusOK)
+		assert.Equal(t, edition.ID, snapshot("").RevisionID)
+		assert.Contains(t, get(""), "First finding")
+		assert.Contains(t, get(""), "Cite this paper")
+		assert.Contains(t, get("?draft=true"), "Corrected finding")
+		draft := publish("candidate", "Unpublished revision", true)
+		ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s?revision=%d", root, draft.ID)), http.StatusNotFound)
+		revisionBody := api.PublishPaperRevisionOption{Commit: initial.Commit, Title: "Fix sample count"}
+		revisionRequest := func(token string) *RequestWrapper {
+			return NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", revisionBody).AddTokenAuth(token)
+		}
+		MakeRequest(t, revisionRequest(ctx.Token), http.StatusConflict)
+		revisionBody.Commit = snapshot("?draft=true").Commit
+		readOnly := getUserToken(t, "user2", auth_model.AccessTokenScopeReadRepository)
+		MakeRequest(t, revisionRequest(readOnly), http.StatusForbidden)
+		published := DecodeJSON(t, MakeRequest(t, revisionRequest(ctx.Token), http.StatusOK), &api.PaperRevision{})
+		assert.Equal(t, revisionBody.Commit, published.Commit)
+		assert.Equal(t, revisionBody.Title, published.Title)
+		assert.Equal(t, published.ID, snapshot("").RevisionID)
+		retry := ctx.Session.MakeRequest(t, NewRequestWithValues(t, "POST", root+"/revisions", map[string]string{"title": "Retry", "commit": published.Commit}), http.StatusOK)
+		assert.Equal(t, fmt.Sprintf("%s?revision=%d", root, published.ID), test.RedirectURL(retry))
+		assert.Equal(t, 1, strings.Count(get("/revisions"), "Fix sample count"))
+		assert.Contains(t, get(""), "Corrected finding")
+		assert.Contains(t, get(fmt.Sprintf("?revision=%d", edition.ID)), "First finding")
+		assert.Contains(t, get(fmt.Sprintf("?revision=%d", edition.ID)), "Ada · Lee")
+		assert.Contains(t, get("/revisions"), "Initial study")
+		ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"?revision=999999"), http.StatusNotFound)
+		ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/discussions"), http.StatusOK)
+		MakeRequest(t, NewRequest(t, "GET", root), http.StatusNotFound)
+		MakeRequest(t, NewRequest(t, "GET", apiRoot+"/paper"), http.StatusNotFound)
+		for _, query := range []string{"?revision=-1", "?draft=true&revision=1"} {
+			MakeRequest(t, request("/paper"+query), http.StatusBadRequest)
+		}
+
+		topic := NewRequestWithValues(t, "POST", root+"/discussions", map[string]string{
+			"title": "How were samples counted?", "content": "Were repeats included?", "commit": file.Commit.SHA, "section": "user-content-results",
+		})
+		ctx.Session.MakeRequest(t, topic, http.StatusOK)
+		assert.Contains(t, get("/discussions"), "How were samples counted?")
+		thread := get("/discussions/1")
+		assert.Contains(t, get("/issues/1"), "Were repeats included?")
+		assert.Contains(t, thread, "Were repeats included?")
+		assert.Contains(t, thread, "?paper_commit="+file.Commit.SHA+"#user-content-results")
+		assert.Contains(t, get("?paper_commit="+file.Commit.SHA), "First finding")
+		req := NewRequestWithJSON(t, "POST", "/api/v1/repos"+root+"/issues", api.CreateIssueOption{Title: "Engineering issue"}).AddTokenAuth(ctx.Token)
+		ctx.Session.MakeRequest(t, req, http.StatusCreated)
+		assert.Contains(t, get("/discussions"), "Engineering issue")
+		agentTopic := api.CreateDiscussionOption{Title: "Replication result", Body: "I reproduced the table.", Commit: published.Commit, Section: "user-content-results"}
+		createTopic := NewRequestWithJSON(t, "POST", apiRoot+"/discussions", agentTopic).AddTokenAuth(ctx.Token)
+		created := DecodeJSON(t, MakeRequest(t, createTopic, http.StatusCreated), &api.Issue{})
+		assert.Contains(t, get(fmt.Sprintf("/discussions/%d", created.Index)), "?paper_commit="+published.Commit+"#user-content-results")
+		topics := DecodeJSON(t, MakeRequest(t, request("/discussions"), http.StatusOK), &[]api.Issue{})
+		require.Len(t, *topics, 3)
+		assert.Equal(t, "Replication result", (*topics)[0].Title)
+		prReq := NewRequest(t, "GET", "/api/v1/repos/user2/repo1/discussions").AddTokenAuth(ctx.Token)
+		existing := DecodeJSON(t, MakeRequest(t, prReq, http.StatusOK), &[]api.Issue{})
+		require.NotEmpty(t, *existing)
+		for _, topic := range *existing {
+			assert.Nil(t, topic.PullRequest)
+		}
+	})
+}

@@ -8,10 +8,10 @@
     dashboardRefresh: '1m',
 
     // please see https://docs.gitea.com/administration/config-cheat-sheet#metrics-metrics
-    // Show issue by repository metrics with format gitea_issues_by_repository{repository="org/repo"} 5.
+    // Show issue by repository metrics with format ourfruit_issues_by_repository{repository="org/repo"} 5.
     // Requires Gitea 1.16.0 with ENABLED_ISSUE_BY_REPOSITORY set to true.
     showIssuesByRepository: true,
-    // Show graphs for issue by label metrics with format gitea_issues_by_label{label="bug"} 2.
+    // Show graphs for issue by label metrics with format ourfruit_issues_by_label{label="bug"} 2.
     // Requires Gitea 1.16.0 with ENABLED_ISSUE_BY_LABEL set to true.
     showIssuesByLabel: true,
 
@@ -22,31 +22,31 @@
     giteaStatMetrics:
       [
         {
-          name: 'gitea_organizations',
+          name: 'ourfruit_organizations',
           description: 'Organizations',
         },
         {
-          name: 'gitea_teams',
+          name: 'ourfruit_teams',
           description: 'Teams',
         },
         {
-          name: 'gitea_users',
+          name: 'ourfruit_users',
           description: 'Users',
         },
         {
-          name: 'gitea_repositories',
+          name: 'ourfruit_repositories',
           description: 'Repositories',
         },
         {
-          name: 'gitea_milestones',
+          name: 'ourfruit_milestones',
           description: 'Milestones',
         },
         {
-          name: 'gitea_stars',
+          name: 'ourfruit_stars',
           description: 'Stars',
         },
         {
-          name: 'gitea_releases',
+          name: 'ourfruit_releases',
           description: 'Releases',
         },
       ]
@@ -54,17 +54,17 @@
       if c.showIssuesOpenClose then
         [
           {
-            name: 'gitea_issues_open',
+            name: 'ourfruit_issues_open',
             description: 'Issues opened',
           },
           {
-            name: 'gitea_issues_closed',
+            name: 'ourfruit_issues_closed',
             description: 'Issues closed',
           },
         ] else
         [
           {
-            name: 'gitea_issues',
+            name: 'ourfruit_issues',
             description: 'Issues',
           },
         ],

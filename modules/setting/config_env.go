@@ -11,12 +11,12 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 const (
-	EnvConfigKeyPrefixGitea = "GITEA__"
-	EnvConfigKeySuffixFile  = "__FILE"
+	EnvConfigKeyPrefix     = "OURFRUIT__"
+	EnvConfigKeySuffixFile = "__FILE"
 )
 
 const escapeRegexpString = "_0[xX](([0-9a-fA-F][0-9a-fA-F])+)_"
@@ -33,7 +33,7 @@ var globalVars = sync.OnceValue(func() (ret struct {
 
 func CollectEnvConfigKeys() (keys []string) {
 	for _, env := range os.Environ() {
-		if strings.HasPrefix(env, EnvConfigKeyPrefixGitea) {
+		if strings.HasPrefix(env, EnvConfigKeyPrefix) || strings.HasPrefix(env, "GITEA__") {
 			k, _, _ := strings.Cut(env, "=")
 			keys = append(keys, k)
 		}
@@ -105,20 +105,27 @@ func decodeEnvSectionKey(encoded string) (ok bool, section, key string) {
 }
 
 // decodeEnvironmentKey decode the environment key to section and key
-// The environment key is in the form of GITEA__SECTION__KEY or GITEA__SECTION__KEY__FILE
-func decodeEnvironmentKey(prefixGitea, suffixFile, envKey string) (ok bool, section, key string, useFileValue bool) {
-	if !strings.HasPrefix(envKey, prefixGitea) {
+// The environment key is in the form of OURFRUIT__SECTION__KEY or OURFRUIT__SECTION__KEY__FILE
+func decodeEnvironmentKey(prefix, suffixFile, envKey string) (ok bool, section, key string, useFileValue bool) {
+	if !strings.HasPrefix(envKey, prefix) {
 		return false, "", "", false
 	}
 	if strings.HasSuffix(envKey, suffixFile) {
 		useFileValue = true
 		envKey = envKey[:len(envKey)-len(suffixFile)]
 	}
-	ok, section, key = decodeEnvSectionKey(envKey[len(prefixGitea):])
+	ok, section, key = decodeEnvSectionKey(envKey[len(prefix):])
 	return ok, section, key, useFileValue
 }
 
 func EnvironmentToConfig(cfg ConfigProvider, envs []string) (changed bool) {
+	currentKeys := make(map[[2]string]bool)
+	for _, kv := range envs {
+		name, _, hasValue := strings.Cut(kv, "=")
+		if ok, section, key, _ := decodeEnvironmentKey(EnvConfigKeyPrefix, EnvConfigKeySuffixFile, name); ok && hasValue {
+			currentKeys[[2]string{section, strings.ToUpper(key)}] = true
+		}
+	}
 	for _, kv := range envs {
 		before, after, ok := strings.Cut(kv, "=")
 		if !ok {
@@ -128,9 +135,12 @@ func EnvironmentToConfig(cfg ConfigProvider, envs []string) (changed bool) {
 		// parse the environment variable to config section name and key name
 		envKey := before
 		envValue := after
-		ok, sectionName, keyName, useFileValue := decodeEnvironmentKey(EnvConfigKeyPrefixGitea, EnvConfigKeySuffixFile, envKey)
+		ok, sectionName, keyName, useFileValue := decodeEnvironmentKey(EnvConfigKeyPrefix, EnvConfigKeySuffixFile, envKey)
 		if !ok {
-			continue
+			ok, sectionName, keyName, useFileValue = decodeEnvironmentKey("GITEA__", EnvConfigKeySuffixFile, envKey)
+			if !ok || currentKeys[[2]string{sectionName, strings.ToUpper(keyName)}] {
+				continue
+			}
 		}
 
 		// use environment value as config value, or read the file content as value if the key indicates a file

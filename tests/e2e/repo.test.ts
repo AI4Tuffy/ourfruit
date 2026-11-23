@@ -8,12 +8,12 @@ test('create a repository', async ({page}) => {
   await page.goto('/repo/create');
   await page.locator('input[name="repo_name"]').fill(repoName);
   await page.getByRole('button', {name: 'Create Repository'}).click();
-  await page.waitForURL(new RegExp(`/${env.GITEA_TEST_E2E_USER}/${repoName}$`));
+  await page.waitForURL(new RegExp(`/${env.OURFRUIT_TEST_E2E_USER}/${repoName}$`));
 });
 
 test('delete a branch via its modal', async ({page, request}) => {
   const repoName = `e2e-branch-${randomString(8)}`;
-  const owner = env.GITEA_TEST_E2E_USER;
+  const owner = env.OURFRUIT_TEST_E2E_USER;
   await Promise.all([
     (async () => {
       await apiCreateRepo(request, {name: repoName});
@@ -31,7 +31,7 @@ test('delete a branch via its modal', async ({page, request}) => {
 
 test('search code', async ({page, request}) => {
   const repoName = `e2e-search-${randomString(8)}`;
-  const owner = env.GITEA_TEST_E2E_USER;
+  const owner = env.OURFRUIT_TEST_E2E_USER;
   await Promise.all([
     (async () => {
       await apiCreateRepo(request, {name: repoName});
@@ -49,7 +49,7 @@ test('search code', async ({page, request}) => {
 
 test('file tree, go to file and tag selector navigate nested files', async ({page, request}) => {
   const repoName = `e2e-file-nav-${randomString(8)}`;
-  const owner = env.GITEA_TEST_E2E_USER;
+  const owner = env.OURFRUIT_TEST_E2E_USER;
   const tagName = 'review/café';
   const guideUrlPath = 'docs/%231%20guide.txt';
   await Promise.all([

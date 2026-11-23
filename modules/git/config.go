@@ -10,9 +10,9 @@ import (
 	"regexp"
 	"strings"
 
-	"gitea.dev/modules/consts"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/consts"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // syncGitConfig only modifies gitconfig, won't change global variables (otherwise there will be data-race problem)
@@ -25,8 +25,8 @@ func syncGitConfig(ctx context.Context) (err error) {
 	// TODO: need to confirm whether users really need to change these values manually. It seems that these values are dummy only and not really used.
 	// If these values are not really used, then they can be set (overwritten) directly without considering about existence.
 	for configKey, defaultValue := range map[string]string{
-		"user.name":  "Gitea",
-		"user.email": "gitea@fake.local",
+		"user.name":  "ourfruit",
+		"user.email": "ourfruit@fake.local",
 	} {
 		if err := configSetNonExist(ctx, configKey, defaultValue); err != nil {
 			return err

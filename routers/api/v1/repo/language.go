@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"strconv"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/log"
-	"gitea.dev/services/context"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 type languageResponse []*repo_model.LanguageStat

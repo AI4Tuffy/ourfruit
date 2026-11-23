@@ -12,8 +12,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gitea.dev/modules/gtprof"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/gtprof"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // TODO: This packages still uses a singleton for the Manager.

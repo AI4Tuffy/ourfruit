@@ -6,9 +6,9 @@ package forms
 import (
 	"math/big"
 
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/modules/log"
-	"gitea.dev/services/context"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 type hiddenCommentTypeGroupsType map[string][]issues_model.CommentType

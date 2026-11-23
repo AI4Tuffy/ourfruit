@@ -11,13 +11,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitea.dev/modules/assetfs"
-	"gitea.dev/modules/glob"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/options"
-	"gitea.dev/modules/public"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/assetfs"
+	"github.com/AI4Tuffy/ourfruit/modules/glob"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/options"
+	"github.com/AI4Tuffy/ourfruit/modules/public"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
 
 	"github.com/urfave/cli/v3"
 )

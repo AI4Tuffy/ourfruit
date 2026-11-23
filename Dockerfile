@@ -11,7 +11,7 @@ RUN make frontend
 # Cross-compile backend on the native platform to avoid slow QEMU emulation
 FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27-alpine3.24 AS build-env
 
-ARG GITEA_VERSION
+ARG OURFRUIT_VERSION
 ARG TAGS=""
 ENV TAGS="bindata timetzdata $TAGS"
 ARG CGO_EXTRA_CFLAGS
@@ -21,7 +21,7 @@ RUN apk --no-cache add \
     build-base \
     git
 
-WORKDIR ${GOPATH}/src/gitea.dev
+WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 # Use COPY instead of bind mount as read-only one breaks makefile state tracking and read-write one needs binary to be moved as it's discarded.
@@ -33,22 +33,22 @@ RUN --mount=type=cache,target="/root/.cache/go-build" make generate-backend
 ARG TARGETOS
 ARG TARGETARCH
 ARG TARGETVARIANT
-# Build gitea, .git mount is required for version data
+# Build ourfruit, .git mount is required for version data
 RUN --mount=type=cache,target="/root/.cache/go-build" \
     --mount=type=bind,source=".git/",target=".git/" \
-    GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} make gitea
+    GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} make ourfruit
 
 COPY docker/root /tmp/local
 
 # Set permissions for builds that made under windows which strips the executable bit from file
 RUN chmod 755 /tmp/local/usr/bin/entrypoint \
               /tmp/local/usr/local/bin/* \
-              /tmp/local/etc/s6/gitea/* \
+              /tmp/local/etc/s6/ourfruit/* \
               /tmp/local/etc/s6/openssh/* \
               /tmp/local/etc/s6/.s6-svscan/* \
-              /go/src/gitea.dev/gitea
+              /src/ourfruit
 
-FROM docker.io/library/alpine:3.24 AS gitea
+FROM docker.io/library/alpine:3.24 AS ourfruit
 
 EXPOSE 22 3000
 
@@ -70,7 +70,7 @@ RUN addgroup \
     git && \
   adduser \
     -S -H -D \
-    -h /data/git \
+    -h /var/lib/ourfruit/git \
     -s /bin/bash \
     -u 1000 \
     -G git \
@@ -78,12 +78,12 @@ RUN addgroup \
   echo "git:*" | chpasswd -e
 
 COPY --from=build-env /tmp/local /
-COPY --from=build-env /go/src/gitea.dev/gitea /app/gitea/gitea
+COPY --from=build-env /src/ourfruit /app/ourfruit/ourfruit
 
 ENV USER=git
-ENV GITEA_CUSTOM=/data/gitea
+ENV OURFRUIT_CUSTOM=/var/lib/ourfruit/app
 
-VOLUME ["/data"]
+VOLUME ["/var/lib/ourfruit"]
 
 # HINT: HEALTH-CHECK-ENDPOINT: don't use HEALTHCHECK, search this hint keyword for more information
 ENTRYPOINT ["/usr/bin/entrypoint"]

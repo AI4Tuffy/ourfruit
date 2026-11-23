@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"gitea.dev/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 )
 
 // PullRequest defines a standard pull request information

@@ -7,7 +7,7 @@ import (
 	"bytes"
 	"io"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // DummySender Sender sendmail mail sender

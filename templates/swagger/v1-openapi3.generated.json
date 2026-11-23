@@ -993,6 +993,26 @@
         },
         "description": "PackageList"
       },
+      "PaperRevision": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PaperRevision"
+            }
+          }
+        },
+        "description": "PaperRevision"
+      },
+      "PaperSnapshot": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PaperSnapshot"
+            }
+          }
+        },
+        "description": "PaperSnapshot"
+      },
       "Project": {
         "content": {
           "application/json": {
@@ -1748,7 +1768,7 @@
         },
         "title": "AccessToken represents an API access token.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionArtifact": {
         "description": "ActionArtifact represents a ActionArtifact",
@@ -1801,7 +1821,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionArtifactsResponse": {
         "description": "ActionArtifactsResponse returns ActionArtifacts",
@@ -1820,7 +1840,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionRunner": {
         "description": "ActionRunner represents a Runner",
@@ -1859,7 +1879,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionRunnerLabel": {
         "description": "ActionRunnerLabel represents a Runner Label",
@@ -1879,7 +1899,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionRunnersResponse": {
         "description": "ActionRunnersResponse returns Runners",
@@ -1898,7 +1918,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionTask": {
         "description": "ActionTask represents a ActionTask",
@@ -1973,7 +1993,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionTaskResponse": {
         "description": "ActionTaskResponse returns a ActionTask",
@@ -1994,7 +2014,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionVariable": {
         "description": "ActionVariable return value of the query API",
@@ -2028,7 +2048,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionWorkflow": {
         "description": "ActionWorkflow represents a ActionWorkflow",
@@ -2088,7 +2108,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionWorkflowJob": {
         "description": "ActionWorkflowJob represents a WorkflowJob",
@@ -2183,7 +2203,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionWorkflowJobsResponse": {
         "description": "ActionWorkflowJobsResponse returns ActionWorkflowJobs",
@@ -2202,7 +2222,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionWorkflowResponse": {
         "description": "ActionWorkflowResponse returns a ActionWorkflow",
@@ -2221,7 +2241,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionWorkflowRun": {
         "description": "ActionWorkflowRun represents a WorkflowRun",
@@ -2357,7 +2377,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionWorkflowRunsResponse": {
         "description": "ActionWorkflowRunsResponse returns ActionWorkflowRuns",
@@ -2376,7 +2396,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ActionWorkflowStep": {
         "description": "ActionWorkflowStep represents a step of a WorkflowJob",
@@ -2410,7 +2430,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Activity": {
         "properties": {
@@ -2510,7 +2530,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "AddCollaboratorOption": {
         "description": "AddCollaboratorOption options when adding a user as a collaborator of a repository",
@@ -2525,7 +2545,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "AddTimeOption": {
         "description": "AddTimeOption options for adding time to an issue",
@@ -2551,7 +2571,7 @@
           "time"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "AnnotatedTag": {
         "description": "AnnotatedTag represents an annotated tag",
@@ -2588,7 +2608,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "AnnotatedTagObject": {
         "description": "AnnotatedTagObject contains meta information of the tag object",
@@ -2611,7 +2631,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ApplyDiffPatchFileOptions": {
         "description": "ApplyDiffPatchFileOptions options for applying a diff patch\nNote: `author` and `committer` are optional (if only one is given, it will be used for the other, otherwise the authenticated user will be used)",
@@ -2659,7 +2679,7 @@
           "content"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Attachment": {
         "description": "Attachment a generic attachment",
@@ -2711,7 +2731,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Badge": {
         "description": "Badge represents a user badge",
@@ -2736,7 +2756,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Branch": {
         "description": "Branch represents a repository branch",
@@ -2790,7 +2810,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "BranchProtection": {
         "description": "BranchProtection represents a branch protection for a repository",
@@ -3007,7 +3027,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ChangeFileOperation": {
         "description": "ChangeFileOperation for creating, updating or deleting a file",
@@ -3050,7 +3070,7 @@
           "path"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ChangeFilesOptions": {
         "description": "ChangeFilesOptions options for creating, updating or deleting multiple files\nNote: `author` and `committer` are optional (if only one is given, it will be used for the other, otherwise the authenticated user will be used)",
@@ -3102,7 +3122,7 @@
           "files"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ChangedFile": {
         "description": "ChangedFile store information about files affected by the pull request",
@@ -3160,7 +3180,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CodeSearchResultItem": {
         "properties": {
@@ -3202,7 +3222,7 @@
         },
         "title": "CodeSearchResultItem is a matching file.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CodeSearchResults": {
         "properties": {
@@ -3226,7 +3246,7 @@
         },
         "title": "CodeSearchResults contains matching files.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CodeSearchTextMatch": {
         "properties": {
@@ -3257,7 +3277,7 @@
         },
         "title": "CodeSearchTextMatch is a matching fragment.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CodeSearchTextMatchTerm": {
         "properties": {
@@ -3277,7 +3297,7 @@
         },
         "title": "CodeSearchTextMatchTerm is a matched term.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CombinedStatus": {
         "description": "CombinedStatus holds the combined state of several statuses for a single commit",
@@ -3326,7 +3346,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Comment": {
         "description": "Comment represents a comment on a commit or issue",
@@ -3383,7 +3403,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Commit": {
         "properties": {
@@ -3441,7 +3461,7 @@
         },
         "title": "Commit contains information generated from a Git commit.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CommitAffectedFiles": {
         "description": "CommitAffectedFiles store information about files affected by the commit",
@@ -3458,7 +3478,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CommitDateOptions": {
         "description": "CommitDateOptions store dates for GIT_AUTHOR_DATE and GIT_COMMITTER_DATE",
@@ -3477,7 +3497,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CommitMeta": {
         "properties": {
@@ -3501,7 +3521,7 @@
         },
         "title": "CommitMeta contains meta information of a commit in terms of API.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CommitStats": {
         "description": "CommitStats is statistics for a RepoCommit",
@@ -3526,7 +3546,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CommitStatus": {
         "description": "CommitStatus holds a single status of a single Commit",
@@ -3582,7 +3602,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CommitStatusState": {
         "enum": [
@@ -3617,7 +3637,7 @@
         },
         "title": "CommitUser contains information of a user in the context of a commit.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Compare": {
         "properties": {
@@ -3636,7 +3656,7 @@
         },
         "title": "Compare represents a comparison between two commits.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ContentsExtResponse": {
         "properties": {
@@ -3653,7 +3673,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ContentsResponse": {
         "description": "ContentsResponse contains information about a repo's entry's (dir, file, symlink, submodule) metadata and content",
@@ -3770,7 +3790,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateAccessTokenOption": {
         "description": "CreateAccessTokenOption options when create access token",
@@ -3803,7 +3823,7 @@
           "name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateActionWorkflowDispatch": {
         "description": "CreateActionWorkflowDispatch represents the payload for triggering a workflow dispatch event",
@@ -3825,7 +3845,7 @@
           "ref"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateBranchProtectionOption": {
         "description": "CreateBranchProtectionOption options for creating a branch protection",
@@ -4031,7 +4051,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateBranchRepoOption": {
         "description": "CreateBranchRepoOption options when creating a branch in a repository",
@@ -4060,7 +4080,7 @@
           "new_branch_name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateDeployKeyTokenOption": {
         "properties": {
@@ -4080,7 +4100,30 @@
           "title"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
+      "CreateDiscussionOption": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "x-go-name": "Body"
+          },
+          "commit": {
+            "type": "string",
+            "x-go-name": "Commit"
+          },
+          "section": {
+            "type": "string",
+            "x-go-name": "Section"
+          },
+          "title": {
+            "type": "string",
+            "x-go-name": "Title"
+          }
+        },
+        "title": "CreateDiscussionOption starts a paper discussion, optionally anchored to a manuscript.",
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateEmailOption": {
         "description": "CreateEmailOption options when creating email addresses",
@@ -4095,7 +4138,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateFileOptions": {
         "description": "CreateFileOptions options for creating a file\nNote: `author` and `committer` are optional (if only one is given, it will be used for the other, otherwise the authenticated user will be used)",
@@ -4144,7 +4187,7 @@
           "content"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateForkOption": {
         "description": "CreateForkOption options for creating a fork",
@@ -4161,7 +4204,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateGPGKeyOption": {
         "description": "CreateGPGKeyOption options create user GPG key",
@@ -4182,7 +4225,7 @@
           "armored_public_key"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateHookOption": {
         "description": "CreateHookOption options when create a hook",
@@ -4242,7 +4285,7 @@
           "config"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateHookOptionConfig": {
         "additionalProperties": {
@@ -4250,7 +4293,7 @@
         },
         "description": "CreateHookOptionConfig has all config options in it\nrequired are \"content_type\" and \"url\" Required",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateIssueCommentOption": {
         "description": "CreateIssueCommentOption options for creating a comment on an issue",
@@ -4265,7 +4308,7 @@
           "body"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateIssueOption": {
         "description": "CreateIssueOption options to create one issue",
@@ -4333,7 +4376,7 @@
           "title"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateKeyOption": {
         "properties": {
@@ -4360,7 +4403,7 @@
           "key"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateLabelOption": {
         "description": "CreateLabelOption options for creating a label",
@@ -4396,7 +4439,7 @@
           "color"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateMilestoneOption": {
         "description": "CreateMilestoneOption options for creating a milestone",
@@ -4427,7 +4470,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateOAuth2ApplicationOptions": {
         "description": "CreateOAuth2ApplicationOptions holds options to create an oauth2 application",
@@ -4457,7 +4500,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateOrUpdateSecretOption": {
         "description": "CreateOrUpdateSecretOption options when creating or updating secret",
@@ -4477,7 +4520,7 @@
           "data"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateOrgOption": {
         "description": "CreateOrgOption options for creating an organization",
@@ -4530,7 +4573,7 @@
           "username"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateProjectColumnOption": {
         "description": "CreateProjectColumnOption represents options for creating a project column",
@@ -4549,7 +4592,7 @@
           "title"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateProjectOption": {
         "description": "CreateProjectOption represents options for creating a project",
@@ -4577,7 +4620,7 @@
           "title"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateProjectWorkflowOption": {
         "description": "CreateProjectWorkflowOption options for creating a project workflow",
@@ -4602,7 +4645,7 @@
           "event"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreatePullRequestOption": {
         "description": "CreatePullRequestOption options when creating a pull request",
@@ -4683,7 +4726,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreatePullReviewComment": {
         "description": "CreatePullReviewComment represent a review comment for creation api",
@@ -4714,7 +4757,7 @@
           "path"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreatePullReviewCommentReplyOptions": {
         "description": "CreatePullReviewCommentReplyOptions are options to reply to a pull request review comment",
@@ -4725,7 +4768,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreatePullReviewOptions": {
         "description": "CreatePullReviewOptions are options to create a pull request review",
@@ -4750,7 +4793,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreatePushMirrorOption": {
         "properties": {
@@ -4782,7 +4825,7 @@
         },
         "title": "CreatePushMirrorOption represents need information to create a push mirror of a repository.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateReleaseOption": {
         "description": "CreateReleaseOption options when creating a release",
@@ -4834,13 +4877,13 @@
           "tag_name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateRepoOption": {
         "description": "CreateRepoOption options when creating repository",
         "properties": {
           "auto_init": {
-            "description": "Whether the repository should be auto-initialized?",
+            "description": "Initialize a working manuscript. Defaults to true. Set false for an empty repository before the first push.",
             "type": "boolean",
             "x-go-name": "AutoInit"
           },
@@ -4883,6 +4926,11 @@
             ],
             "description": "ObjectFormatName of the underlying git repository, empty string for default (sha1)"
           },
+          "paper_title": {
+            "description": "Title of the initial manuscript. Defaults to the repository name.",
+            "type": "string",
+            "x-go-name": "PaperTitle"
+          },
           "private": {
             "description": "Whether the repository is private",
             "type": "boolean",
@@ -4914,7 +4962,7 @@
           "name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateStatusOption": {
         "description": "CreateStatusOption holds the information needed to create a new CommitStatus for a Commit",
@@ -4945,7 +4993,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateTagOption": {
         "description": "CreateTagOption options when creating a tag",
@@ -4970,7 +5018,7 @@
           "tag_name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateTagProtectionOption": {
         "description": "CreateTagProtectionOption options for creating a tag protection",
@@ -4998,7 +5046,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateTeamOption": {
         "description": "CreateTeamOption options for creating a team",
@@ -5084,7 +5132,7 @@
           "name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateUserOption": {
         "description": "CreateUserOption create user options",
@@ -5154,7 +5202,7 @@
           "email"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateVariableOption": {
         "description": "CreateVariableOption the option when creating variable",
@@ -5174,7 +5222,7 @@
           "value"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CreateWikiPageOptions": {
         "description": "CreateWikiPageOptions form for creating wiki",
@@ -5196,7 +5244,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Cron": {
         "description": "Cron represents a Cron task",
@@ -5231,7 +5279,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "CurrentAccessToken": {
         "properties": {
@@ -5272,7 +5320,7 @@
         },
         "title": "CurrentAccessToken represents the metadata of the currently authenticated token.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "DeleteEmailOption": {
         "description": "DeleteEmailOption options when deleting email addresses",
@@ -5287,7 +5335,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "DeleteFileOptions": {
         "description": "DeleteFileOptions options for deleting a file\nNote: `author` and `committer` are optional (if only one is given, it will be used for the other, otherwise the authenticated user will be used)",
@@ -5336,7 +5384,7 @@
           "sha"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "DeployKey": {
         "properties": {
@@ -5403,7 +5451,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "DismissPullReviewOptions": {
         "description": "DismissPullReviewOptions are options to dismiss a pull request review",
@@ -5418,7 +5466,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditActionRunnerOption": {
         "properties": {
@@ -5432,7 +5480,7 @@
         ],
         "title": "EditActionRunnerOption represents the editable fields for a runner.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditAttachmentOptions": {
         "description": "EditAttachmentOptions options for editing attachments",
@@ -5444,7 +5492,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditBranchProtectionOption": {
         "description": "EditBranchProtectionOption options for editing a branch protection",
@@ -5640,7 +5688,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditDeadlineOption": {
         "description": "EditDeadlineOption options for editing a deadline",
@@ -5653,7 +5701,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditGitHookOption": {
         "description": "EditGitHookOption options when modifying one Git hook",
@@ -5665,7 +5713,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditHookOption": {
         "description": "EditHookOption options when modify one hook",
@@ -5708,7 +5756,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditIssueCommentOption": {
         "description": "EditIssueCommentOption options for editing a comment",
@@ -5723,7 +5771,7 @@
           "body"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditIssueOption": {
         "description": "EditIssueOption options for editing an issue",
@@ -5789,7 +5837,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditLabelOption": {
         "description": "EditLabelOption options for editing a label",
@@ -5821,7 +5869,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditMilestoneOption": {
         "description": "EditMilestoneOption options for editing a milestone",
@@ -5852,7 +5900,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditOrgOption": {
         "description": "EditOrgOption options for editing an organization",
@@ -5897,7 +5945,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditProjectColumnOption": {
         "description": "EditProjectColumnOption represents options for editing a project column",
@@ -5919,7 +5967,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditProjectOption": {
         "description": "EditProjectOption represents options for editing a project",
@@ -5942,7 +5990,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditProjectWorkflowOption": {
         "description": "EditProjectWorkflowOption options for editing a project workflow, omitted fields are left unchanged",
@@ -5959,7 +6007,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditPullRequestOption": {
         "description": "EditPullRequestOption options when modify pull request",
@@ -6036,7 +6084,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditReactionOption": {
         "description": "EditReactionOption contain the reaction type",
@@ -6048,7 +6096,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditReleaseOption": {
         "description": "EditReleaseOption options when editing a release",
@@ -6093,7 +6141,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditRepoOption": {
         "description": "EditRepoOption options when editing a repository's properties",
@@ -6295,7 +6343,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditTagProtectionOption": {
         "description": "EditTagProtectionOption options for editing a tag protection",
@@ -6323,7 +6371,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditTeamOption": {
         "description": "EditTeamOption options for editing a team",
@@ -6405,7 +6453,7 @@
           "name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "EditUserOption": {
         "description": "EditUserOption edit user options",
@@ -6519,7 +6567,7 @@
           "source_id"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Email": {
         "description": "Email an email address belonging to a user",
@@ -6553,7 +6601,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ExternalTracker": {
         "description": "ExternalTracker represents settings for external tracker",
@@ -6581,7 +6629,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ExternalWiki": {
         "description": "ExternalWiki represents setting for external wiki",
@@ -6594,7 +6642,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "FileCommitResponse": {
         "properties": {
@@ -6646,7 +6694,7 @@
         },
         "title": "FileCommitResponse contains information generated from a Git commit for a repo's file.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "FileDeleteResponse": {
         "description": "FileDeleteResponse contains information about a repo's file that was deleted",
@@ -6663,7 +6711,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "FileLinksResponse": {
         "description": "FileLinksResponse contains the links for a repo's file",
@@ -6685,7 +6733,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "FileResponse": {
         "description": "FileResponse contains information about a repo's file",
@@ -6701,7 +6749,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "FilesResponse": {
         "description": "FilesResponse contains information about multiple files from a repo",
@@ -6722,7 +6770,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GPGKey": {
         "description": "GPGKey a user GPG key to sign commit and tag in repository",
@@ -6803,7 +6851,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GPGKeyEmail": {
         "description": "GPGKeyEmail an email attached to a GPGKey",
@@ -6820,7 +6868,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GeneralAPISettings": {
         "description": "GeneralAPISettings contains global api settings exposed by it",
@@ -6857,7 +6905,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GeneralAttachmentSettings": {
         "description": "GeneralAttachmentSettings contains global Attachment settings exposed by API",
@@ -6886,7 +6934,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GeneralRepoSettings": {
         "description": "GeneralRepoSettings contains global repository settings exposed by API",
@@ -6923,7 +6971,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GeneralUISettings": {
         "description": "GeneralUISettings contains global ui settings exposed by API",
@@ -6951,7 +6999,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GenerateRepoOption": {
         "description": "GenerateRepoOption options when creating a repository using a template",
@@ -7022,7 +7070,7 @@
           "name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GetFilesOptions": {
         "description": "GetFilesOptions options for retrieving metadate and content of multiple files",
@@ -7037,7 +7085,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GitBlobResponse": {
         "description": "GitBlobResponse represents a git blob",
@@ -7082,7 +7130,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GitEntry": {
         "description": "GitEntry represents a git tree",
@@ -7121,7 +7169,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GitHook": {
         "description": "GitHook represents a Git repository hook",
@@ -7143,7 +7191,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GitObject": {
         "properties": {
@@ -7166,7 +7214,7 @@
         },
         "title": "GitObject represents a Git object.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GitTreeResponse": {
         "description": "GitTreeResponse returns a git tree",
@@ -7209,7 +7257,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "GitignoreTemplateInfo": {
         "description": "GitignoreTemplateInfo name and text of a gitignore template",
@@ -7226,7 +7274,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Hook": {
         "description": "Hook a hook is a web hook when one repository changed",
@@ -7292,7 +7340,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "HookDelivery": {
         "description": "HookDelivery represents a single delivery attempt for a webhook",
@@ -7331,7 +7379,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "HookDeliveryRequest": {
         "description": "HookDeliveryRequest represents the request information of a webhook delivery",
@@ -7362,7 +7410,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "HookDeliveryResponse": {
         "description": "HookDeliveryResponse represents the response information of a webhook delivery",
@@ -7388,7 +7436,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Identity": {
         "description": "Identity for a person's identity like an author or committer",
@@ -7406,7 +7454,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "InternalTracker": {
         "description": "InternalTracker represents settings for internal tracker",
@@ -7433,7 +7481,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Issue": {
         "description": "Issue represents an issue in a repository",
@@ -7563,7 +7611,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueAssigneesOption": {
         "description": "IssueAssigneesOption options for adding/removing issue assignees",
@@ -7577,7 +7625,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueConfig": {
         "properties": {
@@ -7594,7 +7642,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueConfigContactLink": {
         "properties": {
@@ -7613,7 +7661,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueConfigValidation": {
         "properties": {
@@ -7627,7 +7675,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueDeadline": {
         "description": "IssueDeadline represents an issue deadline",
@@ -7639,7 +7687,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueFormField": {
         "description": "IssueFormField represents a form field",
@@ -7684,7 +7732,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueLabelsOption": {
         "description": "IssueLabelsOption a collection of labels",
@@ -7697,7 +7745,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueMeta": {
         "description": "IssueMeta basic issue information",
@@ -7718,7 +7766,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueTemplate": {
         "description": "IssueTemplate represents an issue template for a repository",
@@ -7762,14 +7810,14 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "IssueTemplateStringSlice": {
         "items": {
           "type": "string"
         },
         "type": "array",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Label": {
         "description": "Label a label to an issue or a pr",
@@ -7813,7 +7861,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "LabelTemplate": {
         "description": "LabelTemplate info of a Label template",
@@ -7840,7 +7888,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "LicenseTemplateInfo": {
         "description": "LicensesInfo contains information about a License",
@@ -7873,7 +7921,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "LicensesTemplateListEntry": {
         "description": "LicensesListEntry is used for the API",
@@ -7896,7 +7944,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "LockIssueOption": {
         "description": "LockIssueOption options to lock an issue",
@@ -7907,7 +7955,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "MakeLatest": {
         "enum": [
@@ -7939,7 +7987,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "MarkupOption": {
         "description": "MarkupOption markup options",
@@ -7967,7 +8015,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "MergePullRequestOption": {
         "description": "MergePullRequestForm form for merging Pull Request",
@@ -8018,7 +8066,7 @@
         ],
         "type": "object",
         "x-go-name": "MergePullRequestForm",
-        "x-go-package": "gitea.dev/services/forms"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/services/forms"
       },
       "MergeUpstreamRequest": {
         "properties": {
@@ -8032,7 +8080,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "MergeUpstreamResponse": {
         "properties": {
@@ -8042,7 +8090,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "MigrateRepoOptions": {
         "description": "MigrateRepoOptions options for migrating repository's\nthis is used to interact with api v1",
@@ -8159,7 +8207,7 @@
           "repo_name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Milestone": {
         "description": "Milestone is a collection of issues on one repository",
@@ -8222,7 +8270,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "MoveProjectColumnsOption": {
         "description": "MoveProjectColumnsOption represents options for reordering a project's columns",
@@ -8241,7 +8289,7 @@
           "column_ids"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "MoveProjectIssueOption": {
         "description": "MoveProjectIssueOption represents options for moving an issue between columns",
@@ -8263,7 +8311,7 @@
           "column_id"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "NewIssuePinsAllowed": {
         "description": "NewIssuePinsAllowed represents an API response that says if new Issue Pins are allowed",
@@ -8278,7 +8326,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Note": {
         "description": "Note contains information related to a git note",
@@ -8293,7 +8341,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "NotificationCount": {
         "description": "NotificationCount number of unread notifications",
@@ -8306,7 +8354,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "NotificationSubject": {
         "description": "NotificationSubject contains the notification subject (Issue/Pull/Commit)",
@@ -8365,7 +8413,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "NotificationThread": {
         "description": "NotificationThread expose Notification on API",
@@ -8406,7 +8454,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "OAuth2Application": {
         "properties": {
@@ -8458,7 +8506,7 @@
         },
         "title": "OAuth2Application represents an OAuth2 application.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ObjectFormatName": {
         "enum": [
@@ -8533,7 +8581,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "OrganizationPermissions": {
         "description": "OrganizationPermissions list different users permissions on an organization",
@@ -8565,7 +8613,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PRBranchInfo": {
         "description": "PRBranchInfo information about a branch",
@@ -8596,7 +8644,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Package": {
         "description": "Package represents a package",
@@ -8645,7 +8693,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PackageFile": {
         "description": "PackageFile represents a package file",
@@ -8697,7 +8745,99 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
+      "PaperMaterial": {
+        "properties": {
+          "download_url": {
+            "format": "uri",
+            "type": "string",
+            "x-go-name": "DownloadURL"
+          },
+          "path": {
+            "type": "string",
+            "x-go-name": "Path"
+          }
+        },
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
+      "PaperRevision": {
+        "properties": {
+          "commit": {
+            "type": "string",
+            "x-go-name": "Commit"
+          },
+          "html_url": {
+            "format": "uri",
+            "type": "string",
+            "x-go-name": "URL"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer",
+            "x-go-name": "ID"
+          },
+          "published_at": {
+            "format": "date-time",
+            "type": "string",
+            "x-go-name": "PublishedAt"
+          },
+          "title": {
+            "type": "string",
+            "x-go-name": "Title"
+          }
+        },
+        "title": "PaperRevision identifies a published draft.",
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
+      "PaperSnapshot": {
+        "properties": {
+          "abstract": {
+            "type": "string",
+            "x-go-name": "Abstract"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "x-go-name": "Authors"
+          },
+          "commit": {
+            "type": "string",
+            "x-go-name": "Commit"
+          },
+          "draft": {
+            "type": "boolean",
+            "x-go-name": "Draft"
+          },
+          "manuscript_url": {
+            "format": "uri",
+            "type": "string",
+            "x-go-name": "ManuscriptURL"
+          },
+          "materials": {
+            "items": {
+              "$ref": "#/components/schemas/PaperMaterial"
+            },
+            "type": "array",
+            "x-go-name": "Materials"
+          },
+          "revision_id": {
+            "format": "int64",
+            "type": "integer",
+            "x-go-name": "RevisionID"
+          },
+          "title": {
+            "type": "string",
+            "x-go-name": "Title"
+          }
+        },
+        "title": "PaperSnapshot represents a manuscript and its materials at one Git commit.",
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PayloadCommit": {
         "description": "PayloadCommit represents a commit",
@@ -8759,7 +8899,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PayloadCommitVerification": {
         "description": "PayloadCommitVerification represents the GPG verification of a commit",
@@ -8789,7 +8929,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PayloadUser": {
         "description": "PayloadUser represents the author or committer of a commit",
@@ -8811,7 +8951,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Permission": {
         "description": "Permission represents a set of permissions",
@@ -8830,7 +8970,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Project": {
         "description": "Projects track issues and pull requests, standalone note cards are not supported.",
@@ -8933,7 +9073,7 @@
         },
         "title": "Project represents a project.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ProjectColumn": {
         "description": "ProjectColumn represents a project column (board)",
@@ -8981,7 +9121,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ProjectWorkflow": {
         "description": "ProjectWorkflow represents a project workflow",
@@ -9018,7 +9158,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ProjectWorkflowActions": {
         "description": "ProjectWorkflowActions describes what a project workflow does to a matching item",
@@ -9051,7 +9191,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ProjectWorkflowFilters": {
         "description": "ProjectWorkflowFilters restricts which items a project workflow runs for",
@@ -9084,7 +9224,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PublicKey": {
         "description": "PublicKey publickey is a user key to push code to repository",
@@ -9143,7 +9283,22 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
+      "PublishPaperRevisionOption": {
+        "properties": {
+          "commit": {
+            "type": "string",
+            "x-go-name": "Commit"
+          },
+          "title": {
+            "type": "string",
+            "x-go-name": "Title"
+          }
+        },
+        "title": "PublishPaperRevisionOption selects the reviewed commit and describes the revision.",
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PullRequest": {
         "description": "PullRequest represents a pull request",
@@ -9359,7 +9514,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PullRequestAutoMerge": {
         "description": "PullRequestAutoMerge represents a pull request scheduled to auto merge when all checks succeed",
@@ -9384,7 +9539,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PullRequestMeta": {
         "description": "PullRequestMeta PR info if an issue is a PR",
@@ -9409,7 +9564,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PullRequestMinimal": {
         "description": "PullRequestMinimal is the minimal information about a pull request, as\nreturned in the `pull_requests` field of a workflow run.",
@@ -9437,7 +9592,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PullRequestMinimalHead": {
         "properties": {
@@ -9455,7 +9610,7 @@
         },
         "title": "PullRequestMinimalHead is a minimal description of one side of a pull request.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PullRequestMinimalHeadRepo": {
         "properties": {
@@ -9476,7 +9631,7 @@
         },
         "title": "PullRequestMinimalHeadRepo is a minimal description of the repository on one side of a pull request.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PullReview": {
         "description": "PullReview represents a pull request review",
@@ -9544,7 +9699,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PullReviewComment": {
         "description": "PullReviewComment represents a comment on a pull request review",
@@ -9617,7 +9772,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PullReviewRequestOptions": {
         "description": "PullReviewRequestOptions are options to add or remove pull request review requests",
@@ -9638,7 +9793,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "PushMirror": {
         "description": "PushMirror represents information of a push mirror",
@@ -9685,7 +9840,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Reaction": {
         "description": "Reaction contain one reaction",
@@ -9706,7 +9861,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Reference": {
         "properties": {
@@ -9727,7 +9882,7 @@
         },
         "title": "Reference represents a Git reference.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Release": {
         "description": "Release represents a repository release",
@@ -9821,7 +9976,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "RenameBranchRepoOption": {
         "description": "RenameBranchRepoOption options when renaming a branch in a repository",
@@ -9837,7 +9992,7 @@
           "name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "RenameOrgOption": {
         "description": "RenameOrgOption options when renaming an organization",
@@ -9853,7 +10008,7 @@
           "new_name"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "RenameUserOption": {
         "description": "RenameUserOption options when renaming a user",
@@ -9869,7 +10024,7 @@
           "new_username"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "RepoCollaboratorPermission": {
         "description": "RepoCollaboratorPermission to get repository permission for a collaborator",
@@ -9892,7 +10047,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "RepoCommit": {
         "properties": {
@@ -9922,7 +10077,7 @@
         },
         "title": "RepoCommit contains information of a commit in the context of a repository.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "RepoTopicOptions": {
         "description": "RepoTopicOptions a collection of repo topic names",
@@ -9937,7 +10092,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "RepoTransfer": {
         "description": "RepoTransfer represents a pending repo transfer",
@@ -9957,7 +10112,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "RepoWritePermission": {
         "enum": [
@@ -10290,7 +10445,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "RepositoryMeta": {
         "description": "RepositoryMeta basic repository information",
@@ -10314,7 +10469,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ReviewStateType": {
         "enum": [
@@ -10346,7 +10501,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "SearchResults": {
         "description": "SearchResults results of a successful search",
@@ -10366,7 +10521,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Secret": {
         "description": "Secret represents a secret",
@@ -10388,7 +10543,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "ServerVersion": {
         "description": "ServerVersion wraps the version of the server",
@@ -10400,7 +10555,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "StateType": {
         "enum": [
@@ -10452,7 +10607,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "SubmitPullReviewOptions": {
         "description": "SubmitPullReviewOptions are options to submit a pending pull request review",
@@ -10466,7 +10621,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Tag": {
         "description": "Tag represents a repository tag",
@@ -10503,7 +10658,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "TagProtection": {
         "description": "TagProtection represents a tag protection",
@@ -10549,7 +10704,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "Team": {
         "description": "Team represents a team in an organization",
@@ -10633,7 +10788,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "TeamVisibility": {
         "enum": [
@@ -10647,7 +10802,7 @@
         "description": "TimeStamp defines a timestamp",
         "format": "int64",
         "type": "integer",
-        "x-go-package": "gitea.dev/modules/timeutil"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/timeutil"
       },
       "TimelineComment": {
         "description": "TimelineComment represents a timeline comment (comment of any type) on a commit or issue",
@@ -10776,7 +10931,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "TopicListResponse": {
         "description": "TopicListResponse returns a list of TopicResponse",
@@ -10790,7 +10945,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "TopicName": {
         "description": "TopicName a list of repo topic names",
@@ -10805,7 +10960,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "TopicResponse": {
         "description": "TopicResponse for returning topics",
@@ -10841,7 +10996,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "TrackedTime": {
         "description": "TrackedTime worked time for an issue / pr",
@@ -10887,7 +11042,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "TransferRepoOption": {
         "description": "TransferRepoOption options when transfer a repository's ownership",
@@ -10910,7 +11065,7 @@
           "new_owner"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UpdateBranchProtectionPriories": {
         "description": "UpdateBranchProtectionPriories a list to update the branch protection rule priorities",
@@ -10925,7 +11080,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UpdateBranchRepoOption": {
         "description": "UpdateBranchRepoOption options when updating a branch reference in a repository",
@@ -10950,7 +11105,7 @@
           "new_commit_id"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UpdateFileOptions": {
         "description": "UpdateFileOptions options for updating or creating a file\nNote: `author` and `committer` are optional (if only one is given, it will be used for the other, otherwise the authenticated user will be used)",
@@ -11009,7 +11164,7 @@
           "content"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UpdateRepoAvatarOption": {
         "description": "UpdateRepoAvatarUserOption options when updating the repo avatar",
@@ -11021,7 +11176,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UpdateUserAvatarOption": {
         "description": "UpdateUserAvatarUserOption options when updating the user avatar",
@@ -11033,7 +11188,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UpdateVariableOption": {
         "description": "UpdateVariableOption the option when updating variable",
@@ -11058,7 +11213,7 @@
           "value"
         ],
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "User": {
         "description": "User represents a user",
@@ -11191,7 +11346,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UserBadgeOption": {
         "description": "UserBadgeOption options for link between users and badges",
@@ -11209,7 +11364,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UserHeatmapData": {
         "description": "UserHeatmapData represents the data needed to create a heatmap",
@@ -11224,7 +11379,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/models/activities"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/models/activities"
       },
       "UserMeta": {
         "properties": {
@@ -11242,7 +11397,7 @@
         },
         "title": "UserMeta represents minimal user information for the token owner.",
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UserSettings": {
         "description": "UserSettings represents user settings",
@@ -11286,7 +11441,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UserSettingsOptions": {
         "description": "UserSettingsOptions represents options to change user settings",
@@ -11330,7 +11485,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "UserTypeString": {
         "enum": [
@@ -11385,7 +11540,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "WikiCommit": {
         "description": "WikiCommit page commit/revision",
@@ -11408,7 +11563,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "WikiCommitList": {
         "description": "WikiCommitList commit/revision list",
@@ -11429,7 +11584,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "WikiPage": {
         "description": "WikiPage a wiki page",
@@ -11477,7 +11632,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
       "WikiPageMetaData": {
         "description": "WikiPageMetaData wiki page meta information",
@@ -11504,7 +11659,7 @@
           }
         },
         "type": "object",
-        "x-go-package": "gitea.dev/modules/structs"
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       }
     },
     "securitySchemes": {
@@ -11551,13 +11706,13 @@
     }
   },
   "info": {
-    "description": "This documentation describes the Gitea API.",
+    "description": "This documentation describes the ourfruit API.",
     "license": {
       "name": "MIT",
       "url": "http://opensource.org/licenses/MIT"
     },
-    "title": "Gitea API",
-    "version": "0.0.0+GITEA-API-APP-VERSION"
+    "title": "ourfruit API",
+    "version": "0.0.0+OURFRUIT-API-APP-VERSION"
   },
   "openapi": "3.0.3",
   "paths": {
@@ -21498,6 +21653,105 @@
         ]
       }
     },
+    "/repos/{owner}/{repo}/discussions": {
+      "get": {
+        "operationId": "repoListPaperDiscussions",
+        "parameters": [
+          {
+            "description": "Account or organization that owns the paper",
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository name of the paper",
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page number starting at 1",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Maximum discussions per page",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/IssueList"
+          },
+          "default": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "summary": "List open and closed paper discussions in order of last activity",
+        "tags": [
+          "issue"
+        ]
+      },
+      "post": {
+        "operationId": "repoCreatePaperDiscussion",
+        "parameters": [
+          {
+            "description": "Account or organization that owns the paper",
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository name of the paper",
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDiscussionOption"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Issue"
+          },
+          "default": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "summary": "Start a paper discussion",
+        "tags": [
+          "issue"
+        ]
+      }
+    },
     "/repos/{owner}/{repo}/editorconfig/{filepath}": {
       "get": {
         "operationId": "repoGetEditorConfig",
@@ -27642,6 +27896,116 @@
         "summary": "Mark notification threads as read, pinned or unread on a specific repo",
         "tags": [
           "notification"
+        ]
+      }
+    },
+    "/repos/{owner}/{repo}/paper": {
+      "get": {
+        "operationId": "repoGetPaper",
+        "parameters": [
+          {
+            "description": "Account or organization that owns the paper",
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository name of the paper",
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Published revision ID",
+            "in": "query",
+            "name": "revision",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Full commit ID",
+            "in": "query",
+            "name": "paper_commit",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Read the current working manuscript",
+            "in": "query",
+            "name": "draft",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PaperSnapshot"
+          },
+          "default": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "summary": "Read a paper and its supplementary materials at the same revision",
+        "tags": [
+          "repository"
+        ]
+      }
+    },
+    "/repos/{owner}/{repo}/paper/revisions": {
+      "post": {
+        "operationId": "repoPublishPaperRevision",
+        "parameters": [
+          {
+            "description": "Account or organization that owns the paper",
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository name of the paper",
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPaperRevisionOption"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PaperRevision"
+          },
+          "default": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "summary": "Publish the reviewed working draft or return its existing published revision",
+        "tags": [
+          "repository"
         ]
       }
     },
@@ -37553,7 +37917,7 @@
   ],
   "servers": [
     {
-      "url": "/GITEA-API-APP-SUBURL/api/v1"
+      "url": "/OURFRUIT-API-APP-SUBURL/api/v1"
     }
   ],
   "tags": [

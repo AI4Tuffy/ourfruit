@@ -6,7 +6,7 @@ package log
 import (
 	"os"
 
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type WriterConsoleOption struct {

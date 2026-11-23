@@ -23,8 +23,8 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 const (

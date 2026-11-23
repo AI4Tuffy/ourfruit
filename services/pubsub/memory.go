@@ -6,8 +6,8 @@ package pubsub
 import (
 	"sync"
 
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // MemoryBroker fans out within a single process. Suitable for single-instance

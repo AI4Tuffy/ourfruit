@@ -11,10 +11,10 @@ import (
 	"path"
 	"strings"
 
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/storage"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/storage"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // BlobHash256Key is the key to address a blob content

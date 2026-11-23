@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"time"
 
-	"gitea.dev/models/organization"
-	"gitea.dev/modules/templates"
-	shared_user "gitea.dev/routers/web/shared/user"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 const tplByRepos templates.TplName = "org/worktime"

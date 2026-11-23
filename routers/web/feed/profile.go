@@ -6,15 +6,15 @@ package feed
 import (
 	"time"
 
-	activities_model "gitea.dev/models/activities"
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/organization"
-	"gitea.dev/models/renderhelper"
-	"gitea.dev/modules/markup/markdown"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/context"
-	feed_service "gitea.dev/services/feed"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
 
 	"github.com/gorilla/feeds"
 )

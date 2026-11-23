@@ -7,19 +7,19 @@ import (
 	"context"
 	"time"
 
-	activities_model "gitea.dev/models/activities"
-	audit_model "gitea.dev/models/audit"
-	"gitea.dev/models/system"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/git/gitcmd"
-	issue_indexer "gitea.dev/modules/indexer/issues"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/updatechecker"
-	asymkey_service "gitea.dev/services/asymkey"
-	"gitea.dev/services/audit"
-	repo_service "gitea.dev/services/repository"
-	archiver_service "gitea.dev/services/repository/archiver"
-	user_service "gitea.dev/services/user"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	"github.com/AI4Tuffy/ourfruit/models/system"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/updatechecker"
+	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
+	archiver_service "github.com/AI4Tuffy/ourfruit/services/repository/archiver"
+	user_service "github.com/AI4Tuffy/ourfruit/services/user"
 )
 
 func registerDeleteInactiveUsers() {
@@ -156,19 +156,16 @@ func registerDeleteOldAuditEvents() {
 }
 
 func registerUpdateGiteaChecker() {
-	type UpdateCheckerConfig struct {
-		BaseConfig
-		HTTPEndpoint string
+	endpoint := setting.UpdateCheckerEndpoint()
+	if endpoint == "" {
+		return
 	}
-	RegisterTaskFatal("update_checker", &UpdateCheckerConfig{
-		BaseConfig: BaseConfig{
-			Enabled:    true,
-			RunAtStart: false,
-			Schedule:   "@every 168h",
-		},
-		HTTPEndpoint: "https://dl.gitea.com/gitea/version.json",
-	}, func(ctx context.Context, _ *user_model.User, config *UpdateCheckerConfig) error {
-		return updatechecker.GiteaUpdateChecker(config.HTTPEndpoint)
+	RegisterTaskFatal("update_checker", &BaseConfig{
+		Enabled:    true,
+		RunAtStart: false,
+		Schedule:   "@every 168h",
+	}, func(ctx context.Context, _ *user_model.User, _ *BaseConfig) error {
+		return updatechecker.GiteaUpdateChecker(endpoint)
 	})
 }
 

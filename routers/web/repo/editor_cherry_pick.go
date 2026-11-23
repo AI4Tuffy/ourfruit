@@ -7,11 +7,11 @@ import (
 	"bytes"
 	"net/http"
 
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/util"
-	"gitea.dev/services/context"
-	"gitea.dev/services/forms"
-	"gitea.dev/services/repository/files"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
+	"github.com/AI4Tuffy/ourfruit/services/repository/files"
 )
 
 func CherryPick(ctx *context.Context) {

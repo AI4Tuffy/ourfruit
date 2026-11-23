@@ -6,10 +6,10 @@ package org
 import (
 	"net/http"
 
-	"gitea.dev/models/organization"
-	"gitea.dev/modules/util"
-	shared_mention "gitea.dev/routers/web/shared/mention"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	shared_mention "github.com/AI4Tuffy/ourfruit/routers/web/shared/mention"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // GetMentionsInOwner returns JSON data for mention autocomplete on owner-level pages.

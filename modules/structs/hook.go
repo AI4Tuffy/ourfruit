@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 )
 
 // ErrInvalidReceiveHook FIXME

@@ -6,9 +6,9 @@ package cron
 import (
 	"context"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/setting"
-	actions_service "gitea.dev/services/actions"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
 )
 
 func initActionsTasks() {

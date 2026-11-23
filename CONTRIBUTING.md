@@ -46,7 +46,7 @@ This document explains how to contribute changes to the Gitea project. Topic-spe
 ## Introduction
 
 It assumes you have followed the [installation instructions](https://docs.gitea.com/category/installation). \
-Sensitive security-related issues should be reported to [security@gitea.io](mailto:security@gitea.io).
+To report security issues, follow the [private reporting guidelines](SECURITY.md).
 
 For configuring IDEs for Gitea development, see the [IDE setup notes](docs/development.md#ide-configuration) and the [contributed configurations](contrib/development/).
 
@@ -72,7 +72,7 @@ We welcome new contributors, but cannot sustain the effort of supporting contrib
 
 Please search the issues on the issue tracker with a variety of related keywords to ensure that your issue has not already been reported.
 
-If your issue has not been reported yet, [open an issue](https://github.com/go-gitea/gitea/issues/new)
+If your issue has not been reported yet, [open an issue](https://github.com/AI4Tuffy/gitea/issues/new)
 and answer the questions so we can understand and reproduce the problematic behavior. \
 Please write clear and concise instructions so that we can reproduce the behavior — even if it seems obvious. \
 The more detailed and specific you are, the faster we can fix the issue. \
@@ -94,7 +94,7 @@ Typically, issues fall in one of the following categories:
 ### Discuss your design before the implementation
 
 We welcome submissions. \
-If you want to change or add something, please let everyone know what you're working on — [file an issue](https://github.com/go-gitea/gitea/issues/new) or comment on an existing one before starting your work!
+If you want to change or add something, please let everyone know what you're working on — [file an issue](https://github.com/AI4Tuffy/gitea/issues/new) or comment on an existing one before starting your work!
 
 Significant changes such as new features must go through the change proposal process before they can be accepted. \
 This is mainly to save yourself the trouble of implementing it, only to find out that your proposed implementation has some potential problems. \
@@ -137,7 +137,7 @@ Before submitting a pull request, run the linters (`make lint`, or the scoped `m
 ## Translation
 
 All translation work happens on [Crowdin](https://translate.gitea.com).
-The only translation that is maintained in this repository is [the English translation](https://github.com/go-gitea/gitea/blob/main/options/locale/locale_en-US.json).
+The only translation that is maintained in this repository is [the English translation](https://github.com/AI4Tuffy/gitea/blob/main/options/locale/locale_en-US.json).
 It is synced regularly with Crowdin. \
 Other locales on main branch **should not** be updated manually as they will be overwritten with each sync. \
 Once a language has reached a **satisfactory percentage** of translated keys (~25%), it will be synced back into this repo and included in the next released version.

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"gitea.dev/models/perm"
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // Type is Unit's Type
@@ -70,16 +70,15 @@ var (
 		TypeIssues,
 		TypePullRequests,
 		TypeReleases,
-		TypeWiki,
-		TypeProjects,
-		TypePackages,
 		TypeActions,
 	}
 
 	// ForkRepoUnits contains the default unit types for forks
 	DefaultForkRepoUnits = []Type{
 		TypeCode,
+		TypeIssues,
 		TypePullRequests,
+		TypeReleases,
 	}
 
 	// DefaultMirrorRepoUnits contains the default unit types for mirrors
@@ -87,9 +86,6 @@ var (
 		TypeCode,
 		TypeIssues,
 		TypeReleases,
-		TypeWiki,
-		TypeProjects,
-		TypePackages,
 	}
 
 	// DefaultTemplateRepoUnits contains the default unit types for templates
@@ -98,9 +94,6 @@ var (
 		TypeIssues,
 		TypePullRequests,
 		TypeReleases,
-		TypeWiki,
-		TypeProjects,
-		TypePackages,
 	}
 
 	// NotAllowedDefaultRepoUnits contains units that can't be default

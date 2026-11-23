@@ -10,8 +10,8 @@ import (
 	"io"
 	"sort"
 
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 )
 
 // FindLFSFile finds commits that contain a provided pointer file hash

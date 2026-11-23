@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"testing"
 
-	"gitea.dev/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
 
 	"github.com/stretchr/testify/assert"
 )

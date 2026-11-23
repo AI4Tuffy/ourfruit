@@ -6,9 +6,9 @@ package actions
 import (
 	"errors"
 
-	"gitea.dev/modules/util"
-	shared_actions "gitea.dev/routers/web/shared/actions"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	shared_actions "github.com/AI4Tuffy/ourfruit/routers/web/shared/actions"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // JobQueue renders this repository's Actions job queue.

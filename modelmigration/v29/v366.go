@@ -6,7 +6,7 @@ package v29
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 )
 
 func DropUserOpenIDTable(_ctx context.Context, x base.EngineMigration) error {

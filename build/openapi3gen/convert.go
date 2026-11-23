@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 
 	"github.com/getkin/kin-openapi/openapi2"
 	"github.com/getkin/kin-openapi/openapi2conv"

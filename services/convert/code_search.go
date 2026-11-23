@@ -8,11 +8,11 @@ import (
 	"net/url"
 	"path"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/git"
-	code_indexer "gitea.dev/modules/indexer/code"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	code_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/code"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 func ToCodeSearchResultItem(ctx context.Context, repo *repo_model.Repository, apiRepo *api.Repository, result *code_indexer.Result) *api.CodeSearchResultItem {

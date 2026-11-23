@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"net/http"
 
-	"gitea.dev/models/organization"
-	access_model "gitea.dev/models/perm/access"
-	"gitea.dev/services/context"
-	"gitea.dev/services/convert"
-	repo_service "gitea.dev/services/repository"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/convert"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 // ListTeams list a repository's teams

@@ -10,7 +10,7 @@ import (
 	"sort"
 	"time"
 
-	"gitea.dev/modules/gtprof"
+	"github.com/AI4Tuffy/ourfruit/modules/gtprof"
 
 	"github.com/google/pprof/profile"
 )

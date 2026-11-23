@@ -13,8 +13,8 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/container"
-	api "gitea.dev/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 var globalVars = sync.OnceValue(func() (ret struct {

@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"testing"
 
-	auth_model "gitea.dev/models/auth"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 
 	"github.com/stretchr/testify/assert"
 )

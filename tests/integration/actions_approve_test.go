@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	actions_model "gitea.dev/models/actions"
-	auth_model "gitea.dev/models/auth"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	api "gitea.dev/modules/structs"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 
 	"github.com/stretchr/testify/assert"
 )

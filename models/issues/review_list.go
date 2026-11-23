@@ -8,11 +8,11 @@ import (
 	"slices"
 	"sort"
 
-	"gitea.dev/models/db"
-	organization_model "gitea.dev/models/organization"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	organization_model "github.com/AI4Tuffy/ourfruit/models/organization"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 
 	"xorm.io/builder"
 )

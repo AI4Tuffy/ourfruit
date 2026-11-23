@@ -6,9 +6,9 @@ package issue
 import (
 	"context"
 
-	issues_model "gitea.dev/models/issues"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/setting"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // CreateIssueReaction creates a reaction on an issue.

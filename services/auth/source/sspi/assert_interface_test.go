@@ -4,8 +4,8 @@
 package sspi_test
 
 import (
-	"gitea.dev/models/auth"
-	"gitea.dev/services/auth/source/sspi"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/services/auth/source/sspi"
 )
 
 // This test file exists to assert that our Source exposes the interfaces that we expect

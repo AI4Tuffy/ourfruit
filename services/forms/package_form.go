@@ -3,7 +3,7 @@
 
 package forms
 
-import "gitea.dev/modules/web/middleware"
+import "github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 
 type PackageCleanupRuleForm struct {
 	middleware.FormDefaultValidator

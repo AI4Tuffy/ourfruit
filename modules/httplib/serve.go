@@ -16,12 +16,12 @@ import (
 	"strings"
 	"time"
 
-	charsetModule "gitea.dev/modules/charset"
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/httpcache"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/typesniffer"
-	"gitea.dev/modules/util"
+	charsetModule "github.com/AI4Tuffy/ourfruit/modules/charset"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/httpcache"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/typesniffer"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/klauspost/compress/gzhttp"
 )

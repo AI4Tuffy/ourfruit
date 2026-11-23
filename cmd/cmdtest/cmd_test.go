@@ -16,10 +16,10 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.dev/cmd"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/test"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/cmd"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/urfave/cli/v3"
@@ -83,50 +83,50 @@ func TestCliCmd(t *testing.T) {
 	}{
 		// help commands
 		{
-			cmds: []string{"./gitea -h", "./gitea help"},
+			cmds: []string{"./ourfruit -h", "./ourfruit help"},
 			exp:  "DEFAULT CONFIGURATION:",
 		},
 		{
 			cmds: []string{
-				"./gitea -c /dev/null -h",
-				"./gitea -c /dev/null help",
-				"./gitea help -c /dev/null",
-				"./gitea -c /dev/null test-cmd -h",
-				"./gitea test-cmd -c /dev/null -h",
-				"./gitea test-cmd -h -c /dev/null",
-				"./gitea -c /dev/null test-cmd help",
-				"./gitea test-cmd -c /dev/null help",
-				"./gitea test-cmd help -c /dev/null",
+				"./ourfruit -c /dev/null -h",
+				"./ourfruit -c /dev/null help",
+				"./ourfruit help -c /dev/null",
+				"./ourfruit -c /dev/null test-cmd -h",
+				"./ourfruit test-cmd -c /dev/null -h",
+				"./ourfruit test-cmd -h -c /dev/null",
+				"./ourfruit -c /dev/null test-cmd help",
+				"./ourfruit test-cmd -c /dev/null help",
+				"./ourfruit test-cmd help -c /dev/null",
 			},
 			exp: "ConfigFile: /dev/null",
 		},
 
 		// parse paths
 		{
-			cmds: []string{"./gitea test-cmd"},
+			cmds: []string{"./ourfruit test-cmd"},
 			exp:  makePathOutput(defaultWorkPath, defaultCustomPath, defaultCustomConf),
 		},
 		{
-			cmds: []string{"./gitea -c /tmp/app.ini test-cmd"},
+			cmds: []string{"./ourfruit -c /tmp/app.ini test-cmd"},
 			exp:  makePathOutput(defaultWorkPath, defaultCustomPath, "/tmp/app.ini"),
 		},
 		{
-			cmds: []string{"./gitea test-cmd -c /tmp/app.ini"},
+			cmds: []string{"./ourfruit test-cmd -c /tmp/app.ini"},
 			exp:  makePathOutput(defaultWorkPath, defaultCustomPath, "/tmp/app.ini"),
 		},
 		{
-			env:  map[string]string{"GITEA_WORK_DIR": "/tmp"},
-			cmds: []string{"./gitea test-cmd"},
+			env:  map[string]string{"OURFRUIT_WORK_DIR": "/tmp"},
+			cmds: []string{"./ourfruit test-cmd"},
 			exp:  makePathOutput("/tmp", "/tmp/custom", "/tmp/custom/conf/app.ini"),
 		},
 		{
-			env:  map[string]string{"GITEA_WORK_DIR": "/tmp"},
-			cmds: []string{"./gitea test-cmd --work-path /tmp/other"},
+			env:  map[string]string{"OURFRUIT_WORK_DIR": "/tmp"},
+			cmds: []string{"./ourfruit test-cmd --work-path /tmp/other"},
 			exp:  makePathOutput("/tmp/other", "/tmp/other/custom", "/tmp/other/custom/conf/app.ini"),
 		},
 		{
-			env:  map[string]string{"GITEA_WORK_DIR": "/tmp"},
-			cmds: []string{"./gitea test-cmd --config /tmp/app-other.ini"},
+			env:  map[string]string{"OURFRUIT_WORK_DIR": "/tmp"},
+			cmds: []string{"./ourfruit test-cmd --config /tmp/app-other.ini"},
 			exp:  makePathOutput("/tmp", "/tmp/custom", "/tmp/app-other.ini"),
 		},
 	}
@@ -158,28 +158,28 @@ func TestCliCmd(t *testing.T) {
 
 func TestCliCmdError(t *testing.T) {
 	app := newTestApp(cli.Command{Action: func(ctx context.Context, cmd *cli.Command) error { return errors.New("normal error") }})
-	r, err := runTestApp(app, "./gitea", "test-cmd")
+	r, err := runTestApp(app, "./ourfruit", "test-cmd")
 	assert.Error(t, err)
 	assert.Equal(t, 1, r.ExitCode)
 	assert.Empty(t, r.Stdout)
 	assert.Equal(t, "Command error: normal error\n", r.Stderr)
 
 	app = newTestApp(cli.Command{Action: func(ctx context.Context, cmd *cli.Command) error { return cli.Exit("exit error", 2) }})
-	r, err = runTestApp(app, "./gitea", "test-cmd")
+	r, err = runTestApp(app, "./ourfruit", "test-cmd")
 	assert.Error(t, err)
 	assert.Equal(t, 2, r.ExitCode)
 	assert.Empty(t, r.Stdout)
 	assert.Equal(t, "exit error\n", r.Stderr)
 
 	app = newTestApp(cli.Command{Action: func(ctx context.Context, cmd *cli.Command) error { return nil }})
-	r, err = runTestApp(app, "./gitea", "test-cmd", "--no-such")
+	r, err = runTestApp(app, "./ourfruit", "test-cmd", "--no-such")
 	assert.Error(t, err)
 	assert.Equal(t, 1, r.ExitCode)
 	assert.Empty(t, r.Stdout)
 	assert.Equal(t, "Incorrect Usage: flag provided but not defined: -no-such\n", r.Stderr)
 
 	app = newTestApp(cli.Command{Action: func(ctx context.Context, cmd *cli.Command) error { return nil }})
-	r, err = runTestApp(app, "./gitea", "test-cmd")
+	r, err = runTestApp(app, "./ourfruit", "test-cmd")
 	assert.NoError(t, err)
 	assert.Equal(t, -1, r.ExitCode) // the cli.OsExiter is not called
 	assert.Empty(t, r.Stdout)
@@ -202,7 +202,7 @@ func TestCliCmdBefore(t *testing.T) {
 			return nil
 		},
 	})
-	_, err := runTestApp(app, "./gitea", "--config", "/dev/null", "test-cmd")
+	_, err := runTestApp(app, "./ourfruit", "--config", "/dev/null", "test-cmd")
 	assert.NoError(t, err)
 	assert.Equal(t, ctxNew, actionCtx)
 	assert.Equal(t, "/tmp/any.ini", configValues["before"], "BeforeFunc must be called before preparing config")
@@ -213,7 +213,7 @@ func TestCliCmdCompletion(t *testing.T) {
 	app := newTestApp(cli.Command{
 		Action: func(ctx context.Context, cmd *cli.Command) error { return nil },
 	})
-	res, err := runTestApp(app, "./gitea", "completion", "bash", "--nonexist")
+	res, err := runTestApp(app, "./ourfruit", "completion", "bash", "--nonexist")
 	assert.Error(t, err)
 	assert.Equal(t, 1, res.ExitCode)
 	assert.Equal(t, "", res.Stdout)

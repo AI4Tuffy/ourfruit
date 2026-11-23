@@ -8,7 +8,7 @@ test('create a bot and manage its access token', async ({page, request}) => {
   await page.goto('/-/admin/users/new');
   await page.getByLabel('Username').fill(botName);
   await clickDropdownItem(page, page.getByRole('combobox').filter({hasText: 'Bot'}), 'Bot');
-  await page.getByLabel('Email Address').fill(`${botName}@${env.GITEA_TEST_E2E_DOMAIN}`);
+  await page.getByLabel('Email Address').fill(`${botName}@${env.OURFRUIT_TEST_E2E_DOMAIN}`);
   await page.getByRole('button', {name: 'Create User Account'}).click();
   await page.waitForURL(/\/-\/admin\/users\/\d+$/);
 

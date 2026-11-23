@@ -6,10 +6,10 @@ package setting
 import (
 	"strconv"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/context"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func SettingsCtxData(ctx *context.Context) {

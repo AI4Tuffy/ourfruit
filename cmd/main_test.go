@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	"gitea.dev/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/urfave/cli/v3"
@@ -38,8 +38,8 @@ func TestDefaultCommand(t *testing.T) {
 		assert.NoError(t, cmd.Run(t.Context(), args))
 		assert.True(t, called)
 	}
-	test(t, []string{"./gitea"}, "", true)
-	test(t, []string{"./gitea", "test"}, "", true)
-	test(t, []string{"./gitea", "other"}, "other", false)
-	test(t, []string{"./gitea", "test", "extra"}, "extra", false)
+	test(t, []string{"./ourfruit"}, "", true)
+	test(t, []string{"./ourfruit", "test"}, "", true)
+	test(t, []string{"./ourfruit", "other"}, "other", false)
+	test(t, []string{"./ourfruit", "test", "extra"}, "extra", false)
 }

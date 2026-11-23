@@ -7,11 +7,11 @@ import (
 	"context"
 	"slices"
 
-	"gitea.dev/models/packages"
-	access_model "gitea.dev/models/perm/access"
-	user_model "gitea.dev/models/user"
-	api "gitea.dev/modules/structs"
-	packages_service "gitea.dev/services/packages"
+	"github.com/AI4Tuffy/ourfruit/models/packages"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 // ToPackage convert a packages.PackageDescriptor to api.Package

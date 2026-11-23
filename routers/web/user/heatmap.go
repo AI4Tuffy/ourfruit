@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"net/url"
 
-	activities_model "gitea.dev/models/activities"
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/context"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func prepareHeatmapURL(ctx *context.Context) {

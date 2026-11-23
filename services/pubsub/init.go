@@ -6,7 +6,7 @@ package pubsub
 import (
 	"fmt"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // Init replaces DefaultBroker according to setting.Websocket. Called from

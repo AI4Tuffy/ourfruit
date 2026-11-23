@@ -6,7 +6,7 @@ package templates
 import (
 	"bytes"
 
-	"gitea.dev/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 )
 
 type JsonUtils struct{}

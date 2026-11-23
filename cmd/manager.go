@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"gitea.dev/modules/private"
+	"github.com/AI4Tuffy/ourfruit/modules/private"
 
 	"github.com/urfave/cli/v3"
 )

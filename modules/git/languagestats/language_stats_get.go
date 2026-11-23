@@ -8,11 +8,11 @@ import (
 	"context"
 	"io"
 
-	"gitea.dev/modules/analyze"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/git/attribute"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/analyze"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git/attribute"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 
 	"github.com/go-enry/go-enry/v2"
 )

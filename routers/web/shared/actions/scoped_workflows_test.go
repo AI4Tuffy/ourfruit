@@ -6,7 +6,7 @@ package actions
 import (
 	"testing"
 
-	actions_module "gitea.dev/modules/actions"
+	actions_module "github.com/AI4Tuffy/ourfruit/modules/actions"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

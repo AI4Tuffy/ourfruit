@@ -10,17 +10,17 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/cmd"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/gitproxy"
+	"github.com/AI4Tuffy/ourfruit/cmd"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/gitproxy"
 
 	// register supported doc types
-	_ "gitea.dev/modules/markup/console"
-	_ "gitea.dev/modules/markup/csv"
-	_ "gitea.dev/modules/markup/jupyter"
-	_ "gitea.dev/modules/markup/markdown"
-	_ "gitea.dev/modules/markup/orgmode"
+	_ "github.com/AI4Tuffy/ourfruit/modules/markup/console"
+	_ "github.com/AI4Tuffy/ourfruit/modules/markup/csv"
+	_ "github.com/AI4Tuffy/ourfruit/modules/markup/jupyter"
+	_ "github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
+	_ "github.com/AI4Tuffy/ourfruit/modules/markup/orgmode"
 
 	"github.com/urfave/cli/v3"
 )

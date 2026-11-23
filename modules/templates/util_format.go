@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 func timeEstimateString(timeSec any) string {

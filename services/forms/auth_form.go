@@ -3,7 +3,7 @@
 
 package forms
 
-import "gitea.dev/modules/web/middleware"
+import "github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 
 // AuthenticationForm form for authentication
 type AuthenticationForm struct {

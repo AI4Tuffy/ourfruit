@@ -10,16 +10,16 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitea.dev/modules/consts"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/tempdir"
+	"github.com/AI4Tuffy/ourfruit/modules/consts"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/tempdir"
 )
 
 var (
 	// AppPath represents the path to the gitea binary
 	AppPath string
 
-	// AppWorkPath is the "working directory" of Gitea. It maps to the: WORK_PATH in app.ini, "--work-path" flag, environment variable GITEA_WORK_DIR.
+	// AppWorkPath is the "working directory" of Gitea. It maps to the: WORK_PATH in app.ini, "--work-path" flag, environment variable OURFRUIT_WORK_DIR.
 	// If that is not set it is the default set here by the linker or failing that the directory of AppPath.
 	// It is used as the base path for several other paths.
 	// Do remember:
@@ -27,7 +27,7 @@ var (
 	// * Work path sometimes is not writable (e.g.: /usr/local/bin) or not persistent (https://github.com/go-gitea/gitea/pull/35851)
 	// * Work path, custom path and data path, some of them are the same sometimes (e.g.: docker image, some downstream packages, some manual installations)
 	AppWorkPath string
-	CustomPath  string // Custom directory path. Env: GITEA_CUSTOM
+	CustomPath  string // Custom directory path. Env: OURFRUIT_CUSTOM
 	CustomConf  string
 
 	appWorkPathBuiltin string
@@ -126,20 +126,26 @@ func InitWorkPathAndCfgProvider(getEnvFn func(name string) string, args ArgWorkP
 		tmpCustomConf.Value = "conf/app.ini"
 	}
 
+	workDir := getEnvFn("OURFRUIT_WORK_DIR")
+	if workDir == "" {
+		workDir = getEnvFn("GITEA_WORK_DIR")
+	}
 	readFromEnv := func() {
-		envWorkPath := getEnvFn("GITEA_WORK_DIR")
-		if envWorkPath != "" {
-			tmpWorkPath.Set(envWorkPath)
+		if workDir != "" {
+			tmpWorkPath.Set(workDir)
 			if !filepath.IsAbs(tmpWorkPath.Value) {
-				log.Fatal("GITEA_WORK_DIR (work path) must be absolute path")
+				log.Fatal("OURFRUIT_WORK_DIR (work path) must be absolute path")
 			}
 		}
 
-		envCustomPath := getEnvFn("GITEA_CUSTOM")
+		envCustomPath := getEnvFn("OURFRUIT_CUSTOM")
+		if envCustomPath == "" {
+			envCustomPath = getEnvFn("GITEA_CUSTOM")
+		}
 		if envCustomPath != "" {
 			tmpCustomPath.Set(envCustomPath)
 			if !filepath.IsAbs(tmpCustomPath.Value) {
-				log.Fatal("GITEA_CUSTOM (custom path) must be absolute path")
+				log.Fatal("OURFRUIT_CUSTOM (custom path) must be absolute path")
 			}
 		}
 	}
@@ -186,7 +192,7 @@ func InitWorkPathAndCfgProvider(getEnvFn func(name string) string, args ArgWorkP
 			log.Fatal("WORK_PATH in %q must be absolute path", configWorkPath)
 		}
 		configWorkPath = filepath.Clean(configWorkPath)
-		if tmpWorkPath.Value != "" && (getEnvFn("GITEA_WORK_DIR") != "" || args.WorkPath != "") {
+		if tmpWorkPath.Value != "" && (workDir != "" || args.WorkPath != "") {
 			fi1, err1 := os.Stat(tmpWorkPath.Value)
 			fi2, err2 := os.Stat(configWorkPath)
 			if err1 != nil || err2 != nil || !os.SameFile(fi1, fi2) {
@@ -209,14 +215,25 @@ func MockBuiltinPaths(workPath, customPath, customConf string) func() {
 	return func() { appWorkPathBuiltin, customPathBuiltin, customConfBuiltin = oldApp, oldCustom, oldConf }
 }
 
+func defaultDataPath(name, legacyName string) string {
+	path := filepath.Join(AppDataPath, name)
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		legacy := filepath.Join(AppDataPath, legacyName)
+		if _, err := os.Stat(legacy); !errors.Is(err, os.ErrNotExist) {
+			return legacy
+		}
+	}
+	return path
+}
+
 // AppDataTempDir returns a managed temporary directory for the application data.
 // Using empty sub will get the managed base temp directory, and it's safe to delete it.
 // Gitea only creates subdirectories under it, but not the APP_TEMP_PATH directory itself.
-// * When APP_TEMP_PATH="/tmp": the managed temp directory is "/tmp/gitea-tmp"
+// * When APP_TEMP_PATH="/tmp": the managed temp directory is "/tmp/ourfruit-tmp"
 // * When APP_TEMP_PATH is not set: the managed temp directory is "/{APP_DATA_PATH}/tmp"
 func AppDataTempDir(sub string) *tempdir.TempDir {
 	if appTempPathInternal != "" {
-		return tempdir.New(appTempPathInternal, "gitea-tmp/"+sub)
+		return tempdir.New(appTempPathInternal, "ourfruit-tmp/"+sub)
 	}
 	if AppDataPath == "" {
 		panic("setting.AppDataPath is not set")

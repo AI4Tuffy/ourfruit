@@ -9,7 +9,6 @@ import (
 	"io"
 
 	"gitea.dev/actionslib/pkg/model"
-
 	"go.yaml.in/yaml/v4"
 )
 

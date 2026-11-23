@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"math"
 
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // Package registry settings

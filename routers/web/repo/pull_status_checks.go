@@ -8,12 +8,12 @@ import (
 	"slices"
 	"strings"
 
-	actions_model "gitea.dev/models/actions"
-	git_model "gitea.dev/models/git"
-	actions_module "gitea.dev/modules/actions"
-	"gitea.dev/modules/base"
-	"gitea.dev/modules/commitstatus"
-	"gitea.dev/modules/translation"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	actions_module "github.com/AI4Tuffy/ourfruit/modules/actions"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
 )
 
 type statusCheckKind struct{ KindName, countTrKey, strokeClass string }

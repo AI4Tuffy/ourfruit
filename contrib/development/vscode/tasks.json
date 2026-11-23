@@ -13,13 +13,13 @@
         "panel": "shared"
       },
       "linux": {
-        "args": ["build", "-o", "gitea", "${workspaceRoot}/main.go" ]
+        "args": ["build", "-o", "ourfruit", "${workspaceRoot}/main.go" ]
       },
       "osx": {
-        "args": ["build", "-o", "gitea", "${workspaceRoot}/main.go" ]
+        "args": ["build", "-o", "ourfruit", "${workspaceRoot}/main.go" ]
       },
       "windows": {
-        "args": ["build", "-o", "gitea.exe", "\"${workspaceRoot}\\main.go\""]
+        "args": ["build", "-o", "ourfruit.exe", "\"${workspaceRoot}\\main.go\""]
       },
       "problemMatcher": ["$go"]
     }

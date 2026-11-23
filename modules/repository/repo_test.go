@@ -6,7 +6,7 @@ package repository
 import (
 	"testing"
 
-	"gitea.dev/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 
 	"github.com/stretchr/testify/assert"
 )

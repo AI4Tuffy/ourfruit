@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // DownloadCallback gets called for every requested LFS object to process its content

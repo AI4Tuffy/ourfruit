@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/translation"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
 )
 
 // Seconds-based time units

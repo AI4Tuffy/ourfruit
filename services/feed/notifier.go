@@ -9,16 +9,16 @@ import (
 	"path"
 	"strings"
 
-	activities_model "gitea.dev/models/activities"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/markup/markdown"
-	"gitea.dev/modules/repository"
-	notify_service "gitea.dev/services/notify"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
+	"github.com/AI4Tuffy/ourfruit/modules/repository"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 type actionNotifier struct {

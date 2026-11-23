@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"regexp"
 
-	"gitea.dev/modules/markup/common"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/common"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/microcosm-cc/bluemonday"
 )

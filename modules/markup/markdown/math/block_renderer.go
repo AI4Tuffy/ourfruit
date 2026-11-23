@@ -6,8 +6,8 @@ package math
 import (
 	"html/template"
 
-	"gitea.dev/modules/markup/internal"
-	giteaUtil "gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/internal"
+	giteaUtil "github.com/AI4Tuffy/ourfruit/modules/util"
 
 	gast "github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/renderer"

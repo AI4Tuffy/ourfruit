@@ -6,10 +6,10 @@ package private
 import (
 	"net/http"
 
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/services/audit"
-	myCtx "gitea.dev/services/context"
-	"gitea.dev/services/migrations"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	myCtx "github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/migrations"
 )
 
 // RestoreRepo restore a repository from data

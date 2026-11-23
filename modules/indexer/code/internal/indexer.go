@@ -7,9 +7,9 @@ import (
 	"context"
 	"errors"
 
-	"gitea.dev/models/db"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/indexer/internal"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer/internal"
 )
 
 // Indexer defines an interface to index and search code contents

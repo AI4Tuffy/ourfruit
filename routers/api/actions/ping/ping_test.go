@@ -8,11 +8,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	pingv1 "gitea.dev/actionslib/ping/v1"
-	"gitea.dev/actionslib/ping/v1/pingv1connect"
-
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
+	pingv1 "gitea.dev/actionslib/ping/v1"
+	"gitea.dev/actionslib/ping/v1/pingv1connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

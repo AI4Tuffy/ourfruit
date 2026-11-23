@@ -7,7 +7,7 @@ import (
 	"html/template"
 	"strings"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 type RenderedIconPool struct {

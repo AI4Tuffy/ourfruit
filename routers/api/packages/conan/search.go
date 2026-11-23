@@ -8,11 +8,11 @@ import (
 	"net/http"
 	"strings"
 
-	conan_model "gitea.dev/models/packages/conan"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/json"
-	conan_module "gitea.dev/modules/packages/conan"
-	"gitea.dev/services/context"
+	conan_model "github.com/AI4Tuffy/ourfruit/models/packages/conan"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	conan_module "github.com/AI4Tuffy/ourfruit/modules/packages/conan"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // SearchResult contains the found recipe names

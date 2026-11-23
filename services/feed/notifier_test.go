@@ -7,15 +7,15 @@ import (
 	"strings"
 	"testing"
 
-	activities_model "gitea.dev/models/activities"
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 
-	_ "gitea.dev/models"
-	_ "gitea.dev/models/actions"
+	_ "github.com/AI4Tuffy/ourfruit/models"
+	_ "github.com/AI4Tuffy/ourfruit/models/actions"
 
 	"github.com/stretchr/testify/assert"
 )

@@ -1,0 +1,72 @@
+{{template "base/head" .}}
+<main class="page-content repository" aria-label="{{.Title}}">
+	{{template "repo/header" .}}
+	<div class="ui container">{{template "base/alert" .}}</div>
+	<div class="ui container paper-reader" data-global-init="initPaperReader">
+		<nav class="paper-contents tw-hidden" aria-label="{{ctx.Locale.Tr "toc"}}">
+			<strong>{{ctx.Locale.Tr "toc"}}</strong>
+			<ul class="tw-list-none tw-p-0"></ul>
+		</nav>
+		<div class="paper-reading-column">
+			<header class="paper-heading">
+				<div class="flex-text-block tw-flex-wrap muted">
+					{{if .PaperRevision}}
+						<a href="{{.RepoLink}}/revisions">{{ctx.Locale.Tr (Iif (eq .PaperRevision.ID .FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</a>
+						{{if ne .PaperRevision.Title .PaperRevision.TagName}}<span>{{.PaperRevision.Title}}</span>{{end}}
+					{{else if .PaperSnapshot}}
+						<span>{{ctx.Locale.Tr "repo.paper.snapshot"}}</span>
+					{{else}}
+						<span>{{ctx.Locale.Tr "repo.paper.working_draft"}}</span>
+					{{end}}
+				</div>
+				{{with .PaperMeta}}
+					{{if .Title}}<h1>{{.Title}}</h1>{{end}}
+					{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
+					{{if .Abstract}}
+						<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2>
+						<p>{{.Abstract}}</p>
+					{{end}}
+				{{end}}
+			</header>
+			{{if .PaperMissing}}
+				<p class="ui info message">{{ctx.Locale.Tr "repo.paper.missing"}}</p>
+				{{if and .PaperAtBranchHead .IsSigned .Repository.CanContentChange (.Permission.CanWrite ctx.Consts.RepoUnitTypeCode)}}
+					<a class="ui basic button" href="{{.RepoLink}}/_new/{{PathEscapeSegments .Repository.DefaultBranch}}/?filename=paper.md">{{ctx.Locale.Tr "repo.paper.add_manuscript"}}</a>
+				{{else if not .PaperAtBranchHead}}
+					<a href="{{.RepoLink}}?draft=true">{{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
+				{{end}}
+			{{else if .IsFileTooLarge}}
+				{{template "shared/filetoolarge" dict "RawFileLink" (printf "%s/raw/commit/%s/paper.md" .RepoLink .PaperCommit)}}
+			{{else}}
+				<article class="markup markdown paper-manuscript">{{.PaperBody}}</article>
+			{{end}}
+			{{if .PaperCommit}}
+				<div class="flex-text-block tw-flex-wrap paper-actions">
+					{{if .CitationFileName}}
+						<button type="button" class="ui small basic button show-modal" data-modal="#cite-repo-modal">{{svg "octicon-quote"}} {{ctx.Locale.Tr "repo.paper.cite"}}</button>
+					{{end}}
+					{{if .PaperHasPDF}}
+						<a class="ui small basic button" href="{{.RepoLink}}/media/commit/{{.PaperCommit}}/paper.pdf" download="paper.pdf">{{svg "octicon-download"}} PDF</a>
+					{{end}}
+					<button type="button" class="ui small basic button" data-clipboard-text="{{.Repository.HTMLURL}}?paper_commit={{.PaperCommit}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.copy_link"}}</button>
+					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}
+						<a class="ui small basic button" data-paper-discussion href="{{.RepoLink}}/discussions?commit={{.PaperCommit}}#new-discussion"
+							data-section-label="{{ctx.Locale.Tr "repo.paper.discuss_section"}}" data-table-label="{{ctx.Locale.Tr "repo.paper.discuss_table"}}">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discuss_paper"}}</a>
+					{{end}}
+					{{if and .IsSigned .PullRequestCtx.CanCreateNewPull}}
+						<a id="new-pull-request" class="ui small basic button" href="{{QueryBuild (.PullRequestCtx.MakeDefaultCompareLink .BranchName) "expand" 1}}">{{svg "octicon-git-pull-request"}} {{ctx.Locale.Tr "repo.pulls.new"}}</a>
+					{{end}}
+					{{if and .IsSigned .Repository.CanContentChange (not .PaperMissing)}}
+						{{if .PaperAtBranchHead}}
+							<a href="{{.RepoLink}}/_edit/{{PathEscapeSegments .Repository.DefaultBranch}}/paper.md">{{ctx.Locale.Tr "repo.paper.edit_draft"}}</a>
+						{{else}}
+							<a href="{{.RepoLink}}?draft=true">{{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
+						{{end}}
+					{{end}}
+				</div>
+			{{end}}
+			{{if .CitationFileName}}{{template "repo/cite/cite_modal" .}}{{end}}
+		</div>
+	</div>
+</main>
+{{template "base/footer" .}}

@@ -6,8 +6,8 @@ package cache
 import (
 	"time"
 
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/nosql"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/nosql"
 
 	"github.com/redis/go-redis/v9"
 )

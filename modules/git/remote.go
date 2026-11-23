@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"strings"
 
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // GetRemoteAddress returns remote url of git repository in the repoPath with special remote name

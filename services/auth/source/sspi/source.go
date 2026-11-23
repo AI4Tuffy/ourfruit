@@ -4,8 +4,8 @@
 package sspi
 
 import (
-	"gitea.dev/models/auth"
-	"gitea.dev/modules/json"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 )
 
 // Source holds configuration for SSPI single sign-on.

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/models/unittest"
-	base "gitea.dev/modules/migration"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/stretchr/testify/assert"
 )

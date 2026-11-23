@@ -6,8 +6,8 @@ package db
 import (
 	"fmt"
 
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"xorm.io/xorm"
 	"xorm.io/xorm/convert"

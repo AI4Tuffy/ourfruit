@@ -6,8 +6,8 @@ package webhook
 import (
 	"testing"
 
-	webhook_model "gitea.dev/models/webhook"
-	api "gitea.dev/modules/structs"
+	webhook_model "github.com/AI4Tuffy/ourfruit/models/webhook"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -7,7 +7,7 @@ package structs
 import (
 	"time"
 
-	"gitea.dev/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 )
 
 // User represents a user

@@ -6,11 +6,11 @@ package repo
 import (
 	"testing"
 
-	actions_model "gitea.dev/models/actions"
-	git_model "gitea.dev/models/git"
-	actions_module "gitea.dev/modules/actions"
-	"gitea.dev/modules/commitstatus"
-	"gitea.dev/modules/translation"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	actions_module "github.com/AI4Tuffy/ourfruit/modules/actions"
+	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

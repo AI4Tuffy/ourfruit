@@ -11,8 +11,8 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/reqctx"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // Flash represents a one time data transfer between two requests.

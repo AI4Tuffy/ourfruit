@@ -6,9 +6,9 @@ package cmd
 import (
 	"context"
 
-	"gitea.dev/modules/graceful"
-	asymkey_service "gitea.dev/services/asymkey"
-	repo_service "gitea.dev/services/repository"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 
 	"github.com/urfave/cli/v3"
 )

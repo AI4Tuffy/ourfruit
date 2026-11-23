@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"strings"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/context"
-	"gitea.dev/services/oauth2_provider"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/oauth2_provider"
 )
 
 // OIDCWellKnown generates JSON so OIDC clients know Gitea's capabilities

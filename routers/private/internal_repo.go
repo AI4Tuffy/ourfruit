@@ -4,11 +4,11 @@
 package private
 
 import (
-	"gitea.dev/models/perm/access"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/user"
-	"gitea.dev/modules/git"
-	gitea_context "gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/models/perm/access"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	gitea_context "github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // This file contains common functions relating to setting the Repository for the internal routes

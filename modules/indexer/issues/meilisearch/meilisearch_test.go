@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/modules/indexer/issues/internal"
-	"gitea.dev/modules/indexer/issues/internal/tests"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/internal"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/internal/tests"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/meilisearch/meilisearch-go"
 	"github.com/stretchr/testify/assert"
@@ -21,7 +21,6 @@ import (
 )
 
 func TestMeilisearchIndexer(t *testing.T) {
-	// The meilisearch instance started by pull-db-tests.yml > test-unit > services > meilisearch
 	url := test.ExternalServiceHTTP(t, "TEST_MEILISEARCH_URL", "http://meilisearch:7700")
 	key := os.Getenv("TEST_MEILISEARCH_KEY")
 

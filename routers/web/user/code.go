@@ -6,12 +6,12 @@ package user
 import (
 	"net/http"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	"gitea.dev/routers/common"
-	shared_user "gitea.dev/routers/web/shared/user"
-	"gitea.dev/services/codesearch"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/routers/common"
+	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
+	"github.com/AI4Tuffy/ourfruit/services/codesearch"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 const (

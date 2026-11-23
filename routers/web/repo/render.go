@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"path"
 
-	"gitea.dev/models/renderhelper"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/markup"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // RenderFile renders a file by repos path

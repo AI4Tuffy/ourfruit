@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strconv"
 
-	"gitea.dev/models/user"
+	"github.com/AI4Tuffy/ourfruit/models/user"
 )
 
 type SearchUserInfo struct {

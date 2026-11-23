@@ -8,8 +8,8 @@ import (
 	"path"
 	"strings"
 
-	"gitea.dev/modules/markup/common"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/common"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"

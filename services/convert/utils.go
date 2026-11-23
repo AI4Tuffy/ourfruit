@@ -7,8 +7,8 @@ package convert
 import (
 	"strings"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 // ToCorrectPageSize makes sure page size is in allowed range.

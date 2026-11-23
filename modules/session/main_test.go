@@ -6,9 +6,9 @@ package session
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
-	_ "gitea.dev/models"
+	_ "github.com/AI4Tuffy/ourfruit/models"
 )
 
 func TestMain(m *testing.M) {

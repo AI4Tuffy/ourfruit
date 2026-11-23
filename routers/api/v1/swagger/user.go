@@ -4,8 +4,8 @@
 package swagger
 
 import (
-	activities_model "gitea.dev/models/activities"
-	api "gitea.dev/modules/structs"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 // User

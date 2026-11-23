@@ -1,5 +1,7 @@
 savePrefix: ''
 updateNotifier: false
 ignoreScripts: true
+overrides:
+  'swagger-ui-dist>@scarf/scarf': '-'
 minimumReleaseAge: 0
 verifyDepsBeforeRun: false

@@ -15,10 +15,10 @@ import (
 	"syscall"
 	"time"
 
-	"gitea.dev/modules/graceful/releasereopen"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/process"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful/releasereopen"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/process"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 func pidMsg() systemdNotifyMsg {

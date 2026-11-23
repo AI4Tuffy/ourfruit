@@ -6,11 +6,11 @@ package issue
 import (
 	"testing"
 
-	issues_model "gitea.dev/models/issues"
-	perm_model "gitea.dev/models/perm"
-	access_model "gitea.dev/models/perm/access"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unit"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	perm_model "github.com/AI4Tuffy/ourfruit/models/perm"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

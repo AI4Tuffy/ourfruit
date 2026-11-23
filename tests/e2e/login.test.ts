@@ -13,14 +13,14 @@ test('login form in tab order and logout', async ({page, browserName}) => {
   await page.goto('/user/login');
   const username = page.getByLabel('Username or Email Address');
   await expect(username).toBeFocused();
-  await username.fill(env.GITEA_TEST_E2E_USER);
+  await username.fill(env.OURFRUIT_TEST_E2E_USER);
   const password = page.getByLabel('Password');
   const signIn = page.getByRole('button', {name: 'Sign In', exact: true});
   for (const element of [password, page.getByLabel('Remember This Device'), signIn, page.getByRole('link', {name: 'Forgot password?'})]) {
     await page.keyboard.press(tabKey);
     await expect(element).toBeFocused();
   }
-  await password.fill(env.GITEA_TEST_E2E_PASSWORD);
+  await password.fill(env.OURFRUIT_TEST_E2E_PASSWORD);
   await signIn.click();
   await expect(page.getByRole('link', {name: 'Sign In'})).toBeHidden();
   await logout(page);

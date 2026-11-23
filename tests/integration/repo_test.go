@@ -14,18 +14,18 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unit"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/git/gitrepo"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/test"
-	repo_service "gitea.dev/services/repository"
-	"gitea.dev/tests"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/stretchr/testify/assert"
@@ -64,8 +64,9 @@ func testViewRepoPublic(t *testing.T) {
 	repoTopics := htmlDoc.doc.Find("#repo-topics").Children()
 	repoSummary := htmlDoc.doc.Find(".repository-summary").Children()
 
-	assert.True(t, repoTopics.HasClass("repo-topic"))
-	assert.True(t, repoSummary.HasClass("repository-menu"))
+	assert.Zero(t, repoTopics.Length())
+	assert.Zero(t, repoSummary.Length())
+	assert.Equal(t, 1, htmlDoc.Find(".paper-reader").Length())
 
 	req = NewRequest(t, "GET", "/org3/repo3")
 	MakeRequest(t, req, http.StatusNotFound)
@@ -76,7 +77,7 @@ func testViewRepoPublic(t *testing.T) {
 func testViewRepoWithCache(t *testing.T) {
 	defer tests.PrintCurrentTest(t)()
 	testView := func(t *testing.T) {
-		req := NewRequest(t, "GET", "/org3/repo3")
+		req := NewRequest(t, "GET", "/org3/repo3/src/branch/master")
 		session := loginUser(t, "user2")
 		resp := session.MakeRequest(t, req, http.StatusOK)
 
@@ -146,7 +147,7 @@ func testViewRepoPrivate(t *testing.T) {
 		req = NewRequest(t, "GET", "/org3/repo3")
 		session := loginUser(t, "user4")
 		resp := session.MakeRequest(t, req, http.StatusOK)
-		assert.Contains(t, resp.Body.String(), `<div id="repo-files-table"`)
+		assert.Contains(t, resp.Body.String(), "paper-reader")
 	})
 
 	t.Run("PublicAccess-AnonymousAccess", func(t *testing.T) {
@@ -176,7 +177,7 @@ func testViewRepoPrivate(t *testing.T) {
 func testViewRepo1CloneLinkAnonymous(t *testing.T) {
 	defer tests.PrintCurrentTest(t)()
 
-	req := NewRequest(t, "GET", "/user2/repo1")
+	req := NewRequest(t, "GET", "/user2/repo1/src/branch/master")
 	resp := MakeRequest(t, req, http.StatusOK)
 
 	htmlDoc := NewHTMLParser(t, resp.Body)
@@ -197,7 +198,7 @@ func testViewRepo1CloneLinkAuthorized(t *testing.T) {
 
 	session := loginUser(t, "user2")
 
-	req := NewRequest(t, "GET", "/user2/repo1")
+	req := NewRequest(t, "GET", "/user2/repo1/src/branch/master")
 	resp := session.MakeRequest(t, req, http.StatusOK)
 
 	htmlDoc := NewHTMLParser(t, resp.Body)
@@ -220,7 +221,7 @@ func testViewRepoWithSymlinks(t *testing.T) {
 	defer test.MockVariableValue(&setting.UI.FileIconTheme, "basic")()
 	session := loginUser(t, "user2")
 
-	req := NewRequest(t, "GET", "/user2/repo20.git")
+	req := NewRequest(t, "GET", "/user2/repo20.git/src/branch/master")
 	resp := session.MakeRequest(t, req, http.StatusOK)
 
 	htmlDoc := NewHTMLParser(t, resp.Body)
@@ -412,7 +413,9 @@ func testViewRepoDirectoryReadme(t *testing.T) {
 	}
 
 	// viewing the top level
-	check("Home", "/user2/readme-test/", "README.md", "markdown", "The cake is a lie.")
+	home := session.MakeRequest(t, NewRequest(t, "GET", "/user2/readme-test/"), http.StatusOK)
+	assert.Contains(t, home.Body.String(), "This manuscript has no paper.md at this revision.")
+	assert.NotContains(t, home.Body.String(), "The cake is a lie.")
 
 	// viewing different file extensions
 	check("md", "/user2/readme-test/src/branch/master/", "README.md", "markdown", "The cake is a lie.")

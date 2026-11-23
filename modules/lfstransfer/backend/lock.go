@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"gitea.dev/modules/json"
-	lfslock "gitea.dev/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	lfslock "github.com/AI4Tuffy/ourfruit/modules/structs"
 
 	"github.com/charmbracelet/git-lfs-transfer/transfer"
 )

@@ -6,9 +6,9 @@ package versioned_migration
 import (
 	"context"
 
-	"gitea.dev/modelmigration"
-	"gitea.dev/models/db"
-	"gitea.dev/modules/globallock"
+	"github.com/AI4Tuffy/ourfruit/modelmigration"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/globallock"
 )
 
 func Migrate(ctx context.Context, x db.EngineMigration) error {

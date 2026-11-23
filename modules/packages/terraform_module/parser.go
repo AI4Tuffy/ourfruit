@@ -17,7 +17,7 @@ import (
 	"strings"
 	"sync"
 
-	packages_module "gitea.dev/modules/packages"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
 
 	"github.com/hashicorp/go-version"
 )

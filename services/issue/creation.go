@@ -4,11 +4,11 @@
 package issue
 
 import (
-	"gitea.dev/models/issues"
-	"gitea.dev/models/perm/access"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unit"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/perm/access"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 func CheckCreationRestriction(perm access.Permission, unitType unit.Type, restriction string) error {

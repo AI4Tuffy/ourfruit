@@ -6,8 +6,8 @@ package oauth2
 import (
 	"context"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/services/auth/source/db"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/services/auth/source/db"
 )
 
 // Authenticate falls back to the db authenticator

@@ -7,10 +7,10 @@ import (
 	"context"
 	"net/http"
 
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/proxy"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/system"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/proxy"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/system"
 
 	"github.com/hashicorp/go-version"
 )

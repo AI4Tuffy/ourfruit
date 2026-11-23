@@ -7,7 +7,7 @@ import (
 	"context"
 	"html/template"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 const (

@@ -6,7 +6,7 @@ package optional
 import (
 	"reflect"
 
-	"gitea.dev/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 
 	"go.yaml.in/yaml/v4"
 )

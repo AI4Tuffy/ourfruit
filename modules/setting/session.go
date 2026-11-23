@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // SessionConfig defines Session settings
@@ -33,7 +33,7 @@ var SessionConfig = struct {
 	SameSite http.SameSite
 }{
 	Provider:    "memory", // the "Install" page doesn't load the [session] config
-	CookieName:  "gitea_session",
+	CookieName:  "ourfruit_session",
 	Gclifetime:  86400,
 	Maxlifetime: 86400,
 	SameSite:    http.SameSiteLaxMode,
@@ -58,7 +58,7 @@ func loadSessionFrom(rootCfg ConfigProvider) {
 		SessionConfig.ProviderConfig = sec.Key("PROVIDER_CONFIG").String()
 	}
 
-	SessionConfig.CookieName = sec.Key("COOKIE_NAME").MustString("gitea_session")
+	SessionConfig.CookieName = sec.Key("COOKIE_NAME").MustString("ourfruit_session")
 	// HINT: INSTALL-PAGE-COOKIE-INIT: the cookie system is not properly initialized on the "Install" page, so there is no CookiePath
 	SessionConfig.CookiePath = util.IfZero(AppSubURL, "/")
 	SessionConfig.Secure = sec.Key("COOKIE_SECURE").MustBool(strings.HasPrefix(strings.ToLower(AppURL), "https://"))

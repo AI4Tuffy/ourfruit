@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/models/unittest"
-	"gitea.dev/modules/json"
-	base "gitea.dev/modules/migration"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

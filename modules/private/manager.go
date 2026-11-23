@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"time"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // Shutdown calls the internal shutdown function

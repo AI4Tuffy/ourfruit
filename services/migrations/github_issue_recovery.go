@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	base "gitea.dev/modules/migration"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
 )
 
 type githubIssueRecoveryUploader struct {

@@ -6,8 +6,8 @@ package db
 import (
 	"context"
 
-	"gitea.dev/models/auth"
-	user_model "gitea.dev/models/user"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 )
 
 // Source is a password authentication service

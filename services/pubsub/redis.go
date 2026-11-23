@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/nosql"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/nosql"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -52,7 +52,7 @@ func (s *redisSub) close() { s.once.Do(func() { close(s.ch) }) }
 var _ Broker = (*RedisBroker)(nil)
 
 func redisChannelForTopic(s string) string {
-	return "gitea-ws-topic:" + s
+	return "ourfruit-ws-topic:" + s
 }
 
 func NewRedisBroker(connStr string) (*RedisBroker, error) {

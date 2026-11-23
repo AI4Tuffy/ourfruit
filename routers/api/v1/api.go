@@ -2,9 +2,9 @@
 // Copyright 2016 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-// Package v1 Gitea API
+// Package v1 ourfruit API
 //
-// This documentation describes the Gitea API.
+// This documentation describes the ourfruit API.
 //
 //	Schemes: https, http
 //	License: MIT http://opensource.org/licenses/MIT
@@ -68,41 +68,41 @@ import (
 	"net/http"
 	"strings"
 
-	audit_model "gitea.dev/models/audit"
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/organization"
-	"gitea.dev/models/perm"
-	access_model "gitea.dev/models/perm/access"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/validation"
-	"gitea.dev/modules/web"
-	"gitea.dev/modules/web/middleware"
-	"gitea.dev/routers/api/v1/activitypub"
-	"gitea.dev/routers/api/v1/admin"
-	"gitea.dev/routers/api/v1/misc"
-	"gitea.dev/routers/api/v1/notify"
-	"gitea.dev/routers/api/v1/org"
-	"gitea.dev/routers/api/v1/packages"
-	"gitea.dev/routers/api/v1/repo"
-	"gitea.dev/routers/api/v1/settings"
-	"gitea.dev/routers/api/v1/shared"
-	"gitea.dev/routers/api/v1/token"
-	"gitea.dev/routers/api/v1/user"
-	"gitea.dev/routers/common"
-	"gitea.dev/services/actions"
-	"gitea.dev/services/audit"
-	"gitea.dev/services/auth"
-	"gitea.dev/services/context"
-	"gitea.dev/services/forms"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/activitypub"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/admin"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/misc"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/notify"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/org"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/packages"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/repo"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/settings"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/shared"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/token"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/user"
+	"github.com/AI4Tuffy/ourfruit/routers/common"
+	"github.com/AI4Tuffy/ourfruit/services/actions"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	"github.com/AI4Tuffy/ourfruit/services/auth"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
 
-	_ "gitea.dev/routers/api/v1/swagger" // for swagger generation
+	_ "github.com/AI4Tuffy/ourfruit/routers/api/v1/swagger" // for swagger generation
 
 	chi_middleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
@@ -1199,7 +1199,7 @@ func Routes() *web.Router {
 
 			// (repo scope)
 			m.Combo("/repos", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository)).Get(user.ListMyRepos).
-				Post(rejectPublicOnly(), bind(api.CreateRepoOption{}), repo.Create)
+				Post(rejectPublicOnly(), bind(api.CreateRepoOption{AutoInit: true}), repo.Create)
 
 			// (repo scope)
 			m.Group("/starred", func() {
@@ -1243,7 +1243,7 @@ func Routes() *web.Router {
 			tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryRepository),
 			reqToken(),
 			rejectPublicOnly(),
-			bind(api.CreateRepoOption{}),
+			bind(api.CreateRepoOption{AutoInit: true}),
 			repo.CreateOrgRepoDeprecated)
 
 		// requires repo scope
@@ -1459,6 +1459,8 @@ func Routes() *web.Router {
 						Get(repo.GetPushMirrorByName)
 				}, reqAdmin(), reqToken())
 
+				m.Get("/paper", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaper)
+				m.Post("/paper/revisions", reqToken(), mustNotBeArchived, reqRepoReader(unit.TypeCode), reqRepoWriter(unit.TypeReleases), context.ReferencesGitRepo(), bind(api.PublishPaperRevisionOption{}), repo.PublishPaperRevision)
 				m.Get("/editorconfig/{filename}", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetEditorconfig)
 				m.Group("/pulls", func() {
 					m.Combo("").Get(repo.ListPullRequests).
@@ -1601,6 +1603,9 @@ func Routes() *web.Router {
 			m.Get("/issues/search", repo.SearchIssues)
 
 			m.Group("/{username}/{reponame}", func() {
+				m.Combo("/discussions", reqRepoReader(unit.TypeIssues)).
+					Get(repo.ListPaperDiscussions).
+					Post(reqToken(), mustNotBeArchived, context.ReferencesGitRepo(), bind(api.CreateDiscussionOption{}), repo.CreatePaperDiscussion)
 				m.Group("/issues", func() {
 					m.Combo("").Get(repo.ListIssues).
 						Post(reqToken(), bind(api.CreateIssueOption{}), reqRepoReader(unit.TypeIssues), repo.CreateIssue)
@@ -1757,7 +1762,7 @@ func Routes() *web.Router {
 				Delete(reqToken(), reqOrgOwnership(), org.Delete)
 			m.Post("/rename", reqToken(), reqOrgOwnership(), bind(api.RenameOrgOption{}), org.Rename)
 			m.Combo("/repos").Get(user.ListOrgRepos).
-				Post(reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository), rejectPublicOnly(), bind(api.CreateRepoOption{}), repo.CreateOrgRepo).
+				Post(reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository), rejectPublicOnly(), bind(api.CreateRepoOption{AutoInit: true}), repo.CreateOrgRepo).
 				Delete(reqToken(), reqOrgOwnership(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository), org.DeleteOrgRepos)
 			m.Group("/members", func() {
 				m.Get("", reqToken(), org.ListMembers)
@@ -1859,7 +1864,7 @@ func Routes() *web.Router {
 					})
 					m.Get("/orgs", org.ListUserOrgs)
 					m.Post("/orgs", bind(api.CreateOrgOption{}), admin.CreateOrg)
-					m.Post("/repos", bind(api.CreateRepoOption{}), admin.CreateRepo)
+					m.Post("/repos", bind(api.CreateRepoOption{AutoInit: true}), admin.CreateRepo)
 					m.Post("/rename", bind(api.RenameUserOption{}), admin.RenameUser)
 					m.Get("/badges", admin.ListUserBadges)
 					m.Post("/badges", bind(api.UserBadgeOption{}), admin.AddUserBadges)

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.dev/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 )
 
 // GitPushOptions is a wrapper around a map[string]string

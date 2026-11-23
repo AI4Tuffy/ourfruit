@@ -14,14 +14,14 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.dev/models/packages"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/base"
-	debian_module "gitea.dev/modules/packages/debian"
-	api "gitea.dev/modules/structs"
-	packages_cleanup_service "gitea.dev/services/packages/cleanup"
-	"gitea.dev/tests"
+	"github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	debian_module "github.com/AI4Tuffy/ourfruit/modules/packages/debian"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	packages_cleanup_service "github.com/AI4Tuffy/ourfruit/services/packages/cleanup"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
 )

@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/proxyprotocol"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/proxyprotocol"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // GetListener returns a net listener

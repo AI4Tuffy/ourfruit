@@ -13,17 +13,17 @@ import (
 	"strings"
 	"testing"
 
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/db"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/models/unittest"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/test"
-	"gitea.dev/modules/util"
-	"gitea.dev/tests"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -67,7 +67,7 @@ func TestEmptyRepoAddFile(t *testing.T) {
 	req := NewRequest(t, "GET", "/user30/empty")
 	resp := session.MakeRequest(t, req, http.StatusOK)
 	bodyString := resp.Body.String()
-	assert.Contains(t, bodyString, "empty-repo-guide")
+	assert.Contains(t, bodyString, "Add manuscript")
 	assert.True(t, test.IsNormalPageCompleted(bodyString))
 
 	// test api
@@ -80,19 +80,21 @@ func TestEmptyRepoAddFile(t *testing.T) {
 	assert.Contains(t, resp.Body.String(), "</rss>")
 
 	// create a new file
-	req = NewRequest(t, "GET", "/user30/empty/_new/"+setting.Repository.DefaultBranch)
+	req = NewRequest(t, "GET", "/user30/empty/_new/"+setting.Repository.DefaultBranch+"/?filename=paper.md")
 	resp = session.MakeRequest(t, req, http.StatusOK)
-	doc := NewHTMLParser(t, resp.Body).Find(`input[name="commit_choice"]`)
+	editor := NewHTMLParser(t, resp.Body)
+	assert.Equal(t, "paper.md", editor.Find("#file-name").AttrOr("value", ""))
+	doc := editor.Find(`input[name="commit_choice"]`)
 	assert.Empty(t, doc.AttrOr("checked", "_no_"))
 	req = NewRequestWithValues(t, "POST", "/user30/empty/_new/"+setting.Repository.DefaultBranch, map[string]string{
 		"commit_choice": "direct",
-		"tree_path":     "test-file.md",
+		"tree_path":     "paper.md",
 		"content":       "newly-added-test-file",
 	})
 
 	resp = session.MakeRequest(t, req, http.StatusOK)
 	redirect := test.RedirectURL(resp)
-	assert.Equal(t, "/user30/empty/src/branch/"+setting.Repository.DefaultBranch+"/test-file.md", redirect)
+	assert.Equal(t, "/user30/empty?draft=true", redirect)
 
 	req = NewRequest(t, "GET", redirect)
 	resp = session.MakeRequest(t, req, http.StatusOK)
@@ -101,7 +103,7 @@ func TestEmptyRepoAddFile(t *testing.T) {
 	// the repo is not empty anymore
 	req = NewRequest(t, "GET", "/user30/empty")
 	resp = session.MakeRequest(t, req, http.StatusOK)
-	assert.Contains(t, resp.Body.String(), "test-file.md")
+	assert.Contains(t, resp.Body.String(), "newly-added-test-file")
 
 	// if the repo is in incorrect state, it should be able to self-heal (recover to correct state)
 	testEmptyOrBrokenRecover := func(t *testing.T, isEmpty, isBroken bool) {
@@ -122,7 +124,7 @@ func TestEmptyRepoAddFile(t *testing.T) {
 
 		req = NewRequest(t, "GET", "/user30/empty")
 		resp = session.MakeRequest(t, req, http.StatusOK)
-		assert.Contains(t, resp.Body.String(), "test-file.md")
+		assert.Contains(t, resp.Body.String(), "newly-added-test-file")
 	}
 	testEmptyOrBrokenRecover(t, true, false)
 	testEmptyOrBrokenRecover(t, false, true)

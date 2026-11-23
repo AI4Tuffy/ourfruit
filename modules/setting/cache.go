@@ -7,7 +7,7 @@ import (
 	"math"
 	"time"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // Cache represents cache settings

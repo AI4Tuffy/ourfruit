@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"gitea.dev/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
 )
 
 var errChannelClosed = errors.New("channel is closed")

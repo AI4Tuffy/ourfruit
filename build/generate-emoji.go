@@ -18,7 +18,7 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 )
 
 const (

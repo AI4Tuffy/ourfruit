@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.dev/modelmigration/migrationtest"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/migrationtest"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/stretchr/testify/require"
 )

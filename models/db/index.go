@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // ResourceIndex represents a resource index which could be used as issue/release and others

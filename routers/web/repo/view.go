@@ -15,30 +15,30 @@ import (
 	"strings"
 	"time"
 
-	activities_model "gitea.dev/models/activities"
-	admin_model "gitea.dev/models/admin"
-	asymkey_model "gitea.dev/models/asymkey"
-	"gitea.dev/models/db"
-	git_model "gitea.dev/models/git"
-	"gitea.dev/models/gituser"
-	repo_model "gitea.dev/models/repo"
-	unit_model "gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/base"
-	"gitea.dev/modules/charset"
-	"gitea.dev/modules/fileicon"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/lfs"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/markup"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/structs"
-	"gitea.dev/modules/templates"
-	"gitea.dev/modules/typesniffer"
-	"gitea.dev/modules/util"
-	asymkey_service "gitea.dev/services/asymkey"
-	"gitea.dev/services/context"
-	repo_service "gitea.dev/services/repository"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	admin_model "github.com/AI4Tuffy/ourfruit/models/admin"
+	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	"github.com/AI4Tuffy/ourfruit/models/gituser"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	"github.com/AI4Tuffy/ourfruit/modules/charset"
+	"github.com/AI4Tuffy/ourfruit/modules/fileicon"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/lfs"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/typesniffer"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 
 	_ "golang.org/x/image/bmp"  // for processing bmp images
 	_ "golang.org/x/image/webp" // for processing webp images
@@ -263,7 +263,8 @@ func renderDirectoryFiles(ctx *context.Context, timeout time.Duration) (*git.Tre
 
 	// TODO: LAST-COMMIT-ASYNC-LOADING: search this keyword to see more details
 	lastCommitLoaderURL := ctx.Repo.RepoLink + "/lastcommit/" + url.PathEscape(ctx.Repo.CommitID) + "/" + util.PathEscapeSegments(ctx.Repo.TreePath)
-	ctx.Data["LastCommitLoaderURL"] = lastCommitLoaderURL + "?refSubUrl=" + url.QueryEscape(ctx.Repo.RefTypeNameSubURL())
+	query := url.Values{"refSubUrl": {ctx.Repo.RefTypeNameSubURL()}}
+	ctx.Data["LastCommitLoaderURL"] = lastCommitLoaderURL + "?" + query.Encode()
 
 	// Get current entry user currently looking at.
 	entry, err := ctx.Repo.Commit.GetTreeEntryByPath(ctx, ctx.Repo.GitRepo, ctx.Repo.TreePath)

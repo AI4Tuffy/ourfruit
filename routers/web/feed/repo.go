@@ -6,10 +6,10 @@ package feed
 import (
 	"time"
 
-	activities_model "gitea.dev/models/activities"
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/services/context"
-	feed_service "gitea.dev/services/feed"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
 
 	"github.com/gorilla/feeds"
 )

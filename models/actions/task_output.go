@@ -6,7 +6,7 @@ package actions
 import (
 	"context"
 
-	"gitea.dev/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/db"
 )
 
 // ActionTaskOutput represents an output of ActionTask.

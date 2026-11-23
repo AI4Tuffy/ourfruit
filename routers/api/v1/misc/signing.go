@@ -4,9 +4,9 @@
 package misc
 
 import (
-	"gitea.dev/modules/git"
-	asymkey_service "gitea.dev/services/asymkey"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func getSigningKey(ctx *context.APIContext, expectedFormat string) {

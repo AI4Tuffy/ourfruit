@@ -4,8 +4,8 @@
 package setting
 
 import (
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // Admin settings

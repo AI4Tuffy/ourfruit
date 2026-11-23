@@ -6,11 +6,11 @@ package repo
 import (
 	"net/http"
 
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/log"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // IssuePinOrUnpin pin or unpin a Issue

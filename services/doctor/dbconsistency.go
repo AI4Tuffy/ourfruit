@@ -6,16 +6,16 @@ package doctor
 import (
 	"context"
 
-	modelmigration "gitea.dev/modelmigration"
-	actions_model "gitea.dev/models/actions"
-	activities_model "gitea.dev/models/activities"
-	"gitea.dev/models/db"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	secret_model "gitea.dev/models/secret"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	issue_service "gitea.dev/services/issue"
+	modelmigration "github.com/AI4Tuffy/ourfruit/modelmigration"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	secret_model "github.com/AI4Tuffy/ourfruit/models/secret"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 )
 
 type consistencyCheck struct {

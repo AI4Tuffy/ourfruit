@@ -11,8 +11,8 @@ import (
 	"image/color"
 	"image/png"
 
-	"gitea.dev/modules/avatar/identicon"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/avatar/identicon"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	_ "golang.org/x/image/webp" // for processing webp images
 	_ "image/gif"               // for processing gif images

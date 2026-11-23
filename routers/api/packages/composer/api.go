@@ -8,11 +8,11 @@ import (
 	"net/url"
 	"time"
 
-	packages_model "gitea.dev/models/packages"
-	access_model "gitea.dev/models/perm/access"
-	"gitea.dev/modules/log"
-	composer_module "gitea.dev/modules/packages/composer"
-	"gitea.dev/services/context"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	composer_module "github.com/AI4Tuffy/ourfruit/modules/packages/composer"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // ServiceIndexResponse contains registry endpoints

@@ -6,7 +6,7 @@ package repo
 import (
 	"context"
 
-	"gitea.dev/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/db"
 )
 
 // MergeStyle represents the approach to merge commits into base branch.

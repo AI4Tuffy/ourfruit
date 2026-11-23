@@ -10,7 +10,7 @@ import (
 	"path"
 	"testing"
 
-	"gitea.dev/tests"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/require"
 )

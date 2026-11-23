@@ -7,9 +7,9 @@ import (
 	"context"
 	"strings"
 
-	"gitea.dev/models/db"
-	"gitea.dev/models/packages"
-	conda_module "gitea.dev/modules/packages/conda"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/packages"
+	conda_module "github.com/AI4Tuffy/ourfruit/modules/packages/conda"
 
 	"xorm.io/builder"
 )

@@ -4,12 +4,12 @@
 package repo
 
 import (
-	git_model "gitea.dev/models/git"
-	access_model "gitea.dev/models/perm/access"
-	unit_model "gitea.dev/models/unit"
-	"gitea.dev/modules/log"
-	"gitea.dev/services/context"
-	repo_service "gitea.dev/services/repository"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 type RecentBranchesPromptDataStruct struct {

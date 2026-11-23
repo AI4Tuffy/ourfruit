@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	runnerv1 "gitea.dev/actionslib/runner/v1"
-	"gitea.dev/models/dbfs"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/storage"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/zstd"
+	"github.com/AI4Tuffy/ourfruit/models/dbfs"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/storage"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/zstd"
 
+	runnerv1 "gitea.dev/actionslib/runner/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

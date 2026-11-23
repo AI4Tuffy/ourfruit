@@ -7,12 +7,12 @@ import (
 	"errors"
 	"strings"
 
-	"gitea.dev/models/db"
-	"gitea.dev/modules/indexer"
-	code_indexer "gitea.dev/modules/indexer/code"
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/codesearch"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer"
+	code_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/code"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/codesearch"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func SearchCode(ctx *context.Context, opts *codesearch.Options) {

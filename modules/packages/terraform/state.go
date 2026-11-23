@@ -6,8 +6,8 @@ package terraform
 import (
 	"io"
 
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // Note: this is a subset of the Terraform state file format as the full one has two forms.

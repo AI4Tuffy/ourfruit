@@ -6,8 +6,8 @@ package alpine
 import (
 	"context"
 
-	packages_model "gitea.dev/models/packages"
-	alpine_module "gitea.dev/modules/packages/alpine"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	alpine_module "github.com/AI4Tuffy/ourfruit/modules/packages/alpine"
 )
 
 // GetBranches gets all available branches

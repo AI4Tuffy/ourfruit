@@ -6,7 +6,7 @@ package markdown
 import (
 	"strconv"
 
-	"gitea.dev/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
 
 	"github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"

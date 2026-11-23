@@ -6,9 +6,9 @@ package setting
 import (
 	"testing"
 
-	"gitea.dev/modules/glob"
-	"gitea.dev/modules/structs"
-	"gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/glob"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 )

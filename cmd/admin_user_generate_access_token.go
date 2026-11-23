@@ -8,11 +8,11 @@ import (
 	"errors"
 	"fmt"
 
-	audit_model "gitea.dev/models/audit"
-	auth_model "gitea.dev/models/auth"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/audit"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"github.com/urfave/cli/v3"
 )
@@ -31,7 +31,7 @@ func newUserGenerateAccessTokenCommand() *cli.Command {
 				Name:    "token-name",
 				Aliases: []string{"t"},
 				Usage:   "Token name",
-				Value:   "gitea-admin",
+				Value:   "ourfruit-admin",
 			},
 			&cli.BoolFlag{
 				Name:  "raw",

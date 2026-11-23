@@ -6,9 +6,9 @@ package repo
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
-	"gitea.dev/services/contexttest"
-	"gitea.dev/services/gitdiff"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/services/contexttest"
+	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 
 	"github.com/stretchr/testify/assert"
 )

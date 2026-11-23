@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"gitea.dev/modules/queue"
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/queue"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func Queues(ctx *context.Context) {

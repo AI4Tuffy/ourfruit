@@ -7,8 +7,8 @@ import (
 	"context"
 	"strings"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/services/gitdiff"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 )
 
 // GetDiffPreview produces and returns diff result of a file which is not yet committed.

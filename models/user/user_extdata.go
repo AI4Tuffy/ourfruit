@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.dev/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
 )
 
 type ExtDoerData interface {

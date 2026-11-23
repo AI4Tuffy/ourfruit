@@ -4,7 +4,7 @@ set -euo pipefail
 GO="${GO:-go}"
 RELEASE_LDFLAGS="-s -w $LDFLAGS"
 RELEASE_TAGS="bindata $TAGS"
-RELEASE_PATH_PREFIX="${DIST}/binaries/gitea-${VERSION##*/}"
+RELEASE_PATH_PREFIX="${DIST}/binaries/ourfruit-${VERSION##*/}"
 
 RELEASE_PLATFORMS_DEFAULT=(
   linux/amd64 linux/arm-5 linux/arm-6 linux/arm64 linux/riscv64 \
@@ -31,7 +31,11 @@ build() {
     output="${output}.exe"
   fi
   args+=(-tags "$RELEASE_TAGS")
-  args+=(-ldflags "$RELEASE_LDFLAGS")
+  local ldflags="$RELEASE_LDFLAGS"
+  if [[ "$goos" == "linux" ]]; then
+    ldflags="-X github.com/AI4Tuffy/ourfruit/modules/setting.AppWorkPath=/var/lib/ourfruit $ldflags"
+  fi
+  args+=(-ldflags "$ldflags")
   echo "  args: ${args[*]}"
   echo "  output: ${output}"
   # must disable CGO (host compiler & linker) to get host-independent static builds

@@ -4,8 +4,8 @@
 package admin
 
 import (
-	"gitea.dev/routers/api/v1/shared"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/routers/api/v1/shared"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // ListWorkflowJobs Lists all jobs

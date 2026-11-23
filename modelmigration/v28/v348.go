@@ -6,7 +6,7 @@ package v28
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 )
 
 func RecreateEmailHashTable(_ context.Context, x base.EngineMigration) error {

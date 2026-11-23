@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"testing"
 
-	api "gitea.dev/modules/structs"
-	"gitea.dev/tests"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
 )

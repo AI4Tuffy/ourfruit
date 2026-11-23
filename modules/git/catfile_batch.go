@@ -8,8 +8,8 @@ import (
 	"io"
 	"os"
 
-	"gitea.dev/modules/git/gitrepo"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type BufferedReader interface {

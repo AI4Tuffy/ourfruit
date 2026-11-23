@@ -6,8 +6,8 @@ package log
 import (
 	"io"
 
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/util/rotatingfilewriter"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/util/rotatingfilewriter"
 )
 
 type WriterFileOption struct {

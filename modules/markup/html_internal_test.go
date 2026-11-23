@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.dev/modules/setting"
-	testModule "gitea.dev/modules/test"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	testModule "github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/stretchr/testify/assert"
 )

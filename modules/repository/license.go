@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	"gitea.dev/modules/options"
+	"github.com/AI4Tuffy/ourfruit/modules/options"
 )
 
 type LicenseValues struct {

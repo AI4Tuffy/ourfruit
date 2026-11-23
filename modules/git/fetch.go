@@ -6,8 +6,8 @@ package git
 import (
 	"context"
 
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
 )
 
 // FetchRemoteTempCommit fetches a specific commit and its related objects from a remote repository

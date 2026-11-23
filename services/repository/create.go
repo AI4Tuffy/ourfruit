@@ -12,29 +12,33 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/models/db"
-	"gitea.dev/models/organization"
-	"gitea.dev/models/perm"
-	access_model "gitea.dev/models/perm/access"
-	repo_model "gitea.dev/models/repo"
-	system_model "gitea.dev/models/system"
-	"gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/models/webhook"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/options"
-	repo_module "gitea.dev/modules/repository"
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/modules/templates/vars"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/organization"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	system_model "github.com/AI4Tuffy/ourfruit/models/system"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/models/webhook"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/options"
+	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/templates/vars"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
+
+	"go.yaml.in/yaml/v4"
 )
 
 // CreateRepoOptions contains the create repository options
 type CreateRepoOptions struct {
+	PaperTitle       string
 	Name             string
 	Description      string
 	Website          string
@@ -54,11 +58,10 @@ type CreateRepoOptions struct {
 	ObjectFormatName string
 }
 
-func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir string, opts CreateRepoOptions) error {
-	// README
+func writeInitialReadme(ctx context.Context, repo *repo_model.Repository, tmpDir string, opts CreateRepoOptions) error {
 	data, err := options.Readme(opts.Readme)
 	if err != nil {
-		return fmt.Errorf("GetRepoInitFile[%s]: %w", opts.Readme, err)
+		return fmt.Errorf("writeInitialReadme: %w", err)
 	}
 
 	cloneLink := repo.CloneLinkGeneral(ctx)
@@ -74,8 +77,23 @@ func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir 
 		// here we could just log the error and continue the rendering
 		log.Error("unable to expand template vars for repo README: %s, err: %v", opts.Readme, err)
 	}
-	if err = os.WriteFile(filepath.Join(tmpDir, "README.md"), []byte(res), 0o644); err != nil {
-		return fmt.Errorf("write README.md: %w", err)
+	return os.WriteFile(filepath.Join(tmpDir, "README.md"), []byte(res), 0o644)
+}
+
+func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir string, opts CreateRepoOptions) error {
+	meta, err := yaml.Marshal(paper.Metadata{Title: util.IfZero(opts.PaperTitle, repo.Name)})
+	if err != nil {
+		return err
+	}
+	manuscript := append([]byte("---\n"), meta...)
+	manuscript = append(manuscript, "---\n\n"...)
+	if err := os.WriteFile(filepath.Join(tmpDir, paper.ManuscriptPath), manuscript, 0o644); err != nil {
+		return err
+	}
+	if opts.Readme != "" {
+		if err := writeInitialReadme(ctx, repo, tmpDir, opts); err != nil {
+			return err
+		}
 	}
 
 	// .gitignore
@@ -83,7 +101,7 @@ func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir 
 		var buf bytes.Buffer
 		names := strings.SplitSeq(opts.Gitignores, ",")
 		for name := range names {
-			data, err = options.Gitignore(name)
+			data, err := options.Gitignore(name)
 			if err != nil {
 				return fmt.Errorf("GetRepoInitFile[%s]: %w", name, err)
 			}
@@ -101,7 +119,7 @@ func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir 
 
 	// LICENSE
 	if len(opts.License) > 0 {
-		data, err = repo_module.GetLicense(opts.License, &repo_module.LicenseValues{
+		data, err := repo_module.GetLicense(opts.License, &repo_module.LicenseValues{
 			Owner: repo.OwnerName,
 			Email: repo.Owner.GetEmail(),
 			Repo:  repo.Name,
@@ -126,7 +144,7 @@ func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir 
 	return nil
 }
 
-// InitRepository initializes README and .gitignore if needed.
+// initRepository creates the Git repository and optionally its first manuscript.
 func initRepository(ctx context.Context, u *user_model.User, repo *repo_model.Repository, opts CreateRepoOptions) (err error) {
 	repo.DefaultBranch = util.IfZero(opts.DefaultBranch, setting.Repository.DefaultBranch)
 	repo.DefaultWikiBranch = setting.Repository.DefaultBranch

@@ -6,7 +6,7 @@ package structs
 import (
 	"time"
 
-	"gitea.dev/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 )
 
 // PullRequest represents a pull request

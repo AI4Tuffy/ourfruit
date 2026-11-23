@@ -6,11 +6,11 @@ package ldap
 import (
 	"strings"
 
-	"gitea.dev/models/auth"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/secret"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/secret"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // Package ldap provide functions & structure to query an LDAP directory

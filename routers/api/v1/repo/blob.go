@@ -6,8 +6,8 @@ package repo
 import (
 	"net/http"
 
-	"gitea.dev/services/context"
-	files_service "gitea.dev/services/repository/files"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	files_service "github.com/AI4Tuffy/ourfruit/services/repository/files"
 )
 
 // GetBlob get the blob of a repository file.

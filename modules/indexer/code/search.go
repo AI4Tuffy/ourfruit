@@ -10,9 +10,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"gitea.dev/modules/highlight"
-	"gitea.dev/modules/indexer/code/internal"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/highlight"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer/code/internal"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type Result = internal.SearchResult

@@ -1,6 +1,6 @@
 # Release management
 
-This document describes the release cycle, backports, versioning, and the release manager checklist. For everyday contribution workflow, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+This document records the upstream Gitea release cycle, backport and versioning conventions. For everyday contribution workflow, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Backports and Frontports
 
@@ -16,15 +16,7 @@ We backport PRs given the following circumstances:
 
 ### How to backport?
 
-In the past, it was necessary to manually backport your PRs. \
-Now, that's not a requirement anymore as our [backport bot](https://github.com/GiteaBot) tries to create backports automatically once the PR is merged when the PR
-
-- does not have the label `backport/manual`
-- has the label `backport/<version>`
-
-The `backport/manual` label signifies either that you want to backport the change yourself, or that there were conflicts when backporting, thus you **must** do it yourself.
-
-The bot labels open PRs targeting `main` that have a `backport/<version>` label with `backport/conflict-free` when they would cherry-pick onto the latest release branch without conflicts.
+Open a pull request with the relevant commits against the target release branch.
 
 ### Format of backport PRs
 
@@ -85,17 +77,4 @@ after bringing the bug fix also to the main branch.
 Since the `main` branch is a tip version, if you wish to use Gitea
 in production, please download the latest release tag version. All the
 branches will be protected via GitHub, all the PRs to every branch must
-receive the [required approvals](community-governance.md#required-approvals) and must pass the automatic tests.
-
-## Releasing Gitea
-
-Track each release using the [release issue template](https://github.com/go-gitea/gitea/issues/new?template=release.yaml).
-
-- Before releasing, confirm all the version's milestone issues or PRs have been resolved. Then discuss the release on Discord channel #maintainers and get agreed with almost all the Core Team members and maintainers. Or you can declare the version and if nobody is against it in about several hours.
-- When creating a release branch, tag its fork point on `main` as the next version's `-dev` tag, e.g. `v30.0.0-dev` for `release/v29`.
-- In the GitHub Actions tab, open the `release-create-tag` workflow, click "Run workflow", select the release branch and enter a version such as `28.0.1`. After maintainer approval, it pushes a signed tag and CI publishes the release with generated notes.
-- Optionally send a PR to the [blog repository](https://gitea.com/gitea/blog) announcing the release.
-- Verify all release assets were correctly published through CI on dl.gitea.com and GitHub releases. Once ACKed:
-  - verify the automated update of https://dl.gitea.com/gitea/version.json, where applicable to the release line
-  - merge the blog post PR
-  - announce the release in discord `#announcements`
+receive the [required approvals](community-governance.md#required-approvals) and must pass the tests.

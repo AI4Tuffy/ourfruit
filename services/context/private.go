@@ -9,15 +9,15 @@ import (
 	"net/http"
 	"time"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/private"
-	"gitea.dev/modules/process"
-	"gitea.dev/modules/reqctx"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/web"
-	web_types "gitea.dev/modules/web/types"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/private"
+	"github.com/AI4Tuffy/ourfruit/modules/process"
+	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	web_types "github.com/AI4Tuffy/ourfruit/modules/web/types"
 )
 
 // PrivateContext represents a context for private routes

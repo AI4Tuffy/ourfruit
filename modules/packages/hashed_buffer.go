@@ -6,8 +6,8 @@ package packages
 import (
 	"io"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util/filebuffer"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util/filebuffer"
 )
 
 // HashedSizeReader provide methods to read, sum hashes and a Size method

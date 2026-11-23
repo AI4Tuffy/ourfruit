@@ -20,15 +20,15 @@ import (
 	"io"
 	"strings"
 
-	packages_model "gitea.dev/models/packages"
-	alpine_model "gitea.dev/models/packages/alpine"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/json"
-	packages_module "gitea.dev/modules/packages"
-	alpine_module "gitea.dev/modules/packages/alpine"
-	"gitea.dev/modules/util"
-	packages_service "gitea.dev/services/packages"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	alpine_model "github.com/AI4Tuffy/ourfruit/models/packages/alpine"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	alpine_module "github.com/AI4Tuffy/ourfruit/modules/packages/alpine"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 const (

@@ -15,17 +15,17 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/models/db"
-	packages_model "gitea.dev/models/packages"
-	nuget_model "gitea.dev/models/packages/nuget"
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/optional"
-	packages_module "gitea.dev/modules/packages"
-	nuget_module "gitea.dev/modules/packages/nuget"
-	"gitea.dev/modules/util"
-	"gitea.dev/routers/api/packages/helper"
-	"gitea.dev/services/context"
-	packages_service "gitea.dev/services/packages"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	nuget_model "github.com/AI4Tuffy/ourfruit/models/packages/nuget"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	nuget_module "github.com/AI4Tuffy/ourfruit/modules/packages/nuget"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/routers/api/packages/helper"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 func apiError(ctx *context.Context, status int, obj any) {

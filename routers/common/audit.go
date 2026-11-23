@@ -6,10 +6,10 @@ package common
 import (
 	"net/http"
 
-	audit_model "gitea.dev/models/audit"
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/reqctx"
-	audit_service "gitea.dev/services/audit"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
+	audit_service "github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 // AuditOrigin publishes the origin and the client address of the request, so

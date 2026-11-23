@@ -6,8 +6,8 @@ package arch
 import (
 	"context"
 
-	packages_model "gitea.dev/models/packages"
-	arch_module "gitea.dev/modules/packages/arch"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	arch_module "github.com/AI4Tuffy/ourfruit/modules/packages/arch"
 )
 
 // GetRepositories gets all available repositories

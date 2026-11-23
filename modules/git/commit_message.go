@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/charset"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/charset"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // CoAuthoredByTrailer is the canonical token for the `Co-authored-by:` git trailer.

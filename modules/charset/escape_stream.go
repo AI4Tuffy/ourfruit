@@ -11,8 +11,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gitea.dev/modules/translation"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type htmlEscaper struct {

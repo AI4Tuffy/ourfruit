@@ -6,9 +6,9 @@ package settings
 import (
 	"net/http"
 
-	"gitea.dev/modules/setting"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // GetGeneralUISettings returns instance's global settings for ui

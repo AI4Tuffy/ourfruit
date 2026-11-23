@@ -3,7 +3,7 @@ import {expect, test} from '@playwright/test';
 import {apiCreateBranchProtection, apiCreateRepo, login, randomString} from './utils.ts';
 
 test('branch protection rule keeps its push allowlist and dragged priority', async ({page, request}) => {
-  const owner = env.GITEA_TEST_E2E_USER;
+  const owner = env.OURFRUIT_TEST_E2E_USER;
   const repo = `e2e-protection-${randomString(8)}`;
   await Promise.all([
     (async () => {

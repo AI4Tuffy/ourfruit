@@ -6,10 +6,10 @@ package user
 import (
 	"time"
 
-	"gitea.dev/models/avatars"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/httpcache"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/models/avatars"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/httpcache"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func cacheableRedirect(ctx *context.Context, location string) {

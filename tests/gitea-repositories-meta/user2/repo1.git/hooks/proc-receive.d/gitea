@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-"$GITEA_ROOT/gitea" hook --config="$GITEA_ROOT/$GITEA_CONF" proc-receive
+"$OURFRUIT_ROOT/ourfruit" hook --config="$OURFRUIT_ROOT/$OURFRUIT_CONF" proc-receive

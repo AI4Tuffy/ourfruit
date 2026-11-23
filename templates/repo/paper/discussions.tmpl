@@ -1,0 +1,42 @@
+{{template "base/head" .}}
+<main class="page-content repository" aria-label="{{.Title}}">
+	{{template "repo/header" .}}
+	<div class="ui container paper-reading-column">
+		<div class="flex-left-right tw-flex-wrap">
+			<h1>{{ctx.Locale.Tr "repo.paper.discussions"}}</h1>
+			{{if .CanDiscuss}}<a href="#new-discussion" class="ui basic button">{{ctx.Locale.Tr "repo.paper.start_discussion"}}</a>{{end}}
+		</div>
+		<div class="flex-list">
+			{{range $topic := .PaperTopics}}
+				<div class="flex-item">
+					{{svg "octicon-comment-discussion" 20}}
+					<div class="flex-item-main">
+						<div class="flex-item-title"><a href="{{$.RepoLink}}/discussions/{{$topic.Index}}">{{$topic.Title}}</a></div>
+						<div class="flex-item-body flex-text-block">{{$topic.Poster.GetDisplayName}} · {{DateUtils.TimeSince $topic.UpdatedUnix}} · {{ctx.Locale.TrN $topic.NumComments "repo.issues.num_comments_1" "repo.issues.num_comments" $topic.NumComments}}</div>
+					</div>
+				</div>
+			{{else}}
+				<p>{{ctx.Locale.Tr "repo.paper.no_discussions"}}</p>
+			{{end}}
+		</div>
+		{{template "base/paginate" .}}
+		<div id="new-discussion">
+			{{if .CanDiscuss}}
+				<form class="ui form form-fetch-action" method="post" action="{{.RepoLink}}/discussions">
+					<h2>{{ctx.Locale.Tr "repo.paper.start_discussion"}}</h2>
+					{{if .DiscussionCommit}}
+						<input type="hidden" name="commit" value="{{.DiscussionCommit}}">
+						<input type="hidden" name="section" value="{{.DiscussionSection}}">
+						<p><a href="{{.RepoLink}}?paper_commit={{.DiscussionCommit}}#{{.DiscussionSection}}">{{ctx.Locale.Tr "repo.paper.original_passage"}}</a></p>
+					{{end}}
+					<div class="field"><label for="discussion-title">{{ctx.Locale.Tr "repo.paper.topic"}}</label><input id="discussion-title" name="title" required maxlength="255"></div>
+					<div class="field"><label for="discussion-content">{{ctx.Locale.Tr "repo.paper.question"}}</label><textarea id="discussion-content" name="content" rows="4"></textarea></div>
+					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "repo.paper.start_discussion"}}</button>
+				</form>
+			{{else if not .IsSigned}}
+				<a href="{{.SignInLink}}">{{ctx.Locale.Tr "sign_in"}}</a>
+			{{end}}
+		</div>
+	</div>
+</main>
+{{template "base/footer" .}}

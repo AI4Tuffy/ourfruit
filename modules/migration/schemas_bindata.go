@@ -12,7 +12,7 @@ import (
 	"path"
 	"sync"
 
-	"gitea.dev/modules/assetfs"
+	"github.com/AI4Tuffy/ourfruit/modules/assetfs"
 
 	_ "embed"
 

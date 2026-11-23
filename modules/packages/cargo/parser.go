@@ -10,9 +10,9 @@ import (
 	"regexp"
 	"sync"
 
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/packages"
-	"gitea.dev/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
 
 	"github.com/hashicorp/go-version"
 )

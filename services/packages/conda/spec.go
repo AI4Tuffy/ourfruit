@@ -4,8 +4,8 @@
 package conda
 
 import (
-	conda_module "gitea.dev/modules/packages/conda"
-	packages_service "gitea.dev/services/packages"
+	conda_module "github.com/AI4Tuffy/ourfruit/modules/packages/conda"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 type Specialization struct {

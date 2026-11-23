@@ -16,9 +16,9 @@ import (
 	"slices"
 	"strings"
 
-	"gitea.dev/modules/consts"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/modules/consts"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 
 	"github.com/mholt/archives"
 )
@@ -29,10 +29,10 @@ var SupportedOutputTypes = []string{"zip", "tar", "tar.sz", "tar.gz", "tar.xz", 
 func PrepareFileNameAndType(argFile, argType string) (outFileName, outType string) {
 	if argFile == "" && argType == "" {
 		outType = SupportedOutputTypes[0]
-		outFileName = fmt.Sprintf("gitea-dump-%d.%s", timeutil.TimeStampNow(), outType)
+		outFileName = fmt.Sprintf("ourfruit-dump-%d.%s", timeutil.TimeStampNow(), outType)
 	} else if argFile == "" {
 		outType = argType
-		outFileName = fmt.Sprintf("gitea-dump-%d.%s", timeutil.TimeStampNow(), outType)
+		outFileName = fmt.Sprintf("ourfruit-dump-%d.%s", timeutil.TimeStampNow(), outType)
 	} else if argType == "" {
 		outFileName, outType = argFile, SupportedOutputTypes[0]
 		for _, t := range SupportedOutputTypes {

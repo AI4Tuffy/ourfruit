@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"os"
 
-	"gitea.dev/modules/lfstransfer/backend"
+	"github.com/AI4Tuffy/ourfruit/modules/lfstransfer/backend"
 
 	"github.com/charmbracelet/git-lfs-transfer/transfer"
 )

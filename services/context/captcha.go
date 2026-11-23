@@ -6,14 +6,14 @@ package context
 import (
 	"fmt"
 
-	"gitea.dev/modules/hcaptcha"
-	"gitea.dev/modules/imagecaptcha"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/mcaptcha"
-	"gitea.dev/modules/recaptcha"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	"gitea.dev/modules/turnstile"
+	"github.com/AI4Tuffy/ourfruit/modules/hcaptcha"
+	"github.com/AI4Tuffy/ourfruit/modules/imagecaptcha"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/mcaptcha"
+	"github.com/AI4Tuffy/ourfruit/modules/recaptcha"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/turnstile"
 )
 
 const (

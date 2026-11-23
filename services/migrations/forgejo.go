@@ -3,7 +3,7 @@
 
 package migrations
 
-import "gitea.dev/modules/structs"
+import "github.com/AI4Tuffy/ourfruit/modules/structs"
 
 func init() {
 	RegisterDownloaderFactory(&ForgejoDownloaderFactory{})

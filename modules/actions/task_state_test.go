@@ -6,9 +6,9 @@ package actions
 import (
 	"testing"
 
-	runnerv1 "gitea.dev/actionslib/runner/v1"
-	actions_model "gitea.dev/models/actions"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 
+	runnerv1 "gitea.dev/actionslib/runner/v1"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -16,10 +16,10 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/charset"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/charset"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
 
 	"github.com/hashicorp/go-version"
 )

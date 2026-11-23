@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -84,6 +84,14 @@ type Issue struct {
 	PinOrder int `json:"pin_order"`
 	// The version of the issue content for optimistic locking
 	ContentVersion int `json:"content_version"`
+}
+
+// CreateDiscussionOption starts a paper discussion, optionally anchored to a manuscript.
+type CreateDiscussionOption struct {
+	Title   string `json:"title" binding:"Required;MaxSize(255)"`
+	Body    string `json:"body"`
+	Commit  string `json:"commit,omitempty"`
+	Section string `json:"section,omitempty"`
 }
 
 // CreateIssueOption options to create one issue

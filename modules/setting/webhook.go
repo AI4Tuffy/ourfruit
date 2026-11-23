@@ -6,7 +6,7 @@ package setting
 import (
 	"net/url"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // Webhook settings

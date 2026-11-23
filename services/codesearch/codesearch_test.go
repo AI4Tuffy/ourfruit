@@ -6,7 +6,7 @@ package codesearch
 import (
 	"testing"
 
-	"gitea.dev/modules/indexer"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

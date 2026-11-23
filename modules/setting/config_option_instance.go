@@ -6,7 +6,7 @@ package setting
 import (
 	"time"
 
-	"gitea.dev/modules/setting/config"
+	"github.com/AI4Tuffy/ourfruit/modules/setting/config"
 )
 
 // WebBannerType fields are directly used in templates,

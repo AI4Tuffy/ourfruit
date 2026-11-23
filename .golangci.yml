@@ -45,7 +45,7 @@ linters:
               desc: use os or io instead
             - pkg: golang.org/x/exp
               desc: it's experimental and unreliable
-            - pkg: gitea.dev/modules/git/internal
+            - pkg: github.com/AI4Tuffy/ourfruit/modules/git/internal
               desc: do not use the internal package, use AddXxx function instead
             - pkg: gopkg.in/ini.v1
               desc: do not use the ini package, use gitea's config system instead
@@ -59,9 +59,9 @@ linters:
           files:
             - '**/modelmigration/**/*.go'
           deny:
-            - pkg: gitea.dev/models
+            - pkg: github.com/AI4Tuffy/ourfruit/models
               desc: "migrations must not depend on the models package. HINT: MIGRATION-STRUCT-FROZEN"
-            - pkg: gitea.dev/modules/structs
+            - pkg: github.com/AI4Tuffy/ourfruit/modules/structs
               desc: "migrations must not depend on modules/structs. HINT: MIGRATION-STRUCT-FROZEN"
     forbidigo:
       forbid:
@@ -186,7 +186,7 @@ formatters:
       custom-order: true
       sections:
         - standard
-        - prefix(gitea.dev)
+        - prefix(github.com/AI4Tuffy/ourfruit)
         - blank
         - default
     gofumpt:

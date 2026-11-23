@@ -5,8 +5,8 @@
 package forms
 
 import (
-	"gitea.dev/modules/structs"
-	"gitea.dev/modules/web/middleware"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 )
 
 // ________                            .__                __  .__

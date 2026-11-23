@@ -8,7 +8,7 @@ import (
 	"context"
 	"strings"
 
-	"gitea.dev/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 )
 
 // MaxGitObjectSize is used to avoid OOM when reading a large git object.

@@ -4,8 +4,8 @@
 package repo
 
 import (
-	"gitea.dev/modules/git"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func HandleGitError(ctx *context.Context, err error) {

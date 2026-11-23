@@ -11,20 +11,21 @@ import (
 	"path"
 	"strings"
 
-	git_model "gitea.dev/models/git"
-	"gitea.dev/models/issues"
-	"gitea.dev/models/unit"
-	"gitea.dev/modules/charset"
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/web"
-	"gitea.dev/services/context"
-	"gitea.dev/services/context/upload"
-	"gitea.dev/services/forms"
-	files_service "gitea.dev/services/repository/files"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	"github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/modules/charset"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/context/upload"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
+	files_service "github.com/AI4Tuffy/ourfruit/services/repository/files"
 )
 
 const (
@@ -220,6 +221,17 @@ func redirectForCommitChoice[T any](ctx *context.Context, parsed *preparedEditor
 		}
 	}
 
+	if parsed.NewBranchName == ctx.Repo.Repository.DefaultBranch {
+		switch {
+		case treePath == paper.ManuscriptPath:
+			ctx.JSONRedirect(ctx.Repo.RepoLink + "?draft=true")
+			return
+		case treePath == paper.MaterialsDir || strings.HasPrefix(treePath, paper.MaterialsDir+"/"):
+			ctx.JSONRedirect(ctx.Repo.RepoLink + "/materials?draft=true")
+			return
+		}
+	}
+
 	// redirect to the newly updated file
 	redirectTo := ctx.Repo.RepoLink + "/src/branch/" + util.PathEscapeSegments(parsed.NewBranchName) + "/" + util.PathEscapeSegments(treePath)
 	redirectTo = strings.TrimSuffix(redirectTo, "/")
@@ -271,7 +283,8 @@ func EditFile(ctx *context.Context) {
 	// (filename is a misnomer, but kept for compatibility with GitHub)
 	urlQuery := ctx.Req.URL.Query()
 	queryFilename := urlQuery.Get("filename")
-	if queryFilename != "" {
+	prefillManuscript := isNewFile && queryFilename == paper.ManuscriptPath && ctx.Repo.TreePath == ""
+	if queryFilename != "" && !prefillManuscript {
 		newTreePath := path.Join(ctx.Repo.TreePath, queryFilename)
 		redirectTo := fmt.Sprintf("%s/%s/%s/%s", ctx.Repo.RepoLink, editorAction, util.PathEscapeSegments(ctx.Repo.BranchName), util.PathEscapeSegments(newTreePath))
 		urlQuery.Del("filename")
@@ -290,6 +303,10 @@ func EditFile(ctx *context.Context) {
 		return
 	}
 
+	if prefillManuscript {
+		prepareTreePathFieldsAndPaths(ctx, paper.ManuscriptPath)
+		ctx.Data["TreePath"] = paper.ManuscriptPath
+	}
 	if !isNewFile {
 		prefetch, dataRc, fInfo := editFileOpenExisting(ctx)
 		if ctx.Written() {

@@ -8,9 +8,9 @@ package notifications
 import (
 	"context"
 
-	activities_model "gitea.dev/models/activities"
-	user_model "gitea.dev/models/user"
-	notify_service "gitea.dev/services/notify"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 func SetIssueReadBy(ctx context.Context, issueID, userID int64) error {

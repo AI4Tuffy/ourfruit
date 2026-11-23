@@ -4,8 +4,8 @@
 package swagger
 
 import (
-	api "gitea.dev/modules/structs"
-	"gitea.dev/services/forms"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
 
 // not actually a set of parameters, just a hack to get go-swagger to include
@@ -88,6 +88,10 @@ type swaggerParameterBodies struct {
 
 	// in:body
 	CreateReleaseOption api.CreateReleaseOption
+	// in:body
+	PublishPaperRevisionOption api.PublishPaperRevisionOption
+	// in:body
+	CreateDiscussionOption api.CreateDiscussionOption
 	// in:body
 	EditReleaseOption api.EditReleaseOption
 

@@ -2,7 +2,7 @@
 <div role="main" aria-label="{{.Title}}" class="page-content repository new-repo">
 	<div class="ui container medium-width">
 		<h3 class="ui top attached header">
-			{{ctx.Locale.Tr "new_repo"}}
+			{{ctx.Locale.Tr "repo.paper.new"}}
 		</h3>
 		<div class="ui attached segment">
 			{{template "base/alert" .}}
@@ -114,6 +114,10 @@
 				</div>
 
 				<div id="non_template">
+					<div class="inline field {{if .Err_PaperTitle}}error{{end}}">
+						<label for="paper-title">{{ctx.Locale.Tr "repo.paper.title"}}</label>
+						<input id="paper-title" name="paper_title" value="{{.paper_title}}" maxlength="255">
+					</div>
 					<div class="inline field">
 						<label>{{ctx.Locale.Tr "repo.issue_labels"}}</label>
 						<div class="ui search selection dropdown">
@@ -159,23 +163,10 @@
 					</div>
 
 					<div class="inline field">
-						<label>{{ctx.Locale.Tr "repo.readme"}}</label>
-						<div class="ui selection dropdown">
-							<input type="hidden" name="readme" value="{{.readme}}">
-							<div class="default text">{{ctx.Locale.Tr "repo.readme_helper"}}</div>
-							<div class="menu">
-								{{range .Readmes}}
-									<div class="item" data-value="{{.}}">{{.}}</div>
-								{{end}}
-							</div>
-						</div>
-						<span class="help">{{ctx.Locale.Tr "repo.readme_helper_desc"}}</span>
-					</div>
-					<div class="inline field">
 						<label></label>
 						<div class="ui checkbox" id="auto-init">
 							<input name="auto_init" type="checkbox" {{if .auto_init}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.auto_init"}}</label>
+							<label>{{ctx.Locale.Tr "repo.paper.initialize"}}</label>
 						</div>
 					</div>
 					<div class="inline field">
@@ -208,7 +199,7 @@
 				<div class="inline field">
 					<label></label>
 					<button type="submit" class="ui primary button">
-						{{ctx.Locale.Tr "repo.create_repo"}}
+						{{ctx.Locale.Tr "repo.paper.new"}}
 					</button>
 				</div>
 			</form>

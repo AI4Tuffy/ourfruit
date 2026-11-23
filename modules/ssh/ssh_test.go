@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitea.dev/modules/generate"
+	"github.com/AI4Tuffy/ourfruit/modules/generate"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,7 +38,7 @@ func TestGenKeyPair(t *testing.T) {
 	}
 	tmpDir := t.TempDir()
 	for _, tc := range testCases {
-		name := "gitea." + string(tc.keyType)
+		name := "ourfruit." + string(tc.keyType)
 		fn := filepath.Join(tmpDir, name)
 		t.Run("Generate "+name, func(t *testing.T) {
 			require.NoError(t, GenKeyPair(fn, tc.keyType, 0))
@@ -52,7 +52,7 @@ func TestGenKeyPair(t *testing.T) {
 		})
 	}
 	t.Run("Generate unknown key type", func(t *testing.T) {
-		err := GenKeyPair(t.TempDir()+"gitea.badkey", "badkey", 0)
+		err := GenKeyPair(t.TempDir()+"ourfruit.badkey", "badkey", 0)
 		require.Error(t, err)
 	})
 }
@@ -62,8 +62,8 @@ func TestInitKeys(t *testing.T) {
 
 	keyTypes := []string{"rsa", "ecdsa", "ed25519"}
 	for _, keyType := range keyTypes {
-		privKeyPath := filepath.Join(tempDir, "gitea."+keyType)
-		pubKeyPath := filepath.Join(tempDir, "gitea."+keyType+".pub")
+		privKeyPath := filepath.Join(tempDir, "ourfruit."+keyType)
+		pubKeyPath := filepath.Join(tempDir, "ourfruit."+keyType+".pub")
 		assert.NoFileExists(t, privKeyPath)
 		assert.NoFileExists(t, pubKeyPath)
 	}
@@ -76,8 +76,8 @@ func TestInitKeys(t *testing.T) {
 	// Record file contents so regeneration can be detected
 	content := map[string][]byte{}
 	for _, keyType := range keyTypes {
-		privKeyPath := filepath.Join(tempDir, "gitea."+keyType)
-		pubKeyPath := filepath.Join(tempDir, "gitea."+keyType+".pub")
+		privKeyPath := filepath.Join(tempDir, "ourfruit."+keyType)
+		pubKeyPath := filepath.Join(tempDir, "ourfruit."+keyType+".pub")
 		data, err := os.ReadFile(privKeyPath)
 		require.NoError(t, err)
 		content[privKeyPath] = data
@@ -88,16 +88,16 @@ func TestInitKeys(t *testing.T) {
 	}
 
 	// Test recreation on missing private key and noop for missing pub key
-	require.NoError(t, os.Remove(filepath.Join(tempDir, "gitea.ecdsa.pub")))
-	require.NoError(t, os.Remove(filepath.Join(tempDir, "gitea.ed25519")))
+	require.NoError(t, os.Remove(filepath.Join(tempDir, "ourfruit.ecdsa.pub")))
+	require.NoError(t, os.Remove(filepath.Join(tempDir, "ourfruit.ed25519")))
 
 	keyFiles, err = InitDefaultHostKeys(tempDir)
 	require.NoError(t, err)
 	assert.Len(t, keyFiles, len(keyTypes))
 
 	for _, keyType := range keyTypes {
-		privKeyPath := filepath.Join(tempDir, "gitea."+keyType)
-		pubKeyPath := filepath.Join(tempDir, "gitea."+keyType+".pub")
+		privKeyPath := filepath.Join(tempDir, "ourfruit."+keyType)
+		pubKeyPath := filepath.Join(tempDir, "ourfruit."+keyType+".pub")
 
 		dataPriv, err := os.ReadFile(privKeyPath)
 		require.NoError(t, err)

@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"slices"
 
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/unit"
-	user_model "gitea.dev/models/user"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 )
 
 // CheckTokenScopes checks whether the authenticated API token contains any of the given scopes.

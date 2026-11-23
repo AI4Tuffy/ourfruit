@@ -10,10 +10,10 @@ import (
 	"net/http"
 	"strings"
 
-	system_model "gitea.dev/models/system"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
-	base "gitea.dev/modules/migration"
+	system_model "github.com/AI4Tuffy/ourfruit/models/system"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
 )
 
 // WarnAndNotice will log the provided message and send a repository notice

@@ -6,8 +6,8 @@
 package templates
 
 import (
-	"gitea.dev/modules/assetfs"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/assetfs"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 func BuiltinAssets() *assetfs.Layer {

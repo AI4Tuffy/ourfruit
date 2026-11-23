@@ -1,4 +1,4 @@
-module gitea.dev
+module github.com/AI4Tuffy/ourfruit
 
 go 1.27
 

@@ -6,11 +6,11 @@ package issue
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
-	notify_service "gitea.dev/services/notify"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 
-	_ "gitea.dev/models"
-	_ "gitea.dev/models/actions"
+	_ "github.com/AI4Tuffy/ourfruit/models"
+	_ "github.com/AI4Tuffy/ourfruit/models/actions"
 )
 
 var labelChanges = &labelChangeRecorder{}

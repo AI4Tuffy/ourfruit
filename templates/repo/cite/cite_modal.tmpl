@@ -1,6 +1,6 @@
 <dialog class="modal-dialog" id="cite-repo-modal">
 	<div class="header">
-		{{ctx.Locale.Tr "repo.cite_this_repo"}}
+		{{ctx.Locale.Tr (Iif .PaperCommit "repo.paper.cite" "repo.cite_this_repo")}}
 	</div>
 	<div class="content">
 		<div class="ui stackable secondary menu">
@@ -17,7 +17,7 @@
 				<button type="button" class="ui icon button citation-copy" data-tooltip-content="{{ctx.Locale.Tr "copy"}}">
 					{{svg "octicon-copy"}}
 				</button>
-				<a class="ui basic jump icon button" href="{{$.RepoLink}}/src/{{$.RefTypeNameSubURL}}/{{PathEscapeSegments $.CitationFileName}}" data-tooltip-content="{{ctx.Locale.Tr "repo.find_file.go_to_file"}}">
+					<a class="ui basic jump icon button" href="{{$.RepoLink}}/src/{{if .PaperCommit}}commit/{{.PaperCommit}}{{else}}{{$.RefTypeNameSubURL}}{{end}}/{{PathEscapeSegments $.CitationFileName}}" data-tooltip-content="{{ctx.Locale.Tr "repo.find_file.go_to_file"}}">
 					{{svg "octicon-file-moved"}}
 				</a>
 			</div>

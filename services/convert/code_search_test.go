@@ -6,9 +6,9 @@ package convert
 import (
 	"testing"
 
-	repo_model "gitea.dev/models/repo"
-	code_indexer "gitea.dev/modules/indexer/code"
-	api "gitea.dev/modules/structs"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	code_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/code"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 
 	"github.com/stretchr/testify/assert"
 )

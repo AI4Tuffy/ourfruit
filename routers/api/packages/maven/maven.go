@@ -20,15 +20,15 @@ import (
 	"strings"
 	"sync"
 
-	packages_model "gitea.dev/models/packages"
-	"gitea.dev/modules/globallock"
-	"gitea.dev/modules/json"
-	packages_module "gitea.dev/modules/packages"
-	maven_module "gitea.dev/modules/packages/maven"
-	"gitea.dev/modules/util"
-	"gitea.dev/routers/api/packages/helper"
-	"gitea.dev/services/context"
-	packages_service "gitea.dev/services/packages"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/globallock"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
+	maven_module "github.com/AI4Tuffy/ourfruit/modules/packages/maven"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/routers/api/packages/helper"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	packages_service "github.com/AI4Tuffy/ourfruit/services/packages"
 )
 
 const maxChecksumSize = sha512.Size*2 + 1

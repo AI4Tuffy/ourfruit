@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.dev/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 )
 
 var sepSpace = []byte{' '}

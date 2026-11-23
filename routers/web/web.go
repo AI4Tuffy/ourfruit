@@ -7,49 +7,49 @@ import (
 	"net/http"
 	"strings"
 
-	audit_model "gitea.dev/models/audit"
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/perm"
-	"gitea.dev/models/unit"
-	"gitea.dev/modules/consts"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/imagecaptcha"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/metrics"
-	"gitea.dev/modules/public"
-	"gitea.dev/modules/reqctx"
-	"gitea.dev/modules/session"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/storage"
-	"gitea.dev/modules/structs"
-	"gitea.dev/modules/web"
-	"gitea.dev/modules/web/middleware"
-	"gitea.dev/modules/web/routing"
-	"gitea.dev/modules/web/types"
-	tfmodule "gitea.dev/routers/api/packages/terraform_module"
-	"gitea.dev/routers/common"
-	"gitea.dev/routers/web/admin"
-	"gitea.dev/routers/web/auth"
-	"gitea.dev/routers/web/devtest"
-	"gitea.dev/routers/web/explore"
-	"gitea.dev/routers/web/feed"
-	"gitea.dev/routers/web/healthcheck"
-	"gitea.dev/routers/web/misc"
-	"gitea.dev/routers/web/org"
-	org_setting "gitea.dev/routers/web/org/setting"
-	"gitea.dev/routers/web/repo"
-	"gitea.dev/routers/web/repo/actions"
-	repo_setting "gitea.dev/routers/web/repo/setting"
-	shared_actions "gitea.dev/routers/web/shared/actions"
-	"gitea.dev/routers/web/shared/project"
-	"gitea.dev/routers/web/user"
-	user_setting "gitea.dev/routers/web/user/setting"
-	"gitea.dev/routers/web/user/setting/security"
-	gitea_websocket "gitea.dev/routers/web/websocket"
-	auth_service "gitea.dev/services/auth"
-	"gitea.dev/services/context"
-	"gitea.dev/services/forms"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/perm"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/modules/consts"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/imagecaptcha"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/metrics"
+	"github.com/AI4Tuffy/ourfruit/modules/public"
+	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
+	"github.com/AI4Tuffy/ourfruit/modules/session"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/storage"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
+	"github.com/AI4Tuffy/ourfruit/modules/web/routing"
+	"github.com/AI4Tuffy/ourfruit/modules/web/types"
+	tfmodule "github.com/AI4Tuffy/ourfruit/routers/api/packages/terraform_module"
+	"github.com/AI4Tuffy/ourfruit/routers/common"
+	"github.com/AI4Tuffy/ourfruit/routers/web/admin"
+	"github.com/AI4Tuffy/ourfruit/routers/web/auth"
+	"github.com/AI4Tuffy/ourfruit/routers/web/devtest"
+	"github.com/AI4Tuffy/ourfruit/routers/web/explore"
+	"github.com/AI4Tuffy/ourfruit/routers/web/feed"
+	"github.com/AI4Tuffy/ourfruit/routers/web/healthcheck"
+	"github.com/AI4Tuffy/ourfruit/routers/web/misc"
+	"github.com/AI4Tuffy/ourfruit/routers/web/org"
+	org_setting "github.com/AI4Tuffy/ourfruit/routers/web/org/setting"
+	"github.com/AI4Tuffy/ourfruit/routers/web/repo"
+	"github.com/AI4Tuffy/ourfruit/routers/web/repo/actions"
+	repo_setting "github.com/AI4Tuffy/ourfruit/routers/web/repo/setting"
+	shared_actions "github.com/AI4Tuffy/ourfruit/routers/web/shared/actions"
+	"github.com/AI4Tuffy/ourfruit/routers/web/shared/project"
+	"github.com/AI4Tuffy/ourfruit/routers/web/user"
+	user_setting "github.com/AI4Tuffy/ourfruit/routers/web/user/setting"
+	"github.com/AI4Tuffy/ourfruit/routers/web/user/setting/security"
+	gitea_websocket "github.com/AI4Tuffy/ourfruit/routers/web/websocket"
+	auth_service "github.com/AI4Tuffy/ourfruit/services/auth"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
 
 	chi_middleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
@@ -1268,7 +1268,19 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	// end "/{username}/{reponame}/settings"
 
 	// user/org home, including rss feeds like "/{username}/{reponame}.rss"
-	m.Get("/{username}/{reponame}", optSignIn, webAuth.AllowBasic, context.RepoAssignment, context.RepoRefByType(git.RefTypeBranch), repo.Home)
+	m.Get("/{username}/{reponame}", optSignIn, webAuth.AllowBasic, context.RepoAssignment, context.RepoRefByType(git.RefTypeBranch), repo.PaperHome)
+	m.Group("/{username}/{reponame}", func() {
+		m.Get("/materials", context.RepoRefByType(git.RefTypeBranch), repo.PaperMaterials)
+		m.Get("/materials/file/*", repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), repo.PaperMaterialFile)
+		m.Get("/revisions", context.RequireUnitReader(unit.TypeReleases), context.RepoRefByType(git.RefTypeBranch), repo.PaperRevisions)
+		m.Post("/revisions", reqSignIn, repo.CheckPaperWrite, context.RepoMustNotBeArchived(), context.RequireUnitWriter(unit.TypeReleases), repo.PublishPaperRevision)
+		m.Get("/materials/zip/*", dlSourceEnabled, repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), repo.DownloadPaperMaterials)
+	}, optSignIn, context.RepoAssignment, reqUnitCodeReader, repo.CheckPaperRead)
+	m.Group("/{username}/{reponame}/{type:discussions}", func() {
+		m.Get("", repo.PaperDiscussions)
+		m.Get("/{index}", repo.ViewIssue)
+		m.Post("", reqSignIn, repo.CheckPaperWrite, context.RepoMustNotBeArchived(), web.Bind[*forms.CreateIssueForm](), repo.CreatePaperDiscussion)
+	}, optSignIn, context.RepoAssignment, reqUnitIssuesReader, repo.CheckPaperRead)
 
 	m.Post("/{username}/{reponame}/markup", optSignIn, context.RepoAssignment, reqUnitsWithMarkdown, web.Bind[*structs.MarkupOption](), misc.Markup)
 

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/zstd"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/zstd"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/ulikunitz/xz"

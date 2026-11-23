@@ -6,7 +6,7 @@ package project
 import (
 	"context"
 
-	"gitea.dev/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/db"
 )
 
 // CountColumns returns the total number of columns for a project

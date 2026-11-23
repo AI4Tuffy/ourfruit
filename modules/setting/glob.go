@@ -3,7 +3,7 @@
 
 package setting
 
-import "gitea.dev/modules/glob"
+import "github.com/AI4Tuffy/ourfruit/modules/glob"
 
 type GlobMatcher struct {
 	compiledGlob  glob.Glob

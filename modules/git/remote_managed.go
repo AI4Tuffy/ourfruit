@@ -7,9 +7,9 @@ import (
 	"context"
 	"errors"
 
-	"gitea.dev/modules/git/gitcmd"
-	giturl "gitea.dev/modules/git/url"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	giturl "github.com/AI4Tuffy/ourfruit/modules/git/url"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type RemoteOption string

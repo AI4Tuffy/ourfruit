@@ -13,8 +13,8 @@ import (
 	"sort"
 	"time"
 
-	packages_model "gitea.dev/models/packages"
-	npm_module "gitea.dev/modules/packages/npm"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	npm_module "github.com/AI4Tuffy/ourfruit/modules/packages/npm"
 )
 
 func createPackageMetadataResponse(registryURL string, pds []*packages_model.PackageDescriptor) *npm_module.PackageMetadata {

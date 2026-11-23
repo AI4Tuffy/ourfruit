@@ -3,7 +3,7 @@
 
 package types
 
-import "gitea.dev/modules/translation"
+import "github.com/AI4Tuffy/ourfruit/modules/translation"
 
 type OwnerType string
 

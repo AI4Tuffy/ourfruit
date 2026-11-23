@@ -6,7 +6,7 @@ package v1_16
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 )
 
 func RecreateIssueResourceIndexTable(_ context.Context, x base.EngineMigration) error {

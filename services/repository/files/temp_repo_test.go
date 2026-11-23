@@ -7,8 +7,8 @@ import (
 	"bytes"
 	"testing"
 
-	repo_model "gitea.dev/models/repo"
-	"gitea.dev/modules/git"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 
 	"github.com/stretchr/testify/require"
 )

@@ -8,12 +8,12 @@ import (
 	"mime/multipart"
 	"strings"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/structs"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/validation"
-	"gitea.dev/modules/web/middleware"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 )
 
 // InstallForm form for installation page
@@ -48,7 +48,6 @@ type InstallForm struct {
 	RequireSignInView              bool
 	DefaultKeepEmailPrivate        bool
 	DefaultAllowCreateOrganization bool
-	EnableUpdateChecker            bool
 	NoReplyAddress                 string `binding:"TrimSpace"`
 
 	AdminName          string `binding:"TrimSpace;Username;MaxSize(30)" locale:"install.admin_name"`

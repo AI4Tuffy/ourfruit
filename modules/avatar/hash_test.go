@@ -6,7 +6,7 @@ package avatar_test
 import (
 	"testing"
 
-	"gitea.dev/modules/avatar"
+	"github.com/AI4Tuffy/ourfruit/modules/avatar"
 
 	"github.com/stretchr/testify/assert"
 )

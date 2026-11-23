@@ -4,9 +4,9 @@
 package setting
 
 import (
-	audit_model "gitea.dev/models/audit"
-	shared_audit "gitea.dev/routers/web/shared/audit"
-	"gitea.dev/services/context"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	shared_audit "github.com/AI4Tuffy/ourfruit/routers/web/shared/audit"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func ViewAuditLogs(ctx *context.Context) {

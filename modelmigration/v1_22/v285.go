@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 
 	"xorm.io/xorm"
 )

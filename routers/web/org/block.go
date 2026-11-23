@@ -6,9 +6,9 @@ package org
 import (
 	"net/http"
 
-	"gitea.dev/modules/templates"
-	shared_user "gitea.dev/routers/web/shared/user"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 const (

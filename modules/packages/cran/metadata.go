@@ -15,9 +15,9 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/base"
-	"gitea.dev/modules/packages"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	"github.com/AI4Tuffy/ourfruit/modules/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 const (

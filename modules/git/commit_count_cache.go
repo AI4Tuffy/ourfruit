@@ -6,7 +6,7 @@ package git
 import (
 	"context"
 
-	"gitea.dev/modules/cache"
+	"github.com/AI4Tuffy/ourfruit/modules/cache"
 )
 
 func makeCommitsCountCacheKey(repo RepositoryFacade, ref RefName) string {

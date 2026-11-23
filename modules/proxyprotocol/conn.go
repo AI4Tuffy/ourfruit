@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 var (

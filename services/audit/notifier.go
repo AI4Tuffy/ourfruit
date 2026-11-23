@@ -7,14 +7,14 @@ import (
 	"context"
 	"fmt"
 
-	audit_model "gitea.dev/models/audit"
-	issues_model "gitea.dev/models/issues"
-	packages_model "gitea.dev/models/packages"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/log"
-	notify_service "gitea.dev/services/notify"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 func init() {

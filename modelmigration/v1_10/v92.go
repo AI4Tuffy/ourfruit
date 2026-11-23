@@ -6,7 +6,7 @@ package v1_10
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 
 	"xorm.io/builder"
 )

@@ -6,10 +6,10 @@ package project
 import (
 	"context"
 
-	"gitea.dev/models/db"
-	project_model "gitea.dev/models/project"
-	issue_indexer "gitea.dev/modules/indexer/issues"
-	"gitea.dev/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	project_model "github.com/AI4Tuffy/ourfruit/models/project"
+	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 
 	"xorm.io/builder"
 )

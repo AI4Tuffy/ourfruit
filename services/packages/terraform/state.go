@@ -6,9 +6,9 @@ package terraform
 import (
 	"context"
 
-	packages_model "gitea.dev/models/packages"
-	"gitea.dev/modules/optional"
-	terraform_module "gitea.dev/modules/packages/terraform"
+	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	terraform_module "github.com/AI4Tuffy/ourfruit/modules/packages/terraform"
 )
 
 // IsLocked is a helper function to check if the terraform state is locked

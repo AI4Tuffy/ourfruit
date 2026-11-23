@@ -7,9 +7,9 @@ import (
 	"context"
 	"strings"
 
-	"gitea.dev/models/user"
-	"gitea.dev/modules/markup"
-	gitea_context "gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
+	gitea_context "github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func FormalRenderHelperFuncs() *markup.RenderHelperFuncs {

@@ -13,9 +13,9 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/validation"
-	"gitea.dev/modules/zstd"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/zstd"
 
 	"github.com/ulikunitz/xz"
 )

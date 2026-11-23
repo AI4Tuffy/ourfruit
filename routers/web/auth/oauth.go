@@ -15,22 +15,22 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/models/auth"
-	user_model "gitea.dev/models/user"
-	auth_module "gitea.dev/modules/auth"
-	"gitea.dev/modules/container"
-	"gitea.dev/modules/egress"
-	"gitea.dev/modules/httplib"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/session"
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/audit"
-	source_service "gitea.dev/services/auth/source"
-	"gitea.dev/services/auth/source/oauth2"
-	"gitea.dev/services/context"
-	"gitea.dev/services/externalaccount"
-	user_service "gitea.dev/services/user"
+	"github.com/AI4Tuffy/ourfruit/models/auth"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	auth_module "github.com/AI4Tuffy/ourfruit/modules/auth"
+	"github.com/AI4Tuffy/ourfruit/modules/container"
+	"github.com/AI4Tuffy/ourfruit/modules/egress"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/session"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
+	source_service "github.com/AI4Tuffy/ourfruit/services/auth/source"
+	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/externalaccount"
+	user_service "github.com/AI4Tuffy/ourfruit/services/user"
 
 	"github.com/markbates/goth"
 	"github.com/markbates/goth/gothic"
@@ -316,7 +316,7 @@ func oauth2UpdateAvatarIfNeed(ctx *context.Context, avatarURL string, u *user_mo
 		return
 	}
 	// Some hosts (e.g. Wikimedia) reject Go's default User-Agent.
-	req.Header.Set("User-Agent", "Gitea "+setting.AppVer)
+	req.Header.Set("User-Agent", "ourfruit "+setting.AppVer)
 
 	resp, err := oauth2AvatarHTTPClient().Do(req)
 	if err != nil {

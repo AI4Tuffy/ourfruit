@@ -13,9 +13,9 @@ import (
 	"os"
 	"strings"
 
-	"gitea.dev/modules/egress/policy"
-	"gitea.dev/modules/proxy"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/egress/policy"
+	"github.com/AI4Tuffy/ourfruit/modules/proxy"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"golang.org/x/net/http/httpproxy"
 )

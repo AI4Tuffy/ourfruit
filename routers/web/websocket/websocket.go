@@ -8,11 +8,11 @@ import (
 	"net/http"
 	"time"
 
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/log"
-	"gitea.dev/services/context"
-	"gitea.dev/services/pubsub"
-	websocket_service "gitea.dev/services/websocket"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/pubsub"
+	websocket_service "github.com/AI4Tuffy/ourfruit/services/websocket"
 
 	gitea_ws "github.com/coder/websocket"
 )

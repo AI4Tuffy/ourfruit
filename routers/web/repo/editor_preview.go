@@ -6,9 +6,9 @@ package repo
 import (
 	"net/http"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/context"
-	files_service "gitea.dev/services/repository/files"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	files_service "github.com/AI4Tuffy/ourfruit/services/repository/files"
 )
 
 func DiffPreviewPost(ctx *context.Context) {

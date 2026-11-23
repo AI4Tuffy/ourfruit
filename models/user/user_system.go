@@ -7,7 +7,7 @@ import (
 	"context"
 	"strings"
 
-	"gitea.dev/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 const (

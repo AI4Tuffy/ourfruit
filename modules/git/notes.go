@@ -8,7 +8,7 @@ import (
 	"path"
 	"strings"
 
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // NotesRef is the git ref where Gitea will look for git-notes data.

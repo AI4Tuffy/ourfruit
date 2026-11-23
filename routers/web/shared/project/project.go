@@ -4,13 +4,13 @@
 package project
 
 import (
-	issues_model "gitea.dev/models/issues"
-	project_model "gitea.dev/models/project"
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/web"
-	"gitea.dev/services/context"
-	"gitea.dev/services/forms"
-	project_service "gitea.dev/services/projects"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	project_model "github.com/AI4Tuffy/ourfruit/models/project"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/web"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/forms"
+	project_service "github.com/AI4Tuffy/ourfruit/services/projects"
 )
 
 // findProject loads the "id" path param, scoped to whichever owner the route assigned:

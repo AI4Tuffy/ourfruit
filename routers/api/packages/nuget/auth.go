@@ -6,8 +6,8 @@ package nuget
 import (
 	"net/http"
 
-	user_model "gitea.dev/models/user"
-	"gitea.dev/services/auth"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/services/auth"
 )
 
 var _ auth.Method = &Auth{}

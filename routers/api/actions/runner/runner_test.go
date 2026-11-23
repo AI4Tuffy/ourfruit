@@ -8,12 +8,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	runnerv1 "gitea.dev/actionslib/runner/v1"
-	"gitea.dev/actionslib/runner/v1/runnerv1connect"
-	actions_model "gitea.dev/models/actions"
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
+	runnerv1 "gitea.dev/actionslib/runner/v1"
+	"gitea.dev/actionslib/runner/v1/runnerv1connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

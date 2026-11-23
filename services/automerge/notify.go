@@ -6,15 +6,15 @@ package automerge
 import (
 	"context"
 
-	git_model "gitea.dev/models/git"
-	issues_model "gitea.dev/models/issues"
-	repo_model "gitea.dev/models/repo"
-	user_model "gitea.dev/models/user"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/repository"
-	"gitea.dev/services/automergequeue"
-	notify_service "gitea.dev/services/notify"
-	pull_service "gitea.dev/services/pull"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/repository"
+	"github.com/AI4Tuffy/ourfruit/services/automergequeue"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
+	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 )
 
 type automergeNotifier struct {

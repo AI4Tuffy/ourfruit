@@ -18,11 +18,11 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/egress/policy"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/jsonlimit"
-	"gitea.dev/modules/log"
-	base "gitea.dev/modules/migration"
+	"github.com/AI4Tuffy/ourfruit/modules/egress/policy"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
 
 	"github.com/google/go-github/v93/github"
 )

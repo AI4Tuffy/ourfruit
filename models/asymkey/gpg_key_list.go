@@ -6,7 +6,7 @@ package asymkey
 import (
 	"context"
 
-	"gitea.dev/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/db"
 )
 
 type GPGKeyList []*GPGKey

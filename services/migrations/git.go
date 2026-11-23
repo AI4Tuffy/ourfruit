@@ -6,7 +6,7 @@ package migrations
 import (
 	"context"
 
-	base "gitea.dev/modules/migration"
+	base "github.com/AI4Tuffy/ourfruit/modules/migration"
 )
 
 var _ base.Downloader = &PlainGitDownloader{}

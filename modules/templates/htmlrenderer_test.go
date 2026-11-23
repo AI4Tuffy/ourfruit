@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.dev/modules/assetfs"
+	"github.com/AI4Tuffy/ourfruit/modules/assetfs"
 
 	"github.com/stretchr/testify/assert"
 )

@@ -4,7 +4,7 @@
 package swagger
 
 import (
-	api "gitea.dev/modules/structs"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 // Repository
@@ -522,4 +522,18 @@ type swaggerMergeUpstreamResponse struct {
 type swaggerResponseCodeSearchResults struct {
 	// in:body
 	Body api.CodeSearchResults `json:"body"`
+}
+
+// PaperSnapshot
+// swagger:response PaperSnapshot
+type swaggerResponsePaperSnapshot struct {
+	// in:body
+	Body api.PaperSnapshot `json:"body"`
+}
+
+// PaperRevision
+// swagger:response PaperRevision
+type swaggerResponsePaperRevision struct {
+	// in:body
+	Body api.PaperRevision `json:"body"`
 }

@@ -4,8 +4,8 @@
 package structs
 
 import (
-	"gitea.dev/modules/translation/i18n"
-	"gitea.dev/modules/web/binding"
+	"github.com/AI4Tuffy/ourfruit/modules/translation/i18n"
+	"github.com/AI4Tuffy/ourfruit/modules/web/binding"
 )
 
 // ValidateContext is a special context for form validation middleware

@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"gitea.dev/modules/graceful/releasereopen"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful/releasereopen"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 type Options struct {

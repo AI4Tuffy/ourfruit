@@ -6,14 +6,14 @@ package metrics
 import (
 	"runtime"
 
-	activities_model "gitea.dev/models/activities"
-	"gitea.dev/modules/graceful"
-	"gitea.dev/modules/setting"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	"github.com/AI4Tuffy/ourfruit/modules/graceful"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/prometheus/client_golang/prometheus"
 )
 
-const namespace = "gitea_"
+const namespace = "ourfruit_"
 
 // Collector implements the prometheus.Collector interface and
 // exposes gitea metrics for prometheus

@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 func ForwardedHeadersHandler(limit int, trustedProxies []string) func(h http.Handler) http.Handler {

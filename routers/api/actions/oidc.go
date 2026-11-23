@@ -7,11 +7,11 @@ import (
 	"errors"
 	"net/http"
 
-	"gitea.dev/modules/auth/httpauth"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/util"
-	actions_service "gitea.dev/services/actions"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/auth/httpauth"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func oidcConfiguration(resp http.ResponseWriter, req *http.Request) {

@@ -4,7 +4,7 @@ import {
   apiCreateBranchProtection, apiCreateFiles, apiCreatePR, apiCreateRepo, apiHeaders, assertNoJsError, login, randomString,
 } from './utils.ts';
 
-const owner = env.GITEA_TEST_E2E_USER;
+const owner = env.OURFRUIT_TEST_E2E_USER;
 
 async function apiCreateMergeablePR(request: APIRequestContext, prepareRepo?: (repo: string) => Promise<unknown>, base = 'main') {
   const repo = `e2e-merge-box-${randomString(8)}`;

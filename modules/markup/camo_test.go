@@ -6,8 +6,8 @@ package markup
 import (
 	"testing"
 
-	"gitea.dev/modules/setting"
-	testModule "gitea.dev/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	testModule "github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 )

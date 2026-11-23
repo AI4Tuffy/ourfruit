@@ -4,8 +4,8 @@
 package base
 
 import (
-	"gitea.dev/models/db" //nolint:depguard // allow to access db in migration
-	"gitea.dev/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/models/db" //nolint:depguard // allow to access db in migration
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
 )
 
 // HINT: MIGRATION-STRUCT-FROZEN: the structs used in migrations should not be affected by the changes happen in the future,

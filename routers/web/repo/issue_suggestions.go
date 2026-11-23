@@ -6,9 +6,9 @@ package repo
 import (
 	"net/http"
 
-	"gitea.dev/routers/common"
-	"gitea.dev/services/context"
-	issue_service "gitea.dev/services/issue"
+	"github.com/AI4Tuffy/ourfruit/routers/common"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 )
 
 // IssueSuggestions returns a list of issue suggestions

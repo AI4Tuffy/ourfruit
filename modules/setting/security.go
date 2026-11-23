@@ -8,10 +8,10 @@ import (
 	"os"
 	"strings"
 
-	"gitea.dev/modules/auth/password/hash"
-	"gitea.dev/modules/egress/policy"
-	"gitea.dev/modules/generate"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/auth/password/hash"
+	"github.com/AI4Tuffy/ourfruit/modules/egress/policy"
+	"github.com/AI4Tuffy/ourfruit/modules/generate"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
 // Security settings
@@ -151,7 +151,7 @@ func loadSecurityFrom(rootCfg ConfigProvider) {
 		SecretKey = "!#@FDEWREWR&*("
 	}
 
-	CookieRememberName = sec.Key("COOKIE_REMEMBER_NAME").MustString("gitea_remember")
+	CookieRememberName = sec.Key("COOKIE_REMEMBER_NAME").MustString("ourfruit_remember")
 
 	ReverseProxyAuthUser = sec.Key("REVERSE_PROXY_AUTHENTICATION_USER").MustString("X-WEBAUTH-USER")
 	ReverseProxyAuthEmail = sec.Key("REVERSE_PROXY_AUTHENTICATION_EMAIL").MustString("X-WEBAUTH-EMAIL")

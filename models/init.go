@@ -6,7 +6,7 @@ package models
 import (
 	"context"
 
-	"gitea.dev/models/unit"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
 )
 
 // Init initialize model

@@ -6,8 +6,8 @@ package fileicon
 import (
 	"html/template"
 
-	"gitea.dev/modules/svg"
-	"gitea.dev/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/svg"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 func BasicEntryIconName(entry *EntryInfo) string {

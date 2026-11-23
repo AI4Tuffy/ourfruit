@@ -7,9 +7,9 @@ import (
 	"context"
 	"strconv"
 
-	"gitea.dev/models/db"
-	"gitea.dev/models/packages"
-	debian_module "gitea.dev/modules/packages/debian"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/models/packages"
+	debian_module "github.com/AI4Tuffy/ourfruit/modules/packages/debian"
 
 	"xorm.io/builder"
 )

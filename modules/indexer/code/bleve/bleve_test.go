@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/models/db"
-	"gitea.dev/modules/indexer/code/internal"
-	inner_bleve "gitea.dev/modules/indexer/internal/bleve"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer/code/internal"
+	inner_bleve "github.com/AI4Tuffy/ourfruit/modules/indexer/internal/bleve"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unicode"
 
-	"gitea.dev/modules/translation"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
 
 	"github.com/stretchr/testify/assert"
 )

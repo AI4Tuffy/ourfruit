@@ -7,10 +7,10 @@ import (
 	"context"
 	"net/url"
 
-	activities_model "gitea.dev/models/activities"
-	access_model "gitea.dev/models/perm/access"
-	"gitea.dev/modules/log"
-	api "gitea.dev/modules/structs"
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
+	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 // ToNotificationThread convert a Notification to api.NotificationThread

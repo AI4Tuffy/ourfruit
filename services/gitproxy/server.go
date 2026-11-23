@@ -25,19 +25,19 @@ import (
 	"syscall"
 	"time"
 
-	"gitea.dev/modules/egress"
-	"gitea.dev/modules/egress/policy"
-	"gitea.dev/modules/git/gitcmd"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/egress"
+	"github.com/AI4Tuffy/ourfruit/modules/egress/policy"
+	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	"github.com/Azure/go-ntlmssp"
 	"golang.org/x/net/proxy"
 )
 
 const (
-	proxyURLEnv  = "GITEA_GIT_PROXY" // tells this binary it runs as git's GIT_PROXY_COMMAND
-	directHeader = "X-Gitea-Direct"  // asks for a CONNECT tunnel that skips the operator's proxy, as git:// remotes never used one
+	proxyURLEnv  = "OURFRUIT_GIT_PROXY" // tells this binary it runs as git's GIT_PROXY_COMMAND
+	directHeader = "X-Gitea-Direct"     // asks for a CONNECT tunnel that skips the operator's proxy, as git:// remotes never used one
 )
 
 // proxyDialer reaches the operator's proxies, which are configuration rather than user input

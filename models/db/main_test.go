@@ -6,10 +6,10 @@ package db_test
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
-	_ "gitea.dev/models"
-	_ "gitea.dev/models/repo"
+	_ "github.com/AI4Tuffy/ourfruit/models"
+	_ "github.com/AI4Tuffy/ourfruit/models/repo"
 )
 
 func TestMain(m *testing.M) {

@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"gitea.dev/modules/indexer/internal"
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/jsonlimit"
+	"github.com/AI4Tuffy/ourfruit/modules/indexer/internal"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
 )
 
 var _ internal.Indexer = &Indexer{}

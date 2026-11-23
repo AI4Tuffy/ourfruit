@@ -9,14 +9,14 @@ import (
 	"fmt"
 	"strings"
 
-	audit_model "gitea.dev/models/audit"
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/models/db"
-	user_model "gitea.dev/models/user"
-	pwd "gitea.dev/modules/auth/password"
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/setting"
-	"gitea.dev/services/audit"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	pwd "github.com/AI4Tuffy/ourfruit/modules/auth/password"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"github.com/urfave/cli/v3"
 )
@@ -83,7 +83,7 @@ func microcmdUserCreate() *cli.Command {
 			&cli.StringFlag{
 				Name:  "access-token-name",
 				Usage: `Name of the generated access token`,
-				Value: "gitea-admin",
+				Value: "ourfruit-admin",
 			},
 			&cli.StringFlag{
 				Name:  "access-token-scopes",

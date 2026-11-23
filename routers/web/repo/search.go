@@ -6,12 +6,12 @@ package repo
 import (
 	"net/http"
 
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/templates"
-	"gitea.dev/routers/common"
-	"gitea.dev/services/codesearch"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/routers/common"
+	"github.com/AI4Tuffy/ourfruit/services/codesearch"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 const tplSearch templates.TplName = "repo/search"

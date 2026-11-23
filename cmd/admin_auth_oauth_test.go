@@ -7,8 +7,8 @@ import (
 	"context"
 	"testing"
 
-	auth_model "gitea.dev/models/auth"
-	"gitea.dev/services/auth/source/oauth2"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/urfave/cli/v3"

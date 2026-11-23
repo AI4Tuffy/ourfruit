@@ -7,7 +7,7 @@ import (
 	"context"
 	"sync"
 
-	"gitea.dev/modules/nosql"
+	"github.com/AI4Tuffy/ourfruit/modules/nosql"
 
 	"gitea.com/lunny/levelqueue"
 	"github.com/syndtr/goleveldb/leveldb"

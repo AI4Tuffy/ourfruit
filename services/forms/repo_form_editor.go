@@ -4,8 +4,8 @@
 package forms
 
 import (
-	"gitea.dev/modules/optional"
-	"gitea.dev/modules/web/middleware"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 )
 
 type CommitCommonForm struct {

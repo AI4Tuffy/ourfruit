@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	asymkey_model "gitea.dev/models/asymkey"
-	git_model "gitea.dev/models/git"
-	"gitea.dev/models/gituser"
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/setting"
-	git_service "gitea.dev/services/git"
-	"gitea.dev/services/gitdiff"
+	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	"github.com/AI4Tuffy/ourfruit/models/gituser"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	git_service "github.com/AI4Tuffy/ourfruit/services/git"
+	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 
 	"github.com/stretchr/testify/assert"
 )

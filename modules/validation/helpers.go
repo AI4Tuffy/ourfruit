@@ -12,8 +12,8 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"gitea.dev/modules/glob"
-	"gitea.dev/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/glob"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 type globalVarsStruct struct {

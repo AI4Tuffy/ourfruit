@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitea.dev/modelmigration/base"
-	"gitea.dev/models/db"       //nolint:depguard // allow to access db in migration tests
-	"gitea.dev/models/unittest" //nolint:depguard // allow to access db in migration tests
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/testlogger"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/models/db"       //nolint:depguard // allow to access db in migration tests
+	"github.com/AI4Tuffy/ourfruit/models/unittest" //nolint:depguard // allow to access db in migration tests
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/testlogger"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -6,11 +6,11 @@ package files
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
-	api "gitea.dev/modules/structs"
-	"gitea.dev/services/contexttest"
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/services/contexttest"
 
-	_ "gitea.dev/models/actions"
+	_ "github.com/AI4Tuffy/ourfruit/models/actions"
 
 	"github.com/stretchr/testify/assert"
 )

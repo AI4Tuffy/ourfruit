@@ -6,7 +6,7 @@ package fileicon
 import (
 	"context"
 
-	"gitea.dev/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 )
 
 type EntryInfo struct {

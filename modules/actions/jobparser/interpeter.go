@@ -6,7 +6,6 @@ package jobparser
 import (
 	"gitea.dev/actionslib/pkg/exprparser"
 	"gitea.dev/actionslib/pkg/model"
-
 	"go.yaml.in/yaml/v4"
 )
 

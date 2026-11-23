@@ -3,7 +3,7 @@
 
 package elasticsearch
 
-import "gitea.dev/modules/json"
+import "github.com/AI4Tuffy/ourfruit/modules/json"
 
 const (
 	bulkActionIndex  = "index"

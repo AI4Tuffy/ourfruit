@@ -9,12 +9,12 @@ import (
 	"reflect"
 	"strings"
 
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/structs"
-	"gitea.dev/modules/translation"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/validation"
-	"gitea.dev/modules/web/binding"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/structs"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/validation"
+	"github.com/AI4Tuffy/ourfruit/modules/web/binding"
 )
 
 type (
@@ -29,12 +29,12 @@ type Form interface {
 // BindFormAny binds the request to the form of type T and returns the pointer to the form and any binding errors.
 // Only the rules defined in the struct field's "binding" tag are applied.
 // It can bind to any struct, doesn't call the struct's "Form.Validate" interface.
-func BindFormAny[T any](req *http.Request, binder *binding.Binder, _ T) (ret *T, _ validation.BindingErrors) {
+func BindFormAny[T any](req *http.Request, binder *binding.Binder, defaults T) (ret *T, _ validation.BindingErrors) {
 	typ := reflect.TypeFor[T]()
 	if typ.Kind() != reflect.Struct {
 		panic("BindFormAny: template type must be a struct and the function returns its pointer")
 	}
-	form := new(T)
+	form := &defaults
 	errs := binder.Bind(req, form)
 	return form, errs
 }

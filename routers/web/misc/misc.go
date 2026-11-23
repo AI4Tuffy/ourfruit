@@ -8,13 +8,13 @@ import (
 	"path"
 	"strconv"
 
-	"gitea.dev/modules/httpcache"
-	"gitea.dev/modules/log"
-	"gitea.dev/modules/setting"
-	"gitea.dev/modules/util"
-	"gitea.dev/modules/web/middleware"
-	"gitea.dev/services/agit"
-	"gitea.dev/services/context"
+	"github.com/AI4Tuffy/ourfruit/modules/httpcache"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
+	"github.com/AI4Tuffy/ourfruit/services/agit"
+	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 func SSHInfo(rw http.ResponseWriter, req *http.Request) {

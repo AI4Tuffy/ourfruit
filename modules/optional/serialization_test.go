@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"gitea.dev/modules/json"
-	"gitea.dev/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
+	"github.com/AI4Tuffy/ourfruit/modules/optional"
 
 	"github.com/stretchr/testify/assert"
 	"go.yaml.in/yaml/v4"

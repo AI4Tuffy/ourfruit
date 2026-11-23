@@ -6,7 +6,7 @@ package v1_17
 import (
 	"context"
 
-	"gitea.dev/modelmigration/base"
+	"github.com/AI4Tuffy/ourfruit/modelmigration/base"
 )
 
 func CreateForeignReferenceTable(_ context.Context, _ base.EngineMigration) error {

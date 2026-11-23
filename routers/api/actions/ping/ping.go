@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"net/http"
 
-	pingv1 "gitea.dev/actionslib/ping/v1"
-	"gitea.dev/actionslib/ping/v1/pingv1connect"
-	"gitea.dev/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
+	pingv1 "gitea.dev/actionslib/ping/v1"
+	"gitea.dev/actionslib/ping/v1/pingv1connect"
 )
 
 func NewPingServiceHandler() (string, http.Handler) {

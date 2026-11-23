@@ -6,7 +6,7 @@ package renderhelper
 import (
 	"context"
 
-	"gitea.dev/modules/markup"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
 )
 
 type SimpleDocument struct {

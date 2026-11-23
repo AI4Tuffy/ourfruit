@@ -10,10 +10,10 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/auth"
-	"gitea.dev/modules/git"
-	"gitea.dev/modules/glob"
-	"gitea.dev/modules/web/binding"
+	"github.com/AI4Tuffy/ourfruit/modules/auth"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/glob"
+	"github.com/AI4Tuffy/ourfruit/modules/web/binding"
 )
 
 const (

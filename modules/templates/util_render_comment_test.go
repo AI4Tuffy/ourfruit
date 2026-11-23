@@ -7,9 +7,9 @@ import (
 	"html/template"
 	"testing"
 
-	issues_model "gitea.dev/models/issues"
-	"gitea.dev/modules/reqctx"
-	"gitea.dev/modules/translation"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
 
 	"github.com/stretchr/testify/assert"
 )

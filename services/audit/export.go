@@ -6,8 +6,8 @@ package audit
 import (
 	"io"
 
-	audit_model "gitea.dev/models/audit"
-	"gitea.dev/modules/json"
+	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 )
 
 // WriteEventsAsJSON writes one JSON object per line.

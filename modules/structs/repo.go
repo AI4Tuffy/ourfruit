@@ -145,6 +145,8 @@ type Repository struct {
 // CreateRepoOption options when creating repository
 // swagger:model
 type CreateRepoOption struct {
+	// Title of the initial manuscript. Defaults to the repository name.
+	PaperTitle string `json:"paper_title,omitempty" binding:"MaxSize(255)"`
 	// Name of the repository to create
 	//
 	// required: true
@@ -156,7 +158,7 @@ type CreateRepoOption struct {
 	Private bool `json:"private"`
 	// Label-Set to use
 	IssueLabels string `json:"issue_labels" binding:"MaxSize(255)"`
-	// Whether the repository should be auto-initialized?
+	// Initialize a working manuscript. Defaults to true. Set false for an empty repository before the first push.
 	AutoInit bool `json:"auto_init"`
 	// Whether the repository is template
 	Template bool `json:"template"`
@@ -493,4 +495,39 @@ type NewIssuePinsAllowed struct {
 type UpdateRepoAvatarOption struct {
 	// image must be base64 encoded
 	Image string `json:"image" binding:"Required"`
+}
+
+// PaperSnapshot represents a manuscript and its materials at one Git commit.
+// swagger:model
+type PaperSnapshot struct {
+	Title         string          `json:"title"`
+	Authors       []string        `json:"authors"`
+	Abstract      string          `json:"abstract"`
+	Commit        string          `json:"commit"`
+	Draft         bool            `json:"draft"`
+	RevisionID    int64           `json:"revision_id,omitempty"`
+	ManuscriptURL string          `json:"manuscript_url,omitempty"`
+	Materials     []PaperMaterial `json:"materials"`
+}
+
+type PaperMaterial struct {
+	Path        string `json:"path"`
+	DownloadURL string `json:"download_url"`
+}
+
+// PublishPaperRevisionOption selects the reviewed commit and describes the revision.
+// swagger:model
+type PublishPaperRevisionOption struct {
+	Commit string `json:"commit" binding:"Required"`
+	Title  string `json:"title" binding:"Required;MaxSize(255)"`
+}
+
+// PaperRevision identifies a published draft.
+// swagger:model
+type PaperRevision struct {
+	ID          int64     `json:"id"`
+	Title       string    `json:"title"`
+	Commit      string    `json:"commit"`
+	URL         string    `json:"html_url"`
+	PublishedAt time.Time `json:"published_at"`
 }

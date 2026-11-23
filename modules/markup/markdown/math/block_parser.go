@@ -6,7 +6,7 @@ package math
 import (
 	"bytes"
 
-	giteaUtil "gitea.dev/modules/util"
+	giteaUtil "github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/parser"

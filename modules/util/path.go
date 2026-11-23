@@ -14,7 +14,7 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.dev/modules/consts"
+	"github.com/AI4Tuffy/ourfruit/modules/consts"
 )
 
 var PathNameValidator = sync.OnceValue(func() (ret struct {
