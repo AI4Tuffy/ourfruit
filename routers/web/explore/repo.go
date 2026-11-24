@@ -23,12 +23,15 @@ const (
 
 // RepoSearchOptions when calling search repositories
 type RepoSearchOptions struct {
-	OwnerID          int64
-	Private          bool
-	Restricted       bool
-	PageSize         int
-	OnlyShowRelevant bool
-	TplName          templates.TplName
+	OwnerID              int64
+	Private              bool
+	Restricted           bool
+	PageSize             int
+	OnlyShowRelevant     bool
+	IncludePaperMetadata bool
+	PublishedOnly        bool
+	DefaultSort          string
+	TplName              templates.TplName
 }
 
 // RenderRepoSearch render repositories search page
@@ -58,7 +61,11 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 
 	sortOrder := ctx.FormString("sort")
 	if sortOrder == "" {
-		sortOrder = setting.UI.ExploreDefaultSort
+		if opts.DefaultSort != "" {
+			sortOrder = opts.DefaultSort
+		} else {
+			sortOrder = setting.UI.ExploreDefaultSort
+		}
 	}
 
 	if order, ok := repo_model.OrderByFlatMap[sortOrder]; ok {
@@ -99,22 +106,24 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 			Page:     page,
 			PageSize: opts.PageSize,
 		},
-		Actor:              ctx.Doer,
-		OrderBy:            orderBy,
-		Private:            opts.Private,
-		Keyword:            keyword,
-		OwnerID:            opts.OwnerID,
-		AllPublic:          true,
-		AllLimited:         true,
-		TopicOnly:          topicOnly,
-		Language:           language,
-		IncludeDescription: setting.UI.SearchRepoDescription,
-		OnlyShowRelevant:   opts.OnlyShowRelevant,
-		Archived:           archived,
-		Fork:               fork,
-		Mirror:             mirror,
-		Template:           template,
-		IsPrivate:          private,
+		Actor:                ctx.Doer,
+		OrderBy:              orderBy,
+		Private:              opts.Private,
+		Keyword:              keyword,
+		OwnerID:              opts.OwnerID,
+		AllPublic:            true,
+		AllLimited:           true,
+		TopicOnly:            topicOnly,
+		Language:             language,
+		IncludeDescription:   setting.UI.SearchRepoDescription,
+		OnlyShowRelevant:     opts.OnlyShowRelevant,
+		IncludePaperMetadata: opts.IncludePaperMetadata,
+		PublishedOnly:        opts.PublishedOnly,
+		Archived:             archived,
+		Fork:                 fork,
+		Mirror:               mirror,
+		Template:             template,
+		IsPrivate:            private,
 	})
 	if err != nil {
 		ctx.ServerErrorAuto(err)
@@ -130,6 +139,17 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 			log.Error("Failed writing sitemap: %v", err)
 		}
 		return
+	}
+
+	ctx.Data["IncludePaperMetadata"] = opts.IncludePaperMetadata
+	ctx.Data["PaperPublishedOnly"] = opts.PublishedOnly
+	if opts.IncludePaperMetadata && len(repos) > 0 {
+		paperMetaMap, err := repo_model.GetPaperMetadataByRepoIDs(ctx, repo_model.RepositoryList(repos).IDs())
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		ctx.Data["PaperMetadataMap"] = paperMetaMap
 	}
 
 	ctx.Data["Keyword"] = keyword
@@ -166,11 +186,19 @@ func Repos(ctx *context.Context) {
 		onlyShowRelevant = ctx.FormBool(relevantReposOnlyParam)
 	}
 
+	publishedOnly := true
+	if ctx.Req.Form.Has("published") {
+		publishedOnly = ctx.FormBool("published")
+	}
+
 	RenderRepoSearch(ctx, &RepoSearchOptions{
-		PageSize:         setting.UI.ExplorePagingNum,
-		OwnerID:          ownerID,
-		Private:          ctx.Doer != nil,
-		TplName:          tplExploreRepos,
-		OnlyShowRelevant: onlyShowRelevant,
+		PageSize:             setting.UI.ExplorePagingNum,
+		OwnerID:              ownerID,
+		Private:              ctx.Doer != nil,
+		TplName:              tplExploreRepos,
+		OnlyShowRelevant:     onlyShowRelevant,
+		IncludePaperMetadata: true,
+		PublishedOnly:        publishedOnly,
+		DefaultSort:          "latestpublished",
 	})
 }

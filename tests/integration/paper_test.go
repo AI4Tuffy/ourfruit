@@ -16,10 +16,14 @@ import (
 	"time"
 
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/models/db"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/queue"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	repo_web "github.com/AI4Tuffy/ourfruit/routers/web/repo"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -443,5 +447,81 @@ func TestPaperAutoPublishOnMerge(t *testing.T) {
 		assert.Equal(t, published.RevisionID, afterBroken.RevisionID)
 		assert.Equal(t, "v2", afterBroken.Version)
 		assert.Contains(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"?draft=true"), http.StatusOK).Body.String(), "Unpublished broken section")
+	})
+}
+
+func TestPaperExplore(t *testing.T) {
+	onGiteaRun(t, func(t *testing.T, _ *url.URL) {
+		ctx := NewAPITestContext(t, "user2", "paper-explore")
+		createPaper := func(name, title, authorsYAML, abstract string, private, publish bool) *api.Repository {
+			created := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", "/api/v1/user/repos", map[string]any{
+				"name": name, "paper_title": title, "private": private,
+			}).AddTokenAuth(ctx.Token), http.StatusCreated), &api.Repository{})
+			apiRoot := fmt.Sprintf("/api/v1/repos/user2/%s", name)
+			cur := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.md").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
+			content := fmt.Sprintf("---\ntitle: %s\nauthors: %s\nabstract: %s\n---\nManuscript body for %s\n", title, authorsYAML, abstract, title)
+			updated := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "PUT", apiRoot+"/contents/paper.md", &api.UpdateFileOptions{
+				SHA:           cur.SHA,
+				ContentBase64: base64.StdEncoding.EncodeToString([]byte(content)),
+			}).AddTokenAuth(ctx.Token), http.StatusOK), &api.FileResponse{})
+			if publish {
+				DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", api.PublishPaperRevisionOption{
+					Commit: updated.Commit.SHA,
+					Title:  "v1 release",
+				}).AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperRevision{})
+			}
+			return created
+		}
+
+		older := createPaper("paper-explore-older", "Older Neural Nets", "[Alice Smith]", "We benchmark shallow baselines on synthetic grids.", false, true)
+		createPaper("paper-explore-newer", "Quantum Annealing Atlas", "[Bob Chen]", "Hamiltonian schedules for combinatorial search.", false, true)
+		createPaper("paper-explore-draft", "Unpublished Climate Draft", "[Carol Wu]", "Draft climatology calibration notes.", false, false)
+		createPaper("paper-explore-secret", "Classified Quantum Study", "[Eve Private]", "Confidential measurements.", true, true)
+
+		// Distinguish published timestamps deterministically without sleeping, star the older paper, and add a topic.
+		_, err := db.GetEngine(t.Context()).Where("repo_id = ?", older.ID).Cols("published_unix").Update(&repo_model.Release{PublishedUnix: timeutil.TimeStampNow().Add(-120)})
+		require.NoError(t, err)
+		olderRepo, err := repo_model.GetRepositoryByID(t.Context(), older.ID)
+		require.NoError(t, err)
+		require.NoError(t, paper.SyncPaperMetadata(t.Context(), olderRepo, nil))
+
+		ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "PUT", "/api/v1/repos/user2/paper-explore-older/topics", map[string]any{
+			"topics": []string{"benchmark-grid"},
+		}).AddTokenAuth(ctx.Token), http.StatusNoContent)
+		ctx.Session.MakeRequest(t, NewRequest(t, "PUT", "/api/v1/user/starred/user2/paper-explore-older").AddTokenAuth(ctx.Token), http.StatusNoContent)
+
+		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
+
+		// Anonymous /explore/repos defaults to published papers only, sorted by latest published.
+		anonExplore := MakeRequest(t, NewRequest(t, "GET", "/explore/repos"), http.StatusOK).Body.String()
+		assert.Contains(t, anonExplore, "Quantum Annealing Atlas")
+		assert.Contains(t, anonExplore, "Older Neural Nets")
+		assert.NotContains(t, anonExplore, "Unpublished Climate Draft")
+		assert.NotContains(t, anonExplore, "Classified Quantum Study")
+		assert.Less(t, strings.Index(anonExplore, "Quantum Annealing Atlas"), strings.Index(anonExplore, "Older Neural Nets"))
+
+		// Sort by moststars puts starred older paper first.
+		starsExplore := MakeRequest(t, NewRequest(t, "GET", "/explore/repos?sort=moststars"), http.StatusOK).Body.String()
+		assert.Less(t, strings.Index(starsExplore, "Older Neural Nets"), strings.Index(starsExplore, "Quantum Annealing Atlas"))
+
+		// Include drafts shows public working drafts too, while hiding private repos from anonymous visitors.
+		withDrafts := MakeRequest(t, NewRequest(t, "GET", "/explore/repos?published=0"), http.StatusOK).Body.String()
+		assert.Contains(t, withDrafts, "Unpublished Climate Draft")
+		assert.NotContains(t, withDrafts, "Classified Quantum Study")
+
+		// Search by title, author, abstract, and topic.
+		assert.Contains(t, MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=Quantum"), http.StatusOK).Body.String(), "Quantum Annealing Atlas")
+		assert.NotContains(t, MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=Quantum"), http.StatusOK).Body.String(), "Classified Quantum Study")
+		assert.Contains(t, MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=Alice+Smith"), http.StatusOK).Body.String(), "Older Neural Nets")
+		assert.Contains(t, MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=combinatorial"), http.StatusOK).Body.String(), "Quantum Annealing Atlas")
+		assert.Contains(t, MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=benchmark-grid&topic=1"), http.StatusOK).Body.String(), "Older Neural Nets")
+
+		// Signed-in owner sees their own private published paper in Explore.
+		ownerExplore := ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=Quantum"), http.StatusOK).Body.String()
+		assert.Contains(t, ownerExplore, "Classified Quantum Study")
+
+		// /repo/search endpoint stays unaffected by paper_metadata and searches repo names as before.
+		assert.NotContains(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/repo/search?q=Quantum"), http.StatusOK).Body.String(), "paper-explore-newer")
+		assert.Contains(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/repo/search?q=paper-explore-newer"), http.StatusOK).Body.String(), "paper-explore-newer")
 	})
 }

@@ -88,6 +88,13 @@
   overflow-wrap: anywhere;
 }
 
+.paper-explore-abstract {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 @media (max-width: 800px) {
   .paper-reader,
   .paper-pull-compare {

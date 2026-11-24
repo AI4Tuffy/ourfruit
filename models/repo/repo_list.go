@@ -208,6 +208,10 @@ type SearchRepoOptions struct {
 	// - Don't show forks, when opts.Fork is OptionalBoolNone.
 	// - Do not display repositories that don't have a description, an icon and topics.
 	OnlyShowRelevant bool
+	// Include indexed paper_metadata (title, authors, abstract) in keyword search.
+	IncludePaperMetadata bool
+	// Restrict results to papers with at least one published revision.
+	PublishedOnly bool
 }
 
 // UserOwnedRepoCond returns user ownered repositories
@@ -482,9 +486,32 @@ func SearchRepositoryCondition(opts SearchRepoOptions) builder.Cond {
 					likes = likes.Or(builder.Like{"LOWER(description)", strings.ToLower(v)})
 				}
 			}
+			if opts.IncludePaperMetadata {
+				paperCond := builder.NewCond()
+				hasTerm := false
+				for v := range strings.SplitSeq(opts.Keyword, ",") {
+					term := strings.ToLower(strings.TrimSpace(v))
+					if term == "" {
+						continue
+					}
+					hasTerm = true
+					paperCond = paperCond.Or(
+						builder.Like{"lower_title", term},
+						builder.Like{"lower_authors", term},
+						builder.Like{"LOWER(abstract)", term},
+					)
+				}
+				if hasTerm {
+					keywordCond = keywordCond.Or(builder.In("id", builder.Select("repo_id").From("paper_metadata").Where(paperCond)))
+				}
+			}
 			keywordCond = keywordCond.Or(likes)
 		}
 		cond = cond.And(keywordCond)
+	}
+
+	if opts.PublishedOnly {
+		cond = cond.And(builder.In("id", builder.Select("repo_id").From("paper_metadata").Where(builder.Gt{"latest_revision_id": 0})))
 	}
 
 	if opts.Language != "" {

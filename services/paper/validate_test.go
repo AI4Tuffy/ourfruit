@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 
@@ -17,13 +18,13 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	git.RunGitTests(m)
+	unittest.MainTest(m)
 }
 
 func commitPaperTree(t *testing.T, files map[string]string) (*git.Repository, *git.Commit) {
 	t.Helper()
 	repoDir := t.TempDir()
-	_, _, initErr := gitcmd.NewCommand("init").WithDir(repoDir).RunStdString(t.Context())
+	_, _, initErr := gitcmd.NewCommand("init", "-b", "main").WithDir(repoDir).RunStdString(t.Context())
 	require.NoError(t, initErr)
 	for rel, content := range files {
 		full := filepath.Join(repoDir, filepath.FromSlash(rel))

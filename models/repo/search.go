@@ -5,6 +5,9 @@ package repo
 
 import "github.com/AI4Tuffy/ourfruit/models/db"
 
+// SearchOrderByLatestPublished orders repositories by their latest published paper timestamp first.
+const SearchOrderByLatestPublished db.SearchOrderBy = "COALESCE((SELECT pm.latest_published_unix FROM paper_metadata pm WHERE pm.repo_id = repository.id), 0) DESC, repository.updated_unix DESC"
+
 // OrderByMap represents all possible search order
 var OrderByMap = map[string]map[string]db.SearchOrderBy{
 	"asc": {
@@ -19,15 +22,16 @@ var OrderByMap = map[string]map[string]db.SearchOrderBy{
 		"forks":    db.SearchOrderByForks,
 	},
 	"desc": {
-		"alpha":    "owner_name DESC, name DESC",
-		"created":  db.SearchOrderByNewest,
-		"updated":  db.SearchOrderByRecentUpdated,
-		"size":     "size DESC",
-		"git_size": "git_size DESC",
-		"lfs_size": "lfs_size DESC",
-		"id":       db.SearchOrderByIDReverse,
-		"stars":    db.SearchOrderByStarsReverse,
-		"forks":    db.SearchOrderByForksReverse,
+		"alpha":            "owner_name DESC, name DESC",
+		"created":          db.SearchOrderByNewest,
+		"updated":          db.SearchOrderByRecentUpdated,
+		"size":             "size DESC",
+		"git_size":         "git_size DESC",
+		"lfs_size":         "lfs_size DESC",
+		"id":               db.SearchOrderByIDReverse,
+		"stars":            db.SearchOrderByStarsReverse,
+		"forks":            db.SearchOrderByForksReverse,
+		"latest_published": SearchOrderByLatestPublished,
 	},
 }
 
@@ -50,4 +54,5 @@ var OrderByFlatMap = map[string]db.SearchOrderBy{
 	"feweststars":           OrderByMap["asc"]["stars"],
 	"mostforks":             OrderByMap["desc"]["forks"],
 	"fewestforks":           OrderByMap["asc"]["forks"],
+	"latestpublished":       OrderByMap["desc"]["latest_published"],
 }

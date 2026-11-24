@@ -12,11 +12,13 @@ import (
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
@@ -46,6 +48,63 @@ func (n *paperNotifier) MergePullRequest(ctx context.Context, doer *user_model.U
 
 func (n *paperNotifier) AutoMergePullRequest(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest) {
 	autoPublishMergedPull(ctx, doer, pr)
+}
+
+func (n *paperNotifier) CreateRepository(ctx context.Context, _, _ *user_model.User, repo *repo_model.Repository) {
+	syncRepoPaperMetadata(ctx, repo)
+}
+
+func (n *paperNotifier) MigrateRepository(ctx context.Context, _, _ *user_model.User, repo *repo_model.Repository) {
+	syncRepoPaperMetadata(ctx, repo)
+}
+
+func (n *paperNotifier) ForkRepository(ctx context.Context, _ *user_model.User, _, repo *repo_model.Repository) {
+	syncRepoPaperMetadata(ctx, repo)
+}
+
+func (n *paperNotifier) ChangeDefaultBranch(ctx context.Context, repo *repo_model.Repository) {
+	syncRepoPaperMetadata(ctx, repo)
+}
+
+func (n *paperNotifier) PushCommits(ctx context.Context, _ *user_model.User, repo *repo_model.Repository, opts *repository.PushUpdateOptions, _ *repository.PushCommits) {
+	if repo == nil || opts == nil || opts.IsDelRef() || opts.RefFullName != git.RefNameFromBranch(repo.DefaultBranch) {
+		return
+	}
+	syncRepoPaperMetadata(ctx, repo)
+}
+
+func (n *paperNotifier) NewRelease(ctx context.Context, _ *user_model.User, rel *repo_model.Release) {
+	syncReleasePaperMetadata(ctx, rel)
+}
+
+func (n *paperNotifier) UpdateRelease(ctx context.Context, _ *user_model.User, rel, _ *repo_model.Release) {
+	syncReleasePaperMetadata(ctx, rel)
+}
+
+func (n *paperNotifier) DeleteRelease(ctx context.Context, _ *user_model.User, rel *repo_model.Release) {
+	syncReleasePaperMetadata(ctx, rel)
+}
+
+func syncRepoPaperMetadata(ctx context.Context, repo *repo_model.Repository) {
+	if repo == nil {
+		return
+	}
+	if err := paper.SyncPaperMetadata(ctx, repo, nil); err != nil {
+		log.Error("syncRepoPaperMetadata[%s]: %v", repo.FullName(), err)
+	}
+}
+
+func syncReleasePaperMetadata(ctx context.Context, rel *repo_model.Release) {
+	if rel == nil {
+		return
+	}
+	if rel.Repo == nil {
+		if err := rel.LoadAttributes(ctx); err != nil {
+			log.Error("syncReleasePaperMetadata LoadAttributes[%d]: %v", rel.ID, err)
+			return
+		}
+	}
+	syncRepoPaperMetadata(ctx, rel.Repo)
 }
 
 func autoPublishMergedPull(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest) {

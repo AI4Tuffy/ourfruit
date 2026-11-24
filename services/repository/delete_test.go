@@ -71,6 +71,7 @@ func TestDeleteRepositoryDirectlyPurgesRepoScopedRows(t *testing.T) {
 		&actions_model.ActionTasksVersion{RepoID: 1, Version: 1},
 		&git_model.RenamedBranch{RepoID: 1, From: "old-name", To: "new-name"},
 		&git_model.CommitStatusSummary{RepoID: 1, SHA: "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", State: "success"},
+		&repo_model.PaperMetadata{RepoID: 1, Title: "Draft", LowerTitle: "draft", Authors: []string{}},
 		&repo_model.RepoTransfer{RepoID: 1, DoerID: 2, RecipientID: 3},
 		&issues_model.Reaction{Type: "heart", UserID: 2, ReleaseID: 1},
 	))
@@ -84,6 +85,7 @@ func TestDeleteRepositoryDirectlyPurgesRepoScopedRows(t *testing.T) {
 	unittest.AssertNotExistsBean(t, &git_model.RenamedBranch{RepoID: 1})
 	unittest.AssertNotExistsBean(t, &git_model.CommitStatusSummary{RepoID: 1})
 	unittest.AssertNotExistsBean(t, &git_model.CommitStatusIndex{RepoID: 1})
+	unittest.AssertNotExistsBean(t, &repo_model.PaperMetadata{RepoID: 1})
 	unittest.AssertNotExistsBean(t, &repo_model.RepoTransfer{RepoID: 1})
 	unittest.AssertNotExistsBean(t, &issues_model.Reaction{ReleaseID: 1})
 }

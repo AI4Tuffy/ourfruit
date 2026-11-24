@@ -9,13 +9,26 @@
 				{{end}}
 			</div>
 			<div class="item-main">
+				{{$paper := and $.PaperMetadataMap (index $.PaperMetadataMap .ID)}}
 				<div class="item-header">
 					<div class="item-title">
-						{{if and $.ShowRepoOwnerOnList .Owner}}
-						<a class="tw-text-primary name" href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a>/
+						{{if $paper}}
+							<a class="tw-text-primary name" href="{{.Link}}">{{$paper.Title}}</a>
+							<span class="muted">({{if and $.ShowRepoOwnerOnList .Owner}}<a class="muted" href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a>/{{end}}<a class="muted" href="{{.Link}}">{{.Name}}</a>)</span>
+						{{else}}
+							{{if and $.ShowRepoOwnerOnList .Owner}}
+							<a class="tw-text-primary name" href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a>/
+							{{end}}
+							<a class="tw-text-primary name" href="{{.Link}}">{{.Name}}</a>
 						{{end}}
-						<a class="tw-text-primary name" href="{{.Link}}">{{.Name}}</a>
 						<span class="label-list">
+							{{if $paper}}
+								{{if gt $paper.LatestRevisionID 0}}
+									<span class="ui basic label">{{ctx.Locale.Tr "explore.paper.published_badge"}} · {{DateUtils.AbsoluteShort $paper.LatestPublishedUnix}}</span>
+								{{else}}
+									<span class="ui basic label">{{ctx.Locale.Tr "repo.paper.working_draft"}}</span>
+								{{end}}
+							{{end}}
 							{{if .IsArchived}}
 								<span class="ui basic label">{{ctx.Locale.Tr "repo.desc.archived"}}</span>
 							{{end}}
@@ -68,9 +81,21 @@
 						{{end}}
 					</div>
 				</div>
-				{{$description := .DescriptionHTML ctx}}
-				{{if $description}}
-					<div class="item-body">{{$description}}</div>
+				{{if $paper}}
+					{{if $paper.Authors}}
+						<div class="item-body muted">{{StringUtils.Join $paper.Authors " · "}}</div>
+					{{end}}
+					{{if $paper.Abstract}}
+						<div class="item-body paper-explore-abstract">{{$paper.Abstract}}</div>
+					{{else}}
+						{{$description := .DescriptionHTML ctx}}
+						{{if $description}}<div class="item-body">{{$description}}</div>{{end}}
+					{{end}}
+				{{else}}
+					{{$description := .DescriptionHTML ctx}}
+					{{if $description}}
+						<div class="item-body">{{$description}}</div>
+					{{end}}
 				{{end}}
 				{{if .Topics}}
 					<div class="label-list">
