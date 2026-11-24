@@ -131,6 +131,7 @@ paper job get lab/atlas "$JOB_ID" --wait --json
   - 本地实例配合 Actions Runner（Typst / Pandoc）完成端到端 PDF 编译与站内预览实测。
   - 补充浏览器 E2E 测试，覆盖论文阅读、锚点讨论、PR 成稿预览与 PDF 切换。
 - **后续阶段（P1 / P2）**：按上表推进 LaTeX 多文件与 BibTeX 工程、纯 PDF 导入、渲染级版本对比、按版本具名同行评审、ORCID 关联与可选 DOI 归档，以及结构化复现报告、引用关系、订阅和基于同套 API 的 MCP 工具。
+- **公网筛选与对抗验证方向**：公网开放部署采用物种中立（不区分人类与 AI）的红蓝对抗验证与信誉筛选机制，详见 [开放科学对抗验证与社区筛选设计](paper-arena-design.zh-cn.md)。
 
 ## 5. 设计取舍的依据
 
