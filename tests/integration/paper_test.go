@@ -316,3 +316,132 @@ func TestPaperPullPreviewAndStatus(t *testing.T) {
 		assert.NotContains(t, homeHTML, "Broken revision")
 	})
 }
+
+func TestPaperAutoPublishOnMerge(t *testing.T) {
+	onGiteaRun(t, func(t *testing.T, _ *url.URL) {
+		ctx := NewAPITestContext(t, "user2", "paper-auto-publish")
+		create := NewRequestWithJSON(t, "POST", "/api/v1/user/repos", map[string]any{
+			"name": ctx.Reponame, "paper_title": "Auto Study", "private": true,
+		}).AddTokenAuth(ctx.Token)
+		createdRepo := DecodeJSON(t, ctx.Session.MakeRequest(t, create, http.StatusCreated), &api.Repository{})
+
+		root := "/user2/paper-auto-publish"
+		apiRoot := "/api/v1/repos" + root
+		callFile := func(method, path string, body any, status int) *api.FileResponse {
+			req := NewRequestWithJSON(t, method, apiRoot+path, body).AddTokenAuth(ctx.Token)
+			return DecodeJSON(t, ctx.Session.MakeRequest(t, req, status), &api.FileResponse{})
+		}
+		encode := func(body string) string {
+			return base64.StdEncoding.EncodeToString([]byte("---\ntitle: Auto Study\nauthors: [Ada]\n---\n" + body))
+		}
+
+		// Verify settings toggle is off initially and can be enabled via repository settings.
+		settingsPage := ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"/settings"), http.StatusOK).Body.String()
+		assert.Contains(t, settingsPage, `name="releases_auto_publish_on_merge"`)
+		assert.NotContains(t, settingsPage, "Enabled by user2.")
+
+		saveSettings := NewRequestWithValues(t, "POST", root+"/settings", map[string]string{
+			"action":                         "advanced",
+			"enable_code":                    "on",
+			"enable_internal_tracker":        "on",
+			"issues_creation_restriction":    "reader",
+			"enable_releases":                "on",
+			"releases_auto_publish_on_merge": "on",
+			"enable_pulls":                   "on",
+			"pulls_creation_restriction":     "reader",
+			"pulls_allow_merge":              "on",
+			"pulls_allow_merge_update":       "on",
+			"pulls_default_merge_style":      "merge",
+			"pulls_default_update_style":     "merge",
+		})
+		ctx.Session.MakeRequest(t, saveSettings, http.StatusOK)
+
+		updatedSettings := ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"/settings"), http.StatusOK).Body.String()
+		assert.Contains(t, updatedSettings, "Enabled by user2.")
+
+		// Publish baseline v1.
+		callFile("POST", "/contents/figures/chart.png", &api.CreateFileOptions{
+			ContentBase64: base64.StdEncoding.EncodeToString([]byte("png-data")),
+		}, http.StatusCreated)
+		current := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.md").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
+		baseFile := callFile("PUT", "/contents/paper.md", &api.UpdateFileOptions{
+			SHA:           current.SHA,
+			ContentBase64: encode("Baseline v1 section"),
+		}, http.StatusOK)
+		v1 := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", api.PublishPaperRevisionOption{
+			Commit: baseFile.Commit.SHA,
+			Title:  "Baseline v1",
+		}).AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperRevision{})
+		assert.Equal(t, "v1", v1.Version)
+
+		// PR #1: valid manuscript change -> stale head_commit_id returns 409, valid head merges and auto-publishes v2.
+		ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/branches", api.CreateBranchRepoOption{
+			BranchName:    "rev-auto",
+			OldBranchName: createdRepo.DefaultBranch,
+		}).AddTokenAuth(ctx.Token), http.StatusCreated)
+		headFile := callFile("PUT", "/contents/paper.md", &api.UpdateFileOptions{
+			FileOptions:   api.FileOptions{BranchName: "rev-auto"},
+			SHA:           baseFile.Content.SHA,
+			ContentBase64: encode("Auto-published finding\n\n![Chart](figures/chart.png)"),
+		}, http.StatusOK)
+		pr1 := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/pulls", api.CreatePullRequestOption{
+			Title: "Clarify figures",
+			Head:  "rev-auto",
+			Base:  createdRepo.DefaultBranch,
+		}).AddTokenAuth(ctx.Token), http.StatusCreated), &api.PullRequest{})
+
+		staleMerge := NewRequestWithJSON(t, "POST", fmt.Sprintf("%s/pulls/%d/merge", apiRoot, pr1.Index), map[string]any{
+			"Do":             "merge",
+			"head_commit_id": strings.Repeat("0", len(headFile.Commit.SHA)),
+		}).AddTokenAuth(ctx.Token)
+		ctx.Session.MakeRequest(t, staleMerge, http.StatusConflict)
+
+		validMerge := NewRequestWithJSON(t, "POST", fmt.Sprintf("%s/pulls/%d/merge", apiRoot, pr1.Index), map[string]any{
+			"Do":             "merge",
+			"head_commit_id": headFile.Commit.SHA,
+		}).AddTokenAuth(ctx.Token)
+		ctx.Session.MakeRequest(t, validMerge, http.StatusOK)
+
+		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
+
+		var published *api.PaperSnapshot
+		require.Eventually(t, func() bool {
+			published = DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/paper").AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperSnapshot{})
+			return !published.Draft && published.Version == "v2"
+		}, 5*time.Second, 50*time.Millisecond)
+
+		homeHTML := ctx.Session.MakeRequest(t, NewRequest(t, "GET", root), http.StatusOK).Body.String()
+		assert.Contains(t, homeHTML, "Auto-published finding")
+		assert.Contains(t, homeHTML, "Clarify figures")
+
+		// PR #2: broken image fails manuscript validation -> merge does NOT auto-publish v3.
+		ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/branches", api.CreateBranchRepoOption{
+			BranchName:    "rev-broken",
+			OldBranchName: createdRepo.DefaultBranch,
+		}).AddTokenAuth(ctx.Token), http.StatusCreated)
+		latestPaper := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.md").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
+		brokenHead := callFile("PUT", "/contents/paper.md", &api.UpdateFileOptions{
+			FileOptions:   api.FileOptions{BranchName: "rev-broken"},
+			SHA:           latestPaper.SHA,
+			ContentBase64: encode("Unpublished broken section\n\n![Missing](figures/missing.png)"),
+		}, http.StatusOK)
+		pr2 := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/pulls", api.CreatePullRequestOption{
+			Title: "Broken image PR",
+			Head:  "rev-broken",
+			Base:  createdRepo.DefaultBranch,
+		}).AddTokenAuth(ctx.Token), http.StatusCreated), &api.PullRequest{})
+
+		mergeBroken := NewRequestWithJSON(t, "POST", fmt.Sprintf("%s/pulls/%d/merge", apiRoot, pr2.Index), map[string]any{
+			"Do":             "merge",
+			"head_commit_id": brokenHead.Commit.SHA,
+		}).AddTokenAuth(ctx.Token)
+		ctx.Session.MakeRequest(t, mergeBroken, http.StatusOK)
+
+		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
+
+		afterBroken := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/paper").AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperSnapshot{})
+		assert.Equal(t, published.RevisionID, afterBroken.RevisionID)
+		assert.Equal(t, "v2", afterBroken.Version)
+		assert.Contains(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"?draft=true"), http.StatusOK).Body.String(), "Unpublished broken section")
+	})
+}

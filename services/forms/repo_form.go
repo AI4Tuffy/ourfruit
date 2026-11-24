@@ -117,7 +117,8 @@ type RepoSettingForm struct {
 	EnableProjects bool
 	ProjectsMode   string
 
-	EnableReleases bool
+	EnableReleases             bool
+	ReleasesAutoPublishOnMerge bool
 
 	EnablePackages bool
 

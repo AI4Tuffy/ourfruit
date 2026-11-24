@@ -106,3 +106,21 @@ func TestActionsConfigTokenPermissions(t *testing.T) {
 		assert.False(t, clamped.IDToken)
 	})
 }
+
+func TestReleasesConfig(t *testing.T) {
+	cfg := &ReleasesConfig{}
+	assert.NoError(t, cfg.FromDB(nil))
+	assert.False(t, cfg.AutoPublishOnMerge)
+
+	cfg.AutoPublishOnMerge = true
+	cfg.AutoPublishEnabledByID = 42
+	cfg.AutoPublishEnabledByName = "alice"
+	raw, err := cfg.ToDB()
+	assert.NoError(t, err)
+
+	decoded := &ReleasesConfig{}
+	assert.NoError(t, decoded.FromDB(raw))
+	assert.True(t, decoded.AutoPublishOnMerge)
+	assert.Equal(t, int64(42), decoded.AutoPublishEnabledByID)
+	assert.Equal(t, "alice", decoded.AutoPublishEnabledByName)
+}

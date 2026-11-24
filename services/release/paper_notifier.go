@@ -5,10 +5,14 @@ package release
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -34,6 +38,88 @@ func (n *paperNotifier) NewPullRequest(ctx context.Context, pr *issues_model.Pul
 
 func (n *paperNotifier) PullRequestSynchronized(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, _, after string) {
 	validatePullManuscriptStatus(ctx, doer, pr, after)
+}
+
+func (n *paperNotifier) MergePullRequest(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest) {
+	autoPublishMergedPull(ctx, doer, pr)
+}
+
+func (n *paperNotifier) AutoMergePullRequest(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest) {
+	autoPublishMergedPull(ctx, doer, pr)
+}
+
+func autoPublishMergedPull(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest) {
+	if pr == nil {
+		return
+	}
+	if err := pr.LoadBaseRepo(ctx); err != nil {
+		log.Error("autoPublishMergedPull LoadBaseRepo: %v", err)
+		return
+	}
+	if pr.BaseRepo == nil || pr.MergedCommitID == "" || pr.BaseRepo.IsArchived || pr.BaseBranch != pr.BaseRepo.DefaultBranch {
+		return
+	}
+	relUnit, err := pr.BaseRepo.GetUnit(ctx, unit.TypeReleases)
+	if err != nil || !relUnit.ReleasesConfig().AutoPublishOnMerge {
+		return
+	}
+	if err := pr.LoadIssue(ctx); err != nil {
+		log.Error("autoPublishMergedPull LoadIssue: %v", err)
+		return
+	}
+
+	gitRepo, closer, err := git.RepositoryFromContextOrOpen(ctx, pr.BaseRepo)
+	if err != nil {
+		log.Error("autoPublishMergedPull OpenRepo[%s]: %v", pr.BaseRepo.FullName(), err)
+		return
+	}
+	defer closer.Close()
+
+	mergedCommit, err := gitRepo.GetCommit(ctx, pr.MergedCommitID)
+	if err != nil {
+		log.Error("autoPublishMergedPull GetCommit[%s]: %v", pr.MergedCommitID, err)
+		return
+	}
+	res, err := paper.ValidateManuscript(ctx, gitRepo, mergedCommit, setting.UI.MaxDisplayFileSize)
+	if err != nil {
+		log.Error("autoPublishMergedPull ValidateManuscript[%s]: %v", pr.BaseRepo.FullName(), err)
+		return
+	}
+	if !res.Valid {
+		log.Warn("autoPublishMergedPull skipped[%s@%s]: manuscript validation failed", pr.BaseRepo.FullName(), pr.MergedCommitID)
+		return
+	}
+
+	publisher := doer
+	if publisher == nil && pr.MergerID > 0 {
+		publisher, _ = user_model.GetUserByID(ctx, pr.MergerID)
+	}
+	if publisher == nil {
+		_ = pr.BaseRepo.LoadOwner(ctx)
+		publisher = pr.BaseRepo.Owner
+	}
+	if publisher == nil {
+		return
+	}
+
+	title := ""
+	if pr.Issue != nil {
+		title = strings.TrimSpace(pr.Issue.Title)
+	}
+	if title == "" {
+		title = util.IfZero(strings.TrimSpace(res.Metadata.Title), "Published revision")
+	}
+	if utf8.RuneCountInString(title) > 255 {
+		runes := []rune(title)
+		title = string(runes[:255])
+	}
+
+	if _, err := PublishPaper(ctx, pr.BaseRepo, gitRepo, publisher, pr.MergedCommitID, title); err != nil {
+		if errors.Is(err, util.ErrAlreadyExist) {
+			return
+		}
+		log.Error("autoPublishMergedPull PublishPaper[%s@%s]: %v", pr.BaseRepo.FullName(), pr.MergedCommitID, err)
+	}
 }
 
 func validatePullManuscriptStatus(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, afterSHA string) {

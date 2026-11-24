@@ -260,6 +260,22 @@ func (cfg *ProjectsConfig) IsProjectsAllowed(m ProjectsMode) bool {
 	return m == ProjectsModeNone || cfg.ProjectsMode == m || cfg.ProjectsMode == ProjectsModeAll
 }
 
+// ReleasesConfig describes config for unit.TypeReleases.
+type ReleasesConfig struct {
+	AutoPublishOnMerge       bool
+	AutoPublishEnabledByID   int64
+	AutoPublishEnabledByName string
+}
+
+func (cfg *ReleasesConfig) FromDB(bs []byte) error {
+	db.UnmarshalFromDB(bs, cfg)
+	return nil
+}
+
+func (cfg *ReleasesConfig) ToDB() ([]byte, error) {
+	return json.Marshal(cfg)
+}
+
 // BeforeSet is invoked from XORM before setting the value of a field of this object.
 func (r *RepoUnit) BeforeSet(colName string, val xorm.Cell) {
 	switch colName {
@@ -282,7 +298,9 @@ func (r *RepoUnit) BeforeSet(colName string, val xorm.Cell) {
 			r.Config = new(ActionsConfig)
 		case unit.TypeProjects:
 			r.Config = new(ProjectsConfig)
-		case unit.TypeCode, unit.TypeReleases, unit.TypeWiki, unit.TypePackages:
+		case unit.TypeReleases:
+			r.Config = new(ReleasesConfig)
+		case unit.TypeCode, unit.TypeWiki, unit.TypePackages:
 			fallthrough
 		default:
 			r.Config = new(UnitConfig)
@@ -323,8 +341,8 @@ func (r *RepoUnit) PullRequestsConfig() *PullRequestsConfig {
 }
 
 // ReleasesConfig returns config for unit.TypeReleases
-func (r *RepoUnit) ReleasesConfig() *UnitConfig {
-	return unitConfig[*UnitConfig](r)
+func (r *RepoUnit) ReleasesConfig() *ReleasesConfig {
+	return unitConfig[*ReleasesConfig](r)
 }
 
 // ExternalWikiConfig returns config for unit.TypeExternalWiki

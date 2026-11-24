@@ -630,7 +630,18 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 	}
 
 	if form.EnableReleases && !unit_model.TypeReleases.UnitGlobalDisabled() {
-		units = append(units, newRepoUnit(repo, unit_model.TypeReleases, nil))
+		relCfg := &repo_model.ReleasesConfig{AutoPublishOnMerge: form.ReleasesAutoPublishOnMerge}
+		if relCfg.AutoPublishOnMerge {
+			existing := repo.MustGetUnit(ctx, unit_model.TypeReleases).ReleasesConfig()
+			if existing.AutoPublishOnMerge && existing.AutoPublishEnabledByID > 0 {
+				relCfg.AutoPublishEnabledByID = existing.AutoPublishEnabledByID
+				relCfg.AutoPublishEnabledByName = existing.AutoPublishEnabledByName
+			} else if ctx.Doer != nil {
+				relCfg.AutoPublishEnabledByID = ctx.Doer.ID
+				relCfg.AutoPublishEnabledByName = ctx.Doer.Name
+			}
+		}
+		units = append(units, newRepoUnit(repo, unit_model.TypeReleases, relCfg))
 	} else if !unit_model.TypeReleases.UnitGlobalDisabled() {
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeReleases)
 	}

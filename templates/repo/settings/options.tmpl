@@ -503,12 +503,25 @@
 
 				{{$isReleasesEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeReleases}}
 				{{$isReleasesGlobalDisabled := ctx.Consts.RepoUnitTypeReleases.UnitGlobalDisabled}}
+				{{$releasesUnit := .Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeReleases}}
 				<div class="inline field">
 					<label>{{ctx.Locale.Tr "repo.releases"}}</label>
 					<div class="ui checkbox{{if $isReleasesGlobalDisabled}} disabled{{end}}"{{if $isReleasesGlobalDisabled}} data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
-						<input class="enable-system" name="enable_releases" type="checkbox" {{if $isReleasesEnabled}}checked{{end}}>
+						<input class="enable-system" name="enable_releases" type="checkbox" data-target="#releases_box" {{if $isReleasesEnabled}}checked{{end}}>
 						<label>{{ctx.Locale.Tr "repo.settings.releases_desc"}}</label>
 					</div>
+				</div>
+				<div class="field{{if not $isReleasesEnabled}} disabled{{end}}" id="releases_box">
+					<div class="ui checkbox">
+						<input name="releases_auto_publish_on_merge" type="checkbox" {{if $releasesUnit.ReleasesConfig.AutoPublishOnMerge}}checked{{end}}>
+						<label>{{ctx.Locale.Tr "repo.settings.releases_auto_publish_on_merge"}}</label>
+					</div>
+					<span class="help">
+						{{ctx.Locale.Tr "repo.settings.releases_auto_publish_on_merge_desc" .Repository.DefaultBranch}}
+						{{if and $releasesUnit.ReleasesConfig.AutoPublishOnMerge $releasesUnit.ReleasesConfig.AutoPublishEnabledByName}}
+							{{ctx.Locale.Tr "repo.settings.releases_auto_publish_enabled_by" $releasesUnit.ReleasesConfig.AutoPublishEnabledByName}}
+						{{end}}
+					</span>
 				</div>
 
 				{{$isPackagesEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypePackages}}
