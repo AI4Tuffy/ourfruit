@@ -8,6 +8,8 @@ import (
 	"html/template"
 	"net/http"
 
+	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
+	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/base"
@@ -37,12 +39,23 @@ type paperPullPreviewDocument struct {
 	ErrorCount int
 }
 
+type paperPullBuildRun struct {
+	Index      int64
+	WorkflowID string
+	Status     string
+	Link       string
+}
+
 type paperPullPreviewData struct {
 	ViewMode   string
 	Head       *paperPullPreviewDocument
 	Base       *paperPullPreviewDocument
 	HeadCommit string
 	BaseCommit string
+	HasPDF     bool
+	PDFURL     string
+	PDFSource  string
+	BuildRuns  []paperPullBuildRun
 }
 
 func buildPullPreviewDoc(ctx *context.Context, commit *git.Commit, label string, validate bool) (*paperPullPreviewDocument, error) {
@@ -150,9 +163,20 @@ func ViewPullPaperPreview(ctx *context.Context) {
 		}
 	}
 
+	canReadActions := ctx.Repo.Permission.CanRead(unit.TypeActions)
+	headPDF, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, headCommit, canReadActions)
+	if err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
+
 	viewMode := ctx.FormString("view")
 	switch viewMode {
 	case "base", "compare":
+	case "pdf":
+		if headPDF == nil {
+			viewMode = "head"
+		}
 	default:
 		viewMode = "head"
 	}
@@ -172,6 +196,29 @@ func ViewPullPaperPreview(ctx *context.Context) {
 		}
 	}
 
+	var buildRuns []paperPullBuildRun
+	if canReadActions && setting.Actions.Enabled && ctx.Repo.Repository.UnitEnabled(ctx, unit.TypeActions) {
+		runs, err := db.Find[actions_model.ActionRun](ctx, actions_model.FindRunOptions{
+			ListOptions: db.ListOptions{Page: 1, PageSize: 3},
+			RepoID:      ctx.Repo.Repository.ID,
+			CommitSHA:   headCommitID,
+		})
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		buildRuns = make([]paperPullBuildRun, 0, len(runs))
+		for _, run := range runs {
+			run.Repo = ctx.Repo.Repository
+			buildRuns = append(buildRuns, paperPullBuildRun{
+				Index:      run.Index,
+				WorkflowID: run.WorkflowID,
+				Status:     run.Status.String(),
+				Link:       run.Link(),
+			})
+		}
+	}
+
 	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
 	ctx.Data["IsIssuePoster"] = ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
 	PrepareBranchList(ctx)
@@ -179,12 +226,19 @@ func ViewPullPaperPreview(ctx *context.Context) {
 		return
 	}
 
-	ctx.Data["PaperPullPreview"] = &paperPullPreviewData{
+	data := &paperPullPreviewData{
 		ViewMode:   viewMode,
 		Head:       headDoc,
 		Base:       baseDoc,
 		HeadCommit: headCommitID,
 		BaseCommit: baseCommitID,
+		BuildRuns:  buildRuns,
 	}
+	if headPDF != nil {
+		data.HasPDF = true
+		data.PDFURL = ctx.Repo.RepoLink + "/paper/pdf/" + headCommitID + "/paper.pdf"
+		data.PDFSource = headPDF.Kind
+	}
+	ctx.Data["PaperPullPreview"] = data
 	ctx.HTML(http.StatusOK, tplPullPreview)
 }

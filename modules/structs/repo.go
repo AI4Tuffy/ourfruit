@@ -508,6 +508,7 @@ type PaperSnapshot struct {
 	RevisionID    int64           `json:"revision_id,omitempty"`
 	Version       string          `json:"version,omitempty"`
 	ManuscriptURL string          `json:"manuscript_url,omitempty"`
+	PDFURL        string          `json:"pdf_url,omitempty"`
 	Materials     []PaperMaterial `json:"materials"`
 }
 
@@ -555,5 +556,43 @@ type PaperPullPreview struct {
 	Authors      []string               `json:"authors"`
 	Abstract     string                 `json:"abstract"`
 	RenderedHTML string                 `json:"rendered_html"`
+	PDFURL       string                 `json:"pdf_url,omitempty"`
 	Issues       []PaperValidationIssue `json:"issues"`
+}
+
+// PaperCitation contains formatted APA and BibTeX citations for a paper revision or commit.
+// swagger:model
+type PaperCitation struct {
+	FileName string `json:"file_name"`
+	APA      string `json:"apa"`
+	BibTeX   string `json:"bibtex"`
+	Commit   string `json:"commit"`
+	Version  string `json:"version,omitempty"`
+	HTMLURL  string `json:"html_url"`
+}
+
+// PaperBuildRun summarizes an Actions workflow run for a paper commit.
+// swagger:model
+type PaperBuildRun struct {
+	ID         int64  `json:"id"`
+	Index      int64  `json:"index"`
+	WorkflowID string `json:"workflow_id"`
+	Title      string `json:"title"`
+	Status     string `json:"status"`
+	HTMLURL    string `json:"html_url"`
+}
+
+// PaperBuildStatus aggregates manuscript validation, Actions runs, and PDF readiness for a commit or PR.
+// swagger:model
+type PaperBuildStatus struct {
+	Commit                string          `json:"commit"`
+	PullIndex             int64           `json:"pull_index,omitempty"`
+	OverallState          string          `json:"overall_state"`
+	ManuscriptState       string          `json:"manuscript_state,omitempty"`
+	ManuscriptDescription string          `json:"manuscript_description,omitempty"`
+	PDFReady              bool            `json:"pdf_ready"`
+	PDFSource             string          `json:"pdf_source,omitempty"`
+	PDFURL                string          `json:"pdf_url,omitempty"`
+	PreviewURL            string          `json:"preview_url,omitempty"`
+	Runs                  []PaperBuildRun `json:"runs"`
 }

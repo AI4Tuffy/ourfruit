@@ -5,7 +5,9 @@ package repo
 
 import (
 	"errors"
+	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
@@ -15,6 +17,7 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/httplib"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
@@ -91,6 +94,54 @@ func PaperHome(ctx *context.Context) {
 	renderPaper(ctx)
 }
 
+func PaperPDF(ctx *context.Context) {
+	sha := ctx.PathParam("sha")
+	if !git.IsStringValidObjectID(ctx.Repo.GetObjectFormat(), sha) {
+		ctx.NotFound()
+		return
+	}
+	commit, err := ctx.Repo.GitRepo.GetCommit(ctx, sha)
+	if err != nil {
+		HandleGitError(ctx, err)
+		return
+	}
+	src, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
+	if err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
+	if src == nil {
+		ctx.NotFound()
+		return
+	}
+	rc, size, err := paper.OpenPaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, src)
+	if err != nil {
+		HandleGitError(ctx, err)
+		return
+	}
+	defer rc.Close()
+
+	disp := httplib.ContentDispositionInline
+	if ctx.FormBool("download") {
+		disp = httplib.ContentDispositionAttachment
+	}
+	repo := ctx.Repo.Repository
+	_ = repo.LoadOwner(ctx)
+	cachePublic := !repo.IsPrivate && repo.Owner != nil && repo.Owner.Visibility == api.VisibleTypePublic
+	ctx.SetServeHeaders(httplib.ServeHeaderOptions{
+		ContentType:        "application/pdf",
+		ContentLength:      &size,
+		Filename:           paper.ManuscriptPDFPath,
+		ContentDisposition: disp,
+		CacheIsPublic:      cachePublic,
+		CacheDuration:      setting.StaticCacheTime,
+		LastModified:       commit.Committer.When,
+	})
+	if _, err := io.Copy(ctx.Resp, rc); err != nil {
+		ctx.ServerErrorAuto(err)
+	}
+}
+
 func renderPaper(ctx *context.Context) {
 	snapshot := selectedPaper(ctx)
 	if snapshot == nil {
@@ -101,12 +152,33 @@ func renderPaper(ctx *context.Context) {
 	if ctx.Written() {
 		return
 	}
-	pdf, err := commit.GetTreeEntryByPath(ctx, ctx.Repo.GitRepo, "paper.pdf")
-	if err != nil && !errors.Is(err, util.ErrNotExist) {
+	pdfSrc, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
+	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-	ctx.Data["PaperHasPDF"] = pdf != nil && pdf.IsRegular()
+	if pdfSrc != nil {
+		pdfURL := ctx.Repo.RepoLink + "/paper/pdf/" + commit.ID.String() + "/paper.pdf"
+		isPDFView := ctx.FormString("view") == "pdf"
+		toggleQuery := make(url.Values)
+		for _, key := range []string{"revision", "paper_commit", "draft"} {
+			if v := ctx.Req.URL.Query().Get(key); v != "" {
+				toggleQuery.Set(key, v)
+			}
+		}
+		if !isPDFView {
+			toggleQuery.Set("view", "pdf")
+		}
+		toggleURL := ctx.Repo.RepoLink
+		if encoded := toggleQuery.Encode(); encoded != "" {
+			toggleURL += "?" + encoded
+		}
+		ctx.Data["PaperHasPDF"] = true
+		ctx.Data["PaperPDFURL"] = pdfURL
+		ctx.Data["PaperPDFView"] = isPDFView
+		ctx.Data["PaperViewToggleURL"] = toggleURL
+		ctx.Data["PaperPDFSource"] = pdfSrc.Kind
+	}
 	manuscript, err := paper.ReadManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
 	if errors.Is(err, util.ErrNotExist) {
 		ctx.Data["PaperMissing"] = true

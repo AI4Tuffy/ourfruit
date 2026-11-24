@@ -1460,6 +1460,10 @@ func Routes() *web.Router {
 				}, reqAdmin(), reqToken())
 
 				m.Get("/paper", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaper)
+				m.Get("/paper/revisions", reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypeReleases), repo.ListPaperRevisions)
+				m.Get("/paper/citation", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaperCitation)
+				m.Get("/paper/pdf", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaperPDF)
+				m.Get("/paper/builds", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaperBuildStatus)
 				m.Post("/paper/revisions", reqToken(), mustNotBeArchived, reqRepoReader(unit.TypeCode), reqRepoWriter(unit.TypeReleases), context.ReferencesGitRepo(), bind(api.PublishPaperRevisionOption{}), repo.PublishPaperRevision)
 				m.Get("/editorconfig/{filename}", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetEditorconfig)
 				m.Group("/pulls", func() {

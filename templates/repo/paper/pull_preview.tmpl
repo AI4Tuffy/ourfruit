@@ -10,12 +10,28 @@
 					<a class="ui button {{if eq .ViewMode "head"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=head">{{ctx.Locale.Tr "repo.paper.preview_proposed"}}</a>
 					<a class="ui button {{if eq .ViewMode "base"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=base">{{ctx.Locale.Tr "repo.paper.preview_base"}}</a>
 					<a class="ui button {{if eq .ViewMode "compare"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=compare">{{ctx.Locale.Tr "repo.paper.preview_compare"}}</a>
+					{{if .HasPDF}}
+						<a class="ui button {{if eq .ViewMode "pdf"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=pdf">{{svg "octicon-file"}} PDF</a>
+						<a class="ui button" href="{{.PDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_pdf"}}</a>
+					{{end}}
 				</div>
 				<div class="muted flex-text-block">
 					<span>{{ctx.Locale.Tr "repo.paper.preview_head_commit"}} <code>{{.Head.ShortSHA}}</code></span>
 					{{if .Base}}<span>{{ctx.Locale.Tr "repo.paper.preview_base_commit"}} <code>{{.Base.ShortSHA}}</code></span>{{end}}
 				</div>
 			</div>
+
+			{{if .BuildRuns}}
+				<div class="ui info message flex-text-block tw-flex-wrap tw-gap-3">
+					<strong>{{ctx.Locale.Tr "repo.paper.build_status_label"}}</strong>
+					{{range .BuildRuns}}
+						<a href="{{.Link}}">#{{.Index}} · {{.WorkflowID}} ({{.Status}})</a>
+					{{end}}
+					{{if eq .PDFSource "artifact"}}
+						<span class="ui basic label">{{ctx.Locale.Tr "repo.paper.pdf_artifact_badge"}}</span>
+					{{end}}
+				</div>
+			{{end}}
 
 			{{if .Head.HasErrors}}
 				<div class="ui negative message">
@@ -90,6 +106,16 @@
 						{{end}}
 					</section>
 				</div>
+			{{else if and (eq .ViewMode "pdf") .HasPDF}}
+				<section class="ui segment paper-pull-pane">
+					<div class="file-view-container paper-pdf-viewer" data-global-init="initRepoFileView" data-raw-file-link="{{.PDFURL}}" data-mime-type="application/pdf">
+						<div class="file-view-render-container">
+							<div class="file-view-raw-prompt tw-p-4">
+								<a class="ui small basic button" href="{{.PDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_pdf"}}</a>
+							</div>
+						</div>
+					</div>
+				</section>
 			{{else}}
 				{{$doc := .Head}}
 				{{if eq .ViewMode "base"}}{{$doc = .Base}}{{end}}

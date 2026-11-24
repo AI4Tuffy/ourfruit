@@ -993,6 +993,26 @@
         },
         "description": "PackageList"
       },
+      "PaperBuildStatus": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PaperBuildStatus"
+            }
+          }
+        },
+        "description": "PaperBuildStatus"
+      },
+      "PaperCitation": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PaperCitation"
+            }
+          }
+        },
+        "description": "PaperCitation"
+      },
       "PaperPullPreview": {
         "content": {
           "application/json": {
@@ -1012,6 +1032,19 @@
           }
         },
         "description": "PaperRevision"
+      },
+      "PaperRevisionList": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "items": {
+                "$ref": "#/components/schemas/PaperRevision"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "description": "PaperRevisionList"
       },
       "PaperSnapshot": {
         "content": {
@@ -8757,6 +8790,125 @@
         "type": "object",
         "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
+      "PaperBuildRun": {
+        "properties": {
+          "html_url": {
+            "format": "uri",
+            "type": "string",
+            "x-go-name": "HTMLURL"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer",
+            "x-go-name": "ID"
+          },
+          "index": {
+            "format": "int64",
+            "type": "integer",
+            "x-go-name": "Index"
+          },
+          "status": {
+            "type": "string",
+            "x-go-name": "Status"
+          },
+          "title": {
+            "type": "string",
+            "x-go-name": "Title"
+          },
+          "workflow_id": {
+            "type": "string",
+            "x-go-name": "WorkflowID"
+          }
+        },
+        "title": "PaperBuildRun summarizes an Actions workflow run for a paper commit.",
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
+      "PaperBuildStatus": {
+        "properties": {
+          "commit": {
+            "type": "string",
+            "x-go-name": "Commit"
+          },
+          "manuscript_description": {
+            "type": "string",
+            "x-go-name": "ManuscriptDescription"
+          },
+          "manuscript_state": {
+            "type": "string",
+            "x-go-name": "ManuscriptState"
+          },
+          "overall_state": {
+            "type": "string",
+            "x-go-name": "OverallState"
+          },
+          "pdf_ready": {
+            "type": "boolean",
+            "x-go-name": "PDFReady"
+          },
+          "pdf_source": {
+            "type": "string",
+            "x-go-name": "PDFSource"
+          },
+          "pdf_url": {
+            "format": "uri",
+            "type": "string",
+            "x-go-name": "PDFURL"
+          },
+          "preview_url": {
+            "format": "uri",
+            "type": "string",
+            "x-go-name": "PreviewURL"
+          },
+          "pull_index": {
+            "format": "int64",
+            "type": "integer",
+            "x-go-name": "PullIndex"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/PaperBuildRun"
+            },
+            "type": "array",
+            "x-go-name": "Runs"
+          }
+        },
+        "title": "PaperBuildStatus aggregates manuscript validation, Actions runs, and PDF readiness for a commit or PR.",
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
+      "PaperCitation": {
+        "properties": {
+          "apa": {
+            "type": "string",
+            "x-go-name": "APA"
+          },
+          "bibtex": {
+            "type": "string",
+            "x-go-name": "BibTeX"
+          },
+          "commit": {
+            "type": "string",
+            "x-go-name": "Commit"
+          },
+          "file_name": {
+            "type": "string",
+            "x-go-name": "FileName"
+          },
+          "html_url": {
+            "format": "uri",
+            "type": "string",
+            "x-go-name": "HTMLURL"
+          },
+          "version": {
+            "type": "string",
+            "x-go-name": "Version"
+          }
+        },
+        "title": "PaperCitation contains formatted APA and BibTeX citations for a paper revision or commit.",
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
       "PaperMaterial": {
         "properties": {
           "download_url": {
@@ -8803,6 +8955,11 @@
           "missing": {
             "type": "boolean",
             "x-go-name": "Missing"
+          },
+          "pdf_url": {
+            "format": "uri",
+            "type": "string",
+            "x-go-name": "PDFURL"
           },
           "rendered_html": {
             "type": "string",
@@ -8891,6 +9048,11 @@
             },
             "type": "array",
             "x-go-name": "Materials"
+          },
+          "pdf_url": {
+            "format": "uri",
+            "type": "string",
+            "x-go-name": "PDFURL"
           },
           "revision_id": {
             "format": "int64",
@@ -28055,7 +28217,252 @@
         ]
       }
     },
+    "/repos/{owner}/{repo}/paper/builds": {
+      "get": {
+        "operationId": "repoGetPaperBuildStatus",
+        "parameters": [
+          {
+            "description": "Account or organization that owns the paper",
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository name of the paper",
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pull request index",
+            "in": "query",
+            "name": "pr",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Full commit ID",
+            "in": "query",
+            "name": "commit",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PaperBuildStatus"
+          },
+          "default": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "summary": "Query manuscript validation, Actions build runs, and PDF readiness for a commit or pull request",
+        "tags": [
+          "repository"
+        ]
+      }
+    },
+    "/repos/{owner}/{repo}/paper/citation": {
+      "get": {
+        "operationId": "repoGetPaperCitation",
+        "parameters": [
+          {
+            "description": "Account or organization that owns the paper",
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository name of the paper",
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Published revision ID",
+            "in": "query",
+            "name": "revision",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Full commit ID",
+            "in": "query",
+            "name": "paper_commit",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Read citation for the working draft",
+            "in": "query",
+            "name": "draft",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PaperCitation"
+          },
+          "default": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "summary": "Get APA and BibTeX citation metadata for a paper revision or commit",
+        "tags": [
+          "repository"
+        ]
+      }
+    },
+    "/repos/{owner}/{repo}/paper/pdf": {
+      "get": {
+        "operationId": "repoGetPaperPDF",
+        "parameters": [
+          {
+            "description": "Account or organization that owns the paper",
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository name of the paper",
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Published revision ID",
+            "in": "query",
+            "name": "revision",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Full commit ID",
+            "in": "query",
+            "name": "paper_commit",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Read PDF for the working draft",
+            "in": "query",
+            "name": "draft",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Send Content-Disposition attachment header",
+            "in": "query",
+            "name": "download",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Paper PDF stream"
+          },
+          "default": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "summary": "Stream paper.pdf from Git or a matching Actions artifact for the selected paper revision",
+        "tags": [
+          "repository"
+        ]
+      }
+    },
     "/repos/{owner}/{repo}/paper/revisions": {
+      "get": {
+        "operationId": "repoListPaperRevisions",
+        "parameters": [
+          {
+            "description": "Account or organization that owns the paper",
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository name of the paper",
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page number starting at 1",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Maximum revisions per page",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PaperRevisionList"
+          },
+          "default": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "summary": "List published paper revisions in reverse chronological order",
+        "tags": [
+          "repository"
+        ]
+      },
       "post": {
         "operationId": "repoPublishPaperRevision",
         "parameters": [

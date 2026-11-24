@@ -1272,6 +1272,7 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	m.Group("/{username}/{reponame}", func() {
 		m.Get("/materials", context.RepoRefByType(git.RefTypeBranch), repo.PaperMaterials)
 		m.Get("/materials/file/*", repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), repo.PaperMaterialFile)
+		m.Get("/paper/pdf/{sha}/paper.pdf", repo.MustBeNotEmpty, repo.PaperPDF)
 		m.Get("/revisions", context.RequireUnitReader(unit.TypeReleases), context.RepoRefByType(git.RefTypeBranch), repo.PaperRevisions)
 		m.Post("/revisions", reqSignIn, repo.CheckPaperWrite, context.RepoMustNotBeArchived(), context.RequireUnitWriter(unit.TypeReleases), repo.PublishPaperRevision)
 		m.Get("/materials/zip/*", dlSourceEnabled, repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), repo.DownloadPaperMaterials)

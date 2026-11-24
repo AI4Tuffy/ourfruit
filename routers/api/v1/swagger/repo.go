@@ -544,3 +544,24 @@ type swaggerResponsePaperPullPreview struct {
 	// in:body
 	Body api.PaperPullPreview `json:"body"`
 }
+
+// PaperRevisionList
+// swagger:response PaperRevisionList
+type swaggerResponsePaperRevisionList struct {
+	// in:body
+	Body []api.PaperRevision `json:"body"`
+}
+
+// PaperCitation
+// swagger:response PaperCitation
+type swaggerResponsePaperCitation struct {
+	// in:body
+	Body api.PaperCitation `json:"body"`
+}
+
+// PaperBuildStatus
+// swagger:response PaperBuildStatus
+type swaggerResponsePaperBuildStatus struct {
+	// in:body
+	Body api.PaperBuildStatus `json:"body"`
+}

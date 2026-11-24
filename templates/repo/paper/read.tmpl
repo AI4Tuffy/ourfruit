@@ -37,6 +37,14 @@
 				{{end}}
 			{{else if .IsFileTooLarge}}
 				{{template "shared/filetoolarge" dict "RawFileLink" (printf "%s/raw/commit/%s/paper.md" .RepoLink .PaperCommit)}}
+			{{else if .PaperPDFView}}
+				<div class="file-view-container paper-pdf-viewer" data-global-init="initRepoFileView" data-raw-file-link="{{.PaperPDFURL}}" data-mime-type="application/pdf">
+					<div class="file-view-render-container">
+						<div class="file-view-raw-prompt tw-p-4">
+							<a class="ui small basic button" href="{{.PaperPDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_pdf"}}</a>
+						</div>
+					</div>
+				</div>
 			{{else}}
 				<article class="markup markdown paper-manuscript">{{.PaperBody}}</article>
 			{{end}}
@@ -46,7 +54,9 @@
 						<button type="button" class="ui small basic button show-modal" data-modal="#cite-repo-modal">{{svg "octicon-quote"}} {{ctx.Locale.Tr "repo.paper.cite"}}</button>
 					{{end}}
 					{{if .PaperHasPDF}}
-						<a class="ui small basic button" href="{{.RepoLink}}/media/commit/{{.PaperCommit}}/paper.pdf" download="paper.pdf">{{svg "octicon-download"}} PDF</a>
+						<a class="ui small basic button" href="{{.PaperViewToggleURL}}">{{svg (Iif .PaperPDFView "octicon-book" "octicon-file")}} {{ctx.Locale.Tr (Iif .PaperPDFView "repo.paper.view_manuscript" "repo.paper.view_pdf")}}</a>
+						<a class="ui small basic button" href="{{.PaperPDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} PDF</a>
+						{{if eq .PaperPDFSource "artifact"}}<span class="ui basic label">{{ctx.Locale.Tr "repo.paper.pdf_artifact_badge"}}</span>{{end}}
 					{{end}}
 					<button type="button" class="ui small basic button" data-clipboard-text="{{.Repository.HTMLURL}}?paper_commit={{.PaperCommit}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.copy_link"}}</button>
 					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}
