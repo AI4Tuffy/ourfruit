@@ -58,7 +58,7 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 		res.Issues = append(res.Issues, ValidationIssue{
 			Code:     "manuscript_missing",
 			Severity: ValidationSeverityError,
-			Message:  fmt.Sprintf("Missing manuscript file %s", ManuscriptPath),
+			Message:  "Missing manuscript file " + ManuscriptPath,
 			Target:   ManuscriptPath,
 		})
 		return res, nil
@@ -174,7 +174,7 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 			res.Issues = append(res.Issues, ValidationIssue{
 				Code:     "missing_image",
 				Severity: ValidationSeverityError,
-				Message:  fmt.Sprintf("Referenced image does not exist in commit: %s", rawDest),
+				Message:  "Referenced image does not exist in commit: " + rawDest,
 				Target:   rawDest,
 			})
 		}
@@ -194,7 +194,7 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 				res.Issues = append(res.Issues, ValidationIssue{
 					Code:     "missing_material",
 					Severity: ValidationSeverityError,
-					Message:  fmt.Sprintf("Referenced material does not exist in commit: %s", rawDest),
+					Message:  "Referenced material does not exist in commit: " + rawDest,
 					Target:   rawDest,
 				})
 			}
@@ -209,7 +209,7 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 				res.Issues = append(res.Issues, ValidationIssue{
 					Code:     "missing_link",
 					Severity: ValidationSeverityWarning,
-					Message:  fmt.Sprintf("Referenced local file does not exist in commit: %s", rawDest),
+					Message:  "Referenced local file does not exist in commit: " + rawDest,
 					Target:   rawDest,
 				})
 			}
@@ -223,10 +223,7 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 }
 
 func startsWithYAMLFrontmatter(raw []byte) bool {
-	line := raw
-	if idx := bytes.IndexByte(raw, '\n'); idx >= 0 {
-		line = raw[:idx]
-	}
+	line, _, _ := bytes.Cut(raw, []byte{'\n'})
 	trimmed := strings.TrimSpace(string(line))
 	return len(trimmed) >= 3 && strings.Trim(trimmed, "-") == ""
 }

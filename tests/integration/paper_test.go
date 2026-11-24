@@ -457,7 +457,7 @@ func TestPaperExplore(t *testing.T) {
 			created := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", "/api/v1/user/repos", map[string]any{
 				"name": name, "paper_title": title, "private": private,
 			}).AddTokenAuth(ctx.Token), http.StatusCreated), &api.Repository{})
-			apiRoot := fmt.Sprintf("/api/v1/repos/user2/%s", name)
+			apiRoot := "/api/v1/repos/user2/" + name
 			cur := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.md").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
 			content := fmt.Sprintf("---\ntitle: %s\nauthors: %s\nabstract: %s\n---\nManuscript body for %s\n", title, authorsYAML, abstract, title)
 			updated := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "PUT", apiRoot+"/contents/paper.md", &api.UpdateFileOptions{
