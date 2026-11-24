@@ -17057,6 +17057,50 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/pulls/{index}/paper-preview": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "tags": [
+          "repository"
+        ],
+        "summary": "Render and validate a pull request manuscript preview",
+        "operationId": "repoGetPullPaperPreview",
+        "parameters": [
+          {
+            "type": "string",
+            "description": "Account or organization that owns the paper",
+            "name": "owner",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "string",
+            "description": "Repository name of the paper",
+            "name": "repo",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request index",
+            "name": "index",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/responses/PaperPullPreview"
+          },
+          "default": {
+            "$ref": "#/responses/error"
+          }
+        }
+      }
+    },
     "/repos/{owner}/{repo}/pulls/{index}/requested_reviewers": {
       "post": {
         "produces": [
@@ -31412,6 +31456,59 @@
       },
       "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
     },
+    "PaperPullPreview": {
+      "type": "object",
+      "title": "PaperPullPreview contains rendered HTML and validation results for a pull request manuscript.",
+      "properties": {
+        "abstract": {
+          "type": "string",
+          "x-go-name": "Abstract"
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-go-name": "Authors"
+        },
+        "base_commit": {
+          "type": "string",
+          "x-go-name": "BaseCommit"
+        },
+        "head_commit": {
+          "type": "string",
+          "x-go-name": "HeadCommit"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PaperValidationIssue"
+          },
+          "x-go-name": "Issues"
+        },
+        "missing": {
+          "type": "boolean",
+          "x-go-name": "Missing"
+        },
+        "rendered_html": {
+          "type": "string",
+          "x-go-name": "RenderedHTML"
+        },
+        "title": {
+          "type": "string",
+          "x-go-name": "Title"
+        },
+        "too_large": {
+          "type": "boolean",
+          "x-go-name": "TooLarge"
+        },
+        "valid": {
+          "type": "boolean",
+          "x-go-name": "Valid"
+        }
+      },
+      "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+    },
     "PaperRevision": {
       "type": "object",
       "title": "PaperRevision identifies a published draft.",
@@ -31491,6 +31588,29 @@
         "version": {
           "type": "string",
           "x-go-name": "Version"
+        }
+      },
+      "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+    },
+    "PaperValidationIssue": {
+      "type": "object",
+      "title": "PaperValidationIssue describes one static check finding on a manuscript.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "x-go-name": "Code"
+        },
+        "message": {
+          "type": "string",
+          "x-go-name": "Message"
+        },
+        "severity": {
+          "type": "string",
+          "x-go-name": "Severity"
+        },
+        "target": {
+          "type": "string",
+          "x-go-name": "Target"
         }
       },
       "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
@@ -34915,6 +35035,12 @@
         "items": {
           "$ref": "#/definitions/Package"
         }
+      }
+    },
+    "PaperPullPreview": {
+      "description": "PaperPullPreview",
+      "schema": {
+        "$ref": "#/definitions/PaperPullPreview"
       }
     },
     "PaperRevision": {

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
@@ -479,7 +480,12 @@ func DeleteReleaseByID(ctx context.Context, repo *repo_model.Repository, rel *re
 	return nil
 }
 
+var registerPaperNotifierOnce sync.Once
+
 // Init start release service
 func Init() error {
+	registerPaperNotifierOnce.Do(func() {
+		notify_service.RegisterNotifier(newPaperNotifier())
+	})
 	return initTagSyncQueue(graceful.GetManager().ShutdownContext())
 }

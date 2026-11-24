@@ -5,6 +5,12 @@
 			{{template "shared/misc/tabtitle" (ctx.Locale.Tr "repo.pulls.tab_conversation")}}
 			<span class="ui small label">{{.Issue.NumComments}}</span>
 		</a>
+		{{if .Permission.CanRead ctx.Consts.RepoUnitTypeCode}}
+			<a class="item {{if .PageIsPullPreview}}active{{end}}" href="{{.Issue.Link}}/preview">
+				{{svg "octicon-book"}}
+				{{template "shared/misc/tabtitle" (ctx.Locale.Tr "repo.pulls.tab_preview")}}
+			</a>
+		{{end}}
 		<a class="item {{if .PageIsPullCommits}}active{{end}}" {{if .NumCommits}}href="{{.Issue.Link}}/commits"{{end}}>
 			{{svg "octicon-git-commit"}}
 			{{template "shared/misc/tabtitle" (ctx.Locale.Tr "repo.pulls.tab_commits")}}

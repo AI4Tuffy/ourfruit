@@ -10,8 +10,10 @@ import (
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -128,6 +130,96 @@ func PublishPaperRevision(ctx *context.APIContext) {
 		return
 	}
 	ctx.JSON(http.StatusOK, api.PaperRevision{ID: rel.ID, Version: version, Title: rel.Title, Commit: rel.Sha1, URL: ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(rel.ID, 10), PublishedAt: rel.PublishedUnix.AsTime()})
+}
+
+func GetPullPaperPreview(ctx *context.APIContext) {
+	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/paper-preview repository repoGetPullPaperPreview
+	// ---
+	// summary: Render and validate a pull request manuscript preview
+	// produces:
+	// - application/json
+	// parameters:
+	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
+	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
+	// - {name: index, in: path, type: integer, format: int64, required: true, description: Pull request index}
+	// responses:
+	//   "200":
+	//     "$ref": "#/responses/PaperPullPreview"
+	//   "default":
+	//     "$ref": "#/responses/error"
+	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
+	if err != nil {
+		if issues_model.IsErrPullRequestNotExist(err) {
+			ctx.APIErrorNotFound()
+		} else {
+			ctx.APIErrorInternal(err)
+		}
+		return
+	}
+
+	headCommitID, err := ctx.Repo.GitRepo.GetRefCommitID(ctx, pr.GetGitHeadRefName())
+	if errors.Is(err, util.ErrNotExist) {
+		if pr.HasMerged && pr.MergedCommitID != "" {
+			headCommitID = pr.MergedCommitID
+		} else {
+			ctx.APIErrorNotFound()
+			return
+		}
+	} else if err != nil {
+		ctx.APIErrorInternal(err)
+		return
+	}
+
+	headCommit, err := ctx.Repo.GitRepo.GetCommit(ctx, headCommitID)
+	if err != nil {
+		ctx.APIErrorAuto(err)
+		return
+	}
+
+	baseCommitID := pr.MergeBase
+	if !pr.HasMerged {
+		if baseCommit, err := ctx.Repo.GitRepo.GetBranchCommit(ctx, pr.BaseBranch); err == nil {
+			baseCommitID = baseCommit.ID.String()
+		}
+	}
+
+	res, err := paper.ValidateManuscript(ctx, ctx.Repo.GitRepo, headCommit, setting.UI.MaxDisplayFileSize)
+	if err != nil {
+		ctx.APIErrorInternal(err)
+		return
+	}
+
+	preview := api.PaperPullPreview{
+		Valid:      res.Valid,
+		Missing:    res.Missing,
+		TooLarge:   res.TooLarge,
+		BaseCommit: baseCommitID,
+		HeadCommit: headCommitID,
+		Title:      util.IfZero(res.Metadata.Title, ctx.Repo.Repository.Name),
+		Authors:    append([]string{}, res.Metadata.Authors...),
+		Abstract:   res.Metadata.Abstract,
+		Issues:     make([]api.PaperValidationIssue, 0, len(res.Issues)),
+	}
+	for _, issue := range res.Issues {
+		preview.Issues = append(preview.Issues, api.PaperValidationIssue{
+			Code:     issue.Code,
+			Severity: string(issue.Severity),
+			Message:  issue.Message,
+			Target:   issue.Target,
+		})
+	}
+	if !res.Missing && !res.TooLarge {
+		rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
+			CurrentRefSubURL: "commit/" + headCommitID,
+		}).WithRelativePath(paper.ManuscriptPath)
+		htmlBody, err := markdown.RenderString(rctx, string(res.Body))
+		if err != nil {
+			ctx.APIErrorInternal(err)
+			return
+		}
+		preview.RenderedHTML = string(htmlBody)
+	}
+	ctx.JSON(http.StatusOK, preview)
 }
 
 func ListPaperDiscussions(ctx *context.APIContext) {

@@ -537,3 +537,10 @@ type swaggerResponsePaperRevision struct {
 	// in:body
 	Body api.PaperRevision `json:"body"`
 }
+
+// PaperPullPreview
+// swagger:response PaperPullPreview
+type swaggerResponsePaperPullPreview struct {
+	// in:body
+	Body api.PaperPullPreview `json:"body"`
+}

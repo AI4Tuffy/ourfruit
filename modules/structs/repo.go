@@ -533,3 +533,27 @@ type PaperRevision struct {
 	URL         string    `json:"html_url"`
 	PublishedAt time.Time `json:"published_at"`
 }
+
+// PaperValidationIssue describes one static check finding on a manuscript.
+// swagger:model
+type PaperValidationIssue struct {
+	Code     string `json:"code"`
+	Severity string `json:"severity"`
+	Message  string `json:"message"`
+	Target   string `json:"target,omitempty"`
+}
+
+// PaperPullPreview contains rendered HTML and validation results for a pull request manuscript.
+// swagger:model
+type PaperPullPreview struct {
+	Valid        bool                   `json:"valid"`
+	Missing      bool                   `json:"missing"`
+	TooLarge     bool                   `json:"too_large"`
+	BaseCommit   string                 `json:"base_commit,omitempty"`
+	HeadCommit   string                 `json:"head_commit"`
+	Title        string                 `json:"title"`
+	Authors      []string               `json:"authors"`
+	Abstract     string                 `json:"abstract"`
+	RenderedHTML string                 `json:"rendered_html"`
+	Issues       []PaperValidationIssue `json:"issues"`
+}

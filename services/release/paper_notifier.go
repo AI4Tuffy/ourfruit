@@ -1,0 +1,142 @@
+// Copyright 2026 The Gitea Authors. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+package release
+
+import (
+	"context"
+	"fmt"
+
+	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
+	commitstatus_service "github.com/AI4Tuffy/ourfruit/services/repository/commitstatus"
+)
+
+type paperNotifier struct {
+	notify_service.NullNotifier
+}
+
+func newPaperNotifier() notify_service.Notifier {
+	return &paperNotifier{}
+}
+
+func (n *paperNotifier) NewPullRequest(ctx context.Context, pr *issues_model.PullRequest, _ []*user_model.User) {
+	validatePullManuscriptStatus(ctx, nil, pr, "")
+}
+
+func (n *paperNotifier) PullRequestSynchronized(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, _, after string) {
+	validatePullManuscriptStatus(ctx, doer, pr, after)
+}
+
+func validatePullManuscriptStatus(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, afterSHA string) {
+	if pr == nil {
+		return
+	}
+	if err := pr.LoadBaseRepo(ctx); err != nil {
+		log.Error("validatePullManuscriptStatus LoadBaseRepo: %v", err)
+		return
+	}
+	if pr.BaseRepo == nil {
+		return
+	}
+	if err := pr.LoadIssue(ctx); err != nil {
+		log.Error("validatePullManuscriptStatus LoadIssue: %v", err)
+		return
+	}
+
+	gitRepo, closer, err := git.RepositoryFromContextOrOpen(ctx, pr.BaseRepo)
+	if err != nil {
+		log.Error("validatePullManuscriptStatus OpenRepo[%s]: %v", pr.BaseRepo.FullName(), err)
+		return
+	}
+	defer closer.Close()
+
+	headSHA := afterSHA
+	if headSHA == "" {
+		headSHA, err = gitRepo.GetRefCommitID(ctx, pr.GetGitHeadRefName())
+		if err != nil {
+			log.Warn("validatePullManuscriptStatus GetRefCommitID[%s]: %v", pr.GetGitHeadRefName(), err)
+			return
+		}
+	}
+	headCommit, err := gitRepo.GetCommit(ctx, headSHA)
+	if err != nil {
+		log.Warn("validatePullManuscriptStatus GetCommit[%s]: %v", headSHA, err)
+		return
+	}
+
+	var baseCommit *git.Commit
+	if c, err := gitRepo.GetBranchCommit(ctx, pr.BaseBranch); err == nil {
+		baseCommit = c
+	} else if pr.MergeBase != "" {
+		baseCommit, _ = gitRepo.GetCommit(ctx, pr.MergeBase)
+	}
+
+	// Skip commit status on legacy code repositories that do not contain paper.md in either base or head.
+	if !commitHasManuscript(ctx, gitRepo, headCommit) && !commitHasManuscript(ctx, gitRepo, baseCommit) {
+		return
+	}
+
+	res, err := paper.ValidateManuscript(ctx, gitRepo, headCommit, setting.UI.MaxDisplayFileSize)
+	if err != nil {
+		log.Error("validatePullManuscriptStatus ValidateManuscript[%s]: %v", pr.BaseRepo.FullName(), err)
+		return
+	}
+
+	state := commitstatus.CommitStatusSuccess
+	desc := "Manuscript preview passed"
+	var warnings int
+	for _, issue := range res.Issues {
+		if issue.Severity == paper.ValidationSeverityWarning {
+			warnings++
+		}
+	}
+	if warnings > 0 {
+		desc = fmt.Sprintf("Manuscript preview passed (%d warning)", warnings)
+	}
+	if !res.Valid {
+		state = commitstatus.CommitStatusFailure
+		desc = "Manuscript validation failed"
+		for _, issue := range res.Issues {
+			if issue.Severity == paper.ValidationSeverityError {
+				desc = util.EllipsisDisplayString(issue.Message, 140)
+				break
+			}
+		}
+	}
+
+	creator := doer
+	if creator == nil && pr.Issue != nil {
+		_ = pr.Issue.LoadPoster(ctx)
+		creator = pr.Issue.Poster
+	}
+	if creator == nil {
+		creator = user_model.NewGhostUser()
+	}
+
+	status := &git_model.CommitStatus{
+		Context:     paper.ManuscriptCheckContext,
+		State:       state,
+		TargetURL:   fmt.Sprintf("%s/pulls/%d/preview", pr.BaseRepo.HTMLURL(ctx), pr.Index),
+		Description: desc,
+	}
+	if err := commitstatus_service.CreateCommitStatus(ctx, pr.BaseRepo, creator, headCommit.ID.String(), status); err != nil {
+		log.Error("validatePullManuscriptStatus CreateCommitStatus[%s@%s]: %v", pr.BaseRepo.FullName(), headCommit.ID.String(), err)
+	}
+}
+
+func commitHasManuscript(ctx context.Context, gitRepo *git.Repository, commit *git.Commit) bool {
+	if commit == nil {
+		return false
+	}
+	_, err := paper.ManuscriptEntry(ctx, gitRepo, commit)
+	return err == nil
+}

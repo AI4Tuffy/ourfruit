@@ -1,0 +1,190 @@
+// Copyright 2026 The Gitea Authors. All rights reserved.
+// SPDX-License-Identifier: MIT
+
+package repo
+
+import (
+	"errors"
+	"html/template"
+	"net/http"
+
+	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
+)
+
+const tplPullPreview templates.TplName = "repo/paper/pull_preview"
+
+type paperPullPreviewDocument struct {
+	Label      string
+	CommitID   string
+	ShortSHA   string
+	Missing    bool
+	TooLarge   bool
+	Metadata   paper.Metadata
+	BodyHTML   template.HTML
+	RawLink    string
+	Valid      bool
+	Issues     []paper.ValidationIssue
+	HasErrors  bool
+	ErrorCount int
+}
+
+type paperPullPreviewData struct {
+	ViewMode   string
+	Head       *paperPullPreviewDocument
+	Base       *paperPullPreviewDocument
+	HeadCommit string
+	BaseCommit string
+}
+
+func buildPullPreviewDoc(ctx *context.Context, commit *git.Commit, label string, validate bool) (*paperPullPreviewDocument, error) {
+	if commit == nil {
+		return &paperPullPreviewDocument{Label: label, Missing: true}, nil
+	}
+	sha := commit.ID.String()
+	doc := &paperPullPreviewDocument{
+		Label:    label,
+		CommitID: sha,
+		ShortSHA: base.ShortSha(sha),
+		RawLink:  ctx.Repo.RepoLink + "/raw/commit/" + sha + "/" + paper.ManuscriptPath,
+	}
+
+	if validate {
+		res, err := paper.ValidateManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
+		if err != nil {
+			return nil, err
+		}
+		doc.Valid = res.Valid
+		doc.Issues = res.Issues
+		doc.Missing = res.Missing
+		doc.TooLarge = res.TooLarge
+		doc.Metadata = res.Metadata
+		for _, issue := range res.Issues {
+			if issue.Severity == paper.ValidationSeverityError {
+				doc.HasErrors = true
+				doc.ErrorCount++
+			}
+		}
+		if !res.Missing && !res.TooLarge {
+			rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
+				CurrentRefSubURL: "commit/" + sha,
+			}).WithRelativePath(paper.ManuscriptPath)
+			doc.BodyHTML, err = markdown.RenderString(rctx, string(res.Body))
+			if err != nil {
+				return nil, err
+			}
+		}
+		return doc, nil
+	}
+
+	m, err := paper.ReadManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
+	if errors.Is(err, util.ErrNotExist) {
+		doc.Missing = true
+		return doc, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	doc.TooLarge = m.TooLarge
+	doc.Metadata = m.Metadata
+	if !m.TooLarge {
+		rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
+			CurrentRefSubURL: "commit/" + sha,
+		}).WithRelativePath(paper.ManuscriptPath)
+		doc.BodyHTML, err = markdown.RenderString(rctx, string(m.Body))
+		if err != nil {
+			return nil, err
+		}
+	}
+	return doc, nil
+}
+
+// ViewPullPaperPreview renders the manuscript preview and validation status for a pull request.
+func ViewPullPaperPreview(ctx *context.Context) {
+	if !ctx.Repo.Permission.CanRead(unit.TypeCode) {
+		ctx.NotFound()
+		return
+	}
+
+	ctx.Data["PageIsPullList"] = true
+	ctx.Data["PageIsPullPreview"] = true
+
+	issue, ok := getPullInfo(ctx)
+	if !ok {
+		return
+	}
+	prViewInfo := newPullRequestViewInfo()
+	prViewInfo.prepareViewInfo(ctx, issue)
+	if ctx.Written() {
+		return
+	}
+
+	headCommitID := prViewInfo.CompareInfo.HeadCommitID
+	if headCommitID == "" && issue.PullRequest.HasMerged {
+		headCommitID = issue.PullRequest.MergedCommitID
+	}
+	if headCommitID == "" {
+		ctx.NotFound()
+		return
+	}
+
+	headCommit, err := ctx.Repo.GitRepo.GetCommit(ctx, headCommitID)
+	if err != nil {
+		HandleGitError(ctx, err)
+		return
+	}
+
+	baseCommitID := util.IfZero(prViewInfo.CompareInfo.CompareBase, GetMergedBaseCommitID(ctx, issue))
+	var baseCommit *git.Commit
+	if baseCommitID != "" {
+		if c, err := ctx.Repo.GitRepo.GetCommit(ctx, baseCommitID); err == nil {
+			baseCommit = c
+		}
+	}
+
+	viewMode := ctx.FormString("view")
+	switch viewMode {
+	case "base", "compare":
+	default:
+		viewMode = "head"
+	}
+
+	headDoc, err := buildPullPreviewDoc(ctx, headCommit, ctx.Locale.TrString("repo.paper.preview_proposed"), true)
+	if err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
+
+	var baseDoc *paperPullPreviewDocument
+	if viewMode == "base" || viewMode == "compare" {
+		baseDoc, err = buildPullPreviewDoc(ctx, baseCommit, ctx.Locale.TrString("repo.paper.preview_base"), false)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+	}
+
+	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
+	ctx.Data["IsIssuePoster"] = ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
+	PrepareBranchList(ctx)
+	if ctx.Written() {
+		return
+	}
+
+	ctx.Data["PaperPullPreview"] = &paperPullPreviewData{
+		ViewMode:   viewMode,
+		Head:       headDoc,
+		Base:       baseDoc,
+		HeadCommit: headCommitID,
+		BaseCommit: baseCommitID,
+	}
+	ctx.HTML(http.StatusOK, tplPullPreview)
+}

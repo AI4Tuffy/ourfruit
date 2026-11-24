@@ -13,8 +13,10 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
+	"github.com/AI4Tuffy/ourfruit/modules/queue"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 	repo_web "github.com/AI4Tuffy/ourfruit/routers/web/repo"
@@ -199,5 +201,118 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		for _, topic := range *existing {
 			assert.Nil(t, topic.PullRequest)
 		}
+	})
+}
+
+func TestPaperPullPreviewAndStatus(t *testing.T) {
+	onGiteaRun(t, func(t *testing.T, _ *url.URL) {
+		ctx := NewAPITestContext(t, "user2", "paper-pr-preview")
+		create := NewRequestWithJSON(t, "POST", "/api/v1/user/repos", map[string]any{
+			"name": ctx.Reponame, "paper_title": "Base Study", "private": true,
+		}).AddTokenAuth(ctx.Token)
+		createdRepo := DecodeJSON(t, ctx.Session.MakeRequest(t, create, http.StatusCreated), &api.Repository{})
+
+		root := "/user2/paper-pr-preview"
+		apiRoot := "/api/v1/repos" + root
+		callFile := func(method, path string, body any, status int) *api.FileResponse {
+			req := NewRequestWithJSON(t, method, apiRoot+path, body).AddTokenAuth(ctx.Token)
+			return DecodeJSON(t, ctx.Session.MakeRequest(t, req, status), &api.FileResponse{})
+		}
+		encode := func(body string) string {
+			return base64.StdEncoding.EncodeToString([]byte("---\ntitle: Base Study\nauthors: [Ada]\n---\n" + body))
+		}
+
+		// Seed image and publish baseline edition on default branch.
+		callFile("POST", "/contents/figures/chart.png", &api.CreateFileOptions{
+			ContentBase64: base64.StdEncoding.EncodeToString([]byte("png-data")),
+		}, http.StatusCreated)
+		current := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.md").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
+		baseFile := callFile("PUT", "/contents/paper.md", &api.UpdateFileOptions{
+			SHA:           current.SHA,
+			ContentBase64: encode("Baseline section"),
+		}, http.StatusOK)
+
+		relReq := NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", api.PublishPaperRevisionOption{
+			Commit: baseFile.Commit.SHA,
+			Title:  "Baseline v1",
+		}).AddTokenAuth(ctx.Token)
+		DecodeJSON(t, ctx.Session.MakeRequest(t, relReq, http.StatusOK), &api.PaperRevision{})
+
+		// Create PR branch and commit valid manuscript revision.
+		branchReq := NewRequestWithJSON(t, "POST", apiRoot+"/branches", api.CreateBranchRepoOption{
+			BranchName:    "rev-fig",
+			OldBranchName: createdRepo.DefaultBranch,
+		}).AddTokenAuth(ctx.Token)
+		ctx.Session.MakeRequest(t, branchReq, http.StatusCreated)
+
+		headFile := callFile("PUT", "/contents/paper.md", &api.UpdateFileOptions{
+			FileOptions:   api.FileOptions{BranchName: "rev-fig"},
+			SHA:           baseFile.Content.SHA,
+			ContentBase64: encode("Proposed revision\n\n![Chart](figures/chart.png)"),
+		}, http.StatusOK)
+
+		prReq := NewRequestWithJSON(t, "POST", apiRoot+"/pulls", api.CreatePullRequestOption{
+			Title: "Update manuscript figure",
+			Head:  "rev-fig",
+			Base:  createdRepo.DefaultBranch,
+		}).AddTokenAuth(ctx.Token)
+		pr := DecodeJSON(t, ctx.Session.MakeRequest(t, prReq, http.StatusCreated), &api.PullRequest{})
+
+		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
+
+		// Verify web preview and compare mode.
+		previewHTML := ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/pulls/%d/preview?view=compare", root, pr.Index)), http.StatusOK).Body.String()
+		assert.Contains(t, previewHTML, "Manuscript preview passed all static checks.")
+		assert.Contains(t, previewHTML, "Proposed revision")
+		assert.Contains(t, previewHTML, "Baseline section")
+
+		// Verify API preview & media URL permissions for private PR.
+		apiPreview := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/pulls/%d/paper-preview", apiRoot, pr.Index)).AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperPullPreview{})
+		assert.True(t, apiPreview.Valid)
+		assert.Empty(t, apiPreview.Issues)
+		assert.Equal(t, headFile.Commit.SHA, apiPreview.HeadCommit)
+		assert.Contains(t, apiPreview.RenderedHTML, "Proposed revision")
+		assert.Contains(t, apiPreview.RenderedHTML, root+"/media/commit/"+headFile.Commit.SHA+"/figures/chart.png")
+
+		mediaURL := root + "/media/commit/" + headFile.Commit.SHA + "/figures/chart.png"
+		assert.Equal(t, "png-data", ctx.Session.MakeRequest(t, NewRequest(t, "GET", mediaURL), http.StatusOK).Body.String())
+		MakeRequest(t, NewRequest(t, "GET", mediaURL), http.StatusNotFound)
+		MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/pulls/%d/preview", root, pr.Index)), http.StatusNotFound)
+		MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/pulls/%d/paper-preview", apiRoot, pr.Index)), http.StatusNotFound)
+
+		// Verify paper/manuscript commit status is success on the PR head commit.
+		statuses := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/commits/%s/statuses", apiRoot, headFile.Commit.SHA)).AddTokenAuth(ctx.Token), http.StatusOK), &[]api.CommitStatus{})
+		require.NotEmpty(t, *statuses)
+		assert.Equal(t, "paper/manuscript", (*statuses)[0].Context)
+		assert.Equal(t, "success", string((*statuses)[0].State))
+
+		// Push a broken image reference to PR branch; confirm failure check & published edition stays intact.
+		brokenFile := callFile("PUT", "/contents/paper.md", &api.UpdateFileOptions{
+			FileOptions:   api.FileOptions{BranchName: "rev-fig"},
+			SHA:           headFile.Content.SHA,
+			ContentBase64: encode("Broken revision\n\n![Missing](figures/missing-chart.png)"),
+		}, http.StatusOK)
+
+		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
+
+		brokenPreview := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/pulls/%d/paper-preview", apiRoot, pr.Index)).AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperPullPreview{})
+		assert.False(t, brokenPreview.Valid)
+		require.NotEmpty(t, brokenPreview.Issues)
+		assert.Equal(t, "missing_image", brokenPreview.Issues[0].Code)
+		assert.Equal(t, "figures/missing-chart.png", brokenPreview.Issues[0].Target)
+
+		brokenHTML := ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/pulls/%d/preview", root, pr.Index)), http.StatusOK).Body.String()
+		assert.Contains(t, brokenHTML, "figures/missing-chart.png")
+
+		require.Eventually(t, func() bool {
+			resp := ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/commits/%s/statuses", apiRoot, brokenFile.Commit.SHA)).AddTokenAuth(ctx.Token), http.StatusOK)
+			list := DecodeJSON(t, resp, &[]api.CommitStatus{})
+			return len(*list) > 0 && (*list)[0].Context == "paper/manuscript" && string((*list)[0].State) == "failure"
+		}, 5*time.Second, 50*time.Millisecond)
+
+		// Published edition on home page remains untouched.
+		homeHTML := ctx.Session.MakeRequest(t, NewRequest(t, "GET", root), http.StatusOK).Body.String()
+		assert.Contains(t, homeHTML, "Baseline section")
+		assert.NotContains(t, homeHTML, "Broken revision")
 	})
 }

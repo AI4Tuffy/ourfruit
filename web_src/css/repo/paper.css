@@ -76,8 +76,21 @@
   cursor: pointer;
 }
 
+.paper-pull-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.paper-pull-pane {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 800px) {
-  .paper-reader {
+  .paper-reader,
+  .paper-pull-compare {
     display: block;
   }
 

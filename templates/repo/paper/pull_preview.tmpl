@@ -1,0 +1,111 @@
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content repository view issue pull">
+	{{template "repo/header" .}}
+	<div class="ui container">
+		{{template "repo/issue/view_title" .}}
+		{{template "repo/pulls/tab_menu" .}}
+		{{with .PaperPullPreview}}
+			<div class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-mb-4">
+				<div class="ui small buttons">
+					<a class="ui button {{if eq .ViewMode "head"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=head">{{ctx.Locale.Tr "repo.paper.preview_proposed"}}</a>
+					<a class="ui button {{if eq .ViewMode "base"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=base">{{ctx.Locale.Tr "repo.paper.preview_base"}}</a>
+					<a class="ui button {{if eq .ViewMode "compare"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=compare">{{ctx.Locale.Tr "repo.paper.preview_compare"}}</a>
+				</div>
+				<div class="muted flex-text-block">
+					<span>{{ctx.Locale.Tr "repo.paper.preview_head_commit"}} <code>{{.Head.ShortSHA}}</code></span>
+					{{if .Base}}<span>{{ctx.Locale.Tr "repo.paper.preview_base_commit"}} <code>{{.Base.ShortSHA}}</code></span>{{end}}
+				</div>
+			</div>
+
+			{{if .Head.HasErrors}}
+				<div class="ui negative message">
+					<div class="header">{{ctx.Locale.Tr "repo.paper.preview_check_failed"}}</div>
+					<ul class="list">
+						{{range .Head.Issues}}
+							<li>
+								<strong>{{.Severity}}</strong>: {{.Message}}
+								{{if .Target}}<code>{{.Target}}</code>{{end}}
+							</li>
+						{{end}}
+					</ul>
+				</div>
+			{{else if .Head.Issues}}
+				<div class="ui warning message">
+					<div class="header">{{ctx.Locale.Tr "repo.paper.preview_check_warnings"}}</div>
+					<ul class="list">
+						{{range .Head.Issues}}
+							<li>
+								{{.Message}}
+								{{if .Target}}<code>{{.Target}}</code>{{end}}
+							</li>
+						{{end}}
+					</ul>
+				</div>
+			{{else}}
+				<div class="ui positive message">
+					{{ctx.Locale.Tr "repo.paper.preview_check_passed"}}
+				</div>
+			{{end}}
+
+			{{if eq .ViewMode "compare"}}
+				<div class="paper-pull-compare">
+					<section class="ui segment paper-pull-pane">
+						<div class="muted tw-mb-2">{{.Base.Label}}{{if .Base.ShortSHA}} · <code>{{.Base.ShortSHA}}</code>{{end}}</div>
+						{{if .Base.Missing}}
+							<p class="ui info message">{{ctx.Locale.Tr "repo.paper.missing"}}</p>
+						{{else if .Base.TooLarge}}
+							{{template "shared/filetoolarge" dict "RawFileLink" .Base.RawLink}}
+						{{else}}
+							<header class="paper-heading">
+								{{with .Base.Metadata}}
+									{{if .Title}}<h1>{{.Title}}</h1>{{end}}
+									{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
+									{{if .Abstract}}<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2><p>{{.Abstract}}</p>{{end}}
+								{{end}}
+							</header>
+							<article class="markup markdown paper-manuscript tw-pt-4">{{.Base.BodyHTML}}</article>
+						{{end}}
+					</section>
+					<section class="ui segment paper-pull-pane">
+						<div class="muted tw-mb-2">{{.Head.Label}} · <code>{{.Head.ShortSHA}}</code></div>
+						{{if .Head.Missing}}
+							<p class="ui info message">{{ctx.Locale.Tr "repo.paper.missing"}}</p>
+						{{else if .Head.TooLarge}}
+							{{template "shared/filetoolarge" dict "RawFileLink" .Head.RawLink}}
+						{{else}}
+							<header class="paper-heading">
+								{{with .Head.Metadata}}
+									{{if .Title}}<h1>{{.Title}}</h1>{{end}}
+									{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
+									{{if .Abstract}}<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2><p>{{.Abstract}}</p>{{end}}
+								{{end}}
+							</header>
+							<article class="markup markdown paper-manuscript tw-pt-4">{{.Head.BodyHTML}}</article>
+						{{end}}
+					</section>
+				</div>
+			{{else}}
+				{{$doc := .Head}}
+				{{if eq .ViewMode "base"}}{{$doc = .Base}}{{end}}
+				<section class="ui segment paper-pull-pane">
+					<div class="muted tw-mb-2">{{$doc.Label}}{{if $doc.ShortSHA}} · <code>{{$doc.ShortSHA}}</code>{{end}}</div>
+					{{if $doc.Missing}}
+						<p class="ui info message">{{ctx.Locale.Tr "repo.paper.missing"}}</p>
+					{{else if $doc.TooLarge}}
+						{{template "shared/filetoolarge" dict "RawFileLink" $doc.RawLink}}
+					{{else}}
+						<header class="paper-heading">
+							{{with $doc.Metadata}}
+								{{if .Title}}<h1>{{.Title}}</h1>{{end}}
+								{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
+								{{if .Abstract}}<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2><p>{{.Abstract}}</p>{{end}}
+							{{end}}
+						</header>
+						<article class="markup markdown paper-manuscript tw-pt-4">{{$doc.BodyHTML}}</article>
+					{{end}}
+				</section>
+			{{end}}
+		{{end}}
+	</div>
+</div>
+{{template "base/footer" .}}

@@ -993,6 +993,16 @@
         },
         "description": "PackageList"
       },
+      "PaperPullPreview": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PaperPullPreview"
+            }
+          }
+        },
+        "description": "PaperPullPreview"
+      },
       "PaperRevision": {
         "content": {
           "application/json": {
@@ -8762,6 +8772,59 @@
         "type": "object",
         "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
+      "PaperPullPreview": {
+        "properties": {
+          "abstract": {
+            "type": "string",
+            "x-go-name": "Abstract"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "x-go-name": "Authors"
+          },
+          "base_commit": {
+            "type": "string",
+            "x-go-name": "BaseCommit"
+          },
+          "head_commit": {
+            "type": "string",
+            "x-go-name": "HeadCommit"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/PaperValidationIssue"
+            },
+            "type": "array",
+            "x-go-name": "Issues"
+          },
+          "missing": {
+            "type": "boolean",
+            "x-go-name": "Missing"
+          },
+          "rendered_html": {
+            "type": "string",
+            "x-go-name": "RenderedHTML"
+          },
+          "title": {
+            "type": "string",
+            "x-go-name": "Title"
+          },
+          "too_large": {
+            "type": "boolean",
+            "x-go-name": "TooLarge"
+          },
+          "valid": {
+            "type": "boolean",
+            "x-go-name": "Valid"
+          }
+        },
+        "title": "PaperPullPreview contains rendered HTML and validation results for a pull request manuscript.",
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
       "PaperRevision": {
         "properties": {
           "commit": {
@@ -8844,6 +8907,29 @@
           }
         },
         "title": "PaperSnapshot represents a manuscript and its materials at one Git commit.",
+        "type": "object",
+        "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
+      },
+      "PaperValidationIssue": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "x-go-name": "Code"
+          },
+          "message": {
+            "type": "string",
+            "x-go-name": "Message"
+          },
+          "severity": {
+            "type": "string",
+            "x-go-name": "Severity"
+          },
+          "target": {
+            "type": "string",
+            "x-go-name": "Target"
+          }
+        },
+        "title": "PaperValidationIssue describes one static check finding on a manuscript.",
         "type": "object",
         "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
       },
@@ -30160,6 +30246,53 @@
           }
         },
         "summary": "Merge a pull request",
+        "tags": [
+          "repository"
+        ]
+      }
+    },
+    "/repos/{owner}/{repo}/pulls/{index}/paper-preview": {
+      "get": {
+        "operationId": "repoGetPullPaperPreview",
+        "parameters": [
+          {
+            "description": "Account or organization that owns the paper",
+            "in": "path",
+            "name": "owner",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Repository name of the paper",
+            "in": "path",
+            "name": "repo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Pull request index",
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PaperPullPreview"
+          },
+          "default": {
+            "$ref": "#/components/responses/error"
+          }
+        },
+        "summary": "Render and validate a pull request manuscript preview",
         "tags": [
           "repository"
         ]
