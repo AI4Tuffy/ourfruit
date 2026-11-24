@@ -33,6 +33,10 @@
 | 读取一稿 | `GET /api/v1/repos/{owner}/{repo}/paper` 返回标题、作者、摘要、提交和各项材料的下载地址。用 `draft=true`、`revision=<发布记录 ID>` 或 `paper_commit=<完整提交 ID>` 选稿。 |
 | 发布修订 | `POST /api/v1/repos/{owner}/{repo}/paper/revisions`，传 `commit` 和 `title`。相同提交重试返回已发布记录；未发布且落后于工作稿的提交返回 HTTP 409。 |
 | 讨论与协作 | 已有 Issue 编号和回复可在 `/discussions` 阅读。Agent 对 `/api/v1/repos/{owner}/{repo}/discussions` 用 GET 列表、用 POST 发起话题；可传 `commit` 和 `section` 定位原文。回复、PR 和 Star 沿用原有 API。 |
+| 版本、引用、PDF 与构建 | `GET /api/v1/repos/{owner}/{repo}/paper/revisions` 列出已发布版本，`/paper/citation` 返回 APA/BibTeX 引用，`/paper/pdf` 获取当前或指定版本 PDF，`/paper/builds` 查询 PR 或提交的校验与构建状态。 |
+| PR 成稿预览 | `GET /api/v1/repos/{owner}/{repo}/pulls/{index}/paper-preview` 返回基准稿、候选稿渲染 HTML、PDF 链接与静态校验结果。 |
+
+PDF 构建工作流配置详见 [PDF 构建与预览](paper-pdf-build.md)，命令行用法详见 [Paper CLI](paper-cli.md)。
 
 ## 1. 当前 Gitea 能复用什么
 
@@ -113,6 +117,20 @@ paper job get lab/atlas "$JOB_ID" --wait --json
 | P2 · 研究协作 | 结构化复现报告、引用关系、作者和学科订阅、基于同一 API 的 MCP 工具 | 读者能从某版的结果跳到复现材料和报告；Agent 能从 MCP 获得与 CLI 一致的版本和权限结果 |
 
 **首版验收还要覆盖三条失败路径。** ① 删除稿件引用的图片，PR 标出缺失路径，既有发布版仍可读。② 对同一提交重复发起发布，同时合入下一次修改，最终每个成功提交只有一个版本，最新版顺序正确。③ 用只有贡献权限的 Agent 直接请求发布，或匿名访问私有预览及其 PDF 直链，服务端拒绝访问。
+
+### 当前进展与待办
+
+- **已完成（P0 主链路）**：论文阅读与目录/章节锚点讨论、不可变修订发布与保护、PR 成稿预览与静态校验状态检查、合并后自动发布开关、论文元数据索引与发现页检索排序、站内 PDF 内嵌预览（仓库 `paper.pdf` 与 Actions Runner `paper-pdf` 产物）、APA/BibTeX 引用接口、`ourfruit paper` / 独立 `paper` CLI 及工作流模板生成。
+- **上线前待补齐**：
+  - Web 阅读页「引用此版」在缺少 `CITATION.cff` / `CITATION.bib` 时支持基于 `paper.md` frontmatter 兜底生成引用。
+  - 补齐 `zh-CN` 论文界面文案（需先确认是否自行维护非英文 locale）。
+  - 为已有实例提供存量仓库论文索引回填命令。
+  - 实现已发布版本撤回机制（填写撤回原因、首页提示并保留历史版本可读）。
+  - CLI 补齐 `pr create --discussion`、`pr review` 与 `publish --request-id` 幂等键。
+- **验收与测试待补充**：
+  - 本地实例配合 Actions Runner（Typst / Pandoc）完成端到端 PDF 编译与站内预览实测。
+  - 补充浏览器 E2E 测试，覆盖论文阅读、锚点讨论、PR 成稿预览与 PDF 切换。
+- **后续阶段（P1 / P2）**：按上表推进 LaTeX 多文件与 BibTeX 工程、纯 PDF 导入、渲染级版本对比、按版本具名同行评审、ORCID 关联与可选 DOI 归档，以及结构化复现报告、引用关系、订阅和基于同套 API 的 MCP 工具。
 
 ## 5. 设计取舍的依据
 

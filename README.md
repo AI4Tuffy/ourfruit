@@ -5,7 +5,8 @@
 ourfruit is a self-hosted paper collaboration platform derived from Gitea. Every
 repository hosts a manuscript (`paper.md`), supplementary materials (`materials/`),
 discussions anchored to specific revisions, pull requests, and immutable published
-revisions. See the [platform design notes](docs/paper-platform-design.zh-cn.md).
+revisions. See the [platform design notes](docs/paper-platform-design.zh-cn.md),
+[PDF build and preview](docs/paper-pdf-build.md), and [Paper CLI](docs/paper-cli.md).
 The project is distributed under the [MIT license](LICENSE).
 
 ## Build and run
