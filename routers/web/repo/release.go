@@ -34,6 +34,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/context/upload"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 )
 
@@ -595,6 +596,10 @@ func EditRelease(ctx *context.Context) {
 		ctx.NotFound() // for a pure tag release, don't allow to edit it as a release
 		return
 	}
+	if paper.IsPaperRevision(rel) {
+		ctx.HTTPError(http.StatusForbidden, ctx.Locale.TrString("repo.paper.revision_immutable"))
+		return
+	}
 
 	ctx.Data["ID"] = rel.ID
 	ctx.Data["tag_name"] = rel.TagName
@@ -717,6 +722,8 @@ func deleteReleaseOrTag(ctx *context.Context, isDelTag bool) {
 	if err := release_service.DeleteReleaseByID(ctx, ctx.Repo.Repository, rel, ctx.Doer, isDelTag); err != nil {
 		if release_service.IsErrProtectedTagName(err) {
 			ctx.Flash.Error(ctx.Tr("repo.release.tag_name_protected"))
+		} else if errors.Is(err, release_service.ErrPaperRevisionImmutable) {
+			ctx.Flash.Error(ctx.Tr("repo.paper.revision_immutable"))
 		} else {
 			ctx.Flash.Error("DeleteReleaseByID: " + err.Error())
 		}

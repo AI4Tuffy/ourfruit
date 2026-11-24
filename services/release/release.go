@@ -30,7 +30,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context/upload"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 )
+
+var ErrPaperRevisionImmutable = util.ErrorWrapTranslatable(util.ErrPermissionDenied, "repo.paper.revision_immutable")
 
 // ErrInvalidTagName represents a "InvalidTagName" kind of error.
 type ErrInvalidTagName struct {
@@ -297,15 +300,17 @@ func UpdateRelease(ctx context.Context, doer *user_model.User, gitRepo *git.Repo
 	if rel.ID == 0 {
 		return errors.New("UpdateRelease only accepts an exist release")
 	}
-	if err := createTag(ctx, gitRepo, rel, ""); err != nil {
-		return err
-	}
-	rel.LowerTagName = strings.ToLower(rel.TagName)
-
 	oldRelease, err := repo_model.GetReleaseByID(ctx, rel.ID)
 	if err != nil {
 		return err
 	}
+	if paper.IsPaperRevision(oldRelease) {
+		return ErrPaperRevisionImmutable
+	}
+	if err := createTag(ctx, gitRepo, rel, ""); err != nil {
+		return err
+	}
+	rel.LowerTagName = strings.ToLower(rel.TagName)
 	isConvertedFromTag := oldRelease.IsTag && !rel.IsTag
 	// a zero PublishedUnix means "draft", so withdrawing a release has to clear it again
 	if rel.IsDraft {
@@ -394,6 +399,9 @@ func UpdateRelease(ctx context.Context, doer *user_model.User, gitRepo *git.Repo
 
 // DeleteReleaseByID deletes a release and corresponding Git tag by given ID.
 func DeleteReleaseByID(ctx context.Context, repo *repo_model.Repository, rel *repo_model.Release, doer *user_model.User, delTag bool) error {
+	if paper.IsPaperRevision(rel) || (delTag && paper.IsPaperRevisionTag(rel.TagName)) {
+		return ErrPaperRevisionImmutable
+	}
 	isRelease := !rel.IsTag
 	if delTag {
 		protectedTags, err := git_model.GetProtectedTags(ctx, rel.RepoID)

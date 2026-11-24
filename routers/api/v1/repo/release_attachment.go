@@ -18,24 +18,43 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/context/upload"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
+	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 )
 
-func checkReleaseMatchRepo(ctx *context.APIContext, releaseID int64) bool {
+func getRepoRelease(ctx *context.APIContext, releaseID int64) (*repo_model.Release, bool) {
 	release, err := repo_model.GetReleaseByID(ctx, releaseID)
 	if err != nil {
 		if repo_model.IsErrReleaseNotExist(err) {
 			ctx.APIErrorNotFound()
-			return false
+			return nil, false
 		}
 		ctx.APIErrorInternal(err)
-		return false
+		return nil, false
 	}
 	if release.RepoID != ctx.Repo.Repository.ID {
 		ctx.APIErrorNotFound()
-		return false
+		return nil, false
 	}
 	if release.IsDraft && !canAccessReleaseDraft(ctx) {
 		ctx.APIErrorNotFound()
+		return nil, false
+	}
+	return release, true
+}
+
+func checkReleaseMatchRepo(ctx *context.APIContext, releaseID int64) bool {
+	_, ok := getRepoRelease(ctx, releaseID)
+	return ok
+}
+
+func checkReleaseMutable(ctx *context.APIContext, releaseID int64) bool {
+	release, ok := getRepoRelease(ctx, releaseID)
+	if !ok {
+		return false
+	}
+	if paper.IsPaperRevision(release) {
+		ctx.APIErrorAuto(release_service.ErrPaperRevisionImmutable)
 		return false
 	}
 	return true
@@ -207,7 +226,7 @@ func CreateReleaseAttachment(ctx *context.APIContext) {
 
 	// Check if release exists an load release
 	releaseID := ctx.PathParamInt64("id")
-	if !checkReleaseMatchRepo(ctx, releaseID) {
+	if !checkReleaseMutable(ctx, releaseID) {
 		return
 	}
 
@@ -308,7 +327,7 @@ func EditReleaseAttachment(ctx *context.APIContext) {
 
 	// Check if release exists an load release
 	releaseID := ctx.PathParamInt64("id")
-	if !checkReleaseMatchRepo(ctx, releaseID) {
+	if !checkReleaseMutable(ctx, releaseID) {
 		return
 	}
 
@@ -381,7 +400,7 @@ func DeleteReleaseAttachment(ctx *context.APIContext) {
 
 	// Check if release exists an load release
 	releaseID := ctx.PathParamInt64("id")
-	if !checkReleaseMatchRepo(ctx, releaseID) {
+	if !checkReleaseMutable(ctx, releaseID) {
 		return
 	}
 

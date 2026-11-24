@@ -8786,6 +8786,10 @@
           "title": {
             "type": "string",
             "x-go-name": "Title"
+          },
+          "version": {
+            "type": "string",
+            "x-go-name": "Version"
           }
         },
         "title": "PaperRevision identifies a published draft.",
@@ -8833,6 +8837,10 @@
           "title": {
             "type": "string",
             "x-go-name": "Title"
+          },
+          "version": {
+            "type": "string",
+            "x-go-name": "Version"
           }
         },
         "title": "PaperSnapshot represents a manuscript and its materials at one Git commit.",

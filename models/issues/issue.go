@@ -81,7 +81,6 @@ type Issue struct {
 	IsClosed          bool             `xorm:"INDEX(repo_closed_pull)"`
 	IsRead            bool             `xorm:"-"`
 	IsPull            bool             `xorm:"INDEX(repo_closed_pull)"` // Indicates whether is a pull request or not.
-	IsPaperDiscussion bool             `xorm:"NOT NULL DEFAULT false"`  // Legacy marker on threads created before site-wide papers.
 	PullRequest       *PullRequest     `xorm:"-"`
 	NumComments       int
 

@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        - For security concerns, see [SECURITY.md](https://github.com/AI4Tuffy/gitea/blob/main/SECURITY.md).
-        - Search [existing issues](https://github.com/AI4Tuffy/gitea/issues?q=is%3Aissue) first.
+        - For security concerns, see [SECURITY.md](https://github.com/AI4Tuffy/ourfruit/blob/main/SECURITY.md).
+        - Search [existing issues](https://github.com/AI4Tuffy/ourfruit/issues?q=is%3Aissue) first.
   - type: input
     id: ourfruit-ver
     attributes:

@@ -17,6 +17,7 @@ import (
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
+	repo_web "github.com/AI4Tuffy/ourfruit/routers/web/repo"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,7 +27,7 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 	onGiteaRun(t, func(t *testing.T, _ *url.URL) {
 		ctx := NewAPITestContext(t, "user2", "paper-reader")
 		create := NewRequestWithJSON(t, "POST", "/api/v1/user/repos", map[string]any{"name": ctx.Reponame, "paper_title": "New study", "private": true}).AddTokenAuth(ctx.Token)
-		ctx.Session.MakeRequest(t, create, http.StatusCreated)
+		createdRepo := DecodeJSON(t, ctx.Session.MakeRequest(t, create, http.StatusCreated), &api.Repository{})
 		root := "/user2/paper-reader"
 		call := func(method, path string, body any, status int) *api.FileResponse {
 			req := NewRequestWithJSON(t, method, "/api/v1/repos"+root+path, body).AddTokenAuth(ctx.Token)
@@ -94,6 +95,10 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, rc.Close())
 		assert.Equal(t, csv, string(got))
+		t.Run("MaterialsArchiveLimit", func(t *testing.T) {
+			defer test.MockVariableValue(&repo_web.MaxMaterialArchiveBytes, int64(len(csv)-1))()
+			ctx.Session.MakeRequest(t, NewRequest(t, "GET", download), http.StatusRequestEntityTooLarge)
+		})
 		assert.NotContains(t, get(materialsPath), "data/counts.csv")
 		bib := base64.StdEncoding.EncodeToString([]byte("@article{study, title={Sample study}, author={Ada and Lee}}"))
 		call("POST", "/contents/CITATION.bib", &api.CreateFileOptions{ContentBase64: bib}, http.StatusCreated)
@@ -102,6 +107,7 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 			return DecodeJSON(t, ctx.Session.MakeRequest(t, req, http.StatusCreated), &api.Release{})
 		}
 		edition := publish("v1", "Initial study", false)
+		editionCommit := snapshot("").Commit
 		call("PUT", "/contents/paper.md", &api.UpdateFileOptions{SHA: file.Content.SHA, ContentBase64: encode("Corrected finding")}, http.StatusOK)
 		assert.Equal(t, edition.ID, snapshot("").RevisionID)
 		assert.Contains(t, get(""), "First finding")
@@ -120,14 +126,40 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		published := DecodeJSON(t, MakeRequest(t, revisionRequest(ctx.Token), http.StatusOK), &api.PaperRevision{})
 		assert.Equal(t, revisionBody.Commit, published.Commit)
 		assert.Equal(t, revisionBody.Title, published.Title)
+		assert.Equal(t, "v2", published.Version)
 		assert.Equal(t, published.ID, snapshot("").RevisionID)
+		assert.Equal(t, "v2", snapshot("").Version)
+		assert.Equal(t, "v1", snapshot(fmt.Sprintf("?revision=%d", edition.ID)).Version)
+
+		// Republishing an already-published commit returns the original revision idempotently.
+		republishEdition := NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", api.PublishPaperRevisionOption{Commit: editionCommit, Title: "Duplicate"}).AddTokenAuth(ctx.Token)
+		sameEdition := DecodeJSON(t, MakeRequest(t, republishEdition, http.StatusOK), &api.PaperRevision{})
+		assert.Equal(t, edition.ID, sameEdition.ID)
+		assert.Equal(t, "v1", sameEdition.Version)
+
+		// Published paper revisions cannot be edited, deleted, or mutated via Release APIs.
+		MakeRequest(t, NewRequestWithJSON(t, "PATCH", fmt.Sprintf("%s/releases/%d", apiRoot, published.ID), map[string]any{"name": "Tampered"}).AddTokenAuth(ctx.Token), http.StatusForbidden)
+		MakeRequest(t, NewRequest(t, "DELETE", fmt.Sprintf("%s/releases/%d", apiRoot, published.ID)).AddTokenAuth(ctx.Token), http.StatusForbidden)
+		MakeRequest(t, NewRequest(t, "DELETE", fmt.Sprintf("%s/releases/tags/paper-%s", apiRoot, published.Commit)).AddTokenAuth(ctx.Token), http.StatusForbidden)
+		MakeRequest(t, NewRequestWithBody(t, "POST", fmt.Sprintf("%s/releases/%d/assets?name=extra.txt", apiRoot, published.ID), strings.NewReader("extra")).AddTokenAuth(ctx.Token), http.StatusForbidden)
+		ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/releases/edit/paper-%s", root, published.Commit)), http.StatusForbidden)
+		assert.Equal(t, published.Commit, snapshot(fmt.Sprintf("?revision=%d", published.ID)).Commit)
+
 		retry := ctx.Session.MakeRequest(t, NewRequestWithValues(t, "POST", root+"/revisions", map[string]string{"title": "Retry", "commit": published.Commit}), http.StatusOK)
 		assert.Equal(t, fmt.Sprintf("%s?revision=%d", root, published.ID), test.RedirectURL(retry))
 		assert.Equal(t, 1, strings.Count(get("/revisions"), "Fix sample count"))
-		assert.Contains(t, get(""), "Corrected finding")
+		homeHTML := get("")
+		assert.Contains(t, homeHTML, "Corrected finding")
+		assert.Contains(t, homeHTML, "repo-header-watch")
+		assert.Contains(t, homeHTML, root+"/src/branch/"+createdRepo.DefaultBranch)
+		assert.Contains(t, homeHTML, "js-clone-url")
+		assert.Contains(t, homeHTML, "v2")
 		assert.Contains(t, get(fmt.Sprintf("?revision=%d", edition.ID)), "First finding")
 		assert.Contains(t, get(fmt.Sprintf("?revision=%d", edition.ID)), "Ada · Lee")
-		assert.Contains(t, get("/revisions"), "Initial study")
+		revisionsHTML := get("/revisions")
+		assert.Contains(t, revisionsHTML, "Initial study")
+		assert.Contains(t, revisionsHTML, "v1")
+		assert.Contains(t, revisionsHTML, "v2")
 		ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"?revision=999999"), http.StatusNotFound)
 		ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/discussions"), http.StatusOK)
 		MakeRequest(t, NewRequest(t, "GET", root), http.StatusNotFound)
@@ -136,14 +168,19 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 			MakeRequest(t, request("/paper"+query), http.StatusBadRequest)
 		}
 
+		assert.Contains(t, get("/discussions?commit="+file.Commit.SHA+"&section=sec+2"), "?paper_commit="+file.Commit.SHA+"#sec%202")
 		topic := NewRequestWithValues(t, "POST", root+"/discussions", map[string]string{
 			"title": "How were samples counted?", "content": "Were repeats included?", "commit": file.Commit.SHA, "section": "user-content-results",
 		})
 		ctx.Session.MakeRequest(t, topic, http.StatusOK)
 		assert.Contains(t, get("/discussions"), "How were samples counted?")
 		thread := get("/discussions/1")
-		assert.Contains(t, get("/issues/1"), "Were repeats included?")
+		issuesHTML := get("/issues/1")
+		assert.Contains(t, issuesHTML, "Were repeats included?")
+		assert.Contains(t, issuesHTML, `href="`+root+`/issues/new"`)
 		assert.Contains(t, thread, "Were repeats included?")
+		assert.Contains(t, thread, `href="`+root+`/discussions">`)
+		assert.NotContains(t, thread, `href="`+root+`/issues/new"`)
 		assert.Contains(t, thread, "?paper_commit="+file.Commit.SHA+"#user-content-results")
 		assert.Contains(t, get("?paper_commit="+file.Commit.SHA), "First finding")
 		req := NewRequestWithJSON(t, "POST", "/api/v1/repos"+root+"/issues", api.CreateIssueOption{Title: "Engineering issue"}).AddTokenAuth(ctx.Token)

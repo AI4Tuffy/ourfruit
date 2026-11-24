@@ -18,6 +18,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/services/agit"
 	gitea_context "github.com/AI4Tuffy/ourfruit/services/context"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 )
 
@@ -337,6 +338,10 @@ func preReceiveTag(ctx *preReceiveContext, refFullName git.RefName) {
 	}
 
 	tagName := refFullName.TagName()
+	if paper.IsPaperRevisionTag(tagName) {
+		ctx.PrivateUserErrorf(http.StatusForbidden, "Tag %s is reserved for published paper revisions", tagName)
+		return
+	}
 
 	if ctx.protectedTags == nil {
 		var err error

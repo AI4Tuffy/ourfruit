@@ -5,7 +5,6 @@ package issue
 
 import (
 	"context"
-	"net/url"
 	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
@@ -17,6 +16,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 
 	"xorm.io/builder"
 )
@@ -47,10 +47,7 @@ func NewDiscussion(ctx context.Context, repo *repo_model.Repository, gitRepo *gi
 		if _, err := gitRepo.GetCommit(ctx, opt.Commit); err != nil {
 			return nil, err
 		}
-		source := repo.HTMLURL(ctx) + "?paper_commit=" + opt.Commit
-		if opt.Section != "" {
-			source += "#" + (&url.URL{Fragment: opt.Section}).EscapedFragment()
-		}
+		source := paper.PassageURL(repo.HTMLURL(ctx), opt.Commit, opt.Section)
 		content = strings.TrimSpace(content + "\n\n<" + source + ">")
 	} else if opt.Section != "" {
 		return nil, util.ErrInvalidArgument

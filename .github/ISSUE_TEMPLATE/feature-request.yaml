@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Search [existing issues](https://github.com/AI4Tuffy/gitea/issues?q=is%3Aissue) first.
+        Search [existing issues](https://github.com/AI4Tuffy/ourfruit/issues?q=is%3Aissue) first.
   - type: textarea
     id: problem
     attributes:

@@ -6,6 +6,7 @@ package repo
 import (
 	"archive/zip"
 	"bytes"
+	gocontext "context"
 	"io"
 	"net/http"
 	"path"
@@ -13,11 +14,32 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/paper"
 )
+
+var (
+	MaxMaterialArchiveFiles       = 500
+	MaxMaterialArchiveBytes int64 = 100 * 1024 * 1024
+)
+
+func materialByteSize(ctx gocontext.Context, blob *git.Blob) int64 {
+	size := blob.Size(ctx)
+	if !setting.LFS.StartServer || size <= 0 || size > lfs.MetaFileMaxSize {
+		return size
+	}
+	raw, err := blob.GetBlobBytes(ctx, lfs.MetaFileMaxSize)
+	if err != nil {
+		return size
+	}
+	if pointer, _ := lfs.ReadPointerFromBuffer(raw); pointer.IsValid() {
+		return pointer.Size
+	}
+	return size
+}
 
 func PaperMaterials(ctx *context.Context) {
 	ctx.Data["PageIsPaperMaterials"] = true
@@ -91,6 +113,18 @@ func DownloadPaperMaterials(ctx *context.Context) {
 	if len(files) == 0 {
 		ctx.NotFound()
 		return
+	}
+	if len(files) > MaxMaterialArchiveFiles {
+		ctx.HTTPError(http.StatusRequestEntityTooLarge, ctx.Locale.TrString("repo.paper.materials_archive_too_large"))
+		return
+	}
+	var totalBytes int64
+	for _, file := range files {
+		totalBytes += materialByteSize(ctx, file.Blob(ctx.Repo.GitRepo))
+		if totalBytes > MaxMaterialArchiveBytes {
+			ctx.HTTPError(http.StatusRequestEntityTooLarge, ctx.Locale.TrString("repo.paper.materials_archive_too_large"))
+			return
+		}
 	}
 	ctx.SetServeHeaders(httplib.ServeHeaderOptions{
 		ContentType: "application/zip", ContentDisposition: httplib.ContentDispositionAttachment,

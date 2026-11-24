@@ -22,11 +22,12 @@
 			</div>
 		</div>
 		<div class="flex-list">
-			{{range $release := .PaperRevisions}}
+			{{range $item := .PaperRevisions}}
+				{{$release := $item.Release}}
 				<div class="flex-item">
 					{{svg "octicon-history" 20}}
 					<div class="flex-item-main">
-						<div class="flex-item-title"><a href="{{$.RepoLink}}?revision={{$release.ID}}">{{ctx.Locale.Tr (Iif (eq $release.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.FullTime $release.PublishedUnix}}</a></div>
+						<div class="flex-item-title"><a href="{{$.RepoLink}}?revision={{$release.ID}}">{{$item.Version}} · {{ctx.Locale.Tr (Iif (eq $release.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.FullTime $release.PublishedUnix}}</a></div>
 						{{if ne $release.Title $release.TagName}}<div>{{$release.Title}}</div>{{end}}
 						{{if $release.Note}}<div class="muted tw-line-clamp-2">{{$release.Note}}</div>{{end}}
 					</div>

@@ -2,9 +2,11 @@
 
 [简体中文](README.zh-cn.md) · [繁體中文](README.zh-tw.md)
 
-ourfruit is a self-hosted Git service derived from Gitea. It hosts repositories,
-issues, pull requests, packages and workflows. The project is distributed under
-the [MIT license](LICENSE).
+ourfruit is a self-hosted paper collaboration platform derived from Gitea. Every
+repository hosts a manuscript (`paper.md`), supplementary materials (`materials/`),
+discussions anchored to specific revisions, pull requests, and immutable published
+revisions. See the [platform design notes](docs/paper-platform-design.zh-cn.md).
+The project is distributed under the [MIT license](LICENSE).
 
 ## Build and run
 

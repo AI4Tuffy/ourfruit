@@ -506,6 +506,7 @@ type PaperSnapshot struct {
 	Commit        string          `json:"commit"`
 	Draft         bool            `json:"draft"`
 	RevisionID    int64           `json:"revision_id,omitempty"`
+	Version       string          `json:"version,omitempty"`
 	ManuscriptURL string          `json:"manuscript_url,omitempty"`
 	Materials     []PaperMaterial `json:"materials"`
 }
@@ -526,6 +527,7 @@ type PublishPaperRevisionOption struct {
 // swagger:model
 type PaperRevision struct {
 	ID          int64     `json:"id"`
+	Version     string    `json:"version,omitempty"`
 	Title       string    `json:"title"`
 	Commit      string    `json:"commit"`
 	URL         string    `json:"html_url"`

@@ -66,6 +66,11 @@ func GetPaper(ctx *context.APIContext) {
 	}
 	if s.Revision != nil {
 		result.RevisionID = s.Revision.ID
+		result.Version, err = paper.RevisionVersion(ctx, repo.ID, s.Revision)
+		if err != nil {
+			ctx.APIErrorAuto(err)
+			return
+		}
 	}
 	m, err := paper.ReadManuscript(ctx, ctx.Repo.GitRepo, s.Commit, setting.UI.MaxDisplayFileSize)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
@@ -117,7 +122,12 @@ func PublishPaperRevision(ctx *context.APIContext) {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	ctx.JSON(http.StatusOK, api.PaperRevision{ID: rel.ID, Title: rel.Title, Commit: rel.Sha1, URL: ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(rel.ID, 10), PublishedAt: rel.PublishedUnix.AsTime()})
+	version, err := paper.RevisionVersion(ctx, ctx.Repo.Repository.ID, rel)
+	if err != nil {
+		ctx.APIErrorAuto(err)
+		return
+	}
+	ctx.JSON(http.StatusOK, api.PaperRevision{ID: rel.ID, Version: version, Title: rel.Title, Commit: rel.Sha1, URL: ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(rel.ID, 10), PublishedAt: rel.PublishedUnix.AsTime()})
 }
 
 func ListPaperDiscussions(ctx *context.APIContext) {

@@ -340,7 +340,7 @@ func ViewIssue(ctx *context.Context) {
 			return
 		}
 		ctx.Data["PageIsIssueList"] = true
-		ctx.Data["PageIsPaperDiscussions"] = true
+		ctx.Data["PageIsPaperDiscussions"] = ctx.PathParam("type") == "discussions"
 		ctx.Data["NewIssueChooseTemplate"] = issue_service.HasTemplatesOrContactLinks(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo)
 	}
 

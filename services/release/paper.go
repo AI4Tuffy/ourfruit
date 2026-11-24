@@ -26,7 +26,12 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 		return nil, util.ErrInvalidArgument
 	}
 	findPublished := func() (*repo_model.Release, bool, error) {
-		return db.Get[repo_model.Release](ctx, paper.Revisions(repo.ID).ToConds().And(builder.Eq{"sha1": expected, "tag_name": "paper-" + expected}))
+		var rel repo_model.Release
+		found, err := db.GetEngine(ctx).Where(paper.Revisions(repo.ID).ToConds().And(builder.Eq{"sha1": expected})).Asc("published_unix", "id").Get(&rel)
+		if err != nil || !found {
+			return nil, false, err
+		}
+		return &rel, true, nil
 	}
 	if published, found, err := findPublished(); err != nil || found {
 		return published, err
@@ -48,7 +53,7 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 	if err != nil {
 		return nil, err
 	}
-	tag := "paper-" + expected
+	tag := paper.RevisionTagPrefix + expected
 	if git.IsTagExist(ctx, repo, tag) {
 		target, err := gitRepo.GetTagCommit(ctx, tag)
 		if err != nil {

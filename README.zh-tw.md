@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-cn.md)
 
-ourfruit 是以 Gitea 為基礎的自架 Git 服務，支援程式碼儲存庫、議題、合併請求、套件及工作流程，採用 [MIT 授權條款](LICENSE)。
+ourfruit 是以 Gitea 為基礎的自架論文協作平台。每個儲存庫承載論文正文（`paper.md`）、補充材料（`materials/`）、可回連原文版本的討論、修訂 PR 與不可變的發布版本，詳見[功能設計文件](docs/paper-platform-design.zh-cn.md)。專案採用 [MIT 授權條款](LICENSE)。
 
 ## 建置與執行
 

@@ -8,7 +8,7 @@
 				<h1 class="tw-m-0">{{ctx.Locale.Tr "repo.paper.supplementary_materials"}}</h1>
 				<div class="muted">
 					{{if .PaperRevision}}
-						<a href="{{.RepoLink}}?revision={{.PaperRevision.ID}}">{{ctx.Locale.Tr (Iif (eq .FirstEditionID .PaperRevision.ID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</a>
+						<a href="{{.RepoLink}}?revision={{.PaperRevision.ID}}">{{if .PaperVersion}}{{.PaperVersion}} · {{end}}{{ctx.Locale.Tr (Iif (eq .FirstEditionID .PaperRevision.ID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</a>
 						{{if ne .PaperRevision.Title .PaperRevision.TagName}} · {{.PaperRevision.Title}}{{end}}
 					{{else if .PaperDraft}}{{ctx.Locale.Tr "repo.paper.working_draft"}}
 					{{else}}<a href="{{.RepoLink}}?paper_commit={{.PaperCommit}}">{{ctx.Locale.Tr "repo.paper.snapshot"}}</a>{{end}}

@@ -2,7 +2,7 @@
 
 [English](README.md) · [繁體中文](README.zh-tw.md)
 
-ourfruit 是基于 Gitea 的自托管 Git 服务，支持代码仓库、议题、合并请求、软件包和工作流，采用 [MIT 许可证](LICENSE)。
+ourfruit 是基于 Gitea 的自托管论文协作平台。每个仓库承载论文正文（`paper.md`）、补充材料（`materials/`）、可回链原文稿次的讨论、修订 PR 与不可变的发布版本，详见[功能设计文档](docs/paper-platform-design.zh-cn.md)。项目采用 [MIT 许可证](LICENSE)。
 
 ## 构建和运行
 

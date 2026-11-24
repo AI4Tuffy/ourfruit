@@ -61,6 +61,11 @@ func selectedPaper(ctx *context.Context) *paper.Snapshot {
 			ctx.ServerErrorAuto(err)
 			return nil
 		}
+		ctx.Data["PaperVersion"], err = paper.RevisionVersion(ctx, repo.Repository.ID, snapshot.Revision)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return nil
+		}
 	}
 	return snapshot
 }
@@ -127,6 +132,11 @@ func renderPaper(ctx *context.Context) {
 	ctx.HTML(http.StatusOK, "repo/paper/read")
 }
 
+type paperRevisionItem struct {
+	Release *repo_model.Release
+	Version string
+}
+
 func PaperRevisions(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("repo.paper.revisions")
 	ctx.Data["PageIsPaperRevisions"] = true
@@ -145,7 +155,15 @@ func PaperRevisions(ctx *context.Context) {
 	if ctx.Repo.Commit != nil && ctx.Repo.Permission.CanWrite(unit.TypeReleases) && !ctx.Repo.Repository.IsArchived {
 		ctx.Data["PaperPublishCommit"] = ctx.Repo.Commit.ID.String()
 	}
-	ctx.Data["PaperRevisions"] = releases
+	items := make([]paperRevisionItem, len(releases))
+	baseVersion := total - int64((opts.Page-1)*opts.PageSize)
+	for i, release := range releases {
+		items[i] = paperRevisionItem{
+			Release: release,
+			Version: "v" + strconv.FormatInt(baseVersion-int64(i), 10),
+		}
+	}
+	ctx.Data["PaperRevisions"] = items
 	ctx.Data["Page"] = context.NewPagerBuilder(ctx).TotalCount(total).PerPageLimit(opts.PageSize).CurPage(opts.Page).Build()
 	ctx.HTML(http.StatusOK, "repo/paper/revisions")
 }
@@ -176,8 +194,10 @@ func PaperDiscussions(ctx *context.Context) {
 	ctx.Data["PaperTopics"] = topics
 	ctx.Data["Page"] = context.NewPagerBuilder(ctx).TotalCount(total).PerPageLimit(opts.PageSize).CurPage(opts.Page).Build()
 	if sha := ctx.FormString("commit"); ctx.Repo.Permission.CanRead(unit.TypeCode) && git.IsStringValidObjectID(ctx.Repo.GetObjectFormat(), sha) {
+		section := ctx.FormString("section")
 		ctx.Data["DiscussionCommit"] = sha
-		ctx.Data["DiscussionSection"] = ctx.FormString("section")
+		ctx.Data["DiscussionSection"] = section
+		ctx.Data["DiscussionPassageURL"] = paper.PassageURL(ctx.Repo.RepoLink, sha, section)
 	}
 	restriction := ctx.Repo.Repository.MustGetUnit(ctx, unit.TypeIssues).IssuesConfig().CreationRestriction
 	ctx.Data["CanDiscuss"] = ctx.IsSigned && !ctx.Repo.Repository.IsArchived && issue_service.CheckCreationRestriction(ctx.Repo.Permission, unit.TypeIssues, restriction) == nil

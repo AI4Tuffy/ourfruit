@@ -6,6 +6,7 @@ package paper
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/url"
 	"path"
@@ -24,8 +25,9 @@ import (
 )
 
 const (
-	ManuscriptPath = "paper.md"
-	MaterialsDir   = "materials"
+	ManuscriptPath    = "paper.md"
+	MaterialsDir      = "materials"
+	RevisionTagPrefix = "paper-"
 )
 
 type Metadata struct {
@@ -50,6 +52,34 @@ func FirstRevisionID(ctx context.Context, repoID int64) (int64, error) {
 	var first repo_model.Release
 	_, err := db.GetEngine(ctx).Where(Revisions(repoID).ToConds()).Asc("published_unix", "id").Cols("id").Get(&first)
 	return first.ID, err
+}
+
+func IsPaperRevisionTag(tagName string) bool {
+	sha, ok := strings.CutPrefix(tagName, RevisionTagPrefix)
+	return ok && (git.IsStringValidObjectID(git.Sha1ObjectFormat, sha) || git.IsStringValidObjectID(git.Sha256ObjectFormat, sha))
+}
+
+func IsPaperRevision(rel *repo_model.Release) bool {
+	return rel != nil && !rel.IsTag && !rel.IsDraft && IsPaperRevisionTag(rel.TagName)
+}
+
+func RevisionVersion(ctx context.Context, repoID int64, rel *repo_model.Release) (string, error) {
+	olderCond := builder.Lt{"published_unix": rel.PublishedUnix}.Or(
+		builder.Eq{"published_unix": rel.PublishedUnix}.And(builder.Lt{"id": rel.ID}),
+	)
+	count, err := db.GetEngine(ctx).Where(Revisions(repoID).ToConds().And(olderCond)).Count(new(repo_model.Release))
+	if err != nil {
+		return "", fmt.Errorf("RevisionVersion: %w", err)
+	}
+	return fmt.Sprintf("v%d", count+1), nil
+}
+
+func PassageURL(baseURL, commit, section string) string {
+	target := baseURL + "?paper_commit=" + commit
+	if section != "" {
+		target += "#" + (&url.URL{Fragment: section}).EscapedFragment()
+	}
+	return target
 }
 
 type Selection struct {

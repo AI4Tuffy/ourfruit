@@ -11,7 +11,7 @@
 			<header class="paper-heading">
 				<div class="flex-text-block tw-flex-wrap muted">
 					{{if .PaperRevision}}
-						<a href="{{.RepoLink}}/revisions">{{ctx.Locale.Tr (Iif (eq .PaperRevision.ID .FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</a>
+						<a href="{{.RepoLink}}/revisions">{{if .PaperVersion}}<span>{{.PaperVersion}}</span> · {{end}}{{ctx.Locale.Tr (Iif (eq .PaperRevision.ID .FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</a>
 						{{if ne .PaperRevision.Title .PaperRevision.TagName}}<span>{{.PaperRevision.Title}}</span>{{end}}
 					{{else if .PaperSnapshot}}
 						<span>{{ctx.Locale.Tr "repo.paper.snapshot"}}</span>
@@ -51,7 +51,7 @@
 					<button type="button" class="ui small basic button" data-clipboard-text="{{.Repository.HTMLURL}}?paper_commit={{.PaperCommit}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.copy_link"}}</button>
 					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}
 						<a class="ui small basic button" data-paper-discussion href="{{.RepoLink}}/discussions?commit={{.PaperCommit}}#new-discussion"
-							data-section-label="{{ctx.Locale.Tr "repo.paper.discuss_section"}}" data-table-label="{{ctx.Locale.Tr "repo.paper.discuss_table"}}">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discuss_paper"}}</a>
+							data-section-label="{{ctx.Locale.Tr "repo.paper.discuss_section"}}" data-table-label="{{ctx.Locale.Tr "repo.paper.discuss_table"}}" data-figure-label="{{ctx.Locale.Tr "repo.paper.discuss_figure"}}">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discuss_paper"}}</a>
 					{{end}}
 					{{if and .IsSigned .PullRequestCtx.CanCreateNewPull}}
 						<a id="new-pull-request" class="ui small basic button" href="{{QueryBuild (.PullRequestCtx.MakeDefaultCompareLink .BranchName) "expand" 1}}">{{svg "octicon-git-pull-request"}} {{ctx.Locale.Tr "repo.pulls.new"}}</a>
@@ -64,6 +64,16 @@
 						{{end}}
 					{{end}}
 				</div>
+				<details class="paper-repo-tools">
+					<summary class="muted">{{ctx.Locale.Tr "repo.paper.git_tools"}}</summary>
+					<div class="flex-text-block tw-flex-wrap tw-mt-3">
+						<a class="ui small basic button" href="{{.RepoLink}}/src/branch/{{PathEscapeSegments .Repository.DefaultBranch}}">{{svg "octicon-code"}} {{ctx.Locale.Tr "repo.paper.browse_files"}}</a>
+						{{if and .EnableActions (.Permission.CanRead ctx.Consts.RepoUnitTypeActions)}}
+							<a class="ui small basic button" href="{{.RepoLink}}/actions">{{svg "octicon-play"}} {{ctx.Locale.Tr "actions.actions"}}</a>
+						{{end}}
+						{{template "repo/clone_buttons" dict "CloneButtonOriginLink" .CloneButtonOriginLink}}
+					</div>
+				</details>
 			{{end}}
 			{{if .CitationFileName}}{{template "repo/cite/cite_modal" .}}{{end}}
 		</div>

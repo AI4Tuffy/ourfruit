@@ -31437,6 +31437,10 @@
         "title": {
           "type": "string",
           "x-go-name": "Title"
+        },
+        "version": {
+          "type": "string",
+          "x-go-name": "Version"
         }
       },
       "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"
@@ -31483,6 +31487,10 @@
         "title": {
           "type": "string",
           "x-go-name": "Title"
+        },
+        "version": {
+          "type": "string",
+          "x-go-name": "Version"
         }
       },
       "x-go-package": "github.com/AI4Tuffy/ourfruit/modules/structs"

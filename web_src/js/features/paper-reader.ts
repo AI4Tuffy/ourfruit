@@ -5,10 +5,15 @@ export function initPaperReader(reader: HTMLElement) {
   const list = contents.querySelector('ul')!;
   const discuss = reader.querySelector<HTMLAnchorElement>('[data-paper-discussion]');
   let tableNumber = 0;
-  for (const element of reader.querySelectorAll<HTMLElement>('.paper-manuscript :is(h1[id], h2[id], h3[id], h4[id], h5[id], h6[id], table)')) {
+  let figureNumber = 0;
+  for (const element of reader.querySelectorAll<HTMLElement>('.paper-manuscript :is(h1[id], h2[id], h3[id], h4[id], h5[id], h6[id], table, figure, img)')) {
+    if (element.tagName === 'IMG' && element.closest('figure')) continue;
     const isTable = element.tagName === 'TABLE';
+    const isFigure = element.tagName === 'FIGURE' || element.tagName === 'IMG';
     if (isTable) {
       element.id ||= `paper-table-${++tableNumber}`;
+    } else if (isFigure) {
+      element.id ||= `paper-figure-${++figureNumber}`;
     } else {
       const item = document.createElement('li');
       const link = document.createElement('a');
@@ -22,11 +27,13 @@ export function initPaperReader(reader: HTMLElement) {
       const url = new URL(discuss.href);
       url.searchParams.set('section', element.id);
       action.href = url.href;
-      action.textContent = discuss.getAttribute(isTable ? 'data-table-label' : 'data-section-label')!;
+      const labelAttr = isTable ? 'data-table-label' : (isFigure ? 'data-figure-label' : 'data-section-label');
+      action.textContent = discuss.getAttribute(labelAttr)!;
       action.className = 'paper-discuss-link';
-      element.after(action);
+      const anchor = element.tagName === 'IMG' && element.parentElement?.tagName === 'A' ? element.parentElement : element;
+      anchor.after(action);
     }
-    if (isTable && location.hash === `#${element.id}`) element.scrollIntoView();
+    if ((isTable || isFigure) && location.hash === `#${element.id}`) element.scrollIntoView();
   }
   if (list.childElementCount) showElem(contents);
 }
