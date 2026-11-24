@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/AI4Tuffy/ourfruit/cmd/papercli"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
@@ -137,6 +138,7 @@ func NewMainApp(appVer AppVersion) *cli.Command {
 		cmdCert(),
 		newGenerateCommand(),
 		newDocsCommand(),
+		papercli.NewCommand(),
 	}
 
 	// TODO: we should eventually drop the default command,
@@ -179,12 +181,22 @@ func RunMainApp(app *cli.Command, args ...string) error {
 	setCLIOnUsageError(app)
 	// the completion subcommands are built during app.Run, after the Walk above, so cover them via this hook
 	app.ConfigureShellCompletionCommand = setCLIOnUsageError
+	if app.ExitErrHandler == nil {
+		app.ExitErrHandler = func(context.Context, *cli.Command, error) {}
+	}
 	err := app.Run(ctx, args)
 	if err == nil {
 		return nil
 	}
 	if _, ok := errors.AsType[usageErr](err); ok {
 		cli.OsExiter(1) // cliOnUsageError already reported it
+		return err
+	}
+	if exitErr, ok := errors.AsType[cli.ExitCoder](err); ok {
+		if msg := exitErr.Error(); msg != "" {
+			_, _ = fmt.Fprintf(app.ErrWriter, "%s\n", msg)
+		}
+		cli.OsExiter(exitErr.ExitCode())
 		return err
 	}
 	_, _ = fmt.Fprintf(app.ErrWriter, "Command error: %v\n", err)

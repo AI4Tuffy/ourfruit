@@ -106,12 +106,12 @@ func PaperPDF(ctx *context.Context) {
 		return
 	}
 	src, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
-	if err != nil {
-		ctx.ServerErrorAuto(err)
+	if errors.Is(err, util.ErrNotExist) {
+		ctx.NotFound()
 		return
 	}
-	if src == nil {
-		ctx.NotFound()
+	if err != nil {
+		ctx.ServerErrorAuto(err)
 		return
 	}
 	rc, size, err := paper.OpenPaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, src)
@@ -153,7 +153,7 @@ func renderPaper(ctx *context.Context) {
 		return
 	}
 	pdfSrc, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
-	if err != nil {
+	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.ServerErrorAuto(err)
 		return
 	}

@@ -103,7 +103,7 @@ func GetPaper(ctx *context.APIContext) {
 	}
 	if s.Commit != nil {
 		pdfSrc, err := paper.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, s.Commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
-		if err != nil {
+		if err != nil && !errors.Is(err, util.ErrNotExist) {
 			ctx.APIErrorAuto(err)
 			return
 		}
@@ -263,12 +263,12 @@ func GetPaperPDF(ctx *context.APIContext) {
 		return
 	}
 	src, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, s.Commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
-	if err != nil {
-		ctx.APIErrorAuto(err)
+	if errors.Is(err, util.ErrNotExist) {
+		ctx.APIErrorNotFound()
 		return
 	}
-	if src == nil {
-		ctx.APIErrorNotFound()
+	if err != nil {
+		ctx.APIErrorAuto(err)
 		return
 	}
 	rc, size, err := paper.OpenPaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, src)
@@ -385,7 +385,7 @@ func GetPaperBuildStatus(ctx *context.APIContext) {
 
 	canReadActions := ctx.Repo.Permission.CanRead(unit.TypeActions)
 	pdfSrc, err := paper.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, commit, canReadActions)
-	if err != nil {
+	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.APIErrorAuto(err)
 		return
 	}

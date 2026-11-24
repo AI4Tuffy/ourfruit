@@ -47,7 +47,7 @@ type PDFSource struct {
 // ResolvePaperPDF finds paper.pdf at the commit root or from a confirmed Actions artifact built for that commit.
 func ResolvePaperPDF(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository, commit *git.Commit, canReadActions bool) (*PDFSource, error) {
 	if commit == nil || gitRepo == nil {
-		return nil, nil
+		return nil, util.ErrNotExist
 	}
 
 	entry, err := commit.GetTreeEntryByPath(ctx, gitRepo, ManuscriptPDFPath)
@@ -73,7 +73,7 @@ func ResolvePaperPDF(ctx context.Context, repo *repo_model.Repository, gitRepo *
 	}
 
 	if !canReadActions || !setting.Actions.Enabled || repo == nil || !repo.UnitEnabled(ctx, unit.TypeActions) {
-		return nil, nil
+		return nil, util.ErrNotExist
 	}
 
 	var artifacts []*actions_model.ActionArtifact
@@ -101,9 +101,11 @@ func ResolvePaperPDF(ctx context.Context, repo *repo_model.Repository, gitRepo *
 		}
 	}
 	if fallback != nil {
-		return inspectArtifactPDF(commit.ID.String(), fallback), nil
+		if src := inspectArtifactPDF(commit.ID.String(), fallback); src != nil {
+			return src, nil
+		}
 	}
-	return nil, nil
+	return nil, util.ErrNotExist
 }
 
 func inspectArtifactPDF(commitSHA string, art *actions_model.ActionArtifact) *PDFSource {

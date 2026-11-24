@@ -17,6 +17,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -90,7 +91,7 @@ func TestResolveAndOpenPaperPDF(t *testing.T) {
 
 		// Actions permission false skips artifact resolution.
 		hiddenSrc, err := ResolvePaperPDF(t.Context(), repo, gitRepo, head, false)
-		require.NoError(t, err)
+		require.ErrorIs(t, err, util.ErrNotExist)
 		assert.Nil(t, hiddenSrc)
 
 		// Actions permission true resolves artifact and streams uncompressed PDF bytes.

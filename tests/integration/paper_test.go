@@ -11,14 +11,17 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/AI4Tuffy/ourfruit/cmd/papercli"
 	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/queue"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
@@ -665,5 +668,110 @@ func TestPaperPDFPreviewAndBuildAPI(t *testing.T) {
 		assert.Equal(t, "artifact", buildStatus.PDFSource)
 		require.Len(t, buildStatus.Runs, 1)
 		assert.Equal(t, "paper-pdf.yml", buildStatus.Runs[0].WorkflowID)
+	})
+}
+
+func TestPaperCLI(t *testing.T) {
+	onGiteaRun(t, func(t *testing.T, u *url.URL) {
+		ctx := NewAPITestContext(t, "user2", "paper-cli-study")
+		runCLI := func(token string, args ...string) (string, int) {
+			t.Helper()
+			var stdout, stderr bytes.Buffer
+			app := papercli.NewCommand()
+			app.Writer = &stdout
+			app.ErrWriter = &stderr
+			cmdArgs := append([]string{"paper", "--url", strings.TrimRight(u.String(), "/"), "--token", token}, args...)
+			err := app.Run(t.Context(), cmdArgs)
+			if err == nil {
+				return stdout.String(), papercli.ExitOK
+			}
+			type exitCoder interface {
+				ExitCode() int
+			}
+			if ec, ok := err.(exitCoder); ok {
+				return stdout.String(), ec.ExitCode()
+			}
+			return stdout.String(), papercli.ExitError
+		}
+
+		createOut, code := runCLI(ctx.Token, "--json", "create", ctx.Reponame, "--title", "Agent Study", "--private")
+		require.Equal(t, papercli.ExitOK, code)
+		var createdRepo api.Repository
+		require.NoError(t, json.Unmarshal([]byte(createOut), &createdRepo))
+
+		apiRoot := "/api/v1/repos/user2/" + ctx.Reponame
+		cur := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.md").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
+		ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "PUT", apiRoot+"/contents/paper.md", &api.UpdateFileOptions{
+			SHA: cur.SHA,
+			ContentBase64: base64.StdEncoding.EncodeToString([]byte(
+				"---\ntitle: Agent Study\nauthors: [Ada, Agent]\nabstract: End-to-end CLI flow.\n---\n## Results\nV1 findings.\n",
+			)),
+		}).AddTokenAuth(ctx.Token), http.StatusOK)
+
+		pubOut, code := runCLI(ctx.Token, "--json", "publish", "user2/"+ctx.Reponame, "--title", "Publish v1")
+		require.Equal(t, papercli.ExitOK, code)
+		var v1 api.PaperRevision
+		require.NoError(t, json.Unmarshal([]byte(pubOut), &v1))
+		assert.Equal(t, "v1", v1.Version)
+
+		getOut, code := runCLI(ctx.Token, "--json", "get", "user2/"+ctx.Reponame, "--version", "v1")
+		require.Equal(t, papercli.ExitOK, code)
+		assert.Contains(t, getOut, v1.Commit)
+
+		revsOut, code := runCLI(ctx.Token, "--json", "revisions", "user2/"+ctx.Reponame)
+		require.Equal(t, papercli.ExitOK, code)
+		var revs []api.PaperRevision
+		require.NoError(t, json.Unmarshal([]byte(revsOut), &revs))
+		require.Len(t, revs, 1)
+
+		citeOut, code := runCLI(ctx.Token, "--json", "cite", "user2/"+ctx.Reponame, "--version", "v1")
+		require.Equal(t, papercli.ExitOK, code)
+		assert.Contains(t, citeOut, "Agent Study")
+
+		discOut, code := runCLI(ctx.Token, "--json", "discussion", "create", "user2/"+ctx.Reponame, "--version", "v1", "--section", "results", "--title", "Check Table 2", "--body", "Reproducing table.")
+		require.Equal(t, papercli.ExitOK, code)
+		assert.Contains(t, discOut, "Check Table 2")
+
+		// Create PR branch and exercise pr preview, build status, pr merge --expect-head, star, and read-only auth denial.
+		ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/branches", api.CreateBranchRepoOption{
+			BranchName:    "agent-fix",
+			OldBranchName: createdRepo.DefaultBranch,
+		}).AddTokenAuth(ctx.Token), http.StatusCreated)
+		branchCur := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.md?ref=agent-fix").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
+		branchUpd := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "PUT", apiRoot+"/contents/paper.md", &api.UpdateFileOptions{
+			FileOptions: api.FileOptions{BranchName: "agent-fix"},
+			SHA:         branchCur.SHA,
+			ContentBase64: base64.StdEncoding.EncodeToString([]byte(
+				"---\ntitle: Agent Study\nauthors: [Ada, Agent]\nabstract: End-to-end CLI flow.\n---\n## Results\nUpdated findings.\n",
+			)),
+		}).AddTokenAuth(ctx.Token), http.StatusOK), &api.FileResponse{})
+
+		prOut, code := runCLI(ctx.Token, "--json", "pr", "create", "user2/"+ctx.Reponame, "--head", "agent-fix", "--title", "Update results")
+		require.Equal(t, papercli.ExitOK, code)
+		var pr api.PullRequest
+		require.NoError(t, json.Unmarshal([]byte(prOut), &pr))
+
+		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
+
+		prevOut, code := runCLI(ctx.Token, "--json", "pr", "preview", "user2/"+ctx.Reponame, strconv.FormatInt(pr.Index, 10))
+		require.Equal(t, papercli.ExitOK, code)
+		assert.Contains(t, prevOut, "Updated findings.")
+
+		buildOut, code := runCLI(ctx.Token, "--json", "build", "status", "user2/"+ctx.Reponame, "--pr", strconv.FormatInt(pr.Index, 10))
+		require.Equal(t, papercli.ExitOK, code)
+		assert.Contains(t, buildOut, `"success"`)
+
+		mergeOut, code := runCLI(ctx.Token, "--json", "pr", "merge", "user2/"+ctx.Reponame, strconv.FormatInt(pr.Index, 10), "--expect-head", branchUpd.Commit.SHA)
+		require.Equal(t, papercli.ExitOK, code)
+		assert.Contains(t, mergeOut, `"merged": true`)
+
+		starOut, code := runCLI(ctx.Token, "--json", "star", "user2/"+ctx.Reponame)
+		require.Equal(t, papercli.ExitOK, code)
+		assert.Contains(t, starOut, `"starred": true`)
+
+		readOnlyToken := getUserToken(t, "user2", auth_model.AccessTokenScopeReadRepository)
+		deniedOut, code := runCLI(readOnlyToken, "--json", "publish", "user2/"+ctx.Reponame, "--title", "Unauthorized")
+		assert.Equal(t, papercli.ExitAuth, code)
+		assert.Contains(t, deniedOut, `"forbidden"`)
 	})
 }

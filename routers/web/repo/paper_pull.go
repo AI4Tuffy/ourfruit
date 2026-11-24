@@ -165,7 +165,7 @@ func ViewPullPaperPreview(ctx *context.Context) {
 
 	canReadActions := ctx.Repo.Permission.CanRead(unit.TypeActions)
 	headPDF, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, headCommit, canReadActions)
-	if err != nil {
+	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
