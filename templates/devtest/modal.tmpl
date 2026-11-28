@@ -93,5 +93,22 @@
 			{{template "base/modal_actions_confirm" dict}}
 		</form>
 	</dialog>
+
+	<dialog id="test-modal-drawer" class="modal-dialog modal-drawer" data-devtest-modal>
+		<div class="header">Drawer dialog</div>
+		<form class="content" method="post" action="?mock_response_delay=1">
+			<div class="ui form">
+				<div class="field">
+					<label>Environment</label>
+					<input name="environment">
+				</div>
+				<div class="field">
+					<label>Result</label>
+					<textarea name="result"></textarea>
+				</div>
+			</div>
+			{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm")}}
+		</form>
+	</dialog>
 </div>
 {{template "devtest/devtest-footer"}}

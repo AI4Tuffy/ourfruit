@@ -16,9 +16,11 @@ function blockPage(elBackdrop?: Element | null) {
   const wasBlocked = document.body.classList.contains('modal-page-blocked');
   const shouldBlock = Boolean(elBackdrop);
   if (wasBlocked !== shouldBlock) {
-    // keep the page width when its scrollbar disappears
-    document.body.style.marginRight = shouldBlock ? `${window.innerWidth - document.documentElement.clientWidth}px` : '';
+    // compensate only if locking scroll actually widens body
+    const widthBefore = document.body.getBoundingClientRect().width;
     document.body.classList.toggle('modal-page-blocked', shouldBlock);
+    const shift = shouldBlock ? Math.round(document.body.getBoundingClientRect().width - widthBefore) : 0;
+    document.body.style.marginRight = shift > 0 ? `${shift}px` : '';
   }
   for (const el of document.body.children) {
     (el as HTMLElement).inert = shouldBlock && el !== elBackdrop;

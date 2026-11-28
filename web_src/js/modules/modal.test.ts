@@ -79,6 +79,15 @@ test('showModal blocks the page and restores focus until closed by actions, back
   hideModal(modal);
   expect(document.activeElement).toBe(document.body);
 
+  document.documentElement.style.scrollbarGutter = 'stable';
+  document.body.style.minHeight = '200vh';
+  const bodyWidthBefore = document.body.getBoundingClientRect().width;
+  showModal(modal);
+  expect(document.body.getBoundingClientRect().width).toBe(bodyWidthBefore);
+  hideModal(modal);
+  document.documentElement.style.scrollbarGutter = '';
+  document.body.style.minHeight = '';
+
   showModal(modal, {onHidden: () => modal.remove()});
   hideModal(modal);
   opener.focus();
