@@ -450,6 +450,8 @@ func prepareMigrationTasks() []*migration {
 		newMigration(371, "Add hash_sha256 column to attachment", v29.AddHashSHA256ToAttachment),
 		newMigration(372, "Add workflow_ref to action_run", v29.AddWorkflowRefToActionRun),
 		newMigration(373, "Add paper_metadata table", v29.AddPaperMetadataTable),
+		newMigration(374, "Add paper_citation table", v29.AddPaperCitationTable),
+		newMigration(375, "Add paper_revision table", v29.AddPaperRevisionTable),
 	}
 	return preparedMigrations
 }

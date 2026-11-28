@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 
 	"xorm.io/builder"
@@ -83,4 +84,17 @@ func DeletePaperMetadataByRepoID(ctx context.Context, repoID int64) error {
 		return fmt.Errorf("DeletePaperMetadataByRepoID: %w", err)
 	}
 	return nil
+}
+
+// FindPublishedPaperTopics lists the topics most used by published papers visible to doer.
+func FindPublishedPaperTopics(ctx context.Context, doer *user_model.User, limit int) ([]string, error) {
+	published := builder.Select("repo_id").From("paper_metadata").Where(builder.Gt{"latest_revision_id": 0})
+	var names []string
+	err := db.GetEngine(ctx).Table("topic").Join("INNER", "repo_topic", "repo_topic.topic_id = topic.id").
+		Where(builder.In("repo_topic.repo_id", published).And(builder.In("repo_topic.repo_id", accessibleRepoIDs(doer)))).
+		GroupBy("topic.id, topic.name").OrderBy("COUNT(*) DESC, topic.name ASC").Limit(limit).Cols("topic.name").Find(&names)
+	if err != nil {
+		return nil, fmt.Errorf("FindPublishedPaperTopics: %w", err)
+	}
+	return names, nil
 }
