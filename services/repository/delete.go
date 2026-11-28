@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	admin_model "github.com/AI4Tuffy/ourfruit/models/admin"
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
@@ -16,22 +15,16 @@ import (
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	secret_model "github.com/AI4Tuffy/ourfruit/models/secret"
 	system_model "github.com/AI4Tuffy/ourfruit/models/system"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/models/webhook"
-	actions_module "github.com/AI4Tuffy/ourfruit/modules/actions"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
 	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
-	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
-	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/audit"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 
@@ -75,18 +68,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		}
 	}
 
-	// Query the action tasks of this repo, they will be needed after they have been deleted to remove the logs
-	tasks, err := db.Find[actions_model.ActionTask](ctx, actions_model.FindTaskOptions{RepoID: repoID})
-	if err != nil {
-		return fmt.Errorf("find actions tasks of repo %v: %w", repoID, err)
-	}
-
-	// Query the artifacts of this repo, they will be needed after they have been deleted to remove artifacts files in ObjectStorage
-	artifacts, err := db.Find[actions_model.ActionArtifact](ctx, actions_model.FindArtifactsOptions{RepoID: repoID})
-	if err != nil {
-		return fmt.Errorf("list actions artifacts of repo %v: %w", repoID, err)
-	}
-
 	// In case owner is a organization, we have to change repo specific teams
 	// if ignoreOrgTeams is not true
 	var org *user_model.User
@@ -95,13 +76,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 			return err
 		}
 	}
-
-	// Delete Deploy Keys
-	deleted, err := asymkey_service.DeleteRepoDeployKeys(ctx, repoID)
-	if err != nil {
-		return err
-	}
-	needRewriteKeysFile := deleted > 0
 
 	if err := deleteDBRepository(ctx, repoID); err != nil {
 		return err
@@ -146,14 +120,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		return err
 	}
 
-	// CleanupEphemeralRunnersByPickedTaskOfRepo deletes ephemeral global/org/user that have started any task of this repo
-	// The cannot pick a second task hardening for ephemeral runners expect that task objects remain available until runner deletion
-	// This method will delete affected ephemeral global/org/user runners
-	// &actions_model.ActionRunner{RepoID: repoID} does only handle ephemeral repository runners
-	if err := actions_service.CleanupEphemeralRunnersByPickedTaskOfRepo(ctx, repoID); err != nil {
-		return fmt.Errorf("cleanupEphemeralRunners: %w", err)
-	}
-
 	if err := db.DeleteBeans(ctx,
 		&access_model.Access{RepoID: repo.ID},
 		&activities_model.Action{RepoID: repo.ID},
@@ -165,15 +131,14 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		&git_model.Branch{RepoID: repoID},
 		&git_model.RenamedBranch{RepoID: repoID},
 		&git_model.LFSLock{RepoID: repoID},
-		&repo_model.LanguageStat{RepoID: repoID},
 		&repo_model.RepoLicense{RepoID: repoID},
-		&issues_model.Milestone{RepoID: repoID},
-		&repo_model.Mirror{RepoID: repoID},
 		&activities_model.Notification{RepoID: repoID},
 		&git_model.ProtectedBranch{RepoID: repoID},
 		&git_model.ProtectedTag{RepoID: repoID},
-		&repo_model.PushMirror{RepoID: repoID},
 		&repo_model.PaperMetadata{RepoID: repoID},
+		&repo_model.PaperCitation{RepoID: repoID},
+		&repo_model.PaperCitation{CitedRepoID: repoID},
+		&repo_model.PaperRevision{RepoID: repoID},
 		&repo_model.Release{RepoID: repoID},
 		&repo_model.RepoIndexerStatus{RepoID: repoID},
 		&repo_model.Redirect{RedirectRepoID: repoID},
@@ -183,21 +148,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		&admin_model.Task{RepoID: repoID},
 		&repo_model.Watch{RepoID: repoID},
 		&webhook.Webhook{RepoID: repoID},
-		&secret_model.Secret{RepoID: repoID},
-		&actions_model.ActionVariable{RepoID: repoID},
-		&actions_model.ActionTaskStep{RepoID: repoID},
-		&actions_model.ActionTask{RepoID: repoID},
-		&actions_model.ActionRunJob{RepoID: repoID},
-		&actions_model.ActionRun{RepoID: repoID},
-		&actions_model.ActionRunAttempt{RepoID: repoID},
-		&actions_model.ActionRunner{RepoID: repoID},
-		&actions_model.ActionScheduleSpec{RepoID: repoID},
-		&actions_model.ActionSchedule{RepoID: repoID},
-		&actions_model.ActionArtifact{RepoID: repoID},
-		&actions_model.ActionRunJobSummary{RepoID: repoID},
-		&actions_model.ActionRunnerToken{RepoID: repoID},
-		&actions_model.ActionTasksVersion{RepoID: repoID},
-		&actions_model.ActionScopedWorkflowSource{SourceRepoID: repoID},
 		&issues_model.IssuePin{RepoID: repoID},
 	); err != nil {
 		return fmt.Errorf("deleteBeans: %w", err)
@@ -238,10 +188,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		if err := repo_model.RemoveTopicsFromRepo(ctx, repo.ID); err != nil {
 			return err
 		}
-	}
-
-	if err := project_model.DeleteProjectByRepoID(ctx, repoID); err != nil {
-		return fmt.Errorf("unable to delete projects for repo[%d]: %w", repoID, err)
 	}
 
 	// Remove LFS objects
@@ -307,22 +253,11 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		return err
 	}
 
-	// unlink packages linked to this repository
-	if err = packages_model.UnlinkRepositoryFromAllPackages(ctx, repoID); err != nil {
-		return err
-	}
-
 	if err = committer.Commit(); err != nil {
 		return err
 	}
 
 	committer.Close()
-
-	if needRewriteKeysFile {
-		if err := asymkey_service.RewriteAllPublicKeys(ctx); err != nil {
-			log.Error("RewriteAllPublicKeys failed: %v", err)
-		}
-	}
 
 	// We should always delete the files after the database transaction succeed. If
 	// we delete the file but the database rollback, the repository will be broken.
@@ -330,15 +265,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 	// Remove repository files.
 	if err := git.DeleteRepository(ctx, repo); err != nil {
 		desc := fmt.Sprintf("Delete repository files (%s): %v", repo.FullName(), err)
-		if err = system_model.CreateNotice(graceful.GetManager().ShutdownContext(), system_model.NoticeRepository, desc); err != nil {
-			log.Error("CreateRepositoryNotice: %v", err)
-		}
-	}
-
-	// Remove wiki files if it exists.
-	if err := git.DeleteRepository(ctx, repo.WikiStorageRepo()); err != nil {
-		desc := fmt.Sprintf("Delete wiki repository files (%s): %v", repo.FullName(), err)
-		// Note we use the db.DefaultContext here rather than passing in a context as the context may be cancelled
 		if err = system_model.CreateNotice(graceful.GetManager().ShutdownContext(), system_model.NoticeRepository, desc); err != nil {
 			log.Error("CreateRepositoryNotice: %v", err)
 		}
@@ -372,23 +298,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 	if len(repo.Avatar) > 0 {
 		if err := storage.RepoAvatars.Delete(repo.CustomAvatarRelativePath()); err != nil {
 			log.Error("remove avatar file %q: %v", repo.CustomAvatarRelativePath(), err)
-			// go on
-		}
-	}
-
-	// Finally, delete action logs after the actions have already been deleted to avoid new log files
-	for _, task := range tasks {
-		err := actions_module.RemoveLogs(ctx, task.LogInStorage, task.LogFilename)
-		if err != nil {
-			log.Error("remove log file %q: %v", task.LogFilename, err)
-			// go on
-		}
-	}
-
-	// delete actions artifacts in ObjectStorage after the repo have already been deleted
-	for _, art := range artifacts {
-		if err := storage.ActionsArtifacts.Delete(art.StoragePath); err != nil {
-			log.Error("remove artifact file %q: %v", art.StoragePath, err)
 			// go on
 		}
 	}

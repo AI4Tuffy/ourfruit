@@ -58,10 +58,6 @@ func (n *paperNotifier) MigrateRepository(ctx context.Context, _, _ *user_model.
 	syncRepoPaperMetadata(ctx, repo)
 }
 
-func (n *paperNotifier) ForkRepository(ctx context.Context, _ *user_model.User, _, repo *repo_model.Repository) {
-	syncRepoPaperMetadata(ctx, repo)
-}
-
 func (n *paperNotifier) ChangeDefaultBranch(ctx context.Context, repo *repo_model.Repository) {
 	syncRepoPaperMetadata(ctx, repo)
 }

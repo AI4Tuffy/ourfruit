@@ -71,7 +71,6 @@ func TestAPIUserSearch(t *testing.T) {
 	t.Run("SystemUsers", func(t *testing.T) {
 		for _, systemUser := range []*user_model.User{
 			user_model.NewGhostUser(),
-			user_model.NewActionsUser(),
 		} {
 			t.Run(systemUser.Name, func(t *testing.T) {
 				req := NewRequestf(t, "GET", "/api/v1/users/search?uid=%d", systemUser.ID)

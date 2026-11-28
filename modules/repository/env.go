@@ -6,12 +6,10 @@ package repository
 import (
 	"os"
 	"strconv"
-	"strings"
 
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // env keys for git hooks need
@@ -19,7 +17,6 @@ const (
 	EnvRepoName     = "GITEA_REPO_NAME"
 	EnvRepoUsername = "GITEA_REPO_USER_NAME" // owner name
 	EnvRepoID       = "GITEA_REPO_ID"
-	EnvRepoIsWiki   = "GITEA_REPO_IS_WIKI"
 
 	EnvKeyID = "GITEA_KEY_ID" // public key ID
 
@@ -38,13 +35,12 @@ func PushingEnvironment(doer *user_model.User, repo *repo_model.Repository) []st
 	return FullPushingEnvironment(doer, doer, repo, repo.Name, 0, 0)
 }
 
-func DoerPushingEnvironment(doer *user_model.User, repo *repo_model.Repository, isWiki bool) []string {
+func DoerPushingEnvironment(doer *user_model.User, repo *repo_model.Repository) []string {
 	env := []string{
 		EnvAppURL + "=" + setting.AppURL,
-		EnvRepoName + "=" + repo.Name + util.Iif(isWiki, ".wiki", ""),
+		EnvRepoName + "=" + repo.Name,
 		EnvRepoUsername + "=" + repo.OwnerName,
 		EnvRepoID + "=" + strconv.FormatInt(repo.ID, 10),
-		EnvRepoIsWiki + "=" + strconv.FormatBool(isWiki),
 		EnvPusherName + "=" + doer.Name,
 		EnvPusherID + "=" + strconv.FormatInt(doer.ID, 10),
 	}
@@ -59,7 +55,6 @@ func DoerPushingEnvironment(doer *user_model.User, repo *repo_model.Repository, 
 
 // FullPushingEnvironment returns an os environment to allow hooks to work on push
 func FullPushingEnvironment(author, committer *user_model.User, repo *repo_model.Repository, repoName string, prID, prIndex int64) []string {
-	isWiki := strings.HasSuffix(repoName, ".wiki")
 	authorSig := author.NewGitSig()
 	committerSig := committer.NewGitSig()
 	environ := append(os.Environ(),
@@ -71,6 +66,6 @@ func FullPushingEnvironment(author, committer *user_model.User, repo *repo_model
 		EnvPRIndex+"="+strconv.FormatInt(prIndex, 10),
 		"SSH_ORIGINAL_COMMAND=gitea-internal",
 	)
-	environ = append(environ, DoerPushingEnvironment(committer, repo, isWiki)...)
+	environ = append(environ, DoerPushingEnvironment(committer, repo)...)
 	return environ
 }

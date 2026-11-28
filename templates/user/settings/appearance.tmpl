@@ -9,7 +9,7 @@
 			<form class="ui form" action="{{.Link}}/theme" method="post">
 				<div class="field">
 					{{ctx.Locale.Tr "settings.theme_desc"}}
-					<a class="muted" target="_blank" href="https://github.com/AI4Tuffy/ourfruit/blob/main/web_src/css/themes/" data-tooltip-content="{{ctx.Locale.Tr "settings.theme_colorblindness_prompt"}}">
+					<a class="muted" target="_blank" rel="noopener noreferrer" href="https://github.com/AI4Tuffy/ourfruit/blob/main/web_src/css/themes/" data-tooltip-content="{{ctx.Locale.Tr "settings.theme_colorblindness_prompt"}}">
 						{{svg "octicon-question"}} {{ctx.Locale.Tr "settings.theme_colorblindness_help"}}
 					</a>
 				</div>
@@ -54,7 +54,7 @@
 					</div>
 				</div>
 				<div class="field">
-					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "settings.update_language"}}</button>
+					<button type="submit" class="ui button">{{ctx.Locale.Tr "settings.update_language"}}</button>
 				</div>
 			</form>
 		</div>
@@ -82,12 +82,6 @@
 				</div>
 				<div class="inline field">
 					<div class="ui checkbox">
-						<input name="milestone" type="checkbox" {{if (call .IsCommentTypeGroupChecked "milestone")}}checked{{end}}>
-						<label>{{ctx.Locale.Tr "settings.comment_type_group_milestone"}}</label>
-					</div>
-				</div>
-				<div class="inline field">
-					<div class="ui checkbox">
 						<input name="assignee" type="checkbox" {{if (call .IsCommentTypeGroupChecked "assignee")}}checked{{end}}>
 						<label>{{ctx.Locale.Tr "settings.comment_type_group_assignee"}}</label>
 					</div>
@@ -102,12 +96,6 @@
 					<div class="ui checkbox">
 						<input name="branch" type="checkbox" {{if (call .IsCommentTypeGroupChecked "branch")}}checked{{end}}>
 						<label>{{ctx.Locale.Tr "settings.comment_type_group_branch"}}</label>
-					</div>
-				</div>
-				<div class="inline field">
-					<div class="ui checkbox">
-						<input name="time_tracking" type="checkbox" {{if (call .IsCommentTypeGroupChecked "time_tracking")}}checked{{end}}>
-						<label>{{ctx.Locale.Tr "settings.comment_type_group_time_tracking"}}</label>
 					</div>
 				</div>
 				<div class="inline field">
@@ -142,19 +130,13 @@
 					</div>
 				</div>
 				<div class="inline field">
-					<div class="ui checkbox">
-						<input name="project" type="checkbox" {{if (call .IsCommentTypeGroupChecked "project")}}checked{{end}}>
-						<label>{{ctx.Locale.Tr "settings.comment_type_group_project"}}</label>
-					</div>
-				</div>
-				<div class="inline field">
 					<div class="ui checkbox" data-tooltip-content="{{ctx.Locale.Tr "settings.hidden_comment_types.issue_ref_tooltip"}}">
 						<input name="issue_ref" type="checkbox" {{if (call .IsCommentTypeGroupChecked "issue_ref")}}checked{{end}}>
 						<label>{{ctx.Locale.Tr "settings.comment_type_group_issue_ref"}}</label>
 					</div>
 				</div>
 				<div class="field">
-					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "save"}}</button>
+					<button type="submit" class="ui button">{{ctx.Locale.Tr "save"}}</button>
 				</div>
 			</form>
 		</div>

@@ -98,9 +98,6 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 	keyword := ctx.FormTrim("q")
 	ctx.Data["Keyword"] = keyword
 
-	language := ctx.FormTrim("language")
-	ctx.Data["Language"] = language
-
 	followers, numFollowers, err := user_model.GetUserFollowers(ctx, ctx.ContextUser, ctx.Doer, db.ListOptions{
 		PageSize: pagingNum,
 		Page:     page,
@@ -123,14 +120,8 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 	archived := ctx.FormOptionalBool("archived")
 	ctx.Data["IsArchived"] = archived
 
-	fork := ctx.FormOptionalBool("fork")
-	ctx.Data["IsFork"] = fork
-
 	mirror := ctx.FormOptionalBool("mirror")
 	ctx.Data["IsMirror"] = mirror
-
-	template := ctx.FormOptionalBool("template")
-	ctx.Data["IsTemplate"] = template
 
 	private := ctx.FormOptionalBool("private")
 	ctx.Data["IsPrivate"] = private
@@ -186,12 +177,9 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 			StarredByID:        ctx.ContextUser.ID,
 			Collaborate:        optional.Some(false),
 			TopicOnly:          topicOnly,
-			Language:           language,
 			IncludeDescription: setting.UI.SearchRepoDescription,
 			Archived:           archived,
-			Fork:               fork,
 			Mirror:             mirror,
-			Template:           template,
 			IsPrivate:          private,
 		})
 		if err != nil {
@@ -213,12 +201,9 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 			WatchedByID:        ctx.ContextUser.ID,
 			Collaborate:        optional.Some(false),
 			TopicOnly:          topicOnly,
-			Language:           language,
 			IncludeDescription: setting.UI.SearchRepoDescription,
 			Archived:           archived,
-			Fork:               fork,
 			Mirror:             mirror,
-			Template:           template,
 			IsPrivate:          private,
 		})
 		if err != nil {
@@ -272,12 +257,9 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 			Private:            ctx.IsSigned,
 			Collaborate:        optional.Some(false),
 			TopicOnly:          topicOnly,
-			Language:           language,
 			IncludeDescription: setting.UI.SearchRepoDescription,
 			Archived:           archived,
-			Fork:               fork,
 			Mirror:             mirror,
-			Template:           template,
 			IsPrivate:          private,
 		})
 		if err != nil {

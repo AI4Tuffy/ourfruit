@@ -154,27 +154,6 @@
 				</div>
 			</div>
 		</div>
-		<!-- Package -->
-		<div class="seven wide column">
-			<div class="field">
-				<div class="ui checkbox">
-					<input name="package" type="checkbox" {{if .Webhook.HookEvents.Get "package"}}checked{{end}}>
-					<label>{{ctx.Locale.Tr "repo.settings.event_package"}}</label>
-					<span class="help">{{ctx.Locale.Tr "repo.settings.event_package_desc"}}</span>
-				</div>
-			</div>
-		</div>
-
-		<!-- Wiki -->
-		<div class="seven wide column">
-			<div class="field">
-				<div class="ui checkbox">
-					<input name="wiki" type="checkbox" {{if .Webhook.HookEvents.Get "wiki"}}checked{{end}}>
-					<label>{{ctx.Locale.Tr "repo.settings.event_wiki"}}</label>
-					<span class="help">{{ctx.Locale.Tr "repo.settings.event_wiki_desc"}}</span>
-				</div>
-			</div>
-		</div>
 
 		<!-- Status -->
 		<div class="seven wide column">
@@ -218,16 +197,6 @@
 					<input name="issue_label" type="checkbox" {{if .Webhook.HookEvents.Get "issue_label"}}checked{{end}}>
 					<label>{{ctx.Locale.Tr "repo.settings.event_issue_label"}}</label>
 					<span class="help">{{ctx.Locale.Tr "repo.settings.event_issue_label_desc"}}</span>
-				</div>
-			</div>
-		</div>
-		<!-- Issue Milestone -->
-		<div class="seven wide column">
-			<div class="field">
-				<div class="ui checkbox">
-					<input name="issue_milestone" type="checkbox" {{if .Webhook.HookEvents.Get "issue_milestone"}}checked{{end}}>
-					<label>{{ctx.Locale.Tr "repo.settings.event_issue_milestone"}}</label>
-					<span class="help">{{ctx.Locale.Tr "repo.settings.event_issue_milestone_desc"}}</span>
 				</div>
 			</div>
 		</div>
@@ -276,16 +245,6 @@
 				</div>
 			</div>
 		</div>
-		<!-- Pull Request Milestone -->
-		<div class="seven wide column">
-			<div class="field">
-				<div class="ui checkbox">
-					<input name="pull_request_milestone" type="checkbox" {{if .Webhook.HookEvents.Get "pull_request_milestone"}}checked{{end}}>
-					<label>{{ctx.Locale.Tr "repo.settings.event_pull_request_milestone"}}</label>
-					<span class="help">{{ctx.Locale.Tr "repo.settings.event_pull_request_milestone_desc"}}</span>
-				</div>
-			</div>
-		</div>
 		<!-- Pull Request Comment -->
 		<div class="seven wide column">
 			<div class="field">
@@ -323,30 +282,6 @@
 					<input name="pull_request_review_request" type="checkbox" {{if .Webhook.HookEvents.Get "pull_request_review_request"}}checked{{end}}>
 					<label>{{ctx.Locale.Tr "repo.settings.event_pull_request_review_request"}}</label>
 					<span class="help">{{ctx.Locale.Tr "repo.settings.event_pull_request_review_request_desc"}}</span>
-				</div>
-			</div>
-		</div>
-		<!-- Workflow Events -->
-		<div class="fourteen wide column">
-			<label>{{ctx.Locale.Tr "repo.settings.event_header_workflow"}}</label>
-		</div>
-		<!-- Workflow Run Event -->
-		<div class="seven wide column">
-			<div class="field">
-				<div class="ui checkbox">
-					<input name="workflow_run" type="checkbox" {{if .Webhook.HookEvents.Get "workflow_run"}}checked{{end}}>
-					<label>{{ctx.Locale.Tr "repo.settings.event_workflow_run"}}</label>
-					<span class="help">{{ctx.Locale.Tr "repo.settings.event_workflow_run_desc"}}</span>
-				</div>
-			</div>
-		</div>
-		<!-- Workflow Job Event -->
-		<div class="seven wide column">
-			<div class="field">
-				<div class="ui checkbox">
-					<input name="workflow_job" type="checkbox" {{if .Webhook.HookEvents.Get "workflow_job"}}checked{{end}}>
-					<label>{{ctx.Locale.Tr "repo.settings.event_workflow_job"}}</label>
-					<span class="help">{{ctx.Locale.Tr "repo.settings.event_workflow_job_desc"}}</span>
 				</div>
 			</div>
 		</div>

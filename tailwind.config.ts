@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {globSync, readFileSync} from 'node:fs';
 import {parse} from 'postcss';
 import plugin from 'tailwindcss/plugin.js';
 import type {Config} from 'tailwindcss';
@@ -18,9 +18,9 @@ function extractRootVars(css: string) {
 }
 
 const vars = extractRootVars([
-  readFileSync(new URL('web_src/css/themes/theme-gitea-light.css', import.meta.url), 'utf8'),
-  readFileSync(new URL('web_src/css/themes/theme-gitea-dark.css', import.meta.url), 'utf8'),
-].join('\n'));
+  'web_src/css/base.css',
+  ...globSync('web_src/css/themes/theme-*.css', {cwd: import.meta.dirname}).sort(),
+].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n'));
 
 export default {
   prefix: 'tw-',
@@ -61,6 +61,11 @@ export default {
       '2xl': '16px',
       '3xl': '24px',
       'full': 'var(--border-radius-full)',
+      'control': 'var(--border-radius-control)',
+      'label': 'var(--border-radius-label)',
+      'box': 'var(--border-radius-box)',
+      'overlay': 'var(--border-radius-overlay)',
+      'composer': 'var(--border-radius-composer)',
     },
     fontFamily: {
       sans: 'var(--fonts-regular)',

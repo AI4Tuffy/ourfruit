@@ -5,10 +5,8 @@ package private
 
 import (
 	"net/http"
-	"strings"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
-	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -19,10 +17,8 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/private"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
-	wiki_service "github.com/AI4Tuffy/ourfruit/services/wiki"
 )
 
 // ServNoCommand returns information about the provided keyid
@@ -75,17 +71,12 @@ func ServCommand(ctx *context.PrivateContext) {
 	// Set the basic parts of the results to return
 	results := private.ServCommandResults{
 		OwnerName:   reqOwnerName, // it might be changed if there is "renamed user redirection"
-		RepoName:    reqRepoName,  // it might be changed if there is "renamed repo redirection", or the repo is a wiki
+		RepoName:    reqRepoName,  // it might be changed if there is "renamed repo redirection"
 		PublicKeyID: keyID,
 	}
 	repoLogName := reqOwnerName + "/" + reqRepoName
 
-	if reqWikiRepoName, ok := strings.CutSuffix(reqRepoName, ".wiki"); ok {
-		// in which case we need to look at the wiki, trim the ".wiki" suffix, only use the main repo name
-		results.IsWiki = true
-		results.RepoName = reqWikiRepoName
-	}
-	unitType := util.Iif(results.IsWiki, unit.TypeWiki, unit.TypeCode)
+	unitType := unit.TypeCode
 	modeString := mode.ToString()
 
 	owner, err := user_model.GetUserByName(ctx, results.OwnerName)
@@ -133,7 +124,7 @@ func ServCommand(ctx *context.PrivateContext) {
 				owner = repo.Owner
 				results.RepoName = redirectedRepo.Name
 				results.OwnerName = redirectedRepo.OwnerName
-				repoLogName = results.OwnerName + "/" + results.RepoName + util.Iif(results.IsWiki, ".wiki", "")
+				repoLogName = results.OwnerName + "/" + results.RepoName
 			} else {
 				log.Warn("Repo %s has a redirect to repo with ID %d, but no repo with this ID could be found. Trying without redirect...", repoLogName, redirectedRepoID)
 			}
@@ -187,38 +178,19 @@ func ServCommand(ctx *context.PrivateContext) {
 	}
 	results.PublicKeyID = key.ID
 
-	var deployKey *deploykey_model.DeployKey
-	var user *user_model.User
-	if key.Type == asymkey_model.KeyTypeDeploy {
-		if repo == nil {
-			ctx.PrivateUserErrorf(http.StatusNotFound, "Cannot find repository %s", repoLogName)
+	// Get the user represented by the Key
+	user, err := user_model.GetUserByID(ctx, key.OwnerID)
+	if err != nil {
+		if user_model.IsErrUserNotExist(err) {
+			ctx.PrivateUserErrorf(http.StatusUnauthorized, "Public key %d:%s owner %d does not exist.", key.ID, key.Name, key.OwnerID)
 			return
 		}
-		deployKey, err = deploykey_model.GetDeployKeyByRepoPublicKey(ctx, repo.ID, key.ID)
-		if err != nil {
-			if deploykey_model.IsErrDeployKeyNotExist(err) {
-				ctx.PrivateUserErrorf(http.StatusNotFound, "Deploy-key %d:%s has no %q permission for %s.", key.ID, key.Name, modeString, repoLogName)
-				return
-			}
-			ctx.PrivateInternalErrorf("Unable to get deploy for public (deploy) key %d for %s, error: %v", key.ID, repoLogName, err)
-			return
-		}
-		user = user_model.NewDeployKeyUserWithKeyID(deployKey.ID)
-	} else {
-		// Get the user represented by the Key
-		user, err = user_model.GetUserByID(ctx, key.OwnerID)
-		if err != nil {
-			if user_model.IsErrUserNotExist(err) {
-				ctx.PrivateUserErrorf(http.StatusUnauthorized, "Public key %d:%s owner %d does not exist.", key.ID, key.Name, key.OwnerID)
-				return
-			}
-			ctx.PrivateInternalErrorf("Unable to get key owner %d for public key %d:%s, error: %v", key.OwnerID, key.ID, key.Name, err)
-			return
-		}
-		if !user.IsActive || user.ProhibitLogin {
-			ctx.PrivateUserErrorf(http.StatusForbidden, "Your account is disabled.")
-			return
-		}
+		ctx.PrivateInternalErrorf("Unable to get key owner %d for public key %d:%s, error: %v", key.OwnerID, key.ID, key.Name, err)
+		return
+	}
+	if !user.IsActive || user.ProhibitLogin {
+		ctx.PrivateUserErrorf(http.StatusForbidden, "Your account is disabled.")
+		return
 	}
 
 	results.UserID = user.ID
@@ -282,25 +254,7 @@ func ServCommand(ctx *context.PrivateContext) {
 		results.RepoID = repo.ID
 	}
 
-	if results.IsWiki {
-		// Ensure the wiki is enabled before we allow access to it
-		if _, err := repo.GetUnit(ctx, unit.TypeWiki); err != nil {
-			if repo_model.IsErrUnitTypeNotExist(err) {
-				ctx.PrivateUserErrorf(http.StatusForbidden, "repository wiki is disabled")
-				return
-			}
-			ctx.PrivateInternalErrorf("Failed to get the wiki unit in %-v, error: %v", repo, err)
-			return
-		}
-
-		// Finally if we're trying to touch the wiki we should init it
-		if err = wiki_service.InitWiki(ctx, repo); err != nil {
-			ctx.PrivateInternalErrorf("Failed to initialize the wiki in %-v, error: %v", repo, err)
-			return
-		}
-	}
-
-	gitRepo := util.Iif(results.IsWiki, repo.WikiStorageRepo(), repo.CodeStorageRepo())
+	gitRepo := repo.CodeStorageRepo()
 	results.RepoStoragePath = gitrepo.RepoLocalPath(gitRepo)
 	log.Debug("Serv Results: %+v", results)
 	ctx.JSON(http.StatusOK, results)

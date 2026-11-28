@@ -13,15 +13,16 @@ import {initCompReactionSelector} from './comp/ReactionSelector.ts';
 import {initRepoSettings} from './repo-settings.ts';
 import {hideElem, queryElemChildren, queryElems, showElem} from '../utils/dom.ts';
 import {initRepoIssueCommentEdit} from './repo-issue-edit.ts';
-import {initRepoMilestone} from './repo-milestone.ts';
 import {initRepoNew} from './repo-new.ts';
-import {createApp} from 'vue';
-import RepoBranchTagSelector from '../components/RepoBranchTagSelector.vue';
 import {initRepoPullMergeBox} from './repo-issue-pull.ts';
 import {initRepoIssueSidebar} from './repo-issue-sidebar.ts';
 
 function initRepoBranchTagSelector() {
-  registerGlobalInitFunc('initRepoBranchTagSelector', (elRoot: HTMLInputElement) => {
+  registerGlobalInitFunc('initRepoBranchTagSelector', async (elRoot: HTMLInputElement) => {
+    const [{createApp}, {default: RepoBranchTagSelector}] = await Promise.all([
+      import('vue'),
+      import('../components/RepoBranchTagSelector.vue'),
+    ]);
     createApp(RepoBranchTagSelector, {elRoot}).mount(elRoot);
   });
 }
@@ -52,8 +53,6 @@ export function initRepository() {
   initRepoBranchTagSelector();
   initRepoIssueSidebar();
   initRepoCommentForm();
-
-  initRepoMilestone();
 
   initRepoCloneButtons();
   initRepoSettings();

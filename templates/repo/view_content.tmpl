@@ -28,12 +28,6 @@
 		</a>
 	{{end}}
 
-	{{if and $isTreePathRoot .Repository.IsTemplate}}
-		<a role="button" class="ui primary compact button" href="{{AppSubUrl}}/repo/create?template_id={{.Repository.ID}}">
-			{{ctx.Locale.Tr "repo.use_template"}}
-		</a>
-	{{end}}
-
 	{{if not $isTreePathRoot}}
 		{{$treeNameIdxLast := Eval (len .TreeNames) "-" 1}}
 		<span class="breadcrumb">
@@ -130,9 +124,6 @@
 {{else if .IsBlame}}
 	{{template "repo/blame" .}}
 {{else}}{{/* IsViewDirectory */}}
-	{{if $isTreePathRoot}}
-		{{template "repo/code/upstream_diverging_info" .}}
-	{{end}}
 	{{template "repo/view_list" .}}
 	{{if and .ReadmeExist (or .RenderAsMarkup .IsPlainText)}}
 		{{template "repo/view_file" .}}

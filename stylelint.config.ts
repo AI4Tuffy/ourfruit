@@ -1,3 +1,4 @@
+import {globSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import type {Config} from 'stylelint';
 
@@ -6,8 +7,7 @@ export default {
   referenceFiles: [
     'web_src/css/base.css',
     'web_src/css/modules/animations.css',
-    'web_src/css/themes/theme-gitea-light.css',
-    'web_src/css/themes/theme-gitea-dark.css',
+    ...globSync('web_src/css/themes/theme-*.css', {cwd: import.meta.dirname}).sort(),
   ].map((file) => fileURLToPath(new URL(file, import.meta.url))),
   reportUnscopedDisables: true,
   reportNeedlessDisables: true,

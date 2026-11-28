@@ -32,7 +32,6 @@ func TestUserSettings(t *testing.T) {
 	t.Run("Security", testUserSettingsSecurity)
 	t.Run("Applications", testUserSettingsApplications)
 	t.Run("Keys", testUserSettingsKeys)
-	t.Run("Secrets", testUserSettingsSecrets)
 	t.Run("RenameInvalidUsername", testRenameInvalidUsername)
 	t.Run("RenameReservedUsername", testRenameReservedUsername)
 	t.Run("ChangeFullName", testChangeFullName)
@@ -221,7 +220,7 @@ func testUserSettingsDelete(t *testing.T) {
 }
 
 func testUserSettingsPages(t *testing.T) {
-	for _, page := range []string{"appearance", "packages", "packages/rules/add", "organization", "repos", "blocked_users"} {
+	for _, page := range []string{"appearance", "organization", "repos", "blocked_users"} {
 		t.Run(page, func(t *testing.T) {
 			defer tests.PrintCurrentTest(t)()
 
@@ -386,19 +385,6 @@ func testUserSettingsKeys(t *testing.T) {
 		req := NewRequest(t, "GET", "/user/settings/keys")
 		_ = session.MakeRequest(t, req, http.StatusNotFound)
 	})
-}
-
-func testUserSettingsSecrets(t *testing.T) {
-	session := loginUser(t, "user2")
-	req := NewRequest(t, "GET", "/user/settings/actions/secrets")
-	if setting.Actions.Enabled {
-		resp := session.MakeRequest(t, req, http.StatusOK)
-		doc := NewHTMLParser(t, resp.Body)
-
-		assertNavbar(t, doc)
-	} else {
-		session.MakeRequest(t, req, http.StatusNotFound)
-	}
 }
 
 func testRenameInvalidUsername(t *testing.T) {

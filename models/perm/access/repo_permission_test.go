@@ -6,7 +6,6 @@ package access
 import (
 	"testing"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	perm_model "github.com/AI4Tuffy/ourfruit/models/perm"
@@ -24,20 +23,20 @@ func TestHasAnyUnitAccess(t *testing.T) {
 	assert.False(t, perm.HasAnyUnitAccess())
 
 	perm = Permission{
-		units: []*repo_model.RepoUnit{{Type: unit.TypeWiki}},
+		units: []*repo_model.RepoUnit{{Type: unit.TypePullRequests}},
 	}
 	assert.False(t, perm.HasAnyUnitAccess())
 	assert.False(t, perm.HasAnyUnitAccessOrPublicAccess())
 
 	perm = Permission{
-		units:              []*repo_model.RepoUnit{{Type: unit.TypeWiki}},
+		units:              []*repo_model.RepoUnit{{Type: unit.TypePullRequests}},
 		everyoneAccessMode: map[unit.Type]perm_model.AccessMode{unit.TypeIssues: perm_model.AccessModeRead},
 	}
 	assert.False(t, perm.HasAnyUnitAccess())
 	assert.True(t, perm.HasAnyUnitAccessOrPublicAccess())
 
 	perm = Permission{
-		units:               []*repo_model.RepoUnit{{Type: unit.TypeWiki}},
+		units:               []*repo_model.RepoUnit{{Type: unit.TypePullRequests}},
 		anonymousAccessMode: map[unit.Type]perm_model.AccessMode{unit.TypeIssues: perm_model.AccessModeRead},
 	}
 	assert.False(t, perm.HasAnyUnitAccess())
@@ -45,12 +44,12 @@ func TestHasAnyUnitAccess(t *testing.T) {
 
 	perm = Permission{
 		AccessMode: perm_model.AccessModeRead,
-		units:      []*repo_model.RepoUnit{{Type: unit.TypeWiki}},
+		units:      []*repo_model.RepoUnit{{Type: unit.TypePullRequests}},
 	}
 	assert.True(t, perm.HasAnyUnitAccess())
 
 	perm = Permission{
-		unitsMode: map[unit.Type]perm_model.AccessMode{unit.TypeWiki: perm_model.AccessModeRead},
+		unitsMode: map[unit.Type]perm_model.AccessMode{unit.TypePullRequests: perm_model.AccessModeRead},
 	}
 	assert.True(t, perm.HasAnyUnitAccess())
 }
@@ -61,40 +60,40 @@ func TestApplyPublicAccessRepoPermission(t *testing.T) {
 		repoUnit   *repo_model.RepoUnit
 		assertRead assert.BoolAssertionFunc
 	}{
-		{nil, &repo_model.RepoUnit{Type: unit.TypeWiki, EveryoneAccessMode: perm_model.AccessModeRead}, assert.False},
-		{nil, &repo_model.RepoUnit{Type: unit.TypeWiki, AnonymousAccessMode: perm_model.AccessModeRead}, assert.True},
-		{&user_model.User{ID: 0}, &repo_model.RepoUnit{Type: unit.TypeWiki, EveryoneAccessMode: perm_model.AccessModeRead}, assert.False},
-		{&user_model.User{ID: 1}, &repo_model.RepoUnit{Type: unit.TypeWiki, EveryoneAccessMode: perm_model.AccessModeRead}, assert.True},
+		{nil, &repo_model.RepoUnit{Type: unit.TypePullRequests, EveryoneAccessMode: perm_model.AccessModeRead}, assert.False},
+		{nil, &repo_model.RepoUnit{Type: unit.TypePullRequests, AnonymousAccessMode: perm_model.AccessModeRead}, assert.True},
+		{&user_model.User{ID: 0}, &repo_model.RepoUnit{Type: unit.TypePullRequests, EveryoneAccessMode: perm_model.AccessModeRead}, assert.False},
+		{&user_model.User{ID: 1}, &repo_model.RepoUnit{Type: unit.TypePullRequests, EveryoneAccessMode: perm_model.AccessModeRead}, assert.True},
 	} {
 		perm := Permission{
 			AccessMode: perm_model.AccessModeNone,
 			units:      []*repo_model.RepoUnit{test.repoUnit},
 		}
 		finalProcessRepoUnitPermission(test.user, &perm)
-		test.assertRead(t, perm.CanRead(unit.TypeWiki))
+		test.assertRead(t, perm.CanRead(unit.TypePullRequests))
 	}
 
 	perm := Permission{
 		AccessMode: perm_model.AccessModeWrite,
 		units: []*repo_model.RepoUnit{
-			{Type: unit.TypeWiki, EveryoneAccessMode: perm_model.AccessModeRead},
+			{Type: unit.TypePullRequests, EveryoneAccessMode: perm_model.AccessModeRead},
 		},
 	}
 	finalProcessRepoUnitPermission(&user_model.User{ID: 1}, &perm)
 	// it should work the same as "EveryoneAccessMode: none" because the default AccessMode should be applied to units
-	assert.True(t, perm.CanWrite(unit.TypeWiki))
+	assert.True(t, perm.CanWrite(unit.TypePullRequests))
 
 	perm = Permission{
 		units: []*repo_model.RepoUnit{
 			{Type: unit.TypeCode}, // will be removed
-			{Type: unit.TypeWiki, EveryoneAccessMode: perm_model.AccessModeRead},
+			{Type: unit.TypePullRequests, EveryoneAccessMode: perm_model.AccessModeRead},
 		},
 		unitsMode: map[unit.Type]perm_model.AccessMode{
-			unit.TypeWiki: perm_model.AccessModeWrite,
+			unit.TypePullRequests: perm_model.AccessModeWrite,
 		},
 	}
 	finalProcessRepoUnitPermission(&user_model.User{ID: 1}, &perm)
-	assert.True(t, perm.CanWrite(unit.TypeWiki))
+	assert.True(t, perm.CanWrite(unit.TypePullRequests))
 	assert.Len(t, perm.units, 1)
 }
 
@@ -113,12 +112,12 @@ func TestUnitAccessMode(t *testing.T) {
 	} {
 		perm := Permission{AccessMode: test.accessMode}
 		if test.hasUnit {
-			perm.units = []*repo_model.RepoUnit{{Type: unit.TypeWiki}}
+			perm.units = []*repo_model.RepoUnit{{Type: unit.TypePullRequests}}
 		}
 		if test.hasMap {
-			perm.unitsMode = map[unit.Type]perm_model.AccessMode{unit.TypeWiki: perm_model.AccessModeRead}
+			perm.unitsMode = map[unit.Type]perm_model.AccessMode{unit.TypePullRequests: perm_model.AccessModeRead}
 		}
-		assert.Equal(t, test.expected, perm.UnitAccessMode(unit.TypeWiki), test.message)
+		assert.Equal(t, test.expected, perm.UnitAccessMode(unit.TypePullRequests), test.message)
 	}
 }
 
@@ -245,17 +244,8 @@ func testGetIndividualUserRepoPermission(t *testing.T) {
 func testGetDoerRepoPermission(t *testing.T) {
 	ctx := t.Context()
 
-	repo4 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 4})
 	repo1 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
-	task47 := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTask{ID: 47})
-	actionsDoer := user_model.NewActionsUserWithTaskID(task47.ID)
 	regularUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-
-	actionsPerm, err := GetDoerRepoPermission(ctx, repo4, actionsDoer)
-	require.NoError(t, err)
-	directPerm, err := GetActionsUserRepoPermission(ctx, repo4, actionsDoer, task47.ID)
-	require.NoError(t, err)
-	assert.Equal(t, directPerm, actionsPerm)
 
 	doerPerm, err := GetDoerRepoPermission(ctx, repo1, regularUser)
 	require.NoError(t, err)

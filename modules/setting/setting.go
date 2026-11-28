@@ -144,12 +144,6 @@ func loadCommonSettingsFrom(cfg ConfigProvider) error {
 	if err := loadRepoAvatarFrom(cfg); err != nil {
 		return err
 	}
-	if err := loadPackagesFrom(cfg); err != nil {
-		return err
-	}
-	if err := loadActionsFrom(cfg); err != nil {
-		return err
-	}
 	loadUIFrom(cfg)
 	loadAdminFrom(cfg)
 	loadAPIFrom(cfg)
@@ -157,7 +151,6 @@ func loadCommonSettingsFrom(cfg ConfigProvider) error {
 	loadCamoFrom(cfg)
 	loadI18nFrom(cfg)
 	loadGitFrom(cfg)
-	loadMirrorFrom(cfg)
 	loadMarkupFrom(cfg)
 	loadRedisFrom(cfg)
 	loadGlobalLockFrom(cfg)
@@ -234,7 +227,6 @@ func LoadSettings() {
 	loadIndexerFrom(CfgProvider)
 	loadTaskFrom(CfgProvider)
 	LoadQueueSettings()
-	loadProjectFrom(CfgProvider)
 	loadMimeTypeMapFrom(CfgProvider)
 	loadFederationFrom(CfgProvider)
 }

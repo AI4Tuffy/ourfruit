@@ -7,13 +7,11 @@ import (
 	"html/template"
 	"net/http"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	actions_module "github.com/AI4Tuffy/ourfruit/modules/actions"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
@@ -23,15 +21,11 @@ func DevtestPullMergeBox(ctx *context.Context) {
 	repo := &repo_model.Repository{ID: 1, OwnerName: "user2", Name: "repo1"}
 	prConfig := &repo_model.PullRequestsConfig{AllowMerge: true, AllowRebase: true, AllowRebaseMerge: true, AllowSquash: true, AllowFastForwardOnly: true, AllowManualMerge: true}
 	checks := func(statuses ...*git_model.CommitStatus) *pullCommitStatusCheckData {
-		actionsStatuses := actions_module.CommitActionsStatusMap{}
 		for i, cs := range statuses {
 			cs.ID, cs.TargetURL = int64(i+1), "#"
-			if cs.Description == "Running" {
-				actionsStatuses[cs.ID] = actions_model.StatusRunning
-			}
 		}
 		data := &pullCommitStatusCheckData{}
-		data.groupStatuses(statuses, []string{"ci/test"}, actionsStatuses, ctx.Locale)
+		data.groupStatuses(statuses, []string{"ci/test"}, ctx.Locale)
 		return data
 	}
 	status := func(context string, state commitstatus.CommitStatusState, description string) *git_model.CommitStatus {

@@ -12,7 +12,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 
-	_ "github.com/AI4Tuffy/ourfruit/models/actions"
 	_ "github.com/AI4Tuffy/ourfruit/models/system"
 
 	"github.com/stretchr/testify/assert"

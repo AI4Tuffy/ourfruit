@@ -186,14 +186,6 @@ var (
 
 	// RepoArchives represents repository archives storage
 	RepoArchives ObjectStorage = uninitializedStorage
-
-	// Packages represents packages storage
-	Packages ObjectStorage = uninitializedStorage
-
-	// Actions represents actions storage
-	Actions ObjectStorage = uninitializedStorage
-	// ActionsArtifacts Artifacts represents actions artifacts storage
-	ActionsArtifacts ObjectStorage = uninitializedStorage
 )
 
 // Init init the storage
@@ -204,8 +196,6 @@ func Init() error {
 		initRepoAvatars,
 		initLFS,
 		initRepoArchives,
-		initPackages,
-		initActions,
 	} {
 		if err := f(); err != nil {
 			return err
@@ -262,30 +252,5 @@ func initRepoAvatars() (err error) {
 func initRepoArchives() (err error) {
 	log.Info("Initialising Repository Archive storage with type: %s", setting.RepoArchive.Storage.Type)
 	RepoArchives, err = NewStorage(setting.RepoArchive.Storage.Type, setting.RepoArchive.Storage)
-	return err
-}
-
-func initPackages() (err error) {
-	if !setting.Packages.Enabled {
-		Packages = discardStorage("Packages isn't enabled")
-		return nil
-	}
-	log.Info("Initialising Packages storage with type: %s", setting.Packages.Storage.Type)
-	Packages, err = NewStorage(setting.Packages.Storage.Type, setting.Packages.Storage)
-	return err
-}
-
-func initActions() (err error) {
-	if !setting.Actions.Enabled {
-		Actions = discardStorage("Actions isn't enabled")
-		ActionsArtifacts = discardStorage("ActionsArtifacts isn't enabled")
-		return nil
-	}
-	log.Info("Initialising Actions storage with type: %s", setting.Actions.LogStorage.Type)
-	if Actions, err = NewStorage(setting.Actions.LogStorage.Type, setting.Actions.LogStorage); err != nil {
-		return err
-	}
-	log.Info("Initialising ActionsArtifacts storage with type: %s", setting.Actions.ArtifactStorage.Type)
-	ActionsArtifacts, err = NewStorage(setting.Actions.ArtifactStorage.Type, setting.Actions.ArtifactStorage)
 	return err
 }

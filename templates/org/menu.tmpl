@@ -12,19 +12,6 @@
 					<div class="ui small label">{{.RepoCount}}</div>
 				{{end}}
 			</a>
-			{{if .CanReadProjects}}
-			<a class="{{if .PageIsViewProjects}}active {{end}}item" href="{{$.Org.HomeLink}}/-/projects">
-				{{svg "octicon-project-symlink"}} {{ctx.Locale.Tr "user.projects"}}
-				{{if .ProjectCount}}
-					<div class="ui small label">{{.ProjectCount}}</div>
-				{{end}}
-			</a>
-			{{end}}
-			{{if and .IsPackageEnabled .CanReadPackages}}
-			<a class="{{if .IsPackagesPage}}active {{end}}item" href="{{$.Org.HomeLink}}/-/packages">
-				{{svg "octicon-package"}} {{ctx.Locale.Tr "packages.title"}}
-			</a>
-			{{end}}
 			{{if and .IsRepoIndexerEnabled .CanReadCode}}
 			<a class="{{if .IsCodePage}}active {{end}}item" href="{{$.Org.HomeLink}}/-/code">
 				{{svg "octicon-code"}} {{ctx.Locale.Tr "org.code"}}
@@ -42,11 +29,6 @@
 				{{if .NumTeams}}
 					<div class="ui small label">{{.NumTeams}}</div>
 				{{end}}
-			</a>
-			{{end}}
-			{{if and EnableTimetracking .IsOrganizationOwner}}
-			<a class="{{if $.PageIsOrgTimes}}active{{end}} item" href="{{$.OrgLink}}/worktime">
-				{{svg "octicon-clock"}} {{ctx.Locale.Tr "org.worktime"}}
 			</a>
 			{{end}}
 			{{if .IsOrganizationOwner}}

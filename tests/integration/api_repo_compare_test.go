@@ -10,14 +10,10 @@ import (
 	"testing"
 
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	"github.com/AI4Tuffy/ourfruit/models/unittest"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestAPICompareBranches(t *testing.T) {
@@ -78,43 +74,6 @@ func TestAPICompareBranches(t *testing.T) {
 			req = NewRequestf(t, "GET", "/api/v1/repos/user2/repo20/compare/add-csv^{/Add}...remove-files-b").AddTokenAuth(token2)
 			MakeRequest(t, req, http.StatusBadRequest)
 		})
-
-		t.Run("CompareForkOnlyCommit", func(t *testing.T) {
-			defer tests.PrintCurrentTest(t)()
-
-			user13 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 13})
-			repo11 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 11})
-			user13Sess := loginUser(t, "user13")
-			user13Token := getTokenForLoggedInUser(t, user13Sess, auth_model.AccessTokenScopeWriteRepository)
-
-			_, err := createFileInBranch(user13, repo11, createFileInBranchOptions{OldBranch: "master", NewBranch: "new-branch"}, map[string]string{"file.txt": "content"})
-			require.NoError(t, err)
-			req := NewRequestf(t, "GET", "/api/v1/repos/user12/repo10/compare/master...user13:new-branch").AddTokenAuth(user13Token)
-			resp := MakeRequest(t, req, http.StatusOK)
-			apiResp := DecodeJSON(t, resp, &api.Compare{})
-			assert.Equal(t, 1, apiResp.TotalCommits)
-			assert.Len(t, apiResp.Commits, 1)
-		})
-	})
-}
-
-func TestAPIComparePublicOnlyToken(t *testing.T) {
-	onGiteaRun(t, func(t *testing.T, _ *url.URL) {
-		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-		org26 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 26})
-		pr := createOutdatedPR(t, user, org26)
-		require.NoError(t, pr.LoadBaseRepo(t.Context()))
-		require.NoError(t, pr.LoadHeadRepo(t.Context()))
-
-		require.NoError(t, repo_model.UpdateRepositoryColsNoAutoTime(t.Context(),
-			&repo_model.Repository{ID: pr.HeadRepo.ID, IsPrivate: true}, "is_private"))
-
-		compareURL := "/api/v1/repos/" + pr.BaseRepo.FullName() + "/compare/" + pr.BaseBranch + "..." + pr.HeadRepo.OwnerName + ":" + pr.HeadBranch
-		fullToken := getUserToken(t, user.Name, auth_model.AccessTokenScopeReadRepository)
-		MakeRequest(t, NewRequest(t, "GET", compareURL).AddTokenAuth(fullToken), http.StatusOK)
-
-		publicOnlyToken := getUserToken(t, user.Name, auth_model.AccessTokenScopeReadRepository, auth_model.AccessTokenScopePublicOnly)
-		MakeRequest(t, NewRequest(t, "GET", compareURL).AddTokenAuth(publicOnlyToken), http.StatusNotFound)
 	})
 }
 
@@ -200,23 +159,6 @@ func TestAPIDownloadCompareDiffOrPatch(t *testing.T) {
 			// repo16 is private; an unauthenticated request must not leak its existence.
 			req := NewRequest(t, "GET", "/api/v1/repos/user2/repo16/compare/master...good-sign?output=diff")
 			MakeRequest(t, req, http.StatusNotFound)
-		})
-
-		t.Run("CrossRepoFork", func(t *testing.T) {
-			defer tests.PrintCurrentTest(t)()
-
-			user13 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 13})
-			repo11 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 11})
-			user13Sess := loginUser(t, "user13")
-			user13Token := getTokenForLoggedInUser(t, user13Sess, auth_model.AccessTokenScopeWriteRepository)
-
-			_, err := createFileInBranch(user13, repo11, createFileInBranchOptions{OldBranch: "master", NewBranch: "cross-repo-diff"}, map[string]string{"hello.txt": "hi\n"})
-			require.NoError(t, err)
-
-			req := NewRequest(t, "GET", "/api/v1/repos/user12/repo10/compare/master...user13:cross-repo-diff?output=diff").AddTokenAuth(user13Token)
-			resp := MakeRequest(t, req, http.StatusOK)
-			assert.Equal(t, "text/plain; charset=utf-8", resp.Header().Get("Content-Type"))
-			assert.Contains(t, resp.Body.String(), "diff --git ")
 		})
 	})
 }

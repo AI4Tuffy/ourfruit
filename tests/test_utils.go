@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
@@ -75,20 +73,6 @@ func PrepareGitRepoDirectory(t testing.TB) {
 	assert.NoError(t, unittest.SyncDirs(filepath.Join(setting.GetGiteaTestSourceRoot(), "tests/gitea-repositories-meta"), setting.RepoRootPath))
 }
 
-func PrepareArtifactsStorage(t testing.TB) {
-	// prepare actions artifacts directory and files
-	assert.NoError(t, storage.Clean(storage.ActionsArtifacts))
-
-	s, err := storage.NewStorage(setting.LocalStorageType, &setting.Storage{
-		Path: filepath.Join(filepath.Dir(setting.AppPath), "tests", "testdata", "data", "artifacts"),
-	})
-	assert.NoError(t, err)
-	assert.NoError(t, s.IterateObjects("", func(p string, obj storage.Object) error {
-		_, err = storage.Copy(storage.ActionsArtifacts, p, s, p)
-		return err
-	}))
-}
-
 func PrepareLFSStorage(t testing.TB) {
 	// load LFS object fixtures
 	// (LFS storage can be on any of several backends, including remote servers, so init it with the storage API)
@@ -103,20 +87,6 @@ func PrepareLFSStorage(t testing.TB) {
 	}))
 }
 
-func PrepareCleanPackageData(t testing.TB) {
-	// clear all package data
-	assert.NoError(t, db.TruncateBeans(t.Context(),
-		&packages_model.Package{},
-		&packages_model.PackageVersion{},
-		&packages_model.PackageFile{},
-		&packages_model.PackageBlob{},
-		&packages_model.PackageProperty{},
-		&packages_model.PackageBlobUpload{},
-		&packages_model.PackageCleanupRule{},
-	))
-	assert.NoError(t, storage.Clean(storage.Packages))
-}
-
 func PrepareTestEnv(t testing.TB, skip ...int) func() {
 	t.Helper()
 	deferFn := PrintCurrentTest(t, util.OptionalArg(skip)+1)
@@ -127,7 +97,6 @@ func PrepareTestEnv(t testing.TB, skip ...int) func() {
 	// do not add more Prepare* functions here, only call necessary ones in the related test functions
 	PrepareGitRepoDirectory(t)
 	PrepareLFSStorage(t)
-	PrepareCleanPackageData(t)
 	return deferFn
 }
 

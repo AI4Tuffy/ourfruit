@@ -127,28 +127,6 @@ func ResolveRefWithSuffix(ctx context.Context, gitRepo *git.Repository, oriRef, 
 	return git.RefNameFromCommit(commit.ID.String()), nil
 }
 
-// maxForkTraverseLevel defines the maximum levels to traverse when searching for the head repository.
-const maxForkTraverseLevel = 10
-
-// FindHeadRepo tries to find the head repository based on the base repository and head user ID.
-func FindHeadRepo(ctx context.Context, baseRepo *repo_model.Repository, headUserID int64) (*repo_model.Repository, error) {
-	if baseRepo.IsFork {
-		curRepo := baseRepo
-		for curRepo.OwnerID != headUserID { // We assume the fork deepth is not too deep.
-			if err := curRepo.GetBaseRepo(ctx); err != nil {
-				return nil, err
-			}
-			if curRepo.BaseRepo == nil {
-				return findHeadRepoFromRootBase(ctx, curRepo, headUserID, maxForkTraverseLevel)
-			}
-			curRepo = curRepo.BaseRepo
-		}
-		return curRepo, nil
-	}
-
-	return findHeadRepoFromRootBase(ctx, baseRepo, headUserID, maxForkTraverseLevel)
-}
-
 func GetHeadOwnerAndRepo(ctx context.Context, baseRepo *repo_model.Repository, compareReq *CompareRouterReq) (headOwner *user_model.User, headRepo *repo_model.Repository, err error) {
 	if compareReq.HeadOwner == "" {
 		if compareReq.HeadRepoName != "" { // unsupported syntax
@@ -170,13 +148,8 @@ func GetHeadOwnerAndRepo(ctx context.Context, baseRepo *repo_model.Repository, c
 		if headOwner.ID == baseRepo.OwnerID {
 			headRepo = baseRepo
 		} else {
-			headRepo, err = FindHeadRepo(ctx, baseRepo, headOwner.ID)
-			if err != nil {
-				return nil, nil, err
-			}
-			if headRepo == nil {
-				return nil, nil, util.ErrorWrap(util.ErrInvalidArgument, "the user %s does not have a fork of the base repository", headOwner.Name)
-			}
+			// forks are not supported, a head repo of another owner must be named explicitly
+			return nil, nil, util.ErrorWrap(util.ErrInvalidArgument, "head repo name must be specified for owner %s", headOwner.Name)
 		}
 	} else {
 		if compareReq.HeadOwner == baseRepo.Owner.Name && compareReq.HeadRepoName == baseRepo.Name {
@@ -189,33 +162,4 @@ func GetHeadOwnerAndRepo(ctx context.Context, baseRepo *repo_model.Repository, c
 		}
 	}
 	return headOwner, headRepo, nil
-}
-
-func findHeadRepoFromRootBase(ctx context.Context, baseRepo *repo_model.Repository, headUserID int64, traverseLevel int) (*repo_model.Repository, error) {
-	if traverseLevel == 0 {
-		return nil, nil //nolint:nilnil // return nil to indicate that the object does not exist
-	}
-	// test if we are lucky
-	repo, err := repo_model.GetUserFork(ctx, baseRepo.ID, headUserID)
-	if err != nil {
-		return nil, err
-	}
-	if repo != nil {
-		return repo, nil
-	}
-
-	firstLevelForkedRepos, err := repo_model.GetRepositoriesByForkID(ctx, baseRepo.ID)
-	if err != nil {
-		return nil, err
-	}
-	for _, repo := range firstLevelForkedRepos {
-		forked, err := findHeadRepoFromRootBase(ctx, repo, headUserID, traverseLevel-1)
-		if err != nil {
-			return nil, err
-		}
-		if forked != nil {
-			return forked, nil
-		}
-	}
-	return nil, nil //nolint:nilnil // return nil to indicate that the object does not exist
 }

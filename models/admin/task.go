@@ -10,16 +10,9 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/json"
-	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/migration"
-	"github.com/AI4Tuffy/ourfruit/modules/secret"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-
-	"xorm.io/builder"
 )
 
 // Task represents a task
@@ -114,42 +107,6 @@ func (task *Task) UpdateCols(ctx context.Context, cols ...string) error {
 	return err
 }
 
-// MigrateConfig returns task config when migrate repository
-func (task *Task) MigrateConfig() (*migration.MigrateOptions, error) {
-	if task.Type == structs.TaskTypeMigrateRepo {
-		var opts migration.MigrateOptions
-		err := json.Unmarshal([]byte(task.PayloadContent), &opts)
-		if err != nil {
-			return nil, err
-		}
-
-		// decrypt credentials
-		if opts.CloneAddrEncrypted != "" {
-			if opts.CloneAddr, err = secret.DecryptSecret(setting.SecretKey, opts.CloneAddrEncrypted); err != nil {
-				log.Error("Unable to decrypt CloneAddr, maybe SECRET_KEY is wrong: %v", err)
-			}
-		}
-		if opts.AuthPasswordEncrypted != "" {
-			if opts.AuthPassword, err = secret.DecryptSecret(setting.SecretKey, opts.AuthPasswordEncrypted); err != nil {
-				log.Error("Unable to decrypt AuthPassword, maybe SECRET_KEY is wrong: %v", err)
-			}
-		}
-		if opts.AuthTokenEncrypted != "" {
-			if opts.AuthToken, err = secret.DecryptSecret(setting.SecretKey, opts.AuthTokenEncrypted); err != nil {
-				log.Error("Unable to decrypt AuthToken, maybe SECRET_KEY is wrong: %v", err)
-			}
-		}
-		if opts.AWSSecretAccessKeyEncrypted != "" {
-			if opts.AWSSecretAccessKey, err = secret.DecryptSecret(setting.SecretKey, opts.AWSSecretAccessKeyEncrypted); err != nil {
-				log.Error("Unable to decrypt AWSSecretAccessKey, maybe SECRET_KEY is wrong: %v", err)
-			}
-		}
-
-		return &opts, nil
-	}
-	return nil, fmt.Errorf("Task type is %s, not Migrate Repo", task.Type.Name())
-}
-
 // ErrTaskDoesNotExist represents a "TaskDoesNotExist" kind of error.
 type ErrTaskDoesNotExist struct {
 	ID     int64
@@ -172,46 +129,7 @@ func (err ErrTaskDoesNotExist) Unwrap() error {
 	return util.ErrNotExist
 }
 
-// GetMigratingTask returns the migrating task by repo's id
-func GetMigratingTask(ctx context.Context, repoID int64) (*Task, error) {
-	task, has, err := db.Get[Task](ctx, builder.Eq{"repo_id": repoID, "`type`": structs.TaskTypeMigrateRepo})
-	if err != nil {
-		return nil, err
-	} else if !has {
-		return nil, ErrTaskDoesNotExist{0, repoID, structs.TaskTypeMigrateRepo}
-	}
-	return task, nil
-}
-
 // CreateTask creates a task on database
 func CreateTask(ctx context.Context, task *Task) error {
 	return db.Insert(ctx, task)
-}
-
-// FinishMigrateTask updates database when migrate task finished
-func FinishMigrateTask(ctx context.Context, task *Task) error {
-	task.Status = structs.TaskStatusFinished
-	task.EndTime = timeutil.TimeStampNow()
-
-	// delete credentials when we're done, they're a liability.
-	conf, err := task.MigrateConfig()
-	if err != nil {
-		return err
-	}
-	conf.AuthPassword = ""
-	conf.AuthToken = ""
-	conf.CloneAddr = util.SanitizeCredentialURLs(conf.CloneAddr)
-	conf.AuthPasswordEncrypted = ""
-	conf.AuthTokenEncrypted = ""
-	conf.CloneAddrEncrypted = ""
-	conf.AWSSecretAccessKey = ""
-	conf.AWSSecretAccessKeyEncrypted = ""
-	confBytes, err := json.Marshal(conf)
-	if err != nil {
-		return err
-	}
-	task.PayloadContent = string(confBytes)
-
-	_, err = db.GetEngine(ctx).ID(task.ID).Cols("status", "end_time", "payload_content").Update(task)
-	return err
 }

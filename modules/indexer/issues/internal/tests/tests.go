@@ -277,80 +277,6 @@ var cases = []*testIndexerCase{
 		ExpectedTotal: 3,
 	},
 	{
-		Name: "MilestoneIDs",
-		SearchOptions: &internal.SearchOptions{
-			Paginator: &db.ListOptions{
-				PageSize: 5,
-			},
-			MilestoneIDs: []int64{1, 2, 6},
-		},
-		Expected: func(t *testing.T, data map[int64]*internal.IndexerData, result *internal.SearchResult) {
-			assert.Len(t, result.Hits, 5)
-			for _, v := range result.Hits {
-				assert.Contains(t, []int64{1, 2, 6}, data[v.ID].MilestoneID)
-			}
-			assert.Equal(t, countIndexerData(data, func(v *internal.IndexerData) bool {
-				return v.MilestoneID == 1 || v.MilestoneID == 2 || v.MilestoneID == 6
-			}), result.Total)
-		},
-	},
-	{
-		Name: "no MilestoneIDs",
-		SearchOptions: &internal.SearchOptions{
-			Paginator: &db.ListOptions{
-				PageSize: 5,
-			},
-			MilestoneIDs: []int64{0},
-		},
-		Expected: func(t *testing.T, data map[int64]*internal.IndexerData, result *internal.SearchResult) {
-			assert.Len(t, result.Hits, 5)
-			for _, v := range result.Hits {
-				assert.Equal(t, int64(0), data[v.ID].MilestoneID)
-			}
-			assert.Equal(t, countIndexerData(data, func(v *internal.IndexerData) bool {
-				return v.MilestoneID == 0
-			}), result.Total)
-		},
-	},
-	{
-		Name: "ProjectIDs",
-		SearchOptions: &internal.SearchOptions{
-			Paginator: &db.ListOptions{
-				PageSize: 5,
-			},
-			ProjectIDs: []int64{1},
-		},
-		Expected: func(t *testing.T, data map[int64]*internal.IndexerData, result *internal.SearchResult) {
-			assert.Len(t, result.Hits, 5)
-			for _, v := range result.Hits {
-				assert.Contains(t, data[v.ID].ProjectIDs, int64(1))
-			}
-			assert.Equal(t, countIndexerData(data, func(v *internal.IndexerData) bool {
-				return slices.Contains(v.ProjectIDs, int64(1))
-			}), result.Total)
-		},
-	},
-	{
-		Name: "no ProjectIDs (empty array)",
-		SearchOptions: &internal.SearchOptions{
-			Paginator: &db.ListOptions{
-				PageSize: 50,
-			},
-			NoProjectOnly: true,
-		},
-		Expected: func(t *testing.T, data map[int64]*internal.IndexerData, result *internal.SearchResult) {
-			// Verify only issues with no projects are returned
-			for _, v := range result.Hits {
-				assert.Empty(t, data[v.ID].ProjectIDs, "Issue %d should have no projects", v.ID)
-			}
-			// Verify we got ALL issues with no projects
-			expectedCount := countIndexerData(data, func(v *internal.IndexerData) bool {
-				return len(v.ProjectIDs) == 0
-			})
-			assert.Equal(t, expectedCount, result.Total, "Should return all %d issues with no project", expectedCount)
-		},
-	},
-	{
 		Name: "PosterID",
 		SearchOptions: &internal.SearchOptions{
 			Paginator: &db.ListOptions{
@@ -684,10 +610,6 @@ func generateDefaultIndexerData() []*internal.IndexerData {
 			for i := range subscriberIDs {
 				subscriberIDs[i] = int64(i) + 1 // SubscriberID should not be 0
 			}
-			projectIDs := make([]int64, id%5)
-			for i := range projectIDs {
-				projectIDs[i] = int64(i) + 1 // projectID should not be 0
-			}
 			var assigneeIDs []int64
 			if issueIndex%10 != 0 {
 				assigneeID := issueIndex % 10
@@ -712,9 +634,6 @@ func generateDefaultIndexerData() []*internal.IndexerData {
 				IsClosed:           issueIndex%3 == 0,
 				LabelIDs:           labelIDs,
 				NoLabel:            len(labelIDs) == 0,
-				MilestoneID:        issueIndex % 4,
-				ProjectIDs:         projectIDs,
-				NoProject:          len(projectIDs) == 0,
 				PosterID:           id%10 + 1, // PosterID should not be 0
 				AssigneeIDs:        assigneeIDs,
 				NoAssignee:         len(assigneeIDs) == 0,

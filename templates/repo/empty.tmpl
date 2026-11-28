@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content repository quickstart">
+<main aria-label="{{.Title}}" class="page-content repository quickstart">
 	{{template "repo/header" .}}
 	<div class="ui container">
 		<div class="ui grid">
@@ -76,5 +76,5 @@ git push -u {{$gitRemoteName}} {{.Repository.DefaultBranch}}</code></pre>
 			</div>
 		</div>
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

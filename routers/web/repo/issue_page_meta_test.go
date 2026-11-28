@@ -12,7 +12,6 @@ import (
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/base"
@@ -30,17 +29,6 @@ func TestRetrieveRepoIssueMetaDataWithPrefill(t *testing.T) {
 			{ID: 101, RepoID: 1, Name: "Feature Request"},
 			{ID: 102, RepoID: 2, Name: "Other Label"},
 		},
-		[]*issues_model.Milestone{
-			{ID: 100, RepoID: 1, Name: "Release One"},
-			{ID: 101, RepoID: 1, Name: "Release Two"},
-			{ID: 102, RepoID: 1, Name: "Closed Milestone", IsClosed: true},
-			{ID: 103, RepoID: 2, Name: "Other Milestone"},
-		},
-		[]*project_model.Project{
-			{ID: 100, RepoID: 1, Title: "Open Project", Type: project_model.TypeRepository},
-			{ID: 101, RepoID: 1, Title: "Closed Project", Type: project_model.TypeRepository, IsClosed: true},
-			{ID: 102, RepoID: 2, Title: "Other Project", Type: project_model.TypeRepository},
-		},
 		[]*user_model.User{
 			{ID: 100, Name: "Alice", LowerName: "alice", IsActive: true},
 			{ID: 101, Name: "Bob", LowerName: "bob", IsActive: true},
@@ -56,8 +44,6 @@ func TestRetrieveRepoIssueMetaDataWithPrefill(t *testing.T) {
 		name        string
 		query       url.Values
 		labelIDs    []int64
-		milestoneID int64
-		projectIDs  []int64
 		assigneeIDs []int64
 	}
 	for _, tc := range []testCase{
@@ -67,27 +53,19 @@ func TestRetrieveRepoIssueMetaDataWithPrefill(t *testing.T) {
 		{
 			name: "case-insensitive names",
 			query: url.Values{
-				"label":     {"bUG,fEATURE rEQUEST"},
-				"milestone": {"rELEASE oNE"},
-				"project":   {"cLOSED pROJECT,oPEN pROJECT"},
-				"assignee":  {"bOB,aLICE"},
+				"label":    {"bUG,fEATURE rEQUEST"},
+				"assignee": {"bOB,aLICE"},
 			},
 			labelIDs:    []int64{100, 101},
-			milestoneID: 100,
-			projectIDs:  []int64{101, 100},
 			assigneeIDs: []int64{101, 100},
 		},
 		{
 			name: "mixed IDs and names with invalid values",
 			query: url.Values{
-				"label":     {"missing,102,Other Label,101,Bug,100,999"},
-				"milestone": {"missing,102,Closed Milestone,103,Other Milestone,101,Release One,999"},
-				"project":   {"missing,102,Other Project,101,Open Project,999"},
-				"assignee":  {"missing,102,OtherUser,101,Alice,999"},
+				"label":    {"missing,102,Other Label,101,Bug,100,999"},
+				"assignee": {"missing,102,OtherUser,101,Alice,999"},
 			},
 			labelIDs:    []int64{100, 101},
-			milestoneID: 102,
-			projectIDs:  []int64{101, 100},
 			assigneeIDs: []int64{101, 100},
 		},
 		{
@@ -109,13 +87,6 @@ func TestRetrieveRepoIssueMetaDataWithPrefill(t *testing.T) {
 			for _, label := range data.LabelsData.AllLabels {
 				assert.Equal(t, slices.Contains(tc.labelIDs, label.ID), label.IsChecked, label.Name)
 			}
-			assert.Equal(t, tc.milestoneID, data.MilestonesData.SelectedMilestoneID)
-			assert.Equal(t, tc.projectIDs, data.ProjectsData.SelectedProjectIDs)
-			var projectIDs []int64
-			for _, card := range data.ProjectsData.ProjectCards {
-				projectIDs = append(projectIDs, card.Project.ID)
-			}
-			assert.Equal(t, tc.projectIDs, projectIDs)
 			assert.Equal(t, base.JoinInt64s(tc.assigneeIDs, ","), data.AssigneesData.SelectedAssigneeIDs)
 		})
 	}

@@ -15,13 +15,6 @@
 					<label>{{ctx.Locale.Tr "repo.repo_size"}}</label>
 					<span {{if not (eq .Repository.Size 0)}} data-tooltip-content="{{.Repository.SizeDetailsString}}"{{end}}>{{FormatByteSize .Repository.Size}}</span>
 				</div>
-				<div class="inline field">
-					<label>{{ctx.Locale.Tr "repo.template"}}</label>
-					<div class="ui checkbox">
-						<input name="template" type="checkbox" {{if .Repository.IsTemplate}}checked{{end}}>
-						<label>{{ctx.Locale.Tr "repo.template_helper"}}</label>
-					</div>
-				</div>
 				<div class="field {{if .Err_Description}}error{{end}}">
 					<label for="description">{{ctx.Locale.Tr "repo.repo_desc"}}</label>
 					<textarea id="description" name="description" rows="2" maxlength="2048">{{.Repository.Description}}</textarea>
@@ -40,263 +33,12 @@
 				<div class="inline field">
 					{{template "shared/avatar_upload_crop" dict "LabelText" (ctx.Locale.Tr "settings.choose_new_avatar")}}
 				</div>
-				<div class="field">
-					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "settings.update_avatar"}}</button>
+				<div class="field flex-text-block tw-flex-wrap">
+					<button type="submit" class="ui button">{{ctx.Locale.Tr "settings.update_avatar"}}</button>
 					<button type="button" class="ui red button link-action" data-url="{{.Link}}/avatar/delete">{{ctx.Locale.Tr "settings.delete_current_avatar"}}</button>
 				</div>
 			</form>
 		</div>
-
-		{{/* These variables exist to make the logic in the Settings window easier to comprehend and are not used later on. */}}
-		{{$newMirrorsPartiallyEnabled := or (not .DisableNewPullMirrors) (not .DisableNewPushMirrors)}}
-		{{/* .Repository.IsMirror is not always reliable if the repository is not actively acting as a mirror because of errors. */}}
-		{{$showMirrorSettings := and (.Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeCode) (or $newMirrorsPartiallyEnabled .Repository.IsMirror .PullMirror .PushMirrors)}}
-		{{$newMirrorsEntirelyEnabled := and (not .DisableNewPullMirrors) (not .DisableNewPushMirrors)}}
-		{{$onlyNewPushMirrorsEnabled := and (not .DisableNewPushMirrors) .DisableNewPullMirrors}}
-		{{$onlyNewPullMirrorsEnabled := and .DisableNewPushMirrors (not .DisableNewPullMirrors)}}
-		{{$existingPushMirror := or .Repository.IsMirror .PushMirrors}}
-		{{$modifyBrokenPullMirror := and .Repository.IsMirror (not .PullMirror)}}
-		{{$isWorkingPullMirror := .PullMirror}}
-
-		{{if $showMirrorSettings}}
-			<h4 class="ui top attached header">
-				{{ctx.Locale.Tr "repo.settings.mirror_settings"}}
-			</h4>
-			<div class="ui attached segment">
-				{{if .Repository.IsArchived}}
-					<div class="ui warning message tw-text-center">
-						{{ctx.Locale.Tr "repo.settings.archive.mirrors_unavailable"}}
-					</div>
-				{{else}}
-					{{if $newMirrorsEntirelyEnabled}}
-						<p>
-							{{ctx.Locale.Tr "repo.settings.mirror_settings.docs"}}
-							<a target="_blank" href="https://docs.gitea.com/usage/repo-mirror#pushing-to-a-remote-repository">{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.doc_link_title"}}</a>
-						</p>
-						<p>
-							{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.pull_mirror_instructions"}}
-							<a target="_blank" href="https://docs.gitea.com/usage/repo-mirror#pulling-from-a-remote-repository">{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.doc_link_pull_section"}}</a>
-						</p>
-					{{else if $onlyNewPushMirrorsEnabled}}
-						<p>
-							{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.disabled_pull_mirror.instructions"}}
-							{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.more_information_if_disabled"}}
-							<a target="_blank" href="https://docs.gitea.com/usage/repo-mirror#pulling-from-a-remote-repository">{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.doc_link_title"}}</a>
-						</p>
-					{{else if $onlyNewPullMirrorsEnabled}}
-						<p>
-							{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.disabled_push_mirror.instructions"}}
-							{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.disabled_push_mirror.pull_mirror_warning"}}
-							{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.more_information_if_disabled"}}
-							<a target="_blank" href="https://docs.gitea.com/usage/repo-mirror#pulling-from-a-remote-repository">{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.doc_link_title"}}</a>
-						</p>
-						<p>
-							{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.disabled_push_mirror.info"}}
-							{{if $existingPushMirror}}
-								{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.can_still_use"}}
-							{{end}}
-						</p>
-					{{else}}
-						<p>{{ctx.Locale.Tr "repo.settings.mirror_settings.docs.no_new_mirrors"}} {{ctx.Locale.Tr "repo.settings.mirror_settings.docs.can_still_use"}}</p>
-					{{end}}
-
-					{{if .Repository.IsMirror}}
-					<table class="ui table">
-						<thead>
-							<tr>
-								<th class="tw-w-2/5">{{ctx.Locale.Tr "repo.settings.mirror_settings.mirrored_repository"}}</th>
-								<th>{{ctx.Locale.Tr "repo.settings.mirror_settings.direction"}}</th>
-								<th>{{ctx.Locale.Tr "repo.settings.mirror_settings.last_update"}}</th>
-								<th></th>
-							</tr>
-						</thead>
-						{{if $modifyBrokenPullMirror}}
-							{{/* even if a repo is a pull mirror (IsMirror=true), the PullMirror might still be nil if the mirror migration is broken */}}
-							<tbody>
-								<tr>
-									<td colspan="4">
-										<div class="tw-text-red tw-py-4">{{ctx.Locale.Tr "repo.settings.mirror_settings.direction.pull"}}: {{ctx.Locale.Tr "error.occurred"}}</div>
-									</td>
-								</tr>
-							</tbody>
-						{{else if $isWorkingPullMirror}}
-						<tbody>
-							<tr>
-								<td>{{.PullMirror.RemoteAddress}}</td>
-								<td>{{ctx.Locale.Tr "repo.settings.mirror_settings.direction.pull"}}</td>
-								<td>{{DateUtils.FullTime .PullMirror.UpdatedUnix}}</td>
-								<td class="tw-text-right">
-									<form method="post" class="tw-inline-block">
-										<input type="hidden" name="action" value="mirror-sync">
-										<button type="submit" class="ui primary tiny button inline">{{ctx.Locale.Tr "repo.settings.sync_mirror"}}</button>
-									</form>
-								</td>
-							</tr>
-							<tr>
-								<td colspan="4">
-									<form class="ui form" method="post">
-										{{template "base/disable_form_autofill"}}
-										<input type="hidden" name="action" value="mirror">
-										<div class="inline field {{if .Err_EnablePrune}}error{{end}}">
-											<label>{{ctx.Locale.Tr "repo.mirror_prune"}}</label>
-											<div class="ui checkbox">
-										<input id="enable_prune" name="enable_prune" type="checkbox" {{if .PullMirror.EnablePrune}}checked{{end}}>
-										<label>{{ctx.Locale.Tr "repo.mirror_prune_desc"}}</label>
-											</div>
-										</div>
-										<div class="inline field {{if .Err_Interval}}error{{end}}">
-											<label for="interval">{{ctx.Locale.Tr "repo.mirror_interval" .MinimumMirrorInterval}}</label>
-											<input id="interval" name="interval" value="{{.PullMirror.Interval}}">
-										</div>
-										{{$address := MirrorRemoteAddress ctx .Repository .PullMirror.GetRemoteName}}
-										<div class="field {{if .Err_MirrorAddress}}error{{end}}">
-											<label for="mirror_address">{{ctx.Locale.Tr "repo.mirror_address"}}</label>
-											<input id="mirror_address" name="mirror_address" value="{{$address.Address}}" required>
-											<p class="help">{{ctx.Locale.Tr "repo.mirror_address_desc"}}</p>
-										</div>
-										<details class="ui optional field" {{if $address.Username}}open{{end}}>
-											<summary class="tw-p-1">
-												{{ctx.Locale.Tr "repo.need_auth"}}
-											</summary>
-											<div class="tw-p-1">
-												<div class="inline field">
-													<label for="mirror_username">{{ctx.Locale.Tr "username"}}</label>
-													<input id="mirror_username" name="mirror_username" value="{{$address.Username}}">
-												</div>
-												<div class="inline field">
-													<label for="mirror_password">{{ctx.Locale.Tr "password"}}</label>
-													<input id="mirror_password" name="mirror_password" type="password" placeholder="{{if $address.Password}}{{ctx.Locale.Tr "repo.mirror_password_placeholder"}}{{else}}{{ctx.Locale.Tr "repo.mirror_password_blank_placeholder"}}{{end}}" value="" autocomplete="off">
-												</div>
-												<p class="help">{{ctx.Locale.Tr "repo.mirror_password_help"}}</p>
-											</div>
-										</details>
-
-										{{if .LFSStartServer}}
-										<div class="inline field">
-											<label>{{ctx.Locale.Tr "repo.mirror_lfs"}}</label>
-											<div class="ui checkbox">
-												<input id="mirror_lfs" name="mirror_lfs" type="checkbox" {{if .PullMirror.LFS}}checked{{end}}>
-												<label>{{ctx.Locale.Tr "repo.mirror_lfs_desc"}}</label>
-											</div>
-										</div>
-										<div class="field {{if .Err_LFSEndpoint}}error{{end}}">
-											<label for="mirror_lfs_endpoint">{{ctx.Locale.Tr "repo.mirror_lfs_endpoint"}}</label>
-											<input id="mirror_lfs_endpoint" name="mirror_lfs_endpoint" value="{{.PullMirror.LFSEndpoint}}" placeholder="{{ctx.Locale.Tr "repo.migrate_options_lfs_endpoint.placeholder"}}">
-											<p class="help">{{ctx.Locale.Tr "repo.mirror_lfs_endpoint_desc" "https://github.com/git-lfs/git-lfs/blob/main/docs/api/server-discovery.md#server-discovery"}}</p>
-										</div>
-										{{end}}
-										<div class="field">
-											<button type="submit" class="ui primary button">{{ctx.Locale.Tr "repo.settings.update_mirror_settings"}}</button>
-										</div>
-									</form>
-								</td>
-							</tr>
-						</tbody>
-						{{end}}{{/* end if: $modifyBrokenPullMirror / $isWorkingPullMirror */}}
-					</table>
-					{{end}}{{/* end if .Repository.IsMirror */}}
-
-					<table class="ui table">
-						<thead>
-							<tr>
-								<th class="tw-w-2/5">{{ctx.Locale.Tr "repo.settings.mirror_settings.pushed_repository"}}</th>
-								<th>{{ctx.Locale.Tr "repo.settings.mirror_settings.direction"}}</th>
-								<th>{{ctx.Locale.Tr "repo.settings.mirror_settings.last_update"}}</th>
-								<th></th>
-							</tr>
-						</thead>
-						<tbody>
-							{{range .PushMirrors}}
-							<tr>
-								<td class="tw-break-anywhere">{{.RemoteAddress}}</td>
-								<td>{{ctx.Locale.Tr "repo.settings.mirror_settings.direction.push"}} ({{.Interval}})</td>
-								<td>
-									<span class="flex-text-block">
-										{{if .LastUpdateUnix}}
-											{{DateUtils.FullTime .LastUpdateUnix}}
-										{{else}}
-											{{ctx.Locale.Tr "never"}}
-										{{end}}
-										{{if .LastError}}<span class="ui red label" data-tooltip-content="{{.LastError}}">{{ctx.Locale.Tr "error_title"}}</span>{{end}}
-									</span>
-								</td>
-								<td class="tw-text-right">
-									<button
-										type="button"
-										class="ui tiny button show-modal"
-										data-modal="#push-mirror-edit-modal"
-										data-tooltip-content="{{ctx.Locale.Tr "repo.settings.mirror_settings.push_mirror.edit_sync_time"}}"
-										data-modal-push-mirror-edit-id="{{.ID}}"
-										data-modal-push-mirror-edit-interval="{{.Interval}}"
-										data-modal-push-mirror-edit-address="{{.RemoteAddress}}"
-									>
-										{{svg "octicon-pencil" 14}}
-									</button>
-									<form method="post" class="tw-inline-block">
-										<input type="hidden" name="action" value="push-mirror-sync">
-										<input type="hidden" name="push_mirror_id" value="{{.ID}}">
-										<button type="submit" class="ui primary tiny button" data-tooltip-content="{{ctx.Locale.Tr "repo.settings.sync_mirror"}}">{{svg "octicon-sync" 14}}</button>
-									</form>
-									<form method="post" class="tw-inline-block">
-										<input type="hidden" name="action" value="push-mirror-remove">
-										<input type="hidden" name="push_mirror_id" value="{{.ID}}">
-										<button type="submit" class="ui basic red tiny button" data-tooltip-content="{{ctx.Locale.Tr "remove"}}">{{svg "octicon-trash" 14}}</button>
-									</form>
-								</td>
-							</tr>
-							{{else}}
-							<tr>
-								<td>{{ctx.Locale.Tr "repo.settings.mirror_settings.push_mirror.none"}}</td>
-							</tr>
-							{{end}}
-							{{if (not .DisableNewPushMirrors)}}
-								<tr>
-									<td colspan="4">
-										<form class="ui form" method="post">
-											{{template "base/disable_form_autofill"}}
-											<input type="hidden" name="action" value="push-mirror-add">
-											<div class="field {{if .Err_PushMirrorAddress}}error{{end}}">
-												<label for="push_mirror_address">{{ctx.Locale.Tr "repo.settings.mirror_settings.push_mirror.remote_url"}}</label>
-												<input id="push_mirror_address" name="push_mirror_address" value="{{.push_mirror_address}}" required>
-												<p class="help">{{ctx.Locale.Tr "repo.mirror_address_desc"}}</p>
-											</div>
-											<details class="ui optional field" {{if or .Err_PushMirrorAuth .push_mirror_username}}open{{end}}>
-												<summary class="tw-p-1">
-													{{ctx.Locale.Tr "repo.need_auth"}}
-												</summary>
-												<div class="tw-p-1">
-													<div class="inline field {{if .Err_PushMirrorAuth}}error{{end}}">
-														<label for="push_mirror_username">{{ctx.Locale.Tr "username"}}</label>
-														<input id="push_mirror_username" name="push_mirror_username" value="{{.push_mirror_username}}">
-													</div>
-													<div class="inline field {{if .Err_PushMirrorAuth}}error{{end}}">
-														<label for="push_mirror_password">{{ctx.Locale.Tr "password"}}</label>
-														<input id="push_mirror_password" name="push_mirror_password" type="password" value="{{.push_mirror_password}}" autocomplete="off">
-													</div>
-												</div>
-											</details>
-											<div class="field">
-												<div class="ui checkbox">
-													<input id="push_mirror_sync_on_commit" name="push_mirror_sync_on_commit" type="checkbox" {{if .push_mirror_sync_on_commit}}checked{{end}}>
-													<label for="push_mirror_sync_on_commit">{{ctx.Locale.Tr "repo.mirror_sync_on_commit"}}</label>
-												</div>
-											</div>
-											<div class="inline field {{if .Err_PushMirrorInterval}}error{{end}}">
-												<label for="push_mirror_interval">{{ctx.Locale.Tr "repo.mirror_interval" .MinimumMirrorInterval}}</label>
-												<input id="push_mirror_interval" name="push_mirror_interval" value="{{if .push_mirror_interval}}{{.push_mirror_interval}}{{else}}{{.DefaultMirrorInterval}}{{end}}">
-											</div>
-											<div class="field">
-												<button type="submit" class="ui primary button">{{ctx.Locale.Tr "repo.settings.mirror_settings.push_mirror.add"}}</button>
-											</div>
-										</form>
-									</td>
-								</tr>
-							{{end}}
-						</tbody>
-					</table>
-				{{end}}
-			</div>
-		{{end}}
 
 		{{/* FIXME: need to split the "Advance Settings" by units, there are too many options here */}}
 		<h4 class="ui top attached header">
@@ -315,47 +57,6 @@
 						<label>{{ctx.Locale.Tr "repo.code.desc"}}</label>
 					</div>
 				</div>
-
-				{{$isInternalWikiEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeWiki}}
-				{{$isExternalWikiEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeExternalWiki}}
-				{{$isWikiEnabled := or $isInternalWikiEnabled $isExternalWikiEnabled}}
-				{{$isWikiGlobalDisabled := ctx.Consts.RepoUnitTypeWiki.UnitGlobalDisabled}}
-				{{$isExternalWikiGlobalDisabled := ctx.Consts.RepoUnitTypeExternalWiki.UnitGlobalDisabled}}
-				{{$isBothWikiGlobalDisabled := and $isWikiGlobalDisabled $isExternalWikiGlobalDisabled}}
-				<div class="inline field">
-					<label>{{ctx.Locale.Tr "repo.wiki"}}</label>
-					<div class="ui checkbox{{if $isBothWikiGlobalDisabled}} disabled{{end}}"{{if $isBothWikiGlobalDisabled}} data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
-						<input class="enable-system" name="enable_wiki" type="checkbox" data-target="#wiki_box" {{if $isWikiEnabled}}checked{{end}}>
-						<label>{{ctx.Locale.Tr "repo.settings.wiki_desc"}}</label>
-					</div>
-				</div>
-				<div class="field{{if not $isWikiEnabled}} disabled{{end}}" id="wiki_box">
-					<div class="field">
-						<div class="ui radio checkbox{{if $isWikiGlobalDisabled}} disabled{{end}}"{{if $isWikiGlobalDisabled}} data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
-							<input class="enable-system-radio" name="enable_external_wiki" type="radio" value="false" data-context="#internal_wiki_box" data-target="#external_wiki_box" {{if $isInternalWikiEnabled}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.settings.use_internal_wiki"}}</label>
-						</div>
-					</div>
-					<div id="internal_wiki_box" class="field tw-pl-4 {{if not $isInternalWikiEnabled}}disabled{{end}}">
-						<div class="inline field">
-							<label>{{ctx.Locale.Tr "repo.settings.default_wiki_branch_name"}}</label>
-							<input name="default_wiki_branch" value="{{.Repository.DefaultWikiBranch}}">
-						</div>
-					</div>
-					<div class="field">
-						<div class="ui radio checkbox{{if $isExternalWikiGlobalDisabled}} disabled{{end}}"{{if $isExternalWikiGlobalDisabled}} data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
-							<input class="enable-system-radio" name="enable_external_wiki" type="radio" value="true" data-context="#internal_wiki_box" data-target="#external_wiki_box" {{if $isExternalWikiEnabled}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.settings.use_external_wiki"}}</label>
-						</div>
-					</div>
-					<div id="external_wiki_box" class="field tw-pl-4 {{if not $isExternalWikiEnabled}}disabled{{end}}">
-						<label for="external_wiki_url">{{ctx.Locale.Tr "repo.settings.external_wiki_url"}}</label>
-						<input id="external_wiki_url" name="external_wiki_url" type="url" value="{{(.Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeExternalWiki).ExternalWikiConfig.ExternalWikiURL}}">
-						<p class="help">{{ctx.Locale.Tr "repo.settings.external_wiki_url_desc"}}</p>
-					</div>
-				</div>
-
-				<div class="divider"></div>
 
 				{{$isIssuesGlobalDisabled := ctx.Consts.RepoUnitTypeIssues.UnitGlobalDisabled}}
 				{{$isExternalTrackerGlobalDisabled := ctx.Consts.RepoUnitTypeExternalTracker.UnitGlobalDisabled}}
@@ -379,20 +80,6 @@
 								<option value="writer" {{if eq $issuesCreationRestriction "writer"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_writer"}}</option>
 							</select>
 						</div>
-						{{if .Repository.CanEnableTimetracker}}
-							<div class="field">
-								<div class="ui checkbox">
-									<input name="enable_timetracker" class="enable-system" data-target="#only_contributors" type="checkbox" {{if .Repository.IsTimetrackerEnabled ctx}}checked{{end}}>
-									<label>{{ctx.Locale.Tr "repo.settings.enable_timetracker"}}</label>
-								</div>
-							</div>
-							<div class="field {{if not (.Repository.IsTimetrackerEnabled ctx)}}disabled{{end}}" id="only_contributors">
-								<div class="ui checkbox">
-									<input name="allow_only_contributors_to_track_time" type="checkbox" {{if .Repository.AllowOnlyContributorsToTrackTime ctx}}checked{{end}}>
-									<label>{{ctx.Locale.Tr "repo.settings.allow_only_contributors_to_track_time"}}</label>
-								</div>
-							</div>
-						{{end}}
 						<div class="field">
 							<div class="ui checkbox">
 								<input name="enable_issue_dependencies" type="checkbox" {{if (.Repository.IsDependenciesEnabled ctx)}}checked{{end}}>
@@ -457,50 +144,6 @@
 					</div>
 				</div>
 
-				<div class="divider"></div>
-
-				{{$isProjectsEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeProjects}}
-				{{$isProjectsGlobalDisabled := ctx.Consts.RepoUnitTypeProjects.UnitGlobalDisabled}}
-				{{$projectsUnit := .Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeProjects}}
-				<div class="inline field">
-					<label>{{ctx.Locale.Tr "repo.projects"}}</label>
-					<div class="ui checkbox{{if $isProjectsGlobalDisabled}} disabled{{end}}"{{if $isProjectsGlobalDisabled}} data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
-						<input class="enable-system" name="enable_projects" type="checkbox" data-target="#projects_box" {{if $isProjectsEnabled}}checked{{end}}>
-						<label>{{ctx.Locale.Tr "repo.settings.projects_desc"}}</label>
-					</div>
-				</div>
-				<div class="field {{if not $isProjectsEnabled}} disabled{{end}} tw-pl-4" id="projects_box">
-					<p>
-						{{ctx.Locale.Tr "repo.settings.projects_mode_desc"}}
-					</p>
-					<div class="ui dropdown selection">
-						<select name="projects_mode">
-							<option value="repo" {{if or (not $isProjectsEnabled) (eq $projectsUnit.ProjectsConfig.ProjectsMode "repo")}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.projects_mode_repo"}}</option>
-							<option value="owner" {{if or (not $isProjectsEnabled) (eq $projectsUnit.ProjectsConfig.ProjectsMode "owner")}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.projects_mode_owner"}}</option>
-							<option value="all" {{if or (not $isProjectsEnabled) (eq $projectsUnit.ProjectsConfig.ProjectsMode "all")}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.projects_mode_all"}}</option>
-						</select>
-						{{svg "octicon-triangle-down" 14 "dropdown icon"}}
-						<div class="default text">
-							{{if (eq $projectsUnit.ProjectsConfig.ProjectsMode "repo")}}
-								{{ctx.Locale.Tr "repo.settings.projects_mode_repo"}}
-							{{end}}
-							{{if (eq $projectsUnit.ProjectsConfig.ProjectsMode "owner")}}
-								{{ctx.Locale.Tr "repo.settings.projects_mode_owner"}}
-							{{end}}
-							{{if (eq $projectsUnit.ProjectsConfig.ProjectsMode "all")}}
-								{{ctx.Locale.Tr "repo.settings.projects_mode_all"}}
-							{{end}}
-						</div>
-						<div class="menu">
-							<div class="item" data-value="repo">{{ctx.Locale.Tr "repo.settings.projects_mode_repo"}}</div>
-							<div class="item" data-value="owner">{{ctx.Locale.Tr "repo.settings.projects_mode_owner"}}</div>
-							<div class="item" data-value="all">{{ctx.Locale.Tr "repo.settings.projects_mode_all"}}</div>
-						</div>
-					</div>
-				</div>
-
-				<div class="divider"></div>
-
 				{{$isReleasesEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeReleases}}
 				{{$isReleasesGlobalDisabled := ctx.Consts.RepoUnitTypeReleases.UnitGlobalDisabled}}
 				{{$releasesUnit := .Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeReleases}}
@@ -522,16 +165,6 @@
 							{{ctx.Locale.Tr "repo.settings.releases_auto_publish_enabled_by" $releasesUnit.ReleasesConfig.AutoPublishEnabledByName}}
 						{{end}}
 					</span>
-				</div>
-
-				{{$isPackagesEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypePackages}}
-				{{$isPackagesGlobalDisabled := ctx.Consts.RepoUnitTypePackages.UnitGlobalDisabled}}
-				<div class="inline field">
-					<label>{{ctx.Locale.Tr "repo.packages"}}</label>
-					<div class="ui checkbox{{if $isPackagesGlobalDisabled}} disabled{{end}}"{{if $isPackagesGlobalDisabled}} data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
-						<input class="enable-system" name="enable_packages" type="checkbox" {{if $isPackagesEnabled}}checked{{end}}>
-						<label>{{ctx.Locale.Tr "repo.settings.packages_desc"}}</label>
-					</div>
 				</div>
 
 				{{if not .IsMirror}}
@@ -718,7 +351,7 @@
 
 				<div class="divider"></div>
 				<div class="field">
-					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
+					<button type="submit" class="ui button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
 				</div>
 			</form>
 		</div>
@@ -763,7 +396,7 @@
 
 				<div class="divider"></div>
 				<div class="field">
-					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
+					<button type="submit" class="ui button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
 				</div>
 			</form>
 		</div>
@@ -783,14 +416,14 @@
 				</div>
 
 				<div class="field">
-					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
+					<button type="submit" class="ui button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
 				</div>
 			</form>
 
+			{{if .IsRepoIndexerEnabled}}
 			<div class="divider"></div>
 			<form class="ui form" method="post">
 				<input type="hidden" name="action" value="admin_index">
-				{{if .IsRepoIndexerEnabled}}
 					<h4 class="ui header">{{ctx.Locale.Tr "repo.settings.admin_code_indexer"}}</h4>
 					<div class="inline fields">
 						<label>{{ctx.Locale.Tr "repo.settings.admin_indexer_commit_sha"}}</label>
@@ -804,29 +437,11 @@
 							{{end}}
 						</span>
 						<div class="field">
-							<button type="submit" class="ui primary button" name="request_reindex_type" value="code">{{ctx.Locale.Tr "repo.settings.reindex_button"}}</button>
+							<button type="submit" class="ui button" name="request_reindex_type" value="code">{{ctx.Locale.Tr "repo.settings.reindex_button"}}</button>
 						</div>
 					</div>
-				{{end}}
-				<h4 class="ui header">{{ctx.Locale.Tr "repo.settings.admin_stats_indexer"}}</h4>
-				<div class="inline fields">
-					{{if and .StatsIndexerStatus .StatsIndexerStatus.CommitSha}}
-						<label>{{ctx.Locale.Tr "repo.settings.admin_indexer_commit_sha"}}</label>
-					{{end}}
-					<span class="field">
-						{{if and .StatsIndexerStatus .StatsIndexerStatus.CommitSha}}
-							<a rel="nofollow" class="ui sha label" href="{{.RepoLink}}/commit/{{.StatsIndexerStatus.CommitSha}}">
-								{{ShortSha .StatsIndexerStatus.CommitSha}}
-							</a>
-						{{else}}
-							<span>{{ctx.Locale.Tr "repo.settings.admin_indexer_unindexed"}}</span>
-						{{end}}
-					</span>
-					<div class="field">
-						<button type="submit" class="ui primary button" name="request_reindex_type" value="stats">{{ctx.Locale.Tr "repo.settings.reindex_button"}}</button>
-					</div>
-				</div>
 			</form>
+			{{end}}
 		</div>
 		{{end}}
 
@@ -857,28 +472,6 @@
 						</div>
 					</div>
 				{{end}}
-				{{if .Repository.IsMirror}}
-					<div class="item">
-						<div class="item-main">
-							<div class="item-title">{{ctx.Locale.Tr "repo.settings.convert"}}</div>
-							<div class="item-body">{{ctx.Locale.Tr "repo.settings.convert_desc"}}</div>
-						</div>
-						<div class="item-trailing">
-							<button type="button" class="ui basic red show-modal button" data-modal="#convert-mirror-repo-modal">{{ctx.Locale.Tr "repo.settings.convert"}}</button>
-						</div>
-					</div>
-				{{end}}
-				{{if .CanConvertFork}}
-					<div class="item">
-						<div class="item-main">
-							<div class="item-title">{{ctx.Locale.Tr "repo.settings.convert_fork"}}</div>
-							<div class="item-body">{{ctx.Locale.Tr "repo.settings.convert_fork_desc"}}</div>
-						</div>
-						<div class="item-trailing">
-							<button type="button" class="ui basic red show-modal button" data-modal="#convert-fork-repo-modal">{{ctx.Locale.Tr "repo.settings.convert_fork"}}</button>
-						</div>
-					</div>
-				{{end}}
 				<div class="item">
 					<div class="item-main">
 						<div class="item-title">{{ctx.Locale.Tr "repo.settings.transfer"}}</div>
@@ -901,17 +494,6 @@
 						{{end}}
 					</div>
 				</div>
-				{{if .Permission.CanRead ctx.Consts.RepoUnitTypeWiki}}
-					<div class="item">
-						<div class="item-main">
-							<div class="item-title">{{ctx.Locale.Tr "repo.settings.wiki_delete"}}</div>
-							<div class="item-body">{{ctx.Locale.Tr "repo.settings.wiki_delete_desc"}}</div>
-						</div>
-						<div class="item-trailing">
-							<button type="button" class="ui basic red show-modal button" data-modal="#delete-wiki-modal">{{ctx.Locale.Tr "repo.settings.wiki_delete"}}</button>
-						</div>
-					</div>
-				{{end}}
 				<div class="item">
 					<div class="item-main">
 						<div class="item-title">{{ctx.Locale.Tr "repo.settings.delete"}}</div>
@@ -921,70 +503,32 @@
 						<button type="button" class="ui basic red show-modal button" data-modal="#delete-repo-modal">{{ctx.Locale.Tr "repo.settings.delete"}}</button>
 					</div>
 				</div>
-				{{if not .Repository.IsMirror}}
-					<div class="item tw-items-center">
-						<div class="item-main">
-							{{if .Repository.IsArchived}}
-								<div class="item-title">{{ctx.Locale.Tr "repo.settings.unarchive.header"}}</div>
-								<div class="item-body">{{ctx.Locale.Tr "repo.settings.unarchive.text"}}</div>
-							{{else}}
-								<div class="item-title">{{ctx.Locale.Tr "repo.settings.archive.header"}}</div>
-								<div class="item-body">{{ctx.Locale.Tr "repo.settings.archive.text"}}</div>
-							{{end}}
-						</div>
-						<div class="item-trailing">
-							<button type="button" class="ui basic red show-modal button" data-modal="#archive-repo-modal">
-								{{if .Repository.IsArchived}}
-									{{ctx.Locale.Tr "repo.settings.unarchive.button"}}
-								{{else}}
-									{{ctx.Locale.Tr "repo.settings.archive.button"}}
-								{{end}}
-							</button>
-						</div>
+				<div class="item tw-items-center">
+					<div class="item-main">
+						{{if .Repository.IsArchived}}
+							<div class="item-title">{{ctx.Locale.Tr "repo.settings.unarchive.header"}}</div>
+							<div class="item-body">{{ctx.Locale.Tr "repo.settings.unarchive.text"}}</div>
+						{{else}}
+							<div class="item-title">{{ctx.Locale.Tr "repo.settings.archive.header"}}</div>
+							<div class="item-body">{{ctx.Locale.Tr "repo.settings.archive.text"}}</div>
+						{{end}}
 					</div>
-				{{end}}
+					<div class="item-trailing">
+						<button type="button" class="ui basic red show-modal button" data-modal="#archive-repo-modal">
+							{{if .Repository.IsArchived}}
+								{{ctx.Locale.Tr "repo.settings.unarchive.button"}}
+							{{else}}
+								{{ctx.Locale.Tr "repo.settings.archive.button"}}
+							{{end}}
+						</button>
+					</div>
+				</div>
 			</div>
 		</div>
 		{{end}}
 	</div>
 
 {{if $.CanManagerDangerZone}}
-	{{if .Repository.IsMirror}}
-		<dialog class="modal-dialog" id="convert-mirror-repo-modal">
-			<div class="header">
-				{{ctx.Locale.Tr "repo.settings.convert"}}
-			</div>
-			<div class="content">
-				<div class="ui warning message">
-					{{ctx.Locale.Tr "repo.settings.convert_notices_1"}}
-				</div>
-				{{template "repo/settings/dangerous_operation_form" (dict
-					"RepoFullName" .Repository.FullName
-					"RepoOperationLink" .Link
-					"RepoOperationAction" "convert"
-					"RepoOperationText" (ctx.Locale.Tr "repo.settings.convert_confirm")
-				)}}
-			</div>
-		</dialog>
-	{{end}}
-	{{if .CanConvertFork}}
-		<dialog class="modal-dialog" id="convert-fork-repo-modal">
-			<div class="header">
-				{{ctx.Locale.Tr "repo.settings.convert_fork"}}
-			</div>
-			<div class="content">
-				<div class="ui warning message">
-					{{ctx.Locale.Tr "repo.settings.convert_fork_notices_1"}}
-				</div>
-				{{template "repo/settings/dangerous_operation_form" (dict
-					"RepoFullName" .Repository.FullName
-					"RepoOperationLink" .Link
-					"RepoOperationAction" "convert_fork"
-					"RepoOperationText" (ctx.Locale.Tr "repo.settings.convert_fork_confirm")
-				)}}
-			</div>
-		</dialog>
-	{{end}}
 	<dialog class="modal-dialog" id="transfer-repo-modal">
 		<div class="header">
 			{{ctx.Locale.Tr "repo.settings.transfer"}}
@@ -1074,53 +618,29 @@
 		</dialog>
 	{{end}}
 
-	{{if .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeWiki}}
-	<dialog class="modal-dialog" id="delete-wiki-modal">
+	<dialog class="modal-dialog" id="archive-repo-modal">
 		<div class="header">
-			{{ctx.Locale.Tr "repo.settings.wiki_delete"}}
+			{{if .Repository.IsArchived}}
+				{{ctx.Locale.Tr "repo.settings.unarchive.header"}}
+			{{else}}
+				{{ctx.Locale.Tr "repo.settings.archive.header"}}
+			{{end}}
 		</div>
 		<div class="content">
-			<div class="ui warning message">
-				{{ctx.Locale.Tr "repo.settings.delete_notices_1"}}<br>
-				{{ctx.Locale.Tr "repo.settings.wiki_delete_notices_1" .Repository.Name}}
-			</div>
-			{{template "repo/settings/dangerous_operation_form" (dict
-				"RepoFullName" .Repository.FullName
-				"RepoOperationLink" .Link
-				"RepoOperationAction" "delete-wiki"
-				"RepoOperationText" (ctx.Locale.Tr "repo.settings.confirm_wiki_delete")
-			)}}
-		</div>
-	</dialog>
-	{{end}}
-
-	{{if not .Repository.IsMirror}}
-		<dialog class="modal-dialog" id="archive-repo-modal">
-			<div class="header">
+			<p>
 				{{if .Repository.IsArchived}}
-					{{ctx.Locale.Tr "repo.settings.unarchive.header"}}
+					{{ctx.Locale.Tr "repo.settings.unarchive.text"}}
 				{{else}}
-					{{ctx.Locale.Tr "repo.settings.archive.header"}}
+					{{ctx.Locale.Tr "repo.settings.archive.text"}}
 				{{end}}
-			</div>
-			<div class="content">
-				<p>
-					{{if .Repository.IsArchived}}
-						{{ctx.Locale.Tr "repo.settings.unarchive.text"}}
-					{{else}}
-						{{ctx.Locale.Tr "repo.settings.archive.text"}}
-					{{end}}
-				</p>
-			</div>
-			<form action="{{.Link}}" method="post">
-				<input type="hidden" name="action" value="{{if .Repository.IsArchived}}unarchive{{else}}archive{{end}}">
-				<input type="hidden" name="repo_id" value="{{.Repository.ID}}">
-				{{template "base/modal_actions_confirm" .}}
-			</form>
-		</dialog>
-	{{end}}
+			</p>
+		</div>
+		<form action="{{.Link}}" method="post">
+			<input type="hidden" name="action" value="{{if .Repository.IsArchived}}unarchive{{else}}archive{{end}}">
+			<input type="hidden" name="repo_id" value="{{.Repository.ID}}">
+			{{template "base/modal_actions_confirm" .}}
+		</form>
+	</dialog>
 {{end}}
-
-{{template "repo/settings/push_mirror_sync_modal" .}}
 
 {{template "repo/settings/layout_footer" .}}

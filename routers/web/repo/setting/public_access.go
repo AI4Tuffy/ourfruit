@@ -81,26 +81,6 @@ func repoUnitPublicAccesses(ctx *context.Context) []*repoUnitPublicAccess {
 			DisplayName:       ctx.Locale.TrString("repo.releases"),
 			PublicAccessTypes: []string{paAnonymousRead, paEveryoneRead},
 		},
-		{
-			UnitType:          unit.TypeWiki,
-			DisplayName:       ctx.Locale.TrString("repo.wiki"),
-			PublicAccessTypes: []string{paAnonymousRead, paEveryoneRead, paEveryoneWrite},
-		},
-		{
-			UnitType:          unit.TypeProjects,
-			DisplayName:       ctx.Locale.TrString("repo.projects"),
-			PublicAccessTypes: []string{paAnonymousRead, paEveryoneRead},
-		},
-		{
-			UnitType:          unit.TypePackages,
-			DisplayName:       ctx.Locale.TrString("repo.packages"),
-			PublicAccessTypes: []string{paAnonymousRead, paEveryoneRead},
-		},
-		{
-			UnitType:          unit.TypeActions,
-			DisplayName:       ctx.Locale.TrString("repo.actions"),
-			PublicAccessTypes: []string{paAnonymousRead, paEveryoneRead},
-		},
 	}
 	for _, ua := range accesses {
 		ua.FormKey = "repo-unit-access-" + strconv.Itoa(int(ua.UnitType))

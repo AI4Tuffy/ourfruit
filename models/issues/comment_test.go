@@ -9,7 +9,6 @@ import (
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -69,10 +68,6 @@ func TestCreateComment(t *testing.T) {
 			assert.Equal(t, comment.IssueID, comment.Issue.ID)
 			require.NotNil(t, comment.Label)
 			assert.Equal(t, comment.LabelID, comment.Label.ID)
-			require.NotNil(t, comment.Milestone)
-			assert.Equal(t, comment.MilestoneID, comment.Milestone.ID)
-			require.NotNil(t, comment.OldMilestone)
-			assert.Equal(t, comment.OldMilestoneID, comment.OldMilestone.ID)
 			require.NotNil(t, comment.Assignee)
 			assert.Equal(t, comment.AssigneeID, comment.Assignee.ID)
 			require.NotNil(t, comment.DependentIssue)
@@ -89,8 +84,6 @@ func TestCreateComment(t *testing.T) {
 		assert.Equal(t, user_model.GhostUserID, missing.Assignee.ID)
 		assert.Nil(t, missing.Issue)
 		assert.Nil(t, missing.Label)
-		assert.Nil(t, missing.Milestone)
-		assert.Nil(t, missing.OldMilestone)
 		assert.Nil(t, missing.DependentIssue)
 		assert.Empty(t, missing.Attachments)
 	})
@@ -170,25 +163,6 @@ func TestCreateComment(t *testing.T) {
 		updatedIssue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: issue.ID})
 		unittest.AssertInt64InRange(t, now, then, int64(updatedIssue.UpdatedUnix))
 		assert.Nil(t, comment.CommentMetaData)
-
-		ctx := issues_model.WithProjectWorkflow(t.Context(), project_model.WorkflowEventItemClosed)
-		comment, err = issues_model.CreateComment(ctx, &issues_model.CreateCommentOptions{
-			Type:               issues_model.CommentTypeProjectColumn,
-			Doer:               doer,
-			Repo:               repo,
-			Issue:              issue,
-			ProjectColumnID:    5,
-			ProjectColumnTitle: "Done",
-			ProjectTitle:       "Board",
-		})
-		require.NoError(t, err)
-		assert.Equal(t, &issues_model.CommentMetaData{
-			ProjectColumnID:      5,
-			ProjectColumnTitle:   "Done",
-			ProjectTitle:         "Board",
-			ProjectWorkflowEvent: project_model.WorkflowEventItemClosed,
-			SpecialDoerName:      issues_model.SpecialDoerNameProjectWorkflow,
-		}, unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: comment.ID}).CommentMetaData)
 	})
 }
 

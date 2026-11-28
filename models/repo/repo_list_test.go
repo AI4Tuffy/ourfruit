@@ -143,13 +143,13 @@ func getTestCases() []struct {
 		},
 		{
 			name:  "AllPublic/PublicRepositoriesOfUserIncludingCollaborative",
-			opts:  repo_model.SearchRepoOptions{ListOptions: db.ListOptions{Page: 1, PageSize: 10}, OwnerID: 15, AllPublic: true, Template: optional.Some(false)},
-			count: 34,
+			opts:  repo_model.SearchRepoOptions{ListOptions: db.ListOptions{Page: 1, PageSize: 10}, OwnerID: 15, AllPublic: true},
+			count: 36,
 		},
 		{
 			name:  "AllPublic/PublicAndPrivateRepositoriesOfUserIncludingCollaborative",
-			opts:  repo_model.SearchRepoOptions{ListOptions: db.ListOptions{Page: 1, PageSize: 10}, OwnerID: 15, Private: true, AllPublic: true, AllLimited: true, Template: optional.Some(false)},
-			count: 39,
+			opts:  repo_model.SearchRepoOptions{ListOptions: db.ListOptions{Page: 1, PageSize: 10}, OwnerID: 15, Private: true, AllPublic: true, AllLimited: true},
+			count: 41,
 		},
 		{
 			name:  "AllPublic/PublicAndPrivateRepositoriesOfUserIncludingCollaborativeByName",
@@ -163,13 +163,8 @@ func getTestCases() []struct {
 		},
 		{
 			name:  "AllPublic/PublicRepositoriesOfOrganization",
-			opts:  repo_model.SearchRepoOptions{ListOptions: db.ListOptions{Page: 1, PageSize: 10}, OwnerID: 17, AllPublic: true, Collaborate: optional.Some(false), Template: optional.Some(false)},
-			count: 34,
-		},
-		{
-			name:  "AllTemplates",
-			opts:  repo_model.SearchRepoOptions{ListOptions: db.ListOptions{Page: 1, PageSize: 10}, Template: optional.Some(true)},
-			count: 2,
+			opts:  repo_model.SearchRepoOptions{ListOptions: db.ListOptions{Page: 1, PageSize: 10}, OwnerID: 17, AllPublic: true, Collaborate: optional.Some(false)},
+			count: 36,
 		},
 		{
 			name:  "OwnerSlashRepoSearch",
@@ -428,16 +423,8 @@ func testSearchRepositoryCases(t *testing.T) {
 						assert.False(t, repo.IsPrivate)
 					}
 
-					if testCase.opts.Fork.Value() && testCase.opts.Mirror.Value() {
-						assert.True(t, repo.IsFork && repo.IsMirror)
-					} else {
-						if testCase.opts.Fork.Has() {
-							assert.Equal(t, testCase.opts.Fork.Value(), repo.IsFork)
-						}
-
-						if testCase.opts.Mirror.Has() {
-							assert.Equal(t, testCase.opts.Mirror.Value(), repo.IsMirror)
-						}
+					if testCase.opts.Mirror.Has() {
+						assert.Equal(t, testCase.opts.Mirror.Value(), repo.IsMirror)
 					}
 
 					if testCase.opts.OwnerID > 0 && !testCase.opts.AllPublic {
@@ -517,32 +504,6 @@ func TestFindCodeSearchRepoIDsRequiresCodeUnit(t *testing.T) {
 	}
 }
 
-func TestFindUserActionsAccessibleOwnerRepoIDs(t *testing.T) {
-	require.NoError(t, unittest.PrepareTestDatabase())
-	// user2 is on org3's owner team, so it can access org3's private repo3 (which has the actions unit)
-	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-
-	// org3 is a public org owning repo3 (private) and repo32 (public), both with the actions unit
-	const orgID = 3
-	require.NoError(t, db.Insert(t.Context(), &repo_model.RepoUnit{RepoID: 32, Type: unit.TypeActions, Config: &repo_model.ActionsConfig{}}))
-
-	all, err := repo_model.SearchRepositoryIDsByCondition(t.Context(), repo_model.UserActionsAccessibleOwnerRepoCond(orgID, user))
-	require.NoError(t, err)
-	assert.Contains(t, all, int64(3), "without public-only the private repo's actions are listed")
-
-	scopedUser := *user
-	scopedUser.ExtDoerData = user_model.NewTokenExtDoerData(user_model.CredentialAccessToken, 1, "public-only,read:repository")
-	publicOnly, err := repo_model.SearchRepositoryIDsByCondition(t.Context(), repo_model.UserActionsAccessibleOwnerRepoCond(orgID, &scopedUser))
-	require.NoError(t, err)
-	assert.NotContains(t, publicOnly, int64(3), "a public-only token must not list a private repo's actions")
-	assert.Contains(t, publicOnly, int64(32), "a public repo under a public owner stays listed")
-
-	admin := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
-	assert.Nil(t, repo_model.FindUserActionsAccessibleOwnerRepoIDsSubQuery(orgID, admin))
-	admin.ExtDoerData = scopedUser.ExtDoerData
-	assert.NotNil(t, repo_model.FindUserActionsAccessibleOwnerRepoIDsSubQuery(orgID, admin))
-}
-
 // TestUserOrgUnitRepoCondTeamAuthorize pins team.authorize vs team_unit.access_mode
 func TestUserOrgUnitRepoCondTeamAuthorize(t *testing.T) {
 	require.NoError(t, unittest.PrepareTestDatabase())
@@ -554,16 +515,18 @@ func TestUserOrgUnitRepoCondTeamAuthorize(t *testing.T) {
 		return ids
 	}
 
-	// Owner team5 has no Actions team_unit row but still grants via authorize=owner.
-	assert.Contains(t, accessibleRepoIDs(18, 17, unit.TypeActions), int64(24))
+	// Owner team5 has no Releases team_unit row when deleted, still grants via authorize=owner.
+	_, err := db.GetEngine(t.Context()).Exec("DELETE FROM team_unit WHERE team_id IN (2, 5) AND type=?", unit.TypeReleases)
+	require.NoError(t, err)
+	assert.Contains(t, accessibleRepoIDs(18, 17, unit.TypeReleases), int64(24))
 
-	// team2 is "authorize=write" with Projects team_unit but no Actions row.
-	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeProjects), int64(3))
-	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeActions), int64(3))
+	// team2 is "authorize=write" with Code team_unit but no Releases row.
+	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeCode), int64(3))
+	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeReleases), int64(3))
 
-	// now team2 is "authorize=none", no Actions row.
-	_, err := db.GetEngine(t.Context()).Exec("UPDATE team SET authorize=0 WHERE id=2")
+	// now team2 is "authorize=none", no Releases row.
+	_, err = db.GetEngine(t.Context()).Exec("UPDATE team SET authorize=0 WHERE id=2")
 	assert.NoError(t, err)
-	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeProjects), int64(3))
-	assert.NotContains(t, accessibleRepoIDs(4, 3, unit.TypeActions), int64(3))
+	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeCode), int64(3))
+	assert.NotContains(t, accessibleRepoIDs(4, 3, unit.TypeReleases), int64(3))
 }

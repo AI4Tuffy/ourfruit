@@ -187,22 +187,6 @@ func setRepoVisibility(ctx context.Context, repo *repo_model.Repository, private
 			}
 		}
 
-		shouldUpdateForks := private
-		if !private && repo.Owner.Visibility != structs.VisibleTypePrivate {
-			shouldUpdateForks = true
-		}
-		if shouldUpdateForks {
-			forkRepos, err := repo_model.GetRepositoriesByForkID(ctx, repo.ID)
-			if err != nil {
-				return fmt.Errorf("getRepositoriesByForkID: %w", err)
-			}
-			for _, forkRepo := range forkRepos {
-				if err = setRepoVisibility(ctx, forkRepo, private); err != nil {
-					return fmt.Errorf("setRepoVisibility[%d]: %w", forkRepo.ID, err)
-				}
-			}
-		}
-
 		// If visibility is changed, we need to update the issue indexer.
 		// Since the data in the issue indexer have field to indicate if the repo is public or not.
 		issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
@@ -313,31 +297,12 @@ func updateRepository(ctx context.Context, repo *repo_model.Repository, visibili
 			return err
 		}
 
-		forkRepos, err := repo_model.GetRepositoriesByForkID(ctx, repo.ID)
-		if err != nil {
-			return fmt.Errorf("getRepositoriesByForkID: %w", err)
-		}
-		for i := range forkRepos {
-			forkRepos[i].IsPrivate = repo.IsPrivate || repo.Owner.Visibility == structs.VisibleTypePrivate
-			if err = updateRepository(ctx, forkRepos[i], true); err != nil {
-				return fmt.Errorf("updateRepository[%d]: %w", forkRepos[i].ID, err)
-			}
-		}
-
 		// If visibility is changed, we need to update the issue indexer.
 		// Since the data in the issue indexer have field to indicate if the repo is public or not.
 		issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
 	}
 
 	return nil
-}
-
-func HasWiki(ctx context.Context, repo *repo_model.Repository) bool {
-	hasWiki, err := git.IsRepositoryExist(ctx, repo.WikiStorageRepo())
-	if err != nil {
-		log.Error("gitrepo.IsRepositoryExist: %v", err)
-	}
-	return hasWiki && err == nil
 }
 
 // CheckCreateRepository check if doer could create a repository in new owner

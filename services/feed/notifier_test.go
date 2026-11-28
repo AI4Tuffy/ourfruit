@@ -15,7 +15,6 @@ import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 
 	_ "github.com/AI4Tuffy/ourfruit/models"
-	_ "github.com/AI4Tuffy/ourfruit/models/actions"
 
 	"github.com/stretchr/testify/assert"
 )

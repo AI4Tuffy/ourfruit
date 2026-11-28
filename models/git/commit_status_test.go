@@ -13,7 +13,6 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/cache"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 
@@ -182,36 +181,4 @@ func TestFindRepoRecentCommitStatusContexts(t *testing.T) {
 	if assert.Len(t, contexts, 1) {
 		assert.Equal(t, "compliance/lint-backend", contexts[0])
 	}
-}
-
-func TestCommitStatusesApplyDoerPermission(t *testing.T) {
-	assert.NoError(t, unittest.PrepareTestDatabase())
-
-	// repo4 is public and has the actions unit, repo2 is private and owned by someone else
-	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 4})
-	otherRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 2})
-	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
-
-	visibleURL := repo.Link() + "/actions/runs/1/jobs/1"
-	statuses := []*git_model.CommitStatus{
-		{
-			RepoID:    repo.ID,
-			TargetURL: visibleURL,
-		},
-		{
-			RepoID:    otherRepo.ID,
-			TargetURL: otherRepo.Link() + "/actions/runs/1/jobs/1",
-		},
-		{
-			RepoID:    repo.ID,
-			TargetURL: "https://mycicd.org/1",
-		},
-	}
-
-	git_model.CommitStatusesApplyDoerPermission(cache.WithCacheContext(t.Context()), doer, statuses)
-	assert.Equal(t, visibleURL, statuses[0].TargetURL)
-	assert.Empty(t, statuses[1].TargetURL)
-	assert.Equal(t, "https://mycicd.org/1", statuses[2].TargetURL)
-	assert.NotNil(t, statuses[0].Repo)
-	assert.Same(t, statuses[0].Repo, statuses[2].Repo)
 }

@@ -577,10 +577,6 @@ func updateUserWhitelist(ctx context.Context, repo *repo_model.Repository, curre
 
 	whitelist = make([]int64, 0, len(newWhitelist))
 	for _, userID := range newWhitelist {
-		if userID == user_model.ActionsUserID || userID == user_model.DeployKeyUserID {
-			whitelist = append(whitelist, userID)
-			continue
-		}
 		user, err := user_model.GetUserByID(ctx, userID)
 		if err != nil {
 			return nil, fmt.Errorf("GetUserByID [user_id: %d, repo_id: %d]: %w", userID, repo.ID, err)
@@ -690,12 +686,4 @@ func RemoveUserIDFromProtectedBranch(ctx context.Context, p *ProtectedBranch, us
 // RemoveTeamIDFromProtectedBranch removes all team ids from protected branch options
 func RemoveTeamIDFromProtectedBranch(ctx context.Context, p *ProtectedBranch, teamID int64) error {
 	return removeIDsFromProtectedBranch(ctx, p, 0, teamID)
-}
-
-func (protectBranch *ProtectedBranch) HasDeployKeyPush() bool {
-	return slices.Contains(protectBranch.WhitelistUserIDs, user_model.DeployKeyUserID)
-}
-
-func (protectBranch *ProtectedBranch) HasDeployKeyForcePush() bool {
-	return slices.Contains(protectBranch.ForcePushAllowlistUserIDs, user_model.DeployKeyUserID)
 }

@@ -11,7 +11,6 @@ import (
 
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/auth/password"
@@ -276,8 +275,6 @@ func DeleteAccount(ctx *context.Context) {
 			ctx.JSONError(ctx.Tr("form.still_own_repo"))
 		case org_model.IsErrUserHasOrgs(err):
 			ctx.JSONError(ctx.Tr("form.still_has_org"))
-		case packages_model.IsErrUserOwnPackages(err):
-			ctx.JSONError(ctx.Tr("form.still_own_packages"))
 		case user_model.IsErrDeleteLastAdminUser(err):
 			ctx.JSONError(ctx.Tr("auth.last_admin"))
 		default:

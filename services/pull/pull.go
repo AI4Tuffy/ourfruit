@@ -53,7 +53,6 @@ type NewPullRequestOptions struct {
 	AssigneeIDs     []int64
 	Reviewers       []*user_model.User
 	TeamReviewers   []*organization.Team
-	ProjectIDs      []int64
 }
 
 // NewPullRequest creates new pull request with labels for repository.
@@ -92,8 +91,6 @@ func NewPullRequest(ctx context.Context, basePerm access_model.Permission, opts 
 		}
 	}
 
-	canAssignProject := basePerm.CanWrite(unit.TypePullRequests) || basePerm.CanWrite(unit.TypeProjects)
-
 	if err := checkPullRequestBranchMergeable(ctx, pr); err != nil {
 		return err
 	}
@@ -101,7 +98,6 @@ func NewPullRequest(ctx context.Context, basePerm access_model.Permission, opts 
 	assigneeCommentMap := make(map[int64]*issues_model.Comment)
 	assignees := make(map[int64]*user_model.User)
 	var reviewNotifiers []*issue_service.ReviewRequestNotifier
-	var addedProjectIDs []int64
 	err = db.WithTx(ctx, func(ctx context.Context) error {
 		err := issues_model.NewPullRequest(ctx, repo, issue, labelIDs, uuids, pr)
 		if err != nil {
@@ -120,12 +116,6 @@ func NewPullRequest(ctx context.Context, basePerm access_model.Permission, opts 
 			}
 			assignees[assigneeID] = assignee
 			assigneeCommentMap[assigneeID] = comment
-		}
-
-		if len(opts.ProjectIDs) > 0 && canAssignProject {
-			if addedProjectIDs, _, err = issues_model.IssueAssignOrRemoveProject(ctx, issue, issue.Poster, opts.ProjectIDs); err != nil {
-				return err
-			}
 		}
 
 		pr.Issue = issue
@@ -197,13 +187,9 @@ func NewPullRequest(ctx context.Context, basePerm access_model.Permission, opts 
 	if len(issue.Labels) > 0 {
 		notify_service.IssueChangeLabels(ctx, issue.Poster, issue, issue.Labels, nil)
 	}
-	if issue.Milestone != nil {
-		notify_service.IssueChangeMilestone(ctx, issue.Poster, issue, 0)
-	}
 	for _, assignee := range assignees {
 		notify_service.IssueChangeAssignee(ctx, issue.Poster, issue, assignee, false, assigneeCommentMap[assignee.ID])
 	}
-	notify_service.IssueChangeProjects(ctx, issue.Poster, issue, addedProjectIDs, nil)
 
 	return nil
 }

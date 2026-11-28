@@ -7,14 +7,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"path"
 	"strings"
 	"testing"
 
-	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
-	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/models/issues"
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -24,78 +20,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 )
-
-func TestPullCreate_CommitStatus(t *testing.T) {
-	onGiteaRun(t, func(t *testing.T, u *url.URL) {
-		session := loginUser(t, "user1")
-		testRepoFork(t, session, "user2", "repo1", "user1", "repo1", "")
-		testEditFileToNewBranch(t, session, "user1", "repo1", "master", "status1", "README.md", "status1")
-
-		req := NewRequestWithValues(t, "POST", "/user1/repo1/compare/master...status1",
-			map[string]string{
-				"title": "pull request from status1",
-			},
-		)
-		session.MakeRequest(t, req, http.StatusOK)
-
-		req = NewRequest(t, "GET", "/user1/repo1/pulls")
-		resp := session.MakeRequest(t, req, http.StatusOK)
-		NewHTMLParser(t, resp.Body)
-
-		// Request repository commits page
-		req = NewRequest(t, "GET", "/user1/repo1/pulls/1/commits")
-		resp = session.MakeRequest(t, req, http.StatusOK)
-		doc := NewHTMLParser(t, resp.Body)
-
-		// Get first commit URL
-		commitURL, exists := doc.doc.Find("#commits-table tbody tr td.sha a").Last().Attr("href")
-		assert.True(t, exists)
-		assert.NotEmpty(t, commitURL)
-
-		commitID := path.Base(commitURL)
-
-		statusList := []commitstatus.CommitStatusState{
-			commitstatus.CommitStatusPending,
-			commitstatus.CommitStatusError,
-			commitstatus.CommitStatusFailure,
-			commitstatus.CommitStatusWarning,
-			commitstatus.CommitStatusSuccess,
-		}
-
-		statesIcons := map[commitstatus.CommitStatusState]string{
-			commitstatus.CommitStatusPending: "octicon-dot-fill",
-			commitstatus.CommitStatusSuccess: "octicon-check",
-			commitstatus.CommitStatusError:   "gitea-exclamation",
-			commitstatus.CommitStatusFailure: "octicon-x",
-			commitstatus.CommitStatusWarning: "gitea-exclamation",
-		}
-
-		testCtx := NewAPITestContext(t, "user1", "repo1", auth_model.AccessTokenScopeWriteRepository)
-
-		// Update commit status, and check if icon is updated as well
-		for _, status := range statusList {
-			// Call API to add status for commit
-			t.Run("CreateStatus", doAPICreateCommitStatusTest(testCtx, commitID, status, "testci"))
-
-			req = NewRequest(t, "GET", "/user1/repo1/pulls/1/commits")
-			resp = session.MakeRequest(t, req, http.StatusOK)
-			doc = NewHTMLParser(t, resp.Body)
-
-			commitURL, exists = doc.doc.Find("#commits-table tbody tr td.sha a").Last().Attr("href")
-			assert.True(t, exists)
-			assert.NotEmpty(t, commitURL)
-			assert.Equal(t, commitID, path.Base(commitURL))
-
-			cls, ok := doc.doc.Find("#commits-table tbody tr td.message .commit-status").Last().Attr("class")
-			assert.True(t, ok)
-			assert.Contains(t, cls, statesIcons[status])
-		}
-
-		repo1 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{OwnerName: "user1", Name: "repo1"})
-		css := unittest.AssertExistsAndLoadBean(t, &git_model.CommitStatusSummary{RepoID: repo1.ID, SHA: commitID})
-		assert.Equal(t, commitstatus.CommitStatusSuccess, css.State)
-	})
-}
 
 func doAPICreateCommitStatusTest(ctx APITestContext, ref string, state commitstatus.CommitStatusState, statusContext string) func(*testing.T) {
 	return func(t *testing.T) {
@@ -107,37 +31,6 @@ func doAPICreateCommitStatusTest(ctx APITestContext, ref string, state commitsta
 		}).AddTokenAuth(ctx.Token)
 		ctx.Session.MakeRequest(t, req, ctx.ExpectedCode)
 	}
-}
-
-func TestPullCreate_EmptyChangesWithDifferentCommits(t *testing.T) {
-	// Merge must continue if commits SHA are different, even if content is same
-	// Reason: gitflow and merging master back into develop, where is high possibility, there are no changes
-	// but just commit saying "Merge branch". And this meta commit can be also tagged,
-	// so we need to have this meta commit also in develop branch.
-	onGiteaRun(t, func(t *testing.T, u *url.URL) {
-		session := loginUser(t, "user1")
-		testRepoFork(t, session, "user2", "repo1", "user1", "repo1", "")
-		testEditFileToNewBranch(t, session, "user1", "repo1", "master", "status1", "README.md", "status1")
-		testEditFile(t, session, "user1", "repo1", "status1", "README.md", "# repo1\n\nDescription for repo1")
-
-		req := NewRequestWithValues(t, "POST", "/user1/repo1/compare/master...status1",
-			map[string]string{
-				"title": "pull request from status1",
-			},
-		)
-		session.MakeRequest(t, req, http.StatusOK)
-
-		req = NewRequest(t, "GET", "/user1/repo1/pulls/1")
-		resp := session.MakeRequest(t, req, http.StatusOK)
-		doc := NewHTMLParser(t, resp.Body)
-
-		text := strings.TrimSpace(doc.doc.Find(".merge-section").Text())
-		assert.Contains(t, text, "The changes on this branch are already on the target branch. This will be an empty commit.")
-		assert.Contains(t, text, "This pull request can be merged automatically.")
-		mergeForm := parsePullMergeFormProps(t, doc)
-		assert.True(t, mergeForm.CanMergeNow)
-		assert.Equal(t, "merge", mergeForm.MergeStyles[0].Name)
-	})
 }
 
 func TestPullCreate_EmptyChangesWithSameCommits(t *testing.T) {

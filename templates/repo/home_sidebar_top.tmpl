@@ -78,8 +78,5 @@
 		<a class="flex-text-block muted" href="{{.RepoLink}}/watchers">
 			{{svg "octicon-eye"}} <b>{{CountFmt .Repository.NumWatches}}</b> {{ctx.Locale.Tr "repo.watchers"}}
 		</a>
-		<a class="flex-text-block muted" href="{{.RepoLink}}/forks">
-			{{svg "octicon-repo-forked"}} <b>{{CountFmt .Repository.NumForks}}</b> {{ctx.Locale.Tr "repo.forks"}}
-		</a>
 	</div>
 </div>

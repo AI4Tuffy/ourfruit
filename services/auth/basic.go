@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -27,8 +26,7 @@ var (
 
 // BasicMethodName is the constant name of the basic authentication method
 const (
-	BasicMethodName       = "basic"
-	DeployTokenMethodName = "deploy_token"
+	BasicMethodName = "basic"
 )
 
 // Basic implements the Auth interface and authenticates requests (API requests
@@ -108,12 +106,6 @@ func (b *Basic) VerifyAuthToken(req *http.Request, w http.ResponseWriter, store 
 		log.Error("GetAccessTokenBySHA: %v", err)
 	}
 
-	// check task token
-	task, err := actions_model.GetRunningTaskByToken(req.Context(), authToken)
-	if err == nil && task != nil {
-		log.Trace("Basic Authorization: Valid AccessToken for task[%d]", task.ID)
-		return user_model.NewActionsUserWithTaskID(task.ID), nil
-	}
 	return nil, nil //nolint:nilnil // the auth method is not applicable
 }
 

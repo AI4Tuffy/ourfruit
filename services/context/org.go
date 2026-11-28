@@ -145,7 +145,6 @@ func OrgAssignment(orgAssignmentOpts OrgAssignmentOptions) func(ctx *Context) {
 		}
 		ctx.Data["IsOrganizationOwner"] = ctx.Org.IsOwner
 		ctx.Data["IsOrganizationMember"] = ctx.Org.IsMember
-		ctx.Data["IsPackageEnabled"] = setting.Packages.Enabled
 		ctx.Data["IsRepoIndexerEnabled"] = setting.Indexer.RepoIndexerEnabled
 		ctx.Data["IsPublicMember"] = func(uid int64) bool {
 			is, _ := organization.IsPublicMembership(ctx, ctx.Org.Organization.ID, uid)
@@ -234,8 +233,6 @@ func OrgAssignment(orgAssignmentOpts OrgAssignmentOptions) func(ctx *Context) {
 		}
 		ctx.Data["ContextUser"] = ctx.ContextUser
 
-		ctx.Data["CanReadProjects"] = ctx.Org.CanReadAnyRepoUnit(ctx, unit.TypeProjects)
-		ctx.Data["CanReadPackages"] = ctx.Org.CanReadAnyRepoUnit(ctx, unit.TypePackages)
 		ctx.Data["CanReadCode"] = ctx.Org.CanReadAnyRepoUnit(ctx, unit.TypeCode)
 
 		ctx.Data["IsFollowing"] = ctx.Doer != nil && user_model.IsFollowing(ctx, ctx.Doer.ID, ctx.ContextUser.ID)

@@ -24,9 +24,6 @@ var hiddenCommentTypeGroups = hiddenCommentTypeGroupsType{
 	"label": {
 		/*7*/ issues_model.CommentTypeLabel,
 	},
-	"milestone": {
-		/*8*/ issues_model.CommentTypeMilestone,
-	},
 	"assignee": {
 		/*9*/ issues_model.CommentTypeAssignees,
 	},
@@ -36,14 +33,6 @@ var hiddenCommentTypeGroups = hiddenCommentTypeGroupsType{
 	"branch": {
 		/*11*/ issues_model.CommentTypeDeleteBranch,
 		/*25*/ issues_model.CommentTypeChangeTargetBranch,
-	},
-	"time_tracking": {
-		/*12*/ issues_model.CommentTypeStartTracking,
-		/*13*/ issues_model.CommentTypeStopTracking,
-		/*14*/ issues_model.CommentTypeAddTimeManual,
-		/*15*/ issues_model.CommentTypeCancelTracking,
-		/*26*/ issues_model.CommentTypeDeleteTimeManual,
-		/*38*/ issues_model.CommentTypeChangeTimeEstimate,
 	},
 	"deadline": {
 		/*16*/ issues_model.CommentTypeAddedDeadline,
@@ -63,10 +52,6 @@ var hiddenCommentTypeGroups = hiddenCommentTypeGroupsType{
 	},
 	"pull_request_push": {
 		/*29*/ issues_model.CommentTypePullRequestPush,
-	},
-	"project": {
-		/*30*/ issues_model.CommentTypeProject,
-		/*31*/ issues_model.CommentTypeProjectColumn,
 	},
 	"issue_ref": {
 		/*33*/ issues_model.CommentTypeChangeIssueRef,

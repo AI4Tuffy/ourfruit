@@ -9,14 +9,11 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/container"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -158,44 +155,20 @@ func GetPullRequestCommitStatusState(ctx context.Context, pr *issues_model.PullR
 	return MergeRequiredContextsCommitStatus(commitStatuses, requiredContexts), nil
 }
 
-// GetLatestPullCommitStatuses returns a pull request head commit's latest statuses without workflow_dispatch runs', which don't count for pull requests
+// GetLatestPullCommitStatuses returns a pull request head commit's latest statuses.
 func GetLatestPullCommitStatuses(ctx context.Context, repoID int64, sha string) ([]*git_model.CommitStatus, error) {
-	statuses, err := git_model.GetLatestCommitStatus(ctx, repoID, sha, db.ListOptionsAll)
-	return slices.DeleteFunc(statuses, func(status *git_model.CommitStatus) bool {
-		return status.CreatorID == user_model.ActionsUserID && strings.HasSuffix(status.Context, " (workflow_dispatch)")
-	}), err
+	return git_model.GetLatestCommitStatus(ctx, repoID, sha, db.ListOptionsAll)
 }
 
-// EffectiveRequiredContexts returns the required status-check contexts to enforce, drawn from:
-//  1. every required scoped workflow's status-check patterns effective for the repo (always)
-//  2. each given protected branch rule's own configured contexts, only when that rule's status check is enabled
-//
-// Passing no rule or a single nil rule yields nothing, not even scoped patterns.
-// A single rule yields that rule's effective contexts.
-// Passing several rules unions their effective contexts; this is used when the governing rule is not yet known.
+// EffectiveRequiredContexts returns the required status-check contexts to enforce, drawn from
+// each given protected branch rule's own configured contexts, only when that rule's status check is enabled.
 func EffectiveRequiredContexts(ctx context.Context, repo *repo_model.Repository, pbs ...*git_model.ProtectedBranch) ([]string, error) {
 	// No protection rule in effect: nothing is required.
 	if len(pbs) == 0 || (len(pbs) == 1 && pbs[0] == nil) {
 		return nil, nil
 	}
 
-	sources, err := actions_model.GetEffectiveScopedWorkflowSources(ctx, repo.OwnerID)
-	if err != nil {
-		return nil, fmt.Errorf("GetEffectiveScopedWorkflowSources: %w", err)
-	}
-
 	required := make(container.Set[string])
-
-	// Every required scoped workflow's admin-authored status-check patterns, matched must-present-and-pass:
-	// a required scoped check that posts no matching status blocks the merge.
-	for _, source := range sources {
-		for _, cfg := range source.WorkflowConfigs {
-			if !cfg.Required {
-				continue
-			}
-			required.AddMultiple(cfg.Patterns...)
-		}
-	}
 
 	// Union the configured contexts of every rule whose own status check is enabled (a disabled rule contributes none)
 	for _, pb := range pbs {

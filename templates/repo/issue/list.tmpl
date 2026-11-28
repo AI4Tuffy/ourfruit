@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content repository issue-list">
+<main aria-label="{{.Title}}" class="page-content repository issue-list">
 	{{template "repo/header" .}}
 	<div class="ui container">
 	{{template "base/alert" .}}
@@ -19,7 +19,6 @@
 		<div class="list-header flex-text-block">
 			{{template "repo/issue/search" .}}
 			<a class="ui small button" href="{{.RepoLink}}/labels">{{ctx.Locale.Tr "repo.labels"}}</a>
-			<a class="ui small button" href="{{.RepoLink}}/milestones">{{ctx.Locale.Tr "repo.milestones"}}</a>
 
 			{{if $.ShowNewIssueButton}}
 				<a class="ui small primary button issue-list-new" href="{{.RepoLink}}/issues/new{{if .NewIssueChooseTemplate}}/choose{{end}}">{{ctx.Locale.Tr "repo.issues.new"}}</a>
@@ -35,15 +34,6 @@
 		<div id="issue-actions" class="issue-list-toolbar tw-hidden">
 			<div class="issue-list-toolbar-left">
 				{{template "repo/issue/openclose" .}}
-				<!-- Total Tracked Time -->
-				{{if .TotalTrackedTime}}
-					<div class="ui compact tiny secondary menu">
-						<span class="item" data-tooltip-content='{{ctx.Locale.Tr "tracked_time_summary"}}'>
-							{{svg "octicon-clock"}}
-							{{.TotalTrackedTime | Sec2Hour}}
-						</span>
-					</div>
-				{{end}}
 			</div>
 			<div class="issue-list-toolbar-right">
 				{{template "repo/issue/filter_actions" .}}
@@ -51,5 +41,5 @@
 		</div>
 		{{template "shared/issuelist" dict "listType" "repo"}}
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

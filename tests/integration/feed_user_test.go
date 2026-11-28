@@ -64,9 +64,9 @@ func TestFeedUser(t *testing.T) {
 		req := NewRequest(t, "GET", tc.link).SetHeader("Accept", tc.accept).AddBasicAuth("user2", tc.token)
 		assert.Equal(t, tc.visible, strings.Contains(MakeRequest(t, req, http.StatusOK).Body.String(), tc.privateMarker), tc.link)
 	}
-	readPackage := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadPackage)
+	readNotification := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadNotification)
 	for _, link := range []string{"/user2.rss", "/org3.rss"} {
-		MakeRequest(t, NewRequest(t, "GET", link).AddBasicAuth("user2", readPackage), http.StatusForbidden)
+		MakeRequest(t, NewRequest(t, "GET", link).AddBasicAuth("user2", readNotification), http.StatusForbidden)
 	}
 
 	t.Run("Repo", func(t *testing.T) {

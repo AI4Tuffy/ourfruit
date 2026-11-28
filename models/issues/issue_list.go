@@ -8,7 +8,6 @@ import (
 	"fmt"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/container"
@@ -128,70 +127,6 @@ func (issues IssueList) LoadLabels(ctx context.Context) error {
 	for _, issue := range issues {
 		issue.Labels = issueLabels[issue.ID]
 		issue.isLabelsLoaded = true
-	}
-	return nil
-}
-
-func (issues IssueList) getMilestoneIDs() []int64 {
-	return container.FilterSlice(issues, func(issue *Issue) (int64, bool) {
-		return issue.MilestoneID, true
-	})
-}
-
-func (issues IssueList) LoadMilestones(ctx context.Context) error {
-	milestoneIDs := issues.getMilestoneIDs()
-	if len(milestoneIDs) == 0 {
-		return nil
-	}
-
-	milestoneMaps := make(map[int64]*Milestone, len(milestoneIDs))
-	err := db.QueryAndProcessByChunk(milestoneIDs, func(chunk []int64) (out []*Milestone, err error) {
-		err = db.GetEngine(ctx).In("id", chunk).Find(&out)
-		return out, err
-	}, func(milestone *Milestone) error {
-		milestoneMaps[milestone.ID] = milestone
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-
-	for _, issue := range issues {
-		issue.Milestone = milestoneMaps[issue.MilestoneID]
-		issue.isMilestoneLoaded = true
-	}
-	return nil
-}
-
-func (issues IssueList) LoadProjects(ctx context.Context) error {
-	issueIDs := issues.getIssueIDs()
-	issueProjectMaps := make(map[int64][]*project_model.Project, len(issues))
-
-	type projectWithIssueID struct {
-		*project_model.Project `xorm:"extends"`
-		IssueID                int64
-	}
-
-	err := db.QueryAndProcessByChunk(issueIDs, func(chunk []int64) (out []*projectWithIssueID, err error) {
-		err = db.GetEngine(ctx).
-			Table("project").
-			Select("project.*, project_issue.issue_id").
-			Join("INNER", "project_issue", "project.id = project_issue.project_id").
-			In("project_issue.issue_id", chunk).
-			OrderBy("project_issue.issue_id ASC, project.id ASC").
-			Find(&out)
-		return out, err
-	}, func(project *projectWithIssueID) error {
-		issueProjectMaps[project.IssueID] = append(issueProjectMaps[project.IssueID], project.Project)
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("IssueList.LoadProjects: %w", err)
-	}
-
-	for _, issue := range issues {
-		issue.Projects = issueProjectMaps[issue.ID]
-		issue.isProjectsLoaded = true
 	}
 	return nil
 }
@@ -327,56 +262,6 @@ func (issues IssueList) loadComments(ctx context.Context, cond builder.Cond) (er
 	return nil
 }
 
-func (issues IssueList) loadTotalTrackedTimes(ctx context.Context) (err error) {
-	type totalTimesByIssue struct {
-		IssueID int64
-		Time    int64
-	}
-	if len(issues) == 0 {
-		return nil
-	}
-	trackedTimes := make(map[int64]int64, len(issues))
-
-	reposMap := make(map[int64]*repo_model.Repository, len(issues))
-	for _, issue := range issues {
-		reposMap[issue.RepoID] = issue.Repo
-	}
-	repos := repo_model.RepositoryListOfMap(reposMap)
-
-	if err := repos.LoadUnits(ctx); err != nil {
-		return err
-	}
-
-	ids := make([]int64, 0, len(issues))
-	for _, issue := range issues {
-		if issue.Repo.IsTimetrackerEnabled(ctx) {
-			ids = append(ids, issue.ID)
-		}
-	}
-
-	err = db.QueryAndProcessByChunk(ids, func(chunk []int64) (out []*totalTimesByIssue, err error) {
-		// select issue_id, sum(time) from tracked_time where issue_id in (<issue ids in current page>) group by issue_id
-		err = db.GetEngine(ctx).Table("tracked_time").
-			Where("deleted = ?", false).
-			Select("issue_id, sum(time) as time").
-			In("issue_id", chunk).
-			GroupBy("issue_id").
-			Find(&out)
-		return out, err
-	}, func(totalTime *totalTimesByIssue) error {
-		trackedTimes[totalTime.IssueID] = totalTime.Time
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("IssueList.loadTotalTrackedTimes: %w", err)
-	}
-
-	for _, issue := range issues {
-		issue.TotalTrackedTime = trackedTimes[issue.ID]
-	}
-	return nil
-}
-
 func (issues IssueList) LoadPinOrder(ctx context.Context) error {
 	if len(issues) == 0 {
 		return nil
@@ -424,24 +309,12 @@ func (issues IssueList) LoadAttributes(ctx context.Context) error {
 		return fmt.Errorf("issue.loadAttributes: LoadLabels: %w", err)
 	}
 
-	if err := issues.LoadMilestones(ctx); err != nil {
-		return fmt.Errorf("issue.loadAttributes: LoadMilestones: %w", err)
-	}
-
-	if err := issues.LoadProjects(ctx); err != nil {
-		return fmt.Errorf("issue.loadAttributes: loadProjects: %w", err)
-	}
-
 	if err := issues.LoadAssignees(ctx); err != nil {
 		return fmt.Errorf("issue.loadAttributes: loadAssignees: %w", err)
 	}
 
 	if err := issues.LoadPullRequests(ctx); err != nil {
 		return fmt.Errorf("issue.loadAttributes: loadPullRequests: %w", err)
-	}
-
-	if err := issues.loadTotalTrackedTimes(ctx); err != nil {
-		return fmt.Errorf("issue.loadAttributes: loadTotalTrackedTimes: %w", err)
 	}
 
 	return nil

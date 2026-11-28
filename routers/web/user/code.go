@@ -29,7 +29,6 @@ func CodeSearch(ctx *context.Context) {
 		return
 	}
 
-	ctx.Data["IsPackageEnabled"] = setting.Packages.Enabled
 	ctx.Data["Title"] = ctx.Tr("explore.code")
 	ctx.Data["IsCodePage"] = true
 

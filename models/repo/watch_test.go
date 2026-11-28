@@ -79,12 +79,12 @@ func TestWatchIfAuto(t *testing.T) {
 		isWrite   bool
 		count     int
 	}{
-		{false, 8, true, prevCount},                           // Must not add watch
-		{false, 10, true, prevCount},                          // Should not add watch
-		{true, 8, true, prevCount},                            // Must not add watch (user 8 has "don't watch" set)
-		{true, 12, false, prevCount},                          // Should not add watch (read operation)
-		{true, 12, true, prevCount + 1},                       // Should add watch (write operation)
-		{true, user_model.ActionsUserID, true, prevCount + 1}, // Should not add watch (system user should not be able to watch)
+		{false, 8, true, prevCount},                         // Must not add watch
+		{false, 10, true, prevCount},                        // Should not add watch
+		{true, 8, true, prevCount},                          // Must not add watch (user 8 has "don't watch" set)
+		{true, 12, false, prevCount},                        // Should not add watch (read operation)
+		{true, 12, true, prevCount + 1},                     // Should add watch (write operation)
+		{true, user_model.GhostUserID, true, prevCount + 1}, // Should not add watch (system user should not be able to watch)
 	} {
 		setting.Service.AutoWatchOnChanges = test.autoWatch
 		assert.NoError(t, repo_model.WatchIfAuto(t.Context(), test.userID, 1, test.isWrite))

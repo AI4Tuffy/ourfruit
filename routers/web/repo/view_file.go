@@ -17,7 +17,6 @@ import (
 	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/actions"
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git/attribute"
@@ -228,14 +227,6 @@ func prepareFileView(ctx *context.Context, entry *git.TreeEntry) {
 		if issueConfigErr != nil {
 			ctx.Data["FileError"] = strings.TrimSpace(issueConfigErr.Error())
 		}
-	} else if actions.IsWorkflow(ctx.Repo.TreePath) {
-		content, err := actions.GetContentFromEntry(ctx, ctx.Repo.GitRepo, entry)
-		if err != nil {
-			log.Error("actions.GetContentFromEntry: %v", err)
-		}
-		if _, workFlowErr := actions.GetEventsFromContent(content); workFlowErr != nil {
-			ctx.Data["FileError"] = ctx.Locale.Tr("actions.runs.invalid_workflow_helper", workFlowErr.Error())
-		}
 	} else if issue_service.IsCodeOwnerFile(ctx.Repo.TreePath) {
 		if data, err := blob.GetBlobContent(ctx, setting.UI.MaxDisplayFileSize); err == nil {
 			_, warnings := issue_model.GetCodeOwnersFromContent(ctx, data)
@@ -314,10 +305,6 @@ func prepareFileViewEditorButtons(ctx *context.Context) bool {
 	}
 
 	if !ctx.Repo.CanWriteToBranch(ctx, ctx.Doer, ctx.Repo.BranchName) {
-		ctx.Data["CanEditFile"] = true
-		ctx.Data["EditFileTooltip"] = ctx.Tr("repo.editor.fork_before_edit")
-		ctx.Data["CanDeleteFile"] = true
-		ctx.Data["DeleteFileTooltip"] = ctx.Tr("repo.editor.must_have_write_access")
 		return true
 	}
 

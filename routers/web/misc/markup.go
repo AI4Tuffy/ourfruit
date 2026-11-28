@@ -6,7 +6,6 @@ package misc
 
 import (
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/common"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -15,6 +14,5 @@ import (
 // Markup render markup document to HTML
 func Markup(ctx *context.Context) {
 	form := web.GetForm[*api.MarkupOption](ctx)
-	mode := util.Iif(form.Wiki, "wiki", form.Mode) //nolint:staticcheck // form.Wiki is deprecated
-	common.RenderMarkup(ctx.Base, ctx.Repo, mode, form.Text, form.Context, form.FilePath)
+	common.RenderMarkup(ctx.Base, ctx.Repo, form.Mode, form.Text, form.Context, form.FilePath)
 }

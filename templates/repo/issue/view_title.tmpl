@@ -23,7 +23,7 @@
 			{{if .PageIsPaperDiscussions}}
 			<a class="ui small basic button" href="{{.RepoLink}}/discussions">{{ctx.Locale.Tr "repo.paper.discussions"}}</a>
 			{{else if not .Issue.IsPull}}
-			<a role="button" class="ui small primary button" href="{{.RepoLink}}/issues/new{{if .NewIssueChooseTemplate}}/choose{{end}}">{{ctx.Locale.Tr "repo.issues.new"}}</a>
+			<a role="button" class="ui small basic button" href="{{.RepoLink}}/issues/new{{if .NewIssueChooseTemplate}}/choose{{end}}">{{ctx.Locale.Tr "repo.issues.new"}}</a>
 			{{end}}
 		</div>
 	</div>
@@ -40,9 +40,9 @@
 		</div>
 	</form>
 	{{end}}
-	<div class="issue-title-meta flex-text-block">
+	<div class="issue-title-meta flex-text-block tw-flex-wrap">
 		{{if .PageIsPaperDiscussions}}
-			<span class="flex-text-inline">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discussions"}}</span>
+			<span class="flex-text-inline tw-shrink-0">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discussions"}}</span>
 		{{else if .HasMerged}}
 			<div class="ui purple label issue-state-label">{{svg "octicon-git-merge" 16 "tw-mr-1"}} {{if eq .Issue.PullRequest.Status 3}}{{ctx.Locale.Tr "repo.pulls.manually_merged"}}{{else}}{{ctx.Locale.Tr "repo.pulls.merged"}}{{end}}</div>
 		{{else if .Issue.IsClosed}}
@@ -63,7 +63,7 @@
 					{{$headHref = HTMLFormat `<a href="%s">%s</a> <button type="button" class="btn interact-fg tw-align-[calc(0.5cap-7px)]" data-tooltip-content="%s" data-clipboard-text="%s">%s</button>` .HeadBranchLink $headHref (ctx.Locale.Tr "copy_branch") .HeadTarget (svg "octicon-copy" 14)}}
 				{{else}}
 					{{if .Issue.PullRequest.IsAgitFlow}}
-						{{$headHref = HTMLFormat `%s <a href="%s" target="_blank"><span class="ui label basic tiny" data-tooltip-content="%s">AGit</span></a>` $headHref "https://docs.gitea.com/usage/agit" (ctx.Locale.Tr "repo.pull.agit_documentation")}}
+						{{$headHref = HTMLFormat `%s <a href="%s" target="_blank" rel="noopener noreferrer"><span class="ui label basic tiny" data-tooltip-content="%s">AGit</span></a>` $headHref "https://docs.gitea.com/usage/agit" (ctx.Locale.Tr "repo.pull.agit_documentation")}}
 					{{else}}
 						{{$headHref = HTMLFormat `<span class="tw-line-through" data-tooltip-content="%s">%s</span>` (ctx.Locale.Tr "form.target_branch_not_exist") $headHref}}
 					{{end}}

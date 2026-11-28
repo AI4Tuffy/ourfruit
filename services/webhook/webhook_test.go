@@ -26,7 +26,6 @@ import (
 
 func TestWebhookService(t *testing.T) {
 	unittest.PrepareTestEnv(t)
-	t.Run("GetSlackHook", testWebhookGetSlackHook)
 	t.Run("PrepareWebhooks", testWebhookPrepare)
 	t.Run("AssigneeChanges", testWebhookAssigneeChanges)
 	t.Run("PrepareBranchFilterMatch", testWebhookPrepareBranchFilterMatch)
@@ -85,16 +84,38 @@ func testWebhookAssigneeChanges(t *testing.T) {
 	}
 }
 
-func testWebhookGetSlackHook(t *testing.T) {
-	w := &webhook_model.Webhook{
-		Meta: `{"channel": "foo", "username": "username", "color": "blue"}`,
+func TestToHookDelivery(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		payloadVersion int
+		requestContent string
+		body           string
+	}{
+		{"legacy payload", 1, `{"headers":{"Authorization":"stored credential","authorization":"lowercase credential","Content-Type":"application/json"}}`, "payload"},
+		{"recorded body", 1, `{"body":"sent body"}`, "sent body"},
+		{"empty current body", 2, `{}`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			task := &webhook_model.HookTask{
+				PayloadVersion: tc.payloadVersion,
+				PayloadContent: "payload",
+				RequestContent: tc.requestContent,
+			}
+			task.AfterLoad()
+			delivery := ToHookDelivery(task)
+			require.NotNil(t, delivery.Request)
+			assert.Equal(t, tc.body, delivery.Request.Body)
+			if task.RequestInfo.Headers != nil {
+				assert.Equal(t, map[string]string{
+					"Authorization": "******",
+					"authorization": "******",
+					"Content-Type":  "application/json",
+				}, delivery.Request.Headers)
+				assert.Equal(t, "stored credential", task.RequestInfo.Headers["Authorization"])
+				assert.Equal(t, "lowercase credential", task.RequestInfo.Headers["authorization"])
+			}
+		})
 	}
-	slackHook := GetSlackHook(w)
-	assert.Equal(t, SlackMeta{
-		Channel:  "foo",
-		Username: "username",
-		Color:    "blue",
-	}, *slackHook)
 }
 
 func testWebhookPrepare(t *testing.T) {
@@ -197,7 +218,7 @@ func testPrepareTestWebhookIgnoresGates(t *testing.T) {
 			ChooseEvents: true,
 			BranchFilter: "dev",
 			HookEvents: webhook_module.HookEvents{
-				webhook_module.HookEventWorkflowRun: true,
+				webhook_module.HookEventIssues: true,
 			},
 		},
 	}

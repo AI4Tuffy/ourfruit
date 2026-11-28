@@ -7,29 +7,13 @@ import (
 	"net/http"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
-	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
-// UpdatePublicKeyInRepo update public key and deploy key updates
+// UpdatePublicKeyInRepo updates the last-used time of a public key
 func UpdatePublicKeyInRepo(ctx *context.PrivateContext) {
 	keyID := ctx.PathParamInt64("id")
-	repoID := ctx.PathParamInt64("repoid")
 	if err := asymkey_model.UpdatePublicKeyUpdated(ctx, keyID); err != nil {
-		ctx.PrivateInternalErrorf("%v", err)
-		return
-	}
-
-	deployKey, err := deploykey_model.GetDeployKeyByRepoPublicKey(ctx, repoID, keyID)
-	if err != nil {
-		if deploykey_model.IsErrDeployKeyNotExist(err) {
-			ctx.PlainText(http.StatusOK, "success")
-			return
-		}
-		ctx.PrivateInternalErrorf("%v", err)
-		return
-	}
-	if err = deploykey_model.UpdateDeployKeyLastUsed(ctx, deployKey.ID); err != nil {
 		ctx.PrivateInternalErrorf("%v", err)
 		return
 	}

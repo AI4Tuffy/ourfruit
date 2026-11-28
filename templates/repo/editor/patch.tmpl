@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content repository file editor edit">
+<main aria-label="{{.Title}}" class="page-content repository file editor edit">
 	{{template "repo/header" .}}
 	<div class="ui container">
 		{{template "base/alert" .}}
@@ -40,5 +40,5 @@
 			{{template "repo/editor/commit_form" .}}
 		</form>
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

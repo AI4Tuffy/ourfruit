@@ -15,13 +15,10 @@ import (
 	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/git"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
-	mirror_service "github.com/AI4Tuffy/ourfruit/services/mirror"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // getRepoEditOptionFromRepo gets the options for an existing repo exactly as is
@@ -38,9 +35,7 @@ func getRepoEditOptionFromRepo(repo *repo_model.Repository) *api.EditRepoOption 
 		config := unit.IssuesConfig()
 		hasIssues = true
 		internalTracker = &api.InternalTracker{
-			EnableTimeTracker:                config.EnableTimetracker,
-			AllowOnlyContributorsToTrackTime: config.AllowOnlyContributorsToTrackTime,
-			EnableIssueDependencies:          config.EnableDependencies,
+			EnableIssueDependencies: config.EnableDependencies,
 		}
 	}
 	if unit, err := repo.GetUnit(ctx, unit_model.TypeExternalTracker); err == nil {
@@ -51,16 +46,6 @@ func getRepoEditOptionFromRepo(repo *repo_model.Repository) *api.EditRepoOption 
 			ExternalTrackerFormat:        config.ExternalTrackerFormat,
 			ExternalTrackerStyle:         config.ExternalTrackerStyle,
 			ExternalTrackerRegexpPattern: config.ExternalTrackerRegexpPattern,
-		}
-	}
-	hasWiki := false
-	var externalWiki *api.ExternalWiki
-	if _, err := repo.GetUnit(ctx, unit_model.TypeWiki); err == nil {
-		hasWiki = true
-	} else if unit, err := repo.GetUnit(ctx, unit_model.TypeExternalWiki); err == nil {
-		hasWiki = true
-		externalWiki = &api.ExternalWiki{
-			ExternalWikiURL: unit.ExternalWikiConfig().ExternalWikiURL,
 		}
 	}
 	defaultBranch := repo.DefaultBranch
@@ -88,40 +73,18 @@ func getRepoEditOptionFromRepo(repo *repo_model.Repository) *api.EditRepoOption 
 		defaultUpdateStyle = string(config.DefaultUpdateStyle)
 	}
 	archived := repo.IsArchived
-	hasProjects := false
-	var projectsMode *string
-	if unit, err := repo.GetUnit(ctx, unit_model.TypeProjects); err == nil && unit != nil {
-		hasProjects = true
-		pm := string(unit.ProjectsConfig().ProjectsMode)
-		projectsMode = &pm
-	}
 	hasCode := repo.UnitEnabled(ctx, unit_model.TypeCode)
-	hasPackages := repo.UnitEnabled(ctx, unit_model.TypePackages)
 	hasReleases := repo.UnitEnabled(ctx, unit_model.TypeReleases)
-	hasActions := false
-	if unit, err := repo.GetUnit(ctx, unit_model.TypeActions); err == nil && unit != nil {
-		hasActions = true
-		// TODO: expose action config of repo to api
-		// actionsConfig = &api.RepoActionsConfig{
-		// 	DisabledWorkflows: unit.ActionsConfig().DisabledWorkflows,
-		// }
-	}
 	return &api.EditRepoOption{
 		Name:                      &name,
 		Description:               &description,
 		Website:                   &website,
 		Private:                   &private,
 		HasIssues:                 &hasIssues,
-		HasProjects:               &hasProjects,
-		ProjectsMode:              projectsMode,
 		HasCode:                   &hasCode,
-		HasPackages:               &hasPackages,
 		HasReleases:               &hasReleases,
-		HasActions:                &hasActions,
 		ExternalTracker:           externalTracker,
 		InternalTracker:           internalTracker,
-		HasWiki:                   &hasWiki,
-		ExternalWiki:              externalWiki,
 		DefaultBranch:             &defaultBranch,
 		HasPullRequests:           &hasPullRequests,
 		IgnoreWhitespaceConflicts: &ignoreWhitespaceConflicts,
@@ -146,12 +109,8 @@ func getNewRepoEditOption(opts *api.EditRepoOption) *api.EditRepoOption {
 	website := "http://wwww.newwebsite.com"
 	private := !*opts.Private
 	hasIssues := !*opts.HasIssues
-	hasWiki := !*opts.HasWiki
-	hasProjects := !*opts.HasProjects
 	hasCode := !*opts.HasCode
-	hasPackages := !*opts.HasPackages
 	hasReleases := !*opts.HasReleases
-	hasActions := !*opts.HasActions
 	defaultBranch := "master"
 	hasPullRequests := !*opts.HasPullRequests
 	ignoreWhitespaceConflicts := !*opts.IgnoreWhitespaceConflicts
@@ -171,12 +130,8 @@ func getNewRepoEditOption(opts *api.EditRepoOption) *api.EditRepoOption {
 		Private:                   &private,
 		DefaultBranch:             &defaultBranch,
 		HasIssues:                 &hasIssues,
-		HasWiki:                   &hasWiki,
-		HasProjects:               &hasProjects,
 		HasCode:                   &hasCode,
-		HasPackages:               &hasPackages,
 		HasReleases:               &hasReleases,
-		HasActions:                &hasActions,
 		HasPullRequests:           &hasPullRequests,
 		IgnoreWhitespaceConflicts: &ignoreWhitespaceConflicts,
 		AllowMerge:                &allowMerge,
@@ -212,10 +167,7 @@ func TestAPIRepoEdit(t *testing.T) {
 		// Test editing a repo1 which user2 owns, changing name and many properties
 		origRepoEditOption := getRepoEditOptionFromRepo(repo1)
 		assert.True(t, *origRepoEditOption.HasCode)
-		assert.True(t, *origRepoEditOption.HasPackages)
-		assert.True(t, *origRepoEditOption.HasProjects)
 		assert.True(t, *origRepoEditOption.HasReleases)
-		assert.True(t, *origRepoEditOption.HasActions)
 		repoEditOption := getNewRepoEditOption(origRepoEditOption)
 		req := NewRequestWithJSON(t, "PATCH", fmt.Sprintf("/api/v1/repos/%s/%s", user2.Name, repo1.Name), &repoEditOption).
 			AddTokenAuth(token2)
@@ -235,23 +187,15 @@ func TestAPIRepoEdit(t *testing.T) {
 		assert.Equal(t, *repoEditOption.Website, *repo1editedOption.Website)
 		assert.Equal(t, *repoEditOption.Archived, *repo1editedOption.Archived)
 		assert.Equal(t, *repoEditOption.Private, *repo1editedOption.Private)
-		assert.Equal(t, *repoEditOption.HasWiki, *repo1editedOption.HasWiki)
 		assert.Equal(t, *repoEditOption.HasCode, *repo1editedOption.HasCode)
-		assert.Equal(t, *repoEditOption.HasPackages, *repo1editedOption.HasPackages)
-		assert.Equal(t, *repoEditOption.HasProjects, *repo1editedOption.HasProjects)
 		assert.Equal(t, *repoEditOption.HasReleases, *repo1editedOption.HasReleases)
-		assert.Equal(t, *repoEditOption.HasActions, *repo1editedOption.HasActions)
 
-		// Test editing repo1 to use internal issue and wiki (default)
+		// Test editing repo1 to use internal issue (default)
 		*repoEditOption.HasIssues = true
 		repoEditOption.ExternalTracker = nil
 		repoEditOption.InternalTracker = &api.InternalTracker{
-			EnableTimeTracker:                false,
-			AllowOnlyContributorsToTrackTime: false,
-			EnableIssueDependencies:          false,
+			EnableIssueDependencies: false,
 		}
-		*repoEditOption.HasWiki = true
-		repoEditOption.ExternalWiki = nil
 		url := fmt.Sprintf("/api/v1/repos/%s/%s", user2.Name, *repoEditOption.Name)
 		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
 			AddTokenAuth(token2)
@@ -264,17 +208,12 @@ func TestAPIRepoEdit(t *testing.T) {
 		assert.True(t, *repo1editedOption.HasIssues)
 		assert.Nil(t, repo1editedOption.ExternalTracker)
 		assert.Equal(t, *repo1editedOption.InternalTracker, *repoEditOption.InternalTracker)
-		assert.True(t, *repo1editedOption.HasWiki)
-		assert.Nil(t, repo1editedOption.ExternalWiki)
 
-		// Test editing repo1 to use external issue and wiki
+		// Test editing repo1 to use external issue
 		repoEditOption.ExternalTracker = &api.ExternalTracker{
 			ExternalTrackerURL:    "http://www.somewebsite.com",
 			ExternalTrackerFormat: "http://www.somewebsite.com/{user}/{repo}?issue={index}",
 			ExternalTrackerStyle:  "alphanumeric",
-		}
-		repoEditOption.ExternalWiki = &api.ExternalWiki{
-			ExternalWikiURL: "http://www.somewebsite.com",
 		}
 		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
 			AddTokenAuth(token2)
@@ -286,13 +225,8 @@ func TestAPIRepoEdit(t *testing.T) {
 		repo1editedOption = getRepoEditOptionFromRepo(repo1edited)
 		assert.True(t, *repo1editedOption.HasIssues)
 		assert.Equal(t, *repo1editedOption.ExternalTracker, *repoEditOption.ExternalTracker)
-		assert.True(t, *repo1editedOption.HasWiki)
-		assert.Equal(t, *repo1editedOption.ExternalWiki, *repoEditOption.ExternalWiki)
 		assert.False(t, *repo1editedOption.HasCode)
-		assert.False(t, *repo1editedOption.HasPackages)
-		assert.False(t, *repo1editedOption.HasProjects)
 		assert.False(t, *repo1editedOption.HasReleases)
-		assert.False(t, *repo1editedOption.HasActions)
 
 		repoEditOption.ExternalTracker.ExternalTrackerStyle = "regexp"
 		repoEditOption.ExternalTracker.ExternalTrackerRegexpPattern = `(\d+)`
@@ -306,7 +240,7 @@ func TestAPIRepoEdit(t *testing.T) {
 		assert.True(t, *repo1editedOption.HasIssues)
 		assert.Equal(t, *repo1editedOption.ExternalTracker, *repoEditOption.ExternalTracker)
 
-		// Do some tests with invalid URL for external tracker and wiki
+		// Do some tests with invalid URL for external tracker
 		repoEditOption.ExternalTracker.ExternalTrackerURL = "htp://www.somewebsite.com"
 		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
 			AddTokenAuth(token2)
@@ -317,17 +251,11 @@ func TestAPIRepoEdit(t *testing.T) {
 			AddTokenAuth(token2)
 		MakeRequest(t, req, http.StatusUnprocessableEntity)
 		repoEditOption.ExternalTracker.ExternalTrackerFormat = "http://www.somewebsite.com/{user}/{repo}?issue={index}"
-		repoEditOption.ExternalWiki.ExternalWikiURL = "htp://www.somewebsite.com"
-		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
-			AddTokenAuth(token2)
-		MakeRequest(t, req, http.StatusUnprocessableEntity)
 
-		// Test small repo change through API with issue and wiki option not set; They shall not be touched.
+		// Test small repo change through API with issue option not set; It shall not be touched.
 		*repoEditOption.Description = "small change"
 		repoEditOption.HasIssues = nil
 		repoEditOption.ExternalTracker = nil
-		repoEditOption.HasWiki = nil
-		repoEditOption.ExternalWiki = nil
 		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
 			AddTokenAuth(token2)
 		resp = MakeRequest(t, req, http.StatusOK)
@@ -339,13 +267,8 @@ func TestAPIRepoEdit(t *testing.T) {
 		assert.Equal(t, *repo1editedOption.Description, *repoEditOption.Description)
 		assert.True(t, *repo1editedOption.HasIssues)
 		assert.NotNil(t, *repo1editedOption.ExternalTracker)
-		assert.True(t, *repo1editedOption.HasWiki)
-		assert.NotNil(t, *repo1editedOption.ExternalWiki)
 		assert.False(t, *repo1editedOption.HasCode)
-		assert.False(t, *repo1editedOption.HasPackages)
-		assert.False(t, *repo1editedOption.HasProjects)
 		assert.False(t, *repo1editedOption.HasReleases)
-		assert.False(t, *repo1editedOption.HasActions)
 
 		// reset repo in db
 		req = NewRequestWithJSON(t, "PATCH", fmt.Sprintf("/api/v1/repos/%s/%s", user2.Name, *repoEditOption.Name), &origRepoEditOption).
@@ -452,57 +375,6 @@ func TestAPIRepoEdit(t *testing.T) {
 			DefaultDeleteBranchAfterMerge: &bFalse,
 		}).AddTokenAuth(token2)
 		_ = MakeRequest(t, req, http.StatusOK)
-
-		// Test updating mirror password without changing the existing username
-		ctx := t.Context()
-		mirrorRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 5})
-		mirror := unittest.AssertExistsAndLoadBean(t, &repo_model.Mirror{RepoID: 5})
-		newPassword := "updated-password"
-
-		require.NoError(t, mirror_service.UpdateAddress(ctx, mirror, "https://existing-user:existing-password@127.0.0.1/user2/repo1.git"))
-
-		req = NewRequestWithJSON(t, "PATCH", fmt.Sprintf("/api/v1/repos/%s/%s", mirrorRepo.OwnerName, mirrorRepo.Name), &api.EditRepoOption{
-			MirrorPassword: &newPassword,
-		}).AddTokenAuth(token2)
-		MakeRequest(t, req, http.StatusOK)
-
-		updatedMirror := unittest.AssertExistsAndLoadBean(t, &repo_model.Mirror{RepoID: mirrorRepo.ID})
-		assert.Equal(t, "https://127.0.0.1/user2/repo1.git", updatedMirror.RemoteAddress)
-
-		updatedRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: mirrorRepo.ID})
-		assert.Equal(t, "https://127.0.0.1/user2/repo1.git", updatedRepo.OriginalURL)
-
-		remoteURL, err := git.ParseRemoteAddressURL(ctx, updatedRepo, updatedMirror.GetRemoteName())
-		require.NoError(t, err)
-		require.NotNil(t, remoteURL.User)
-		assert.Equal(t, "existing-user", remoteURL.User.Username())
-		password, ok := remoteURL.User.Password()
-		require.True(t, ok)
-		assert.Equal(t, newPassword, password)
-
-		// Test updating mirror token without guessing a username
-		token := "mirror-token-value"
-
-		require.NoError(t, mirror_service.UpdateAddress(ctx, mirror, "https://127.0.0.1/user2/repo1.git"))
-
-		req = NewRequestWithJSON(t, "PATCH", fmt.Sprintf("/api/v1/repos/%s/%s", mirrorRepo.OwnerName, mirrorRepo.Name), &api.EditRepoOption{
-			MirrorToken: &token,
-		}).AddTokenAuth(token2)
-		MakeRequest(t, req, http.StatusOK)
-
-		updatedMirror = unittest.AssertExistsAndLoadBean(t, &repo_model.Mirror{RepoID: mirrorRepo.ID})
-		assert.Equal(t, "https://127.0.0.1/user2/repo1.git", updatedMirror.RemoteAddress)
-
-		updatedRepo = unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: mirrorRepo.ID})
-		assert.Equal(t, "https://127.0.0.1/user2/repo1.git", updatedRepo.OriginalURL)
-
-		remoteURL, err = git.ParseRemoteAddressURL(ctx, updatedRepo, updatedMirror.GetRemoteName())
-		require.NoError(t, err)
-		require.NotNil(t, remoteURL.User)
-		assert.Empty(t, remoteURL.User.Username())
-		password, ok = remoteURL.User.Password()
-		require.True(t, ok)
-		assert.Equal(t, token, password)
 	})
 }
 

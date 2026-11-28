@@ -1,15 +1,9 @@
+-
 # See models/unit/unit.go for the meaning of the type
 -
   id: 1
   repo_id: 1
   type: 4
-  config: "{}"
-  created_unix: 946684810
-
--
-  id: 2
-  repo_id: 1
-  type: 5
   config: "{}"
   created_unix: 946684810
 
@@ -63,13 +57,6 @@
   created_unix: 946684810
 
 -
-  id: 10
-  repo_id: 3
-  type: 5
-  config: "{}"
-  created_unix: 946684810
-
--
   id: 11
   repo_id: 31
   type: 1
@@ -105,23 +92,9 @@
   created_unix: 1535593231
 
 -
-  id: 16
-  repo_id: 33
-  type: 5
-  config: "{}"
-  created_unix: 1535593231
-
--
   id: 17
   repo_id: 4
   type: 4
-  config: "{}"
-  created_unix: 946684810
-
--
-  id: 18
-  repo_id: 4
-  type: 5
   config: "{}"
   created_unix: 946684810
 
@@ -150,13 +123,6 @@
   id: 22
   repo_id: 2
   type: 4
-  config: "{}"
-  created_unix: 946684810
-
--
-  id: 23
-  repo_id: 2
-  type: 5
   config: "{}"
   created_unix: 946684810
 
@@ -231,13 +197,6 @@
   created_unix: 1524304355
 
 -
-  id: 34
-  repo_id: 36
-  type: 5
-  config: "{}"
-  created_unix: 1524304355
-
--
   id: 35
   repo_id: 36
   type: 1
@@ -262,13 +221,6 @@
   id: 38
   repo_id: 37
   type: 4
-  config: "{}"
-  created_unix: 946684810
-
--
-  id: 39
-  repo_id: 37
-  type: 5
   config: "{}"
   created_unix: 946684810
 
@@ -420,13 +372,6 @@
   created_unix: 946684810
 
 -
-  id: 61
-  repo_id: 42
-  type: 5
-  config: "{}"
-  created_unix: 946684810
-
--
   id: 62
   repo_id: 42
   type: 2
@@ -489,13 +434,6 @@
   created_unix: 946684810
 
 -
-  id: 71
-  repo_id: 5
-  type: 5
-  config: "{}"
-  created_unix: 946684810
-
--
   id: 72
   repo_id: 5
   type: 1
@@ -514,24 +452,6 @@
   repo_id: 5
   type: 3
   config: "{\"IgnoreWhitespaceConflicts\":false,\"AllowMerge\":true,\"AllowRebase\":true,\"AllowRebaseMerge\":true,\"AllowSquash\":true}"
-  created_unix: 946684810
-
--
-  id: 75
-  repo_id: 1
-  type: 8
-  created_unix: 946684810
-
--
-  id: 76
-  repo_id: 2
-  type: 8
-  created_unix: 946684810
-
--
-  id: 77
-  repo_id: 3
-  type: 8
   created_unix: 946684810
 
 -
@@ -597,12 +517,6 @@
   type: 4
   created_unix: 946684810
 -
-  id: 89
-  repo_id: 57
-  type: 5
-  created_unix: 946684810
-
--
   id: 90
   repo_id: 52
   type: 1
@@ -633,12 +547,6 @@
   created_unix: 946684810
 
 -
-  id: 95
-  repo_id: 58
-  type: 5
-  created_unix: 946684810
-
--
   id: 96
   repo_id: 49
   type: 1
@@ -648,20 +556,6 @@
   id: 97
   repo_id: 49
   type: 2
-  created_unix: 946684810
-
--
-  id: 99
-  repo_id: 1
-  type: 9
-  config: "{}"
-  created_unix: 946684810
-
--
-  id: 100
-  repo_id: 1
-  type: 10
-  config: "{}"
   created_unix: 946684810
 
 -
@@ -732,20 +626,6 @@
   repo_id: 62
   type: 3
   config: "{\"IgnoreWhitespaceConflicts\":false,\"AllowMerge\":true,\"AllowRebase\":true,\"AllowRebaseMerge\":true,\"AllowSquash\":true}"
-  created_unix: 946684810
-
--
-  id: 111
-  repo_id: 3
-  type: 10
-  config: "{}"
-  created_unix: 946684810
-
--
-  id: 112
-  repo_id: 4
-  type: 10
-  config: "{}"
   created_unix: 946684810
 
 -

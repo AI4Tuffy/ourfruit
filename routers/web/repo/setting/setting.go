@@ -9,7 +9,6 @@ import (
 	"html/template"
 	"net/http"
 	"strings"
-	"time"
 
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
@@ -21,8 +20,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/indexer/code"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
-	"github.com/AI4Tuffy/ourfruit/modules/indexer/stats"
-	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -32,14 +29,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/validation"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	repo_router "github.com/AI4Tuffy/ourfruit/routers/web/repo"
-	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
 	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
-	"github.com/AI4Tuffy/ourfruit/services/migrations"
-	mirror_service "github.com/AI4Tuffy/ourfruit/services/mirror"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
-	wiki_service "github.com/AI4Tuffy/ourfruit/services/wiki"
 
 	"xorm.io/xorm/convert"
 )
@@ -50,7 +43,6 @@ const (
 	tplBranches        templates.TplName = "repo/settings/branches"
 	tplGithooks        templates.TplName = "repo/settings/githooks"
 	tplGithookEdit     templates.TplName = "repo/settings/githook_edit"
-	tplDeployKeys      templates.TplName = "repo/settings/deploy_keys"
 )
 
 type selectOption struct {
@@ -73,12 +65,6 @@ func SettingsCtxData(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("repo.settings.options")
 	ctx.Data["PageIsSettingsOptions"] = true
 	ctx.Data["ForcePrivate"] = setting.Repository.ForcePrivate
-	ctx.Data["MirrorsEnabled"] = setting.Mirror.Enabled
-	ctx.Data["DisableNewPullMirrors"] = setting.Mirror.DisableNewPull
-	ctx.Data["DisableNewPushMirrors"] = setting.Mirror.DisableNewPush
-	ctx.Data["DefaultMirrorInterval"] = setting.Mirror.DefaultInterval
-	ctx.Data["MinimumMirrorInterval"] = setting.Mirror.MinInterval
-	ctx.Data["CanConvertFork"] = ctx.Repo.Repository.IsFork && ctx.Doer.CanCreateRepoIn(ctx.Repo.Repository.Owner)
 	ctx.Data["CanManagerDangerZone"] = access_model.CanDoerManageRepoDangerZone(ctx, ctx.Doer, ctx.Repo.Repository, &ctx.Repo.Permission)
 
 	signing, _ := git.GetSigningKey(ctx)
@@ -96,19 +82,7 @@ func SettingsCtxData(ctx *context.Context) {
 			}
 			ctx.Data["CodeIndexerStatus"] = status
 		}
-		status, err := repo_model.GetIndexerStatus(ctx, ctx.Repo.Repository, repo_model.RepoIndexerTypeStats)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		ctx.Data["StatsIndexerStatus"] = status
 	}
-	pushMirrors, _, err := repo_model.GetPushMirrorsByRepoID(ctx, ctx.Repo.Repository.ID, db.ListOptions{})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	ctx.Data["PushMirrors"] = pushMirrors
 
 	repo_router.PrepareBranchList(ctx)
 	if ctx.Written() {
@@ -153,11 +127,6 @@ func Settings(ctx *context.Context) {
 // SettingsPost response for changes of a repository
 func SettingsPost(ctx *context.Context) {
 	ctx.Data["ForcePrivate"] = setting.Repository.ForcePrivate
-	ctx.Data["MirrorsEnabled"] = setting.Mirror.Enabled
-	ctx.Data["DisableNewPullMirrors"] = setting.Mirror.DisableNewPull
-	ctx.Data["DisableNewPushMirrors"] = setting.Mirror.DisableNewPush
-	ctx.Data["DefaultMirrorInterval"] = setting.Mirror.DefaultInterval
-	ctx.Data["MinimumMirrorInterval"] = setting.Mirror.MinInterval
 
 	signing, _ := git.GetSigningKey(ctx)
 	ctx.Data["SigningKeyAvailable"] = signing != nil
@@ -167,18 +136,6 @@ func SettingsPost(ctx *context.Context) {
 	switch ctx.FormString("action") {
 	case "update":
 		handleSettingsPostUpdate(ctx)
-	case "mirror":
-		handleSettingsPostMirror(ctx)
-	case "mirror-sync":
-		handleSettingsPostMirrorSync(ctx)
-	case "push-mirror-sync":
-		handleSettingsPostPushMirrorSync(ctx)
-	case "push-mirror-update":
-		handleSettingsPostPushMirrorUpdate(ctx)
-	case "push-mirror-remove":
-		handleSettingsPostPushMirrorRemove(ctx)
-	case "push-mirror-add":
-		handleSettingsPostPushMirrorAdd(ctx)
 	case "advanced":
 		handleSettingsPostAdvanced(ctx)
 	case "signing":
@@ -187,18 +144,12 @@ func SettingsPost(ctx *context.Context) {
 		handleSettingsPostAdmin(ctx)
 	case "admin_index":
 		handleSettingsPostAdminIndex(ctx)
-	case "convert":
-		handleSettingsPostConvert(ctx)
-	case "convert_fork":
-		handleSettingsPostConvertFork(ctx)
 	case "transfer":
 		handleSettingsPostTransfer(ctx)
 	case "cancel_transfer":
 		handleSettingsPostCancelTransfer(ctx)
 	case "delete":
 		handleSettingsPostDelete(ctx)
-	case "delete-wiki":
-		handleSettingsPostDeleteWiki(ctx)
 	case "archive":
 		handleSettingsPostArchive(ctx)
 	case "unarchive":
@@ -253,277 +204,12 @@ func handleSettingsPostUpdate(ctx *context.Context) {
 	repo.LowerName = strings.ToLower(newRepoName)
 	repo.Description = form.Description
 	repo.Website = form.Website
-	repo.IsTemplate = form.Template
 
 	if err := repo_service.UpdateRepository(ctx, repo, false); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
 	log.Trace("Repository basic settings updated: %s/%s", ctx.Repo.Owner.Name, repo.Name)
-
-	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
-	ctx.Redirect(repo.Link() + "/settings")
-}
-
-func handleSettingsPostMirror(ctx *context.Context) {
-	form := web.GetForm[*forms.RepoSettingForm](ctx)
-	repo := ctx.Repo.Repository
-	if !setting.Mirror.Enabled || !repo.IsMirror || repo.IsArchived {
-		ctx.NotFound()
-		return
-	}
-
-	pullMirror, err := repo_model.GetMirrorByRepoID(ctx, ctx.Repo.Repository.ID)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	// This section doesn't require repo_name/RepoName to be set in the form, don't show it
-	// as an error on the UI for this action
-	ctx.Data["Err_RepoName"] = nil
-
-	interval, err := time.ParseDuration(form.Interval)
-	if err != nil || (interval != 0 && interval < setting.Mirror.MinInterval) {
-		ctx.Data["Err_Interval"] = true
-		ctx.RenderWithErrDeprecated(ctx.Tr("repo.mirror_interval_invalid"), tplSettingsOptions, &form)
-		return
-	}
-
-	pullMirror.EnablePrune = form.EnablePrune
-	pullMirror.Interval = interval
-	pullMirror.ScheduleNextUpdate()
-	if err := repo_model.UpdateMirror(ctx, pullMirror); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	u, err := git.ParseRemoteAddressURL(ctx, ctx.Repo.Repository, pullMirror.GetRemoteName())
-	if err != nil {
-		ctx.Data["Err_MirrorAddress"] = true
-		handleSettingRemoteAddrError(ctx, err, form)
-		return
-	}
-	storedAddr := *u.URL
-	storedAddr.User = nil
-	// the stored credentials are write-only, never let a changed address receive them
-	if u.User != nil && strings.TrimSpace(form.MirrorAddress) == storedAddr.String() {
-		if form.MirrorUsername == "" {
-			form.MirrorUsername = u.User.Username()
-		}
-		if form.MirrorPassword == "" && form.MirrorUsername == u.User.Username() {
-			form.MirrorPassword, _ = u.User.Password()
-		}
-	}
-
-	address, err := git.ParseRemoteAddr(form.MirrorAddress, form.MirrorUsername, form.MirrorPassword)
-	if err == nil {
-		err = migrations.IsMigrateURLAllowed(address, ctx.Doer)
-	}
-	if err != nil {
-		ctx.Data["Err_MirrorAddress"] = true
-		handleSettingRemoteAddrError(ctx, err, form)
-		return
-	}
-
-	if err := mirror_service.UpdateAddress(ctx, pullMirror, address); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	remoteAddress, err := util.SanitizeURL(form.MirrorAddress)
-	if err != nil {
-		ctx.Data["Err_MirrorAddress"] = true
-		handleSettingRemoteAddrError(ctx, err, form)
-		return
-	}
-	pullMirror.RemoteAddress = remoteAddress
-
-	form.LFS = form.LFS && setting.LFS.StartServer
-
-	if len(form.LFSEndpoint) > 0 {
-		ep := lfs.DetermineEndpoint("", form.LFSEndpoint)
-		if ep == nil {
-			ctx.Data["Err_LFSEndpoint"] = true
-			ctx.RenderWithErrDeprecated(ctx.Tr("repo.migrate.invalid_lfs_endpoint"), tplSettingsOptions, &form)
-			return
-		}
-		err = migrations.IsMigrateURLAllowed(ep.String(), ctx.Doer)
-		if err != nil {
-			ctx.Data["Err_LFSEndpoint"] = true
-			handleSettingRemoteAddrError(ctx, err, form)
-			return
-		}
-	}
-
-	pullMirror.LFS = form.LFS
-	pullMirror.LFSEndpoint = form.LFSEndpoint
-	if err := repo_model.UpdateMirror(ctx, pullMirror); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
-	ctx.Redirect(repo.Link() + "/settings")
-}
-
-func handleSettingsPostMirrorSync(ctx *context.Context) {
-	repo := ctx.Repo.Repository
-	if !setting.Mirror.Enabled || !repo.IsMirror || repo.IsArchived {
-		ctx.NotFound()
-		return
-	}
-
-	mirror_service.AddPullMirrorToQueue(repo.ID)
-
-	ctx.Flash.Info(ctx.Tr("repo.settings.pull_mirror_sync_in_progress", repo.OriginalURL))
-	ctx.Redirect(repo.Link() + "/settings")
-}
-
-func handleSettingsPostPushMirrorSync(ctx *context.Context) {
-	form := web.GetForm[*forms.RepoSettingForm](ctx)
-	repo := ctx.Repo.Repository
-
-	if !setting.Mirror.Enabled {
-		ctx.NotFound()
-		return
-	}
-
-	m, err := repo_model.GetPushMirrorByRepoID(ctx, repo.ID, form.PushMirrorID)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	mirror_service.AddPushMirrorToQueue(m.ID)
-
-	ctx.Flash.Info(ctx.Tr("repo.settings.push_mirror_sync_in_progress", m.RemoteAddress))
-	ctx.Redirect(repo.Link() + "/settings")
-}
-
-func handleSettingsPostPushMirrorUpdate(ctx *context.Context) {
-	form := web.GetForm[*forms.RepoSettingForm](ctx)
-	repo := ctx.Repo.Repository
-
-	if !setting.Mirror.Enabled || repo.IsArchived {
-		ctx.NotFound()
-		return
-	}
-
-	// This section doesn't require repo_name/RepoName to be set in the form, don't show it
-	// as an error on the UI for this action
-	ctx.Data["Err_RepoName"] = nil
-
-	interval, err := time.ParseDuration(form.PushMirrorInterval)
-	if err != nil || (interval != 0 && interval < setting.Mirror.MinInterval) {
-		ctx.RenderWithErrDeprecated(ctx.Tr("repo.mirror_interval_invalid"), tplSettingsOptions, &forms.RepoSettingForm{})
-		return
-	}
-
-	m, err := repo_model.GetPushMirrorByRepoID(ctx, repo.ID, form.PushMirrorID)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	m.Interval = interval
-	if err := repo_model.UpdatePushMirrorInterval(ctx, m); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	// Background why we are adding it to Queue
-	// If we observed its implementation in the context of `push-mirror-sync` where it
-	// is evident that pushing to the queue is necessary for updates.
-	// So, there are updates within the given interval, it is necessary to update the queue accordingly.
-	if !ctx.FormBool("push_mirror_defer_sync") {
-		// push_mirror_defer_sync is mainly for testing purpose, we do not really want to sync the push mirror immediately
-		mirror_service.AddPushMirrorToQueue(m.ID)
-	}
-	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
-	ctx.Redirect(repo.Link() + "/settings")
-}
-
-func handleSettingsPostPushMirrorRemove(ctx *context.Context) {
-	form := web.GetForm[*forms.RepoSettingForm](ctx)
-	repo := ctx.Repo.Repository
-
-	if !setting.Mirror.Enabled || repo.IsArchived {
-		ctx.NotFound()
-		return
-	}
-
-	m, err := repo_model.GetPushMirrorByRepoID(ctx, repo.ID, form.PushMirrorID)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	if err := mirror_service.DeleteRepoPushMirrorByID(ctx, repo.ID, m.ID); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
-	ctx.Redirect(repo.Link() + "/settings")
-}
-
-func handleSettingsPostPushMirrorAdd(ctx *context.Context) {
-	form := web.GetForm[*forms.RepoSettingForm](ctx)
-	repo := ctx.Repo.Repository
-
-	if setting.Mirror.DisableNewPush || repo.IsArchived {
-		ctx.NotFound()
-		return
-	}
-
-	// This section doesn't require repo_name/RepoName to be set in the form, don't show it
-	// as an error on the UI for this action
-	ctx.Data["Err_RepoName"] = nil
-
-	interval, err := time.ParseDuration(form.PushMirrorInterval)
-	if err != nil || (interval != 0 && interval < setting.Mirror.MinInterval) {
-		ctx.Data["Err_PushMirrorInterval"] = true
-		ctx.RenderWithErrDeprecated(ctx.Tr("repo.mirror_interval_invalid"), tplSettingsOptions, &form)
-		return
-	}
-
-	address, err := git.ParseRemoteAddr(form.PushMirrorAddress, form.PushMirrorUsername, form.PushMirrorPassword)
-	if err == nil {
-		err = migrations.IsMigrateURLAllowed(address, ctx.Doer)
-	}
-	if err != nil {
-		ctx.Data["Err_PushMirrorAddress"] = true
-		handleSettingRemoteAddrError(ctx, err, form)
-		return
-	}
-
-	remoteSuffix := util.CryptoRandomString(10)
-
-	remoteAddress, err := util.SanitizeURL(form.PushMirrorAddress)
-	if err != nil {
-		ctx.Data["Err_PushMirrorAddress"] = true
-		handleSettingRemoteAddrError(ctx, err, form)
-		return
-	}
-
-	m := &repo_model.PushMirror{
-		RepoID:        repo.ID,
-		Repo:          repo,
-		RemoteName:    "remote_mirror_" + remoteSuffix,
-		SyncOnCommit:  form.PushMirrorSyncOnCommit,
-		Interval:      interval,
-		RemoteAddress: remoteAddress,
-	}
-	if err := db.Insert(ctx, m); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	if err := mirror_service.AddPushMirrorRemote(ctx, m, address); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	audit.Record(ctx, audit_model.RepositoryMirrorPushAdd, repo, "mirror_id", m.ID, "remote_address", m.RemoteAddress)
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
 	ctx.Redirect(repo.Link() + "/settings")
@@ -558,35 +244,6 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeCode)
 	}
 
-	if form.EnableWiki && form.EnableExternalWiki && !unit_model.TypeExternalWiki.UnitGlobalDisabled() {
-		if !validation.IsValidURL(form.ExternalWikiURL) {
-			ctx.JSONError(ctx.Tr("repo.settings.external_wiki_url_error"))
-			return
-		}
-
-		units = append(units, newRepoUnit(repo, unit_model.TypeExternalWiki, &repo_model.ExternalWikiConfig{
-			ExternalWikiURL: form.ExternalWikiURL,
-		}))
-		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeWiki)
-	} else if form.EnableWiki && !form.EnableExternalWiki && !unit_model.TypeWiki.UnitGlobalDisabled() {
-		units = append(units, newRepoUnit(repo, unit_model.TypeWiki, new(repo_model.UnitConfig)))
-		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalWiki)
-	} else {
-		if !unit_model.TypeExternalWiki.UnitGlobalDisabled() {
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalWiki)
-		}
-		if !unit_model.TypeWiki.UnitGlobalDisabled() {
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeWiki)
-		}
-	}
-
-	if form.DefaultWikiBranch != "" {
-		if err := wiki_service.ChangeDefaultWikiBranch(ctx, repo, form.DefaultWikiBranch); err != nil {
-			log.Error("ChangeDefaultWikiBranch failed, err: %v", err)
-			ctx.Flash.Warning(ctx.Tr("repo.settings.failed_to_change_default_wiki_branch")) // skip the error, continue, and reload page
-		}
-	}
-
 	if form.EnableExternalTracker && !unit_model.TypeExternalTracker.UnitGlobalDisabled() {
 		if (!form.EnableInternalTracker || form.ExternalTrackerURL != "") && !validation.IsValidURL(form.ExternalTrackerURL) {
 			ctx.JSONError(ctx.Tr("repo.settings.external_tracker_url_error"))
@@ -612,21 +269,11 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 
 	if form.EnableInternalTracker && !unit_model.TypeIssues.UnitGlobalDisabled() {
 		units = append(units, newRepoUnit(repo, unit_model.TypeIssues, &repo_model.IssuesConfig{
-			EnableTimetracker:                form.EnableTimetracker,
-			AllowOnlyContributorsToTrackTime: form.AllowOnlyContributorsToTrackTime,
-			EnableDependencies:               form.EnableIssueDependencies,
-			CreationRestriction:              form.IssuesCreationRestriction,
+			EnableDependencies:  form.EnableIssueDependencies,
+			CreationRestriction: form.IssuesCreationRestriction,
 		}))
 	} else {
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeIssues)
-	}
-
-	if form.EnableProjects && !unit_model.TypeProjects.UnitGlobalDisabled() {
-		units = append(units, newRepoUnit(repo, unit_model.TypeProjects, &repo_model.ProjectsConfig{
-			ProjectsMode: repo_model.ProjectsMode(form.ProjectsMode),
-		}))
-	} else if !unit_model.TypeProjects.UnitGlobalDisabled() {
-		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeProjects)
 	}
 
 	if form.EnableReleases && !unit_model.TypeReleases.UnitGlobalDisabled() {
@@ -644,12 +291,6 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 		units = append(units, newRepoUnit(repo, unit_model.TypeReleases, relCfg))
 	} else if !unit_model.TypeReleases.UnitGlobalDisabled() {
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeReleases)
-	}
-
-	if form.EnablePackages && !unit_model.TypePackages.UnitGlobalDisabled() {
-		units = append(units, newRepoUnit(repo, unit_model.TypePackages, nil))
-	} else if !unit_model.TypePackages.UnitGlobalDisabled() {
-		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypePackages)
 	}
 
 	if form.EnablePulls && !unit_model.TypePullRequests.UnitGlobalDisabled() {
@@ -756,11 +397,6 @@ func handleSettingsPostAdminIndex(ctx *context.Context) {
 	}
 
 	switch form.RequestReindexType {
-	case "stats":
-		if err := stats.UpdateRepoIndexer(ctx.Repo.Repository); err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
 	case "code":
 		if !setting.Indexer.RepoIndexerEnabled {
 			ctx.HTTPError(http.StatusForbidden)
@@ -776,79 +412,6 @@ func handleSettingsPostAdminIndex(ctx *context.Context) {
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.reindex_requested"))
 	ctx.Redirect(ctx.Repo.RepoLink + "/settings")
-}
-
-func handleSettingsPostConvert(ctx *context.Context) {
-	if !canManageRepoDangerZone(ctx) {
-		return
-	}
-
-	form := web.GetForm[*forms.RepoSettingForm](ctx)
-	repo := ctx.Repo.Repository
-	if repo.FullName() != form.RepoName {
-		ctx.JSONError(ctx.Tr("form.enterred_invalid_repo_name"))
-		return
-	}
-
-	if !repo.IsMirror {
-		ctx.JSONErrorNotFound()
-		return
-	}
-	repo.IsMirror = false
-
-	if _, err := repo_service.CleanUpMigrateInfo(ctx, repo); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	} else if err = repo_model.DeleteRepoPullMirror(ctx, ctx.Repo.Repository.ID); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	audit.Record(ctx, audit_model.RepositoryConvertMirror, repo)
-
-	log.Trace("Repository converted from mirror to regular: %s", repo.FullName())
-	ctx.Flash.Success(ctx.Tr("repo.settings.convert_succeed"))
-	ctx.JSONRedirect(repo.Link())
-}
-
-func handleSettingsPostConvertFork(ctx *context.Context) {
-	if !canManageRepoDangerZone(ctx) {
-		return
-	}
-
-	form := web.GetForm[*forms.RepoSettingForm](ctx)
-	repo := ctx.Repo.Repository
-	if err := repo.LoadOwner(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	if repo.FullName() != form.RepoName {
-		ctx.JSONError(ctx.Tr("form.enterred_invalid_repo_name"))
-		return
-	}
-
-	if !repo.IsFork {
-		ctx.JSONErrorNotFound()
-		return
-	}
-
-	if !ctx.Doer.CanForkRepoIn(ctx.Repo.Owner) {
-		maxCreationLimit := ctx.Repo.Owner.MaxCreationLimit()
-		msg := ctx.TrN(maxCreationLimit, "repo.form.reach_limit_of_creation_1", "repo.form.reach_limit_of_creation_n", maxCreationLimit)
-		ctx.Flash.Error(msg)
-		ctx.JSONRedirect(repo.Link() + "/settings")
-		return
-	}
-
-	if err := repo_service.ConvertForkToNormalRepository(ctx, repo); err != nil {
-		log.Error("Unable to convert repository %-v from fork. Error: %v", repo, err)
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	log.Trace("Repository converted from fork to regular: %s", repo.FullName())
-	ctx.Flash.Success(ctx.Tr("repo.settings.convert_fork_succeed"))
-	ctx.JSONRedirect(repo.Link())
 }
 
 func handleSettingsPostTransfer(ctx *context.Context) {
@@ -969,27 +532,6 @@ func handleSettingsPostDelete(ctx *context.Context) {
 	ctx.JSONRedirect(ctx.Repo.Owner.DashboardLink())
 }
 
-func handleSettingsPostDeleteWiki(ctx *context.Context) {
-	if !canManageRepoDangerZone(ctx) {
-		return
-	}
-	form := web.GetForm[*forms.RepoSettingForm](ctx)
-	repo := ctx.Repo.Repository
-	if repo.FullName() != form.RepoName {
-		ctx.JSONError(ctx.Tr("form.enterred_invalid_repo_name"))
-		return
-	}
-
-	err := wiki_service.DeleteWiki(ctx, repo)
-	if err != nil {
-		log.Error("Delete Wiki: %v", err.Error())
-	}
-	log.Trace("Repository wiki deleted: %s/%s", ctx.Repo.Owner.Name, repo.Name)
-
-	ctx.Flash.Success(ctx.Tr("repo.settings.wiki_deletion_success"))
-	ctx.JSONRedirect(ctx.Repo.RepoLink + "/settings")
-}
-
 func handleSettingsPostArchive(ctx *context.Context) {
 	if !canManageRepoDangerZone(ctx) {
 		return
@@ -1007,10 +549,6 @@ func handleSettingsPostArchive(ctx *context.Context) {
 		ctx.Flash.Error(ctx.Tr("repo.settings.archive.error"))
 		ctx.Redirect(ctx.Repo.RepoLink + "/settings")
 		return
-	}
-
-	if err := actions_service.CleanRepoScheduleTasks(ctx, repo); err != nil {
-		log.Error("CleanRepoScheduleTasks for archived repo %s/%s: %v", ctx.Repo.Owner.Name, repo.Name, err)
 	}
 
 	// update issue indexer
@@ -1035,12 +573,6 @@ func handleSettingsPostUnarchive(ctx *context.Context) {
 		ctx.Flash.Error(ctx.Tr("repo.settings.unarchive.error"))
 		ctx.Redirect(ctx.Repo.RepoLink + "/settings")
 		return
-	}
-
-	if ctx.Repo.Repository.UnitEnabled(ctx, unit_model.TypeActions) {
-		if err := actions_service.DetectAndHandleSchedules(ctx, repo); err != nil {
-			log.Error("DetectAndHandleSchedules for un-archived repo %s/%s: %v", ctx.Repo.Owner.Name, repo.Name, err)
-		}
 	}
 
 	// update issue indexer
@@ -1086,27 +618,4 @@ func handleSettingsPostVisibility(ctx *context.Context) {
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.visibility.success"))
 	ctx.JSONRedirect(ctx.Repo.RepoLink + "/settings")
-}
-
-func handleSettingRemoteAddrError(ctx *context.Context, err error, form *forms.RepoSettingForm) {
-	if addrErr, ok := err.(*git.ErrInvalidCloneAddr); ok {
-		switch {
-		case addrErr.IsProtocolInvalid:
-			ctx.RenderWithErrDeprecated(ctx.Tr("repo.mirror_address_protocol_invalid"), tplSettingsOptions, form)
-		case addrErr.IsURLError:
-			ctx.RenderWithErrDeprecated(ctx.Tr("form.url_error", addrErr.Host), tplSettingsOptions, form)
-		case addrErr.IsPermissionDenied:
-			if addrErr.LocalPath {
-				ctx.RenderWithErrDeprecated(ctx.Tr("repo.migrate.permission_denied"), tplSettingsOptions, form)
-			} else {
-				ctx.RenderWithErrDeprecated(ctx.Tr("repo.migrate.permission_denied_blocked"), tplSettingsOptions, form)
-			}
-		case addrErr.IsInvalidPath:
-			ctx.RenderWithErrDeprecated(ctx.Tr("repo.migrate.invalid_local_path"), tplSettingsOptions, form)
-		default:
-			ctx.ServerErrorAuto(err)
-		}
-		return
-	}
-	ctx.RenderWithErrDeprecated(ctx.Tr("repo.mirror_address_url_invalid"), tplSettingsOptions, form)
 }

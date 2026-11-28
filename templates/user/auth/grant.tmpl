@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content oauth2-authorize-application-box">
+<main aria-label="{{.Title}}" class="page-content oauth2-authorize-application-box">
 	<div class="ui container tw-max-w-[500px]">
 		<h3 class="ui top attached header">
 			{{ctx.Locale.Tr "auth.authorize_title" .Application.Name}}
@@ -30,5 +30,5 @@
 			</form>
 		</div>
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

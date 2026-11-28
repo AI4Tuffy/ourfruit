@@ -83,16 +83,6 @@ func TestAPIPublicOnlySelfUserRoutes(t *testing.T) {
 		}).AddTokenAuth(privateWriteUserToken)
 		MakeRequest(t, gpgVerifyReq, http.StatusForbidden)
 
-		MakeRequest(t, NewRequest(t, "GET", "/api/v1/user/actions/variables").AddTokenAuth(privateReadUserToken), http.StatusForbidden)
-		MakeRequest(t, NewRequest(t, "DELETE", "/api/v1/user/actions/secrets/PRIVATE_SECRET").AddTokenAuth(privateWriteUserToken), http.StatusForbidden)
-		variableReq := NewRequestWithJSON(t, "POST", "/api/v1/user/actions/variables/PRIVATE_VAR", api.CreateVariableOption{
-			Value:       "private-value",
-			Description: "must stay private",
-		}).AddTokenAuth(privateWriteUserToken)
-		MakeRequest(t, variableReq, http.StatusForbidden)
-
-		MakeRequest(t, NewRequest(t, "POST", "/api/v1/user/actions/runners/registration-token").AddTokenAuth(privateWriteUserToken), http.StatusForbidden)
-
 		MakeRequest(t, NewRequest(t, "GET", "/api/v1/user/hooks").AddTokenAuth(privateReadUserToken), http.StatusForbidden)
 		hookReq := NewRequestWithJSON(t, "POST", "/api/v1/user/hooks", api.CreateHookOption{
 			Type: "gitea",
@@ -109,8 +99,6 @@ func TestAPIPublicOnlySelfUserRoutes(t *testing.T) {
 		}).AddTokenAuth(privateWriteUserToken)
 		MakeRequest(t, avatarReq, http.StatusForbidden)
 		MakeRequest(t, NewRequest(t, "DELETE", "/api/v1/user/avatar").AddTokenAuth(privateWriteUserToken), http.StatusForbidden)
-		MakeRequest(t, NewRequest(t, "GET", "/api/v1/user/times").AddTokenAuth(privateReadUserToken), http.StatusForbidden)
-		MakeRequest(t, NewRequest(t, "GET", "/api/v1/user/stopwatches").AddTokenAuth(privateReadUserToken), http.StatusForbidden)
 
 		MakeRequest(t, NewRequest(t, "GET", "/api/v1/user/subscriptions").AddTokenAuth(privateReadUserToken), http.StatusForbidden)
 		MakeRequest(t, NewRequest(t, "GET", "/api/v1/user/teams").AddTokenAuth(privateReadUserToken), http.StatusForbidden)

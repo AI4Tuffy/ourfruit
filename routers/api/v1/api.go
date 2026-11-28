@@ -71,7 +71,6 @@ import (
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
-	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
@@ -89,14 +88,11 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/misc"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/notify"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/org"
-	"github.com/AI4Tuffy/ourfruit/routers/api/v1/packages"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/repo"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/settings"
-	"github.com/AI4Tuffy/ourfruit/routers/api/v1/shared"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/token"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/user"
 	"github.com/AI4Tuffy/ourfruit/routers/common"
-	"github.com/AI4Tuffy/ourfruit/services/actions"
 	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/auth"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -227,7 +223,7 @@ func doerNeedTwoFactorAuth(ctx gocontext.Context, doer *user_model.User) (bool, 
 	if !setting.TwoFactorAuthEnforced {
 		return false, nil
 	}
-	if doer == nil || !doer.IsIndividual() { // system doers like Actions tasks or deploy-keys can never enroll 2FA
+	if doer == nil || !doer.IsIndividual() { // system doers like the CLI user can never enroll 2FA
 		return false, nil
 	}
 	has, err := auth_model.HasTwoFactorOrWebAuthn(ctx, doer.ID)
@@ -235,15 +231,6 @@ func doerNeedTwoFactorAuth(ctx gocontext.Context, doer *user_model.User) (bool, 
 		return false, err
 	}
 	return !has, nil
-}
-
-func reqPackageAccess(accessMode perm.AccessMode) func(ctx *context.APIContext) {
-	return func(ctx *context.APIContext) {
-		if ctx.Package.AccessMode < accessMode {
-			ctx.APIError(http.StatusForbidden, "user should have specific permission or be a site admin")
-			return
-		}
-	}
 }
 
 func rejectPublicOnly() func(ctx *context.APIContext) {
@@ -684,29 +671,6 @@ func orgAssignment(args ...bool) func(ctx *context.APIContext) {
 	}
 }
 
-func mustEnableIssues(ctx *context.APIContext) {
-	if !ctx.Repo.Permission.CanRead(unit.TypeIssues) {
-		if log.IsTrace() {
-			if ctx.IsSigned {
-				log.Trace("Permission Denied: User %-v cannot read %-v in Repo %-v\n"+
-					"User in Repo has Permissions: %-+v",
-					ctx.Doer,
-					unit.TypeIssues,
-					ctx.Repo.Repository,
-					ctx.Repo.Permission)
-			} else {
-				log.Trace("Permission Denied: Anonymous user cannot read %-v in Repo %-v\n"+
-					"Anonymous user in Repo has Permissions: %-+v",
-					unit.TypeIssues,
-					ctx.Repo.Repository,
-					ctx.Repo.Permission)
-			}
-		}
-		ctx.APIErrorNotFound()
-		return
-	}
-}
-
 func mustAllowPulls(ctx *context.APIContext) {
 	if !(ctx.Repo.Repository.CanEnablePulls() && ctx.Repo.Permission.CanRead(unit.TypePullRequests)) {
 		if ctx.Repo.Repository.CanEnablePulls() && log.IsTrace() {
@@ -761,67 +725,6 @@ func mustEnableUnit(unitType unit.Type) func(ctx *context.APIContext) {
 		if !ctx.Repo.Permission.CanRead(unitType) {
 			ctx.APIErrorNotFound()
 		}
-	}
-}
-
-// reqProjectsUnitAccess mirrors the web's reqUnitAccess for the Projects unit. Org
-// visibility is too permissive for reads, org ownership too strict for writes.
-func reqProjectsUnitAccess(accessMode perm.AccessMode) func(ctx *context.APIContext) {
-	return func(ctx *context.APIContext) {
-		if ctx.IsUserSiteAdmin() {
-			return
-		}
-		// individual visibility is handled by individualPermsChecker
-		if ctx.ContextUser.IsOrganization() &&
-			organization.OrgFromUser(ctx.ContextUser).AnyRepoUnitPermission(ctx, ctx.Doer, unit.TypeProjects) < accessMode {
-			ctx.APIErrorNotFound()
-		}
-	}
-}
-
-// addProjectRoutes registers a scope's project tree, "writeChecks" guard every mutation.
-func addProjectRoutes(m *web.Router, writeChecks ...any) {
-	m.Get("", shared.ListProjects)
-	m.Group("/{id}", func() {
-		m.Get("", shared.GetProject)
-		m.Get("/columns", shared.ListProjectColumns)
-		m.Group("/columns/{column_id}", func() {
-			m.Get("", shared.GetProjectColumn)
-			m.Get("/issues", shared.ListProjectColumnIssues)
-		})
-		m.Get("/workflows", shared.ListProjectWorkflows)
-		m.Get("/workflows/{workflow_id}", shared.GetProjectWorkflow)
-	})
-	m.Group("", func() {
-		m.Post("", bind(api.CreateProjectOption{}), shared.CreateProject)
-		m.Group("/{id}", func() {
-			m.Patch("", bind(api.EditProjectOption{}), shared.EditProject)
-			m.Delete("", shared.DeleteProject)
-			m.Post("/columns", bind(api.CreateProjectColumnOption{}), shared.CreateProjectColumn)
-			m.Post("/columns/move", bind(api.MoveProjectColumnsOption{}), shared.MoveProjectColumns)
-			m.Group("/columns/{column_id}", func() {
-				m.Patch("", bind(api.EditProjectColumnOption{}), shared.EditProjectColumn)
-				m.Delete("", shared.DeleteProjectColumn)
-				m.Post("/default", shared.SetDefaultProjectColumn)
-				m.Post("/issues/{issue_id}", shared.AddIssueToProjectColumn)
-				m.Delete("/issues/{issue_id}", shared.RemoveIssueFromProjectColumn)
-			})
-			m.Post("/issues/{issue_id}/move", bind(api.MoveProjectIssueOption{}), shared.MoveProjectIssue)
-			m.Post("/workflows", bind(api.CreateProjectWorkflowOption{}), shared.CreateProjectWorkflow)
-			m.Group("/workflows/{workflow_id}", func() {
-				m.Patch("", bind(api.EditProjectWorkflowOption{}), shared.EditProjectWorkflow)
-				m.Delete("", shared.DeleteProjectWorkflow)
-			})
-		})
-	}, writeChecks...)
-}
-
-// mustEnableRepoProjects mirrors repo.MustEnableRepoProjects: the Projects unit can be
-// readable while repo-level boards are disallowed, and the web UI then hides them entirely.
-func mustEnableRepoProjects(ctx *context.APIContext) {
-	projectsUnit := ctx.Repo.Repository.MustGetUnit(ctx, unit.TypeProjects)
-	if !projectsUnit.ProjectsConfig().IsProjectsAllowed(repo_model.ProjectsModeRepo) {
-		ctx.APIErrorNotFound()
 	}
 }
 
@@ -978,42 +881,6 @@ func Routes() *web.Router {
 		SignInRequired: setting.Service.RequireSignInViewStrict,
 	}))
 
-	addActionsRoutes := func(
-		m *web.Router,
-		reqReaderCheck func(ctx *context.APIContext),
-		reqManagerCheck func(ctx *context.APIContext),
-		act actions.API,
-	) {
-		m.Group("/actions", func() {
-			m.Group("/secrets", func() {
-				m.Get("", act.ListActionsSecrets)
-				m.Combo("/{secretname}").
-					Put(bind(api.CreateOrUpdateSecretOption{}), act.CreateOrUpdateSecret).
-					Delete(act.DeleteSecret)
-			}, reqManagerCheck)
-
-			m.Group("/variables", func() {
-				m.Get("", act.ListVariables)
-				m.Combo("/{variablename}").
-					Get(act.GetVariable).
-					Delete(act.DeleteVariable).
-					Post(bind(api.CreateVariableOption{}), act.CreateVariable).
-					Put(bind(api.UpdateVariableOption{}), act.UpdateVariable)
-			}, reqManagerCheck)
-
-			m.Group("/runners", func() {
-				m.Get("", act.ListRunners)
-				m.Post("/registration-token", act.CreateRegistrationToken)
-				m.Get("/{runner_id}", act.GetRunner)
-				m.Delete("/{runner_id}", act.DeleteRunner)
-				m.Patch("/{runner_id}", bind(api.EditActionRunnerOption{}), act.UpdateRunner)
-			}, reqManagerCheck)
-
-			m.Get("/runs", reqReaderCheck, act.ListWorkflowRuns)
-			m.Get("/jobs", reqReaderCheck, act.ListWorkflowJobs)
-		}, reqToken())
-	}
-
 	m.Group("", func() {
 		// Miscellaneous (no scope required)
 		if setting.API.EnableSwagger {
@@ -1080,8 +947,6 @@ func Routes() *web.Router {
 				}
 
 				m.Get("/repos", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository), reqExploreSignIn(), user.ListUserRepos)
-				m.Get("/projects", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryIssue), reqExploreSignIn(),
-					reqProjectsUnitAccess(perm.AccessModeRead), shared.ListProjects)
 				m.Group("/tokens", func() {
 					m.Combo("").Get(user.ListAccessTokens).
 						Post(bind(api.CreateAccessTokenOption{}), reqToken(), user.CreateAccessToken)
@@ -1120,43 +985,11 @@ func Routes() *web.Router {
 				m.Get("", user.GetUserSettings)
 				m.Patch("", bind(api.UserSettingsOptions{}), user.UpdateUserSettings)
 			}, rejectPublicOnly())
-			m.Group("/projects", func() {
-				addProjectRoutes(m, reqToken())
-			}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryIssue))
 			// Email addresses are always private account data.
 			m.Combo("/emails", rejectPublicOnly()).
 				Get(user.ListEmails).
 				Post(bind(api.CreateEmailOption{}), user.AddEmail).
 				Delete(bind(api.DeleteEmailOption{}), user.DeleteEmail)
-
-			// manage user-level actions features
-			m.Group("/actions", func() {
-				m.Group("/secrets", func() {
-					m.Combo("/{secretname}").
-						Put(bind(api.CreateOrUpdateSecretOption{}), user.CreateOrUpdateSecret).
-						Delete(user.DeleteSecret)
-				})
-
-				m.Group("/variables", func() {
-					m.Get("", user.ListVariables)
-					m.Combo("/{variablename}").
-						Get(user.GetVariable).
-						Delete(user.DeleteVariable).
-						Post(bind(api.CreateVariableOption{}), user.CreateVariable).
-						Put(bind(api.UpdateVariableOption{}), user.UpdateVariable)
-				})
-
-				m.Group("/runners", func() {
-					m.Get("", reqToken(), user.ListRunners)
-					m.Post("/registration-token", reqToken(), user.CreateRegistrationToken)
-					m.Get("/{runner_id}", reqToken(), user.GetRunner)
-					m.Delete("/{runner_id}", reqToken(), user.DeleteRunner)
-					m.Patch("/{runner_id}", reqToken(), bind(api.EditActionRunnerOption{}), user.UpdateRunner)
-				})
-
-				m.Get("/runs", reqToken(), user.ListWorkflowRuns)
-				m.Get("/jobs", reqToken(), user.ListWorkflowJobs)
-			}, rejectPublicOnly())
 
 			m.Get("/followers", user.ListMyFollowers)
 			m.Group("/following", func() {
@@ -1210,8 +1043,6 @@ func Routes() *web.Router {
 					m.Delete("", user.Unstar)
 				}, repoAssignment())
 			}, reqStarsEnabled(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository))
-			m.Get("/times", rejectPublicOnly(), repo.ListMyTrackedTimes)
-			m.Get("/stopwatches", rejectPublicOnly(), repo.GetStopwatches)
 			m.Get("/subscriptions", user.GetMyWatchedRepos)
 			m.Get("/teams", rejectPublicOnly(), org.ListUserTeams)
 			m.Group("/hooks", func() {
@@ -1254,38 +1085,17 @@ func Routes() *web.Router {
 		m.Group("/repos", func() {
 			m.Get("/search", repo.Search)
 
-			// (repo scope)
-			m.Post("/migrate", reqToken(), rejectPublicOnly(), bind(api.MigrateRepoOptions{}), repo.Migrate)
-
 			m.Group("/{username}/{reponame}", func() {
 				m.Get("/compare/*", reqRepoReader(unit.TypeCode), repo.CompareDiff)
 
 				m.Combo("").Get(reqAnyRepoReader(), repo.Get).
 					Delete(reqToken(), reqRepoDangerZone(), repo.Delete).
 					Patch(reqToken(), reqAdmin(), bind(api.EditRepoOption{}), repo.Edit)
-				m.Post("/generate", reqToken(), rejectPublicOnly(), reqRepoReader(unit.TypeCode), bind(api.GenerateRepoOption{}), repo.Generate)
 				m.Group("/transfer", func() {
 					m.Post("", reqRepoDangerZone(), bind(api.TransferRepoOption{}), repo.Transfer)
 					m.Post("/accept", repo.AcceptTransfer)
 					m.Post("/reject", repo.RejectTransfer)
 				}, reqToken(), rejectPublicOnly())
-
-				// Adds the routes for secrets/variables and runner management
-				addActionsRoutes(m, reqRepoReader(unit.TypeActions), reqRepoAdmin(), repo.NewAction())
-
-				m.Group("/actions/workflows", func() {
-					m.Get("", repo.ActionsListRepositoryWorkflows)
-					m.Get("/{workflow_id}", repo.ActionsGetWorkflow)
-					m.Get("/{workflow_id}/runs", repo.ActionsListWorkflowRuns)
-					m.Put("/{workflow_id}/disable", reqRepoWriter(unit.TypeActions), repo.ActionsDisableWorkflow)
-					m.Put("/{workflow_id}/enable", reqRepoWriter(unit.TypeActions), repo.ActionsEnableWorkflow)
-					m.Post("/{workflow_id}/dispatches", reqRepoWriter(unit.TypeActions), bind(api.CreateActionWorkflowDispatch{}), repo.ActionsDispatchWorkflow)
-				}, context.ReferencesGitRepo(), reqToken(), reqRepoReader(unit.TypeActions))
-
-				m.Group("/actions/jobs", func() {
-					m.Get("/{job_id}", repo.GetWorkflowJob)
-					m.Get("/{job_id}/logs", repo.DownloadActionsRunJobLogs)
-				}, reqToken(), reqRepoReader(unit.TypeActions))
 
 				m.Group("/hooks/git", func() {
 					m.Combo("").Get(repo.ListGitHooks)
@@ -1331,9 +1141,6 @@ func Routes() *web.Router {
 				m.Get("/code/search", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true), repo.SearchRepoCode)
 				m.Get("/media/*", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetRawFileOrLFS)
 				m.Methods("HEAD,GET", "/archive/*", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true), repo.GetArchive)
-				m.Combo("/forks").Get(repo.ListForks).
-					Post(reqToken(), reqRepoReader(unit.TypeCode), bind(api.CreateForkOption{}), repo.CreateFork)
-				m.Post("/merge-upstream", reqToken(), mustNotBeArchived, reqRepoWriter(unit.TypeCode), bind(api.MergeUpstreamRequest{}), repo.MergeUpstream)
 				m.Group("/branches", func() {
 					m.Get("", repo.ListBranches)
 					m.Get("/*", repo.GetBranch)
@@ -1367,56 +1174,6 @@ func Routes() *web.Router {
 							Delete(repo.DeleteTagProtection)
 					})
 				}, reqToken(), reqAdmin())
-				m.Group("/actions", func() {
-					m.Get("/tasks", repo.ListActionTasks)
-					m.Group("/runs", func() {
-						m.Group("/{run}", func() {
-							m.Get("", repo.GetWorkflowRun)
-							m.Group("/attempts/{attempt}", func() {
-								m.Get("", repo.GetWorkflowRunAttempt)
-								m.Get("/jobs", repo.ListWorkflowRunAttemptJobs)
-							})
-							m.Delete("", reqToken(), reqRepoWriter(unit.TypeActions), repo.DeleteActionRun)
-							m.Post("/rerun", reqToken(), reqRepoWriter(unit.TypeActions), repo.RerunWorkflowRun)
-							m.Post("/rerun-failed-jobs", reqToken(), reqRepoWriter(unit.TypeActions), repo.RerunFailedWorkflowRun)
-							m.Post("/cancel", reqToken(), reqRepoWriter(unit.TypeActions), repo.CancelWorkflowRun)
-							m.Post("/force-cancel", reqToken(), reqRepoWriter(unit.TypeActions), repo.ForceCancelWorkflowRun)
-							m.Post("/approve", reqToken(), reqRepoWriter(unit.TypeActions), repo.ApproveWorkflowRun)
-							m.Group("/jobs", func() {
-								m.Get("", repo.ListWorkflowRunJobs)
-								m.Post("/{job_id}/rerun", reqToken(), reqRepoWriter(unit.TypeActions), repo.RerunWorkflowJob)
-							})
-							m.Get("/logs", reqToken(), repo.GetWorkflowRunLogs)
-							m.Get("/artifacts", repo.GetArtifactsOfRun)
-						})
-					})
-					m.Get("/artifacts", repo.GetArtifacts)
-					m.Group("/artifacts/{artifact_id}", func() {
-						m.Get("", repo.GetArtifact)
-						m.Delete("", reqRepoWriter(unit.TypeActions), repo.DeleteArtifact)
-					})
-					m.Get("/artifacts/{artifact_id}/zip", repo.DownloadArtifact)
-				}, reqRepoReader(unit.TypeActions))
-				m.Group("/keys", func() {
-					m.Combo("").Get(repo.ListDeployKeys).
-						Post(bind(api.CreateKeyOption{}), repo.CreateDeployKey)
-					m.Post("/tokens", bind(api.CreateDeployKeyTokenOption{}), repo.CreateDeployToken)
-					m.Combo("/{id}").Get(repo.GetDeployKey).
-						Delete(repo.DeleteDeployKey)
-				}, reqToken(), reqAdmin())
-				m.Group("/times", func() {
-					m.Combo("").Get(repo.ListTrackedTimesByRepository)
-					m.Combo("/{timetrackingusername}").Get(repo.ListTrackedTimesByUser)
-				}, mustEnableIssues, reqToken())
-				m.Group("/wiki", func() {
-					m.Combo("/page/{pageName}").
-						Get(repo.GetWikiPage).
-						Patch(mustNotBeArchived, reqToken(), reqRepoWriter(unit.TypeWiki), bind(api.CreateWikiPageOptions{}), repo.EditWikiPage).
-						Delete(mustNotBeArchived, reqToken(), reqRepoWriter(unit.TypeWiki), repo.DeleteWikiPage)
-					m.Get("/revisions/{pageName}", repo.ListPageRevisions)
-					m.Post("/new", reqToken(), mustNotBeArchived, reqRepoWriter(unit.TypeWiki), bind(api.CreateWikiPageOptions{}), repo.NewWikiPage)
-					m.Get("/pages", repo.ListWikiPages)
-				}, mustEnableUnit(unit.TypeWiki))
 				m.Post("/markup", reqToken(), bind(api.MarkupOption{}), misc.Markup)
 				m.Post("/markdown", reqToken(), bind(api.MarkdownOption{}), misc.Markdown)
 				m.Post("/markdown/raw", reqToken(), misc.MarkdownRaw)
@@ -1449,15 +1206,6 @@ func Routes() *web.Router {
 							Delete(reqToken(), reqRepoWriter(unit.TypeReleases), repo.DeleteReleaseByTag)
 					})
 				}, mustEnableUnit(unit.TypeReleases), mustNotBeArchived)
-				m.Post("/mirror-sync", reqToken(), reqRepoWriter(unit.TypeCode), mustNotBeArchived, repo.MirrorSync)
-				m.Post("/push_mirrors-sync", reqAdmin(), reqToken(), mustNotBeArchived, repo.PushMirrorSync)
-				m.Group("/push_mirrors", func() {
-					m.Combo("").Get(repo.ListPushMirrors).
-						Post(mustNotBeArchived, bind(api.CreatePushMirrorOption{}), repo.AddPushMirror)
-					m.Combo("/{name}").
-						Delete(mustNotBeArchived, repo.DeletePushMirrorByRemoteName).
-						Get(repo.GetPushMirrorByName)
-				}, reqAdmin(), reqToken())
 
 				m.Get("/paper", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaper)
 				m.Get("/paper/revisions", reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypeReleases), repo.ListPaperRevisions)
@@ -1559,7 +1307,6 @@ func Routes() *web.Router {
 				m.Get("/issue_templates", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetIssueTemplates)
 				m.Get("/issue_config", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetIssueConfig)
 				m.Get("/issue_config/validate", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.ValidateIssueConfig)
-				m.Get("/languages", reqRepoReader(unit.TypeCode), repo.GetLanguages)
 				m.Get("/licenses", reqRepoReader(unit.TypeCode), repo.GetLicenses)
 				m.Get("/activities/feeds", repo.ListRepoActivityFeeds)
 				m.Get("/new_pin_allowed", repo.AreNewIssuePinsAllowed)
@@ -1589,10 +1336,6 @@ func Routes() *web.Router {
 				g.MatchPath("GET", "/<ref:*>/statuses", repo.GetCommitStatusesByRef)
 			}, middlewares...)
 		})
-
-		// Artifacts direct download endpoint authenticates via signed url
-		// it is protected by the "sig" parameter (to help to access private repo), so no need to use other middlewares
-		m.Get("/repos/{username}/{reponame}/actions/artifacts/{artifact_id}/zip/raw", repo.DownloadArtifactRaw)
 
 		// Notifications (requires notifications scope)
 		m.Group("/repos", func() {
@@ -1659,19 +1402,7 @@ func Routes() *web.Router {
 								Delete(reqToken(), repo.ClearIssueLabels)
 							m.Delete("/{id}", reqToken(), repo.DeleteIssueLabel)
 						})
-						m.Group("/times", func() {
-							m.Combo("").
-								Get(repo.ListTrackedTimes).
-								Post(bind(api.AddTimeOption{}), repo.AddTime).
-								Delete(repo.ResetIssueTime)
-							m.Delete("/{id}", repo.DeleteTime)
-						}, reqToken())
 						m.Combo("/deadline").Post(reqToken(), bind(api.EditDeadlineOption{}), repo.UpdateIssueDeadline)
-						m.Group("/stopwatch", func() {
-							m.Post("/start", repo.StartIssueStopwatch)
-							m.Post("/stop", repo.StopIssueStopwatch)
-							m.Delete("/delete", repo.DeleteIssueStopwatch)
-						}, reqToken())
 						m.Group("/subscriptions", func() {
 							m.Get("", repo.GetIssueSubscribers)
 							m.Get("/check", reqToken(), repo.CheckIssueSubscription)
@@ -1719,40 +1450,8 @@ func Routes() *web.Router {
 						Patch(reqToken(), reqRepoWriter(unit.TypeIssues, unit.TypePullRequests), bind(api.EditLabelOption{}), repo.EditLabel).
 						Delete(reqToken(), reqRepoWriter(unit.TypeIssues, unit.TypePullRequests), repo.DeleteLabel)
 				})
-				m.Group("/milestones", func() {
-					m.Combo("").Get(repo.ListMilestones).
-						Post(reqToken(), reqRepoWriter(unit.TypeIssues, unit.TypePullRequests), bind(api.CreateMilestoneOption{}), repo.CreateMilestone)
-					m.Combo("/{id}").Get(repo.GetMilestone).
-						Patch(reqToken(), reqRepoWriter(unit.TypeIssues, unit.TypePullRequests), bind(api.EditMilestoneOption{}), repo.EditMilestone).
-						Delete(reqToken(), reqRepoWriter(unit.TypeIssues, unit.TypePullRequests), repo.DeleteMilestone)
-				})
-				m.Group("/projects", func() {
-					addProjectRoutes(m, reqToken(), reqRepoWriter(unit.TypeProjects))
-				}, reqRepoReader(unit.TypeProjects), mustEnableRepoProjects)
 			}, repoAssignment(), mustNotBeArchived)
 		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryIssue))
-
-		// NOTE: these are Gitea package management API - see packages.CommonRoutes and packages.DockerContainerRoutes for endpoints that implement package manager APIs
-		m.Group("/packages/{username}", func() {
-			m.Group("/{type}/{name}", func() {
-				m.Get("/", packages.ListPackageVersions)
-				m.Delete("", reqPackageAccess(perm.AccessModeWrite), packages.DeletePackage)
-
-				m.Group("/{version}", func() {
-					m.Get("", packages.GetPackage)
-					m.Delete("", reqPackageAccess(perm.AccessModeWrite), packages.DeletePackageVersion)
-					m.Get("/files", packages.ListPackageFiles)
-				})
-
-				m.Group("/-", func() {
-					m.Get("/latest", packages.GetLatestPackageVersion)
-					m.Post("/link/{repo_name}", reqPackageAccess(perm.AccessModeWrite), packages.LinkPackage)
-					m.Post("/unlink", reqPackageAccess(perm.AccessModeWrite), packages.UnlinkPackage)
-				})
-			})
-
-			m.Get("/", packages.ListPackages)
-		}, reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryPackage), context.UserAssignmentAPI(), context.PackageAssignmentAPI(), reqPackageAccess(perm.AccessModeRead))
 
 		// Organizations
 		m.Group("/users/{username}/orgs", func() {
@@ -1774,12 +1473,6 @@ func Routes() *web.Router {
 				m.Combo("/{username}").Get(reqToken(), org.IsMember).
 					Delete(reqToken(), reqOrgOwnership(), org.DeleteMember)
 			}, reqOrgVisible())
-			addActionsRoutes(
-				m,
-				reqOrgMembership(),
-				reqOrgOwnership(),
-				org.NewAction(),
-			)
 			m.Group("/public_members", func() {
 				m.Get("", org.ListPublicMembers)
 				m.Combo("/{username}").Get(org.IsPublicMember).
@@ -1791,9 +1484,6 @@ func Routes() *web.Router {
 				m.Post("", reqOrgOwnership(), bind(api.CreateTeamOption{}), org.CreateTeam)
 				m.Get("/search", org.SearchTeam)
 			}, reqToken(), reqOrgMembership())
-			m.Group("/projects", func() {
-				addProjectRoutes(m, reqToken(), reqProjectsUnitAccess(perm.AccessModeWrite))
-			}, reqProjectsUnitAccess(perm.AccessModeRead), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryIssue))
 			m.Group("/labels", func() {
 				m.Get("", org.ListLabels)
 				m.Post("", reqToken(), reqOrgOwnership(), bind(api.CreateLabelOption{}), org.CreateLabel)
@@ -1856,7 +1546,6 @@ func Routes() *web.Router {
 				m.Post("/{task}", admin.PostCronTask)
 			})
 			m.Get("/orgs", admin.GetAllOrgs)
-			m.Get("/packages", admin.ListPackages)
 			m.Group("/users", func() {
 				m.Get("", admin.SearchUsers)
 				m.Post("", bind(api.CreateUserOption{}), admin.CreateUser)
@@ -1886,17 +1575,6 @@ func Routes() *web.Router {
 				m.Combo("/{id}").Get(admin.GetHook).
 					Patch(bind(api.EditHookOption{}), admin.EditHook).
 					Delete(admin.DeleteHook)
-			})
-			m.Group("/actions", func() {
-				m.Group("/runners", func() {
-					m.Get("", admin.ListRunners)
-					m.Post("/registration-token", admin.CreateRegistrationToken)
-					m.Get("/{runner_id}", admin.GetRunner)
-					m.Delete("/{runner_id}", admin.DeleteRunner)
-					m.Patch("/{runner_id}", bind(api.EditActionRunnerOption{}), admin.UpdateRunner)
-				})
-				m.Get("/runs", admin.ListWorkflowRuns)
-				m.Get("/jobs", admin.ListWorkflowJobs)
 			})
 		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryAdmin), reqToken(), reqSiteAdmin(), rejectPublicOnly())
 

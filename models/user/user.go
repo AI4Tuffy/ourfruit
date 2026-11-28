@@ -313,14 +313,6 @@ func (u *User) CanEditGitHook() bool {
 	return !setting.DisableGitHooks && (u.IsAdmin || u.AllowGitHook)
 }
 
-// CanForkRepoIn ONLY checks repository count limit
-func (u *User) CanForkRepoIn(owner *User) bool {
-	if setting.Repository.AllowForkWithoutMaximumLimit {
-		return true
-	}
-	return u.CanCreateRepoIn(owner)
-}
-
 // CanImportLocal returns true if user can migrate repository by local path.
 func (u *User) CanImportLocal() bool {
 	if !setting.ImportLocalPaths || u == nil {
@@ -334,7 +326,7 @@ func (u *User) DashboardLink() string {
 	if u.IsOrganization() {
 		return u.OrganisationLink() + "/dashboard"
 	}
-	return setting.AppSubURL + "/"
+	return setting.AppSubURL + "/dashboard"
 }
 
 func (u *User) SettingsLink() string {
@@ -613,7 +605,7 @@ var globalVars = sync.OnceValue(func() *globalVarsStruct {
 		),
 	}
 
-	userFuncs := []func() *User{NewGhostUser, NewActionsUser, NewDeployKeyUser, NewCliUser, NewAuthSourceUser}
+	userFuncs := []func() *User{NewGhostUser, NewCliUser, NewAuthSourceUser}
 	ret.systemUserNewFuncs = map[int64]func() *User{}
 	ret.systemUserLowerNameIdMap = map[string]int64{}
 	for _, fn := range userFuncs {
@@ -659,6 +651,7 @@ var (
 		"repo",  // repo create/migrate, etc
 		"user",  // user login/activate/settings, etc
 
+		"dashboard",
 		"explore",
 		"issues",
 		"pulls",
@@ -673,8 +666,7 @@ var (
 		"swagger.v1.json",
 		"openapi3.v1.json",
 
-		"ghost",         // reserved name for deleted users (id: -1)
-		"gitea-actions", // gitea builtin user (id: -2)
+		"ghost", // reserved name for deleted users (id: -1)
 	}
 
 	// These names are reserved for user accounts: user's keys, user's rss feed, user's avatar, etc.

@@ -102,9 +102,6 @@ func newFuncMapWebPage() template.FuncMap {
 		"MetaKeywords": func() string {
 			return setting.UI.Meta.Keywords
 		},
-		"EnableTimetracking": func() bool {
-			return setting.Service.EnableTimetracking
-		},
 		"DisableWebhooks": func() bool {
 			return setting.DisableWebhooks
 		},
@@ -118,7 +115,6 @@ func newFuncMapWebPage() template.FuncMap {
 		// misc (TODO: move them to MiscUtils to avoid bloating the main func map)
 		"ActionContent2Commits": ActionContent2Commits,
 		"CommentMustAsDiff":     gitdiff.CommentMustAsDiff,
-		"MirrorRemoteAddress":   mirrorRemoteAddress,
 
 		"FilenameIsImage": filenameIsImage,
 		"TabSizeClass":    tabSizeClass,

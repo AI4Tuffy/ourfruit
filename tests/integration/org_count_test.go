@@ -74,7 +74,7 @@ func testOrgCounts(t *testing.T) {
 	t.Run("CreateTeamForPublicTestOrganization", doAPICreateOrganizationTeam(ctx, orgName, &api.CreateTeamOption{
 		Name:             "test",
 		Permission:       "read",
-		Units:            []string{"repo.code", "repo.issues", "repo.wiki", "repo.pulls", "repo.releases"},
+		Units:            []string{"repo.code", "repo.issues", "repo.pulls", "repo.releases"},
 		CanCreateOrgRepo: true,
 	}, func(_ *testing.T, team api.Team) {
 		testTeam = team

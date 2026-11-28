@@ -47,50 +47,9 @@ func newSystemUser(id int64, name, fullName string) *User {
 }
 
 const (
-	ActionsUserID    int64 = -2
-	DeployKeyUserID  int64 = -3
 	CliUserID        int64 = -4
 	AuthSourceUserID int64 = -5
 )
-
-// NewActionsUser creates and returns a fake user for running the actions.
-func NewActionsUser() *User {
-	return newSystemUser(ActionsUserID, "gitea-actions", "Gitea Actions")
-}
-
-func GetActionsUserTaskID(u *User) (int64, bool) {
-	if u == nil || u.ExtDoerData == nil || u.ID != ActionsUserID {
-		return 0, false
-	}
-	extData := u.ExtDoerData.(*extDoerGiteaActions) //nolint:forcetypeassert // must be valid
-	return extData.TaskID, true
-}
-
-func NewActionsUserWithTaskID(id int64) *User {
-	u := NewActionsUser()
-	u.ExtDoerData = &extDoerGiteaActions{TaskID: id}
-	return u
-}
-
-func NewDeployKeyUser() *User {
-	return newSystemUser(DeployKeyUserID, "gitea:deploy-key", "Deploy Key")
-}
-
-func GetDeployKeyUserDeployKeyID(u *User) (int64, bool) {
-	// ok, the function name seems wordy, it is intentionally to distinguish from other "keys" like "public key id"
-	// it was a mess in the "pre-receive" hook code
-	if u == nil || u.ExtDoerData == nil || u.ID != DeployKeyUserID {
-		return 0, false
-	}
-	extData := u.ExtDoerData.(*extDoerDeployKey) //nolint:forcetypeassert // must be valid
-	return extData.DeployKeyID, true
-}
-
-func NewDeployKeyUserWithKeyID(id int64) *User {
-	u := NewDeployKeyUser()
-	u.ExtDoerData = &extDoerDeployKey{DeployKeyID: id}
-	return u
-}
 
 func NewCliUser() *User {
 	// for audit log only
@@ -122,12 +81,6 @@ func GetDoerPermissionUser(ctx context.Context, id int64, extDoerData string) (u
 			return u, err
 		}
 		u.ExtDoerData = &extDoerToken{}
-	case id == ActionsUserID:
-		u = NewActionsUser()
-		u.ExtDoerData = &extDoerGiteaActions{}
-	case id == DeployKeyUserID:
-		u = NewDeployKeyUser()
-		u.ExtDoerData = &extDoerDeployKey{}
 	default:
 		// other system users are not real doers for the permission system
 		return nil, ErrUserNotExist{UID: id}

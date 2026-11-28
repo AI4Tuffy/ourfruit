@@ -13,13 +13,11 @@ import (
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	system_model "github.com/AI4Tuffy/ourfruit/models/system"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -27,8 +25,6 @@ import (
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/audit"
 	org_service "github.com/AI4Tuffy/ourfruit/services/org"
-	"github.com/AI4Tuffy/ourfruit/services/packages"
-	container_service "github.com/AI4Tuffy/ourfruit/services/packages/container"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	websocket_service "github.com/AI4Tuffy/ourfruit/services/websocket"
 )
@@ -92,9 +88,6 @@ func RenameUser(ctx context.Context, u *user_model.User, newUserName string, doe
 	}
 
 	if err := agit.UserNameChanged(ctx, u, newUserName); err != nil {
-		return err
-	}
-	if err := container_service.UpdateRepositoryNames(ctx, u, newUserName); err != nil {
 		return err
 	}
 
@@ -217,13 +210,6 @@ func DeleteUser(ctx context.Context, u *user_model.User, purge bool) error {
 				}
 			}
 		}
-
-		// Delete Packages
-		if setting.Packages.Enabled {
-			if _, err := packages.RemoveAllPackages(ctx, u.ID); err != nil {
-				return err
-			}
-		}
 	}
 
 	if err := db.WithTx(ctx, func(ctx context.Context) error {
@@ -245,13 +231,6 @@ func DeleteUser(ctx context.Context, u *user_model.User, purge bool) error {
 			return fmt.Errorf("GetOrganizationCount: %w", err)
 		} else if count > 0 {
 			return organization.ErrUserHasOrgs{UID: u.ID}
-		}
-
-		// Check ownership of packages.
-		if ownsPackages, err := packages_model.HasOwnerPackages(ctx, u.ID); err != nil {
-			return fmt.Errorf("HasOwnerPackages: %w", err)
-		} else if ownsPackages {
-			return packages_model.ErrUserOwnPackages{UID: u.ID}
 		}
 
 		if err := deleteUser(ctx, u, purge); err != nil {
@@ -318,8 +297,8 @@ func DeleteInactiveUsers(ctx context.Context, olderThan time.Duration) error {
 	for _, u := range inactiveUsers {
 		if err = DeleteUser(ctx, u, false); err != nil {
 			// Ignore inactive users that were ever active but then were set inactive by admin
-			if repo_model.IsErrUserOwnRepos(err) || organization.IsErrUserHasOrgs(err) || packages_model.IsErrUserOwnPackages(err) {
-				log.Warn("Inactive user %q has repositories, organizations or packages, skipping deletion: %v", u.Name, err)
+			if repo_model.IsErrUserOwnRepos(err) || organization.IsErrUserHasOrgs(err) {
+				log.Warn("Inactive user %q has repositories or organizations, skipping deletion: %v", u.Name, err)
 				continue
 			}
 			select {

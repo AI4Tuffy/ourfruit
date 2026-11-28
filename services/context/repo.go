@@ -78,25 +78,18 @@ func (prc *PullRequestContext) CanCreateNewPull() bool {
 		}
 		restriction := prc.baseRepo.MustGetUnit(ctx, unit_model.TypePullRequests).PullRequestsConfig().CreationRestriction
 		can = issue.CheckCreationRestriction(basePerm, unit_model.TypePullRequests, restriction) == nil &&
-			(basePerm.CanWrite(unit_model.TypePullRequests) || headPerm.CanWrite(unit_model.TypeCode) || repo_model.HasForkedRepo(ctx, ctx.Doer.ID, prc.baseRepo.ID))
+			(basePerm.CanWrite(unit_model.TypePullRequests) || headPerm.CanWrite(unit_model.TypeCode))
 	}
 	prc.canCreateNewPull = &can
 	return can
 }
 
-// CompareHeadRef formats the head side of a compare link, "owner/repo:branch" is only needed when a fork can share its base repo's owner
+// CompareHeadRef formats the head side of a compare link, "owner/repo:branch" is only needed for a different head repo
 func CompareHeadRef(baseRepo, headRepo *repo_model.Repository, headBranch string) string {
 	if baseRepo.ID == headRepo.ID /* same repo */ {
 		return headBranch
-	} else if baseRepo.OwnerID == headRepo.OwnerID /* same owner */ {
-		return headRepo.FullName() + ":" + headBranch
 	}
-	// not the same owner: if there can be multiple forks in one owner, we still need the full name
-	if setting.Repository.AllowForkIntoSameOwner {
-		return headRepo.FullName() + ":" + headBranch
-	}
-	// if there is only one fork in the different owner, we only need the owner's name for the head ref
-	return headRepo.OwnerName + ":" + headBranch
+	return headRepo.FullName() + ":" + headBranch
 }
 
 func (prc *PullRequestContext) MakeDefaultCompareLink(headBranch string) string {
@@ -189,11 +182,8 @@ func PrepareCommitFormOptions(ctx *Context, doer *user_model.User, targetRepo *r
 	branchName := refName.ShortName()
 	// TODO: CanMaintainerWriteToBranch is a bad name, but it really does what "CanWriteToBranch" does
 	if !issues_model.CanMaintainerWriteToBranch(ctx, doerRepoPerm, branchName, doer) {
-		targetRepo = repo_model.GetForkedRepo(ctx, doer.ID, targetRepo.ID)
-		if targetRepo == nil {
-			return &CommitFormOptions{NeedFork: true}, nil
-		}
-		// now, we get our own forked repo; it must be writable by us.
+		// forks are not supported, so a doer without write access cannot edit
+		return &CommitFormOptions{NeedFork: true}, nil
 	}
 
 	err := targetRepo.GetBaseRepo(ctx)
@@ -285,16 +275,6 @@ func PrepareCommitFormOptions(ctx *Context, doer *user_model.User, targetRepo *r
 	return opts, nil
 }
 
-// CanUseTimetracker returns whether a user can use the timetracker.
-func (r *Repository) CanUseTimetracker(ctx context.Context, issue *issues_model.Issue, user *user_model.User) bool {
-	// Checking for following:
-	// 1. Is timetracker enabled
-	// 2. Is the user a contributor, admin, poster or assignee and do the repository policies require this?
-	isAssigned, _ := issues_model.IsUserAssignedToIssue(ctx, issue, user.ID)
-	return r.Repository.IsTimetrackerEnabled(ctx) && (!r.Repository.AllowOnlyContributorsToTrackTime(ctx) ||
-		r.Permission.CanWriteIssuesOrPulls(issue.IsPull) || issue.IsPoster(user.ID) || isAssigned)
-}
-
 // CanCreateIssueDependencies returns whether or not a user can create dependencies.
 func (r *Repository) CanCreateIssueDependencies(ctx context.Context, user *user_model.User, isPull bool) bool {
 	return r.Repository.IsDependenciesEnabled(ctx) && r.Permission.CanWriteIssuesOrPulls(isPull)
@@ -368,33 +348,6 @@ func RetrieveBaseRepo(ctx *Context, repo *repo_model.Repository) {
 	} else if err = repo.BaseRepo.LoadOwner(ctx); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
-	}
-}
-
-// RetrieveTemplateRepo retrieves template repository used to generate this repository
-func RetrieveTemplateRepo(ctx *Context, repo *repo_model.Repository) {
-	// Non-generated repository will not return error in this method.
-	templateRepo, err := repo_model.GetTemplateRepo(ctx, repo)
-	if err != nil {
-		if repo_model.IsErrRepoNotExist(err) {
-			repo.TemplateID = 0
-			return
-		}
-		ctx.ServerErrorAuto(err)
-		return
-	} else if err = templateRepo.LoadOwner(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	perm, err := access_model.GetDoerRepoPermission(ctx, templateRepo, ctx.Doer)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	if !perm.CanRead(unit_model.TypeCode) {
-		repo.TemplateID = 0
 	}
 }
 
@@ -490,16 +443,6 @@ func repoAssignmentLegacy(ctx *Context, data *repoAssignmentPrepareDataStruct) {
 	}
 	ctx.Data["Permission"] = &ctx.Repo.Permission
 
-	if repo.IsMirror {
-		pullMirror, err := repo_model.GetMirrorByRepoID(ctx, repo.ID)
-		if err == nil {
-			ctx.Data["PullMirror"] = pullMirror
-		} else if err != repo_model.ErrMirrorNotExist {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-	}
-
 	ctx.Repo.Repository = repo
 	ctx.Data["RepoName"] = ctx.Repo.Repository.Name
 	ctx.Data["IsEmptyRepo"] = ctx.Repo.Repository.IsEmpty
@@ -529,7 +472,6 @@ func repoAssignmentPreCheck(ctx *Context) {
 }
 
 func repoAssignmentPrepareData(ctx *Context) *repoAssignmentPrepareDataStruct {
-	// HINT: here it doesn't handle ".wiki" extension, it is handled in repoAssignmentAutoRedirectWiki, need to be refactored in the future
 	userName := ctx.PathParam("username")
 	repoName := ctx.PathParam("reponame")
 	repoName = strings.TrimSuffix(repoName, ".git")
@@ -571,29 +513,6 @@ func repoAssignmentPrepareOwner(ctx *Context, data *repoAssignmentPrepareDataStr
 	}
 	ctx.ContextUser = ctx.Repo.Owner
 	ctx.Data["ContextUser"] = ctx.ContextUser
-}
-
-func repoAssignmentAutoRedirectWiki(ctx *Context, data *repoAssignmentPrepareDataStruct) {
-	userName, repoName := data.ownerName, data.repoName
-	// redirect link to wiki
-	if strings.HasSuffix(repoName, ".wiki") {
-		// ctx.Req.URL.Path does not have the preceding appSubURL - any redirect must have this added
-		// Now we happen to know that all of our paths are: /:username/:reponame/whatever_else
-		originalRepoName := ctx.PathParam("reponame")
-		redirectRepoName := strings.TrimSuffix(repoName, ".wiki")
-		redirectRepoName += originalRepoName[len(redirectRepoName)+5:]
-		redirectPath := strings.Replace(
-			ctx.Req.URL.EscapedPath(),
-			url.PathEscape(userName)+"/"+url.PathEscape(originalRepoName),
-			url.PathEscape(userName)+"/"+url.PathEscape(redirectRepoName)+"/wiki",
-			1,
-		)
-		if ctx.Req.URL.RawQuery != "" {
-			redirectPath += "?" + ctx.Req.URL.RawQuery
-		}
-		ctx.Redirect(path.Join(setting.AppSubURL, redirectPath))
-		return
-	}
 }
 
 func repoAssignmentPrepareRepo(ctx *Context, data *repoAssignmentPrepareDataStruct) {
@@ -662,26 +581,6 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 	ctx.Data["CanWriteCode"] = ctx.Repo.Permission.CanWrite(unit_model.TypeCode)
 	ctx.Data["CanWriteIssues"] = ctx.Repo.Permission.CanWrite(unit_model.TypeIssues)
 	ctx.Data["CanWritePulls"] = ctx.Repo.Permission.CanWrite(unit_model.TypePullRequests)
-	ctx.Data["CanWriteActions"] = ctx.Repo.Permission.CanWrite(unit_model.TypeActions)
-
-	canSignedUserFork, err := repo_module.CanUserForkRepo(ctx, ctx.Doer, ctx.Repo.Repository)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	ctx.Data["CanSignedUserFork"] = canSignedUserFork
-
-	userAndOrgForks, err := repo_model.GetForksByUserAndOrgs(ctx, ctx.Doer, ctx.Repo.Repository)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	ctx.Data["UserAndOrgForks"] = userAndOrgForks
-
-	// canSignedUserFork is true if the current user doesn't have a fork of this repo yet or
-	// if he owns an org that doesn't have a fork of this repo yet
-	// If multiple forks are available or if the user can fork to another account, but there is already a fork: open selection dialog
-	ctx.Data["ShowForkModal"] = len(userAndOrgForks) > 1 || (canSignedUserFork && len(userAndOrgForks) > 0)
 
 	ctx.Data["RepoSearchEnabled"] = setting.Indexer.RepoIndexerEnabled
 	if setting.Indexer.RepoIndexerEnabled {
@@ -698,15 +597,15 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 		ctx.Data["IsStaringRepo"] = repo_model.IsStaring(ctx, ctx.Doer.ID, repo.ID)
 	}
 
+	citedBy, err := repo_model.CountPaperCitedBy(ctx, ctx.Doer, repo.ID)
+	if err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
+	ctx.Data["PaperCitedByCount"] = citedBy
+
 	if repo.IsFork {
 		RetrieveBaseRepo(ctx, repo)
-		if ctx.Written() {
-			return
-		}
-	}
-
-	if repo.IsGenerated() {
-		RetrieveTemplateRepo(ctx, repo)
 		if ctx.Written() {
 			return
 		}
@@ -716,8 +615,7 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 func repoAssignmentIsHomeOrSettings(ctx *Context, data *repoAssignmentPrepareDataStruct) bool {
 	repoLink := data.repo.Link()
 	return ctx.Link == repoLink ||
-		strings.HasPrefix(ctx.Link+"/", repoLink+"/settings/") ||
-		ctx.Link == repoLink+"/-/migrate/status"
+		strings.HasPrefix(ctx.Link+"/", repoLink+"/settings/")
 }
 
 func repoAssignmentAutoRedirectNotReady(ctx *Context, data *repoAssignmentPrepareDataStruct) {
@@ -824,7 +722,6 @@ func RepoAssignment(ctx *Context) {
 	prepareData := repoAssignmentPrepareData(ctx)
 	funcs := []func(ctx *Context, data *repoAssignmentPrepareDataStruct){
 		repoAssignmentPrepareOwner,
-		repoAssignmentAutoRedirectWiki,
 		repoAssignmentPrepareRepo,
 		repoAssignmentLegacy,
 		repoAssignmentPrepareTemplateData,

@@ -10,7 +10,6 @@ import (
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 
 	_ "github.com/AI4Tuffy/ourfruit/models"
-	_ "github.com/AI4Tuffy/ourfruit/models/actions"
 )
 
 var labelChanges = &labelChangeRecorder{}

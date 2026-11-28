@@ -12,7 +12,6 @@ import (
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	system_model "github.com/AI4Tuffy/ourfruit/models/system"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
@@ -25,7 +24,7 @@ import (
 )
 
 // NewIssue creates new issue with labels for repository.
-func NewIssue(ctx context.Context, repo *repo_model.Repository, perm access_model.Permission, issue *issues_model.Issue, labelIDs []int64, uuids []string, assigneeIDs, projectIDs []int64) error {
+func NewIssue(ctx context.Context, repo *repo_model.Repository, perm access_model.Permission, issue *issues_model.Issue, labelIDs []int64, uuids []string, assigneeIDs []int64) error {
 	if err := issue.LoadPoster(ctx); err != nil {
 		return err
 	}
@@ -47,7 +46,6 @@ func NewIssue(ctx context.Context, repo *repo_model.Repository, perm access_mode
 
 	assigneeCommentMap := make(map[int64]*issues_model.Comment)
 	assignees := make(map[int64]*user_model.User)
-	var addedProjectIDs []int64
 	if err := db.WithTx(ctx, func(ctx context.Context) error {
 		if err := issues_model.NewIssue(ctx, repo, issue, labelIDs, uuids); err != nil {
 			return err
@@ -65,12 +63,6 @@ func NewIssue(ctx context.Context, repo *repo_model.Repository, perm access_mode
 			}
 			assigneeCommentMap[assigneeID] = comment
 		}
-		if len(projectIDs) > 0 {
-			var err error
-			if addedProjectIDs, _, err = issues_model.IssueAssignOrRemoveProject(ctx, issue, issue.Poster, projectIDs); err != nil {
-				return err
-			}
-		}
 		return nil
 	}); err != nil {
 		return err
@@ -85,16 +77,12 @@ func NewIssue(ctx context.Context, repo *repo_model.Repository, perm access_mode
 	if len(issue.Labels) > 0 {
 		notify_service.IssueChangeLabels(ctx, issue.Poster, issue, issue.Labels, nil)
 	}
-	if issue.Milestone != nil {
-		notify_service.IssueChangeMilestone(ctx, issue.Poster, issue, 0)
-	}
 
 	if len(assigneeIDs) > 0 {
 		for _, assignee := range assignees {
 			notify_service.IssueChangeAssignee(ctx, issue.Poster, issue, assignee, false, assigneeCommentMap[assignee.ID])
 		}
 	}
-	notify_service.IssueChangeProjects(ctx, issue.Poster, issue, addedProjectIDs, nil)
 
 	return nil
 }
@@ -139,13 +127,6 @@ func ChangeTitle(ctx context.Context, issue *issues_model.Issue, doer *user_mode
 	ReviewRequestNotify(ctx, issue, issue.Poster, reviewNotifiers)
 
 	return nil
-}
-
-// ChangeTimeEstimate changes the time estimate of this issue, as the given user.
-func ChangeTimeEstimate(ctx context.Context, issue *issues_model.Issue, doer *user_model.User, timeEstimate int64) (err error) {
-	issue.TimeEstimate = timeEstimate
-
-	return issues_model.ChangeIssueTimeEstimate(ctx, issue, doer, timeEstimate)
 }
 
 // ChangeIssueRef changes the branch of this issue, as the given user.
@@ -224,11 +205,6 @@ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, erro
 			return nil, err
 		}
 
-		if err := issues_model.UpdateMilestoneCounters(ctx, issue.MilestoneID); err != nil {
-			return nil, fmt.Errorf("error updating counters for milestone id %d: %w",
-				issue.MilestoneID, err)
-		}
-
 		if err := activities_model.DeleteIssueActions(ctx, issue.RepoID, issue.ID, issue.Index); err != nil {
 			return nil, err
 		}
@@ -254,9 +230,6 @@ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, erro
 			&activities_model.Notification{IssueID: issue.ID},
 			&issues_model.Reaction{IssueID: issue.ID},
 			&issues_model.IssueWatch{IssueID: issue.ID},
-			&issues_model.Stopwatch{IssueID: issue.ID},
-			&issues_model.TrackedTime{IssueID: issue.ID},
-			&project_model.ProjectIssue{IssueID: issue.ID},
 			&repo_model.Attachment{IssueID: issue.ID},
 			&issues_model.PullRequest{IssueID: issue.ID},
 			&issues_model.Comment{RefIssueID: issue.ID},

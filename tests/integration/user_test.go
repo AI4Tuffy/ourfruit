@@ -10,12 +10,9 @@ import (
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
@@ -30,7 +27,6 @@ func TestUser(t *testing.T) {
 	t.Run("ViewLimitedAndPrivateUserAndRename", testViewLimitedAndPrivateUserAndRename)
 	t.Run("ExportUserGPGKeys", testExportUserGPGKeys)
 	t.Run("GetUserRss", testGetUserRss)
-	t.Run("ListStopWatches", testUserListStopWatches)
 }
 
 func testViewUser(t *testing.T) {
@@ -248,26 +244,6 @@ func testGetUserRss(t *testing.T) {
 	defer test.MockVariableValue(&setting.Other.EnableFeed, false)()
 	MakeRequest(t, NewRequestf(t, "GET", "/%s.rss", user34), http.StatusNotFound)
 	MakeRequest(t, NewRequestf(t, "GET", "/%s", user34).SetHeader("Accept", "application/rss+xml"), http.StatusNotFound)
-}
-
-func testUserListStopWatches(t *testing.T) {
-	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
-	owner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
-
-	session := loginUser(t, owner.Name)
-	req := NewRequest(t, "GET", "/user/stopwatches")
-	resp := session.MakeRequest(t, req, http.StatusOK)
-	apiWatches := DecodeJSON(t, resp, []*api.StopWatch{})
-	stopwatch := unittest.AssertExistsAndLoadBean(t, &issues_model.Stopwatch{UserID: owner.ID})
-	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: stopwatch.IssueID})
-	if assert.Len(t, apiWatches, 1) {
-		assert.Equal(t, stopwatch.CreatedUnix.AsTime().Unix(), apiWatches[0].Created.Unix())
-		assert.Equal(t, issue.Index, apiWatches[0].IssueIndex)
-		assert.Equal(t, issue.Title, apiWatches[0].IssueTitle)
-		assert.Equal(t, repo.Name, apiWatches[0].RepoName)
-		assert.Equal(t, repo.OwnerName, apiWatches[0].RepoOwnerName)
-		assert.Positive(t, apiWatches[0].Seconds)
-	}
 }
 
 func testUserFollow(t *testing.T) {

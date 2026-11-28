@@ -67,24 +67,10 @@ STORAGE_TYPE = minio
 	cfg, err := NewConfigProviderFromData(iniStr)
 	assert.NoError(t, err)
 
-	assert.NoError(t, loadPackagesFrom(cfg))
-	assert.EqualValues(t, "minio", Packages.Storage.Type)
-	assert.Equal(t, "ourfruit", Packages.Storage.MinioConfig.Bucket)
-	assert.Equal(t, "packages/", Packages.Storage.MinioConfig.BasePath)
-
 	assert.NoError(t, loadRepoArchiveFrom(cfg))
 	assert.EqualValues(t, "minio", RepoArchive.Storage.Type)
 	assert.Equal(t, "ourfruit", RepoArchive.Storage.MinioConfig.Bucket)
 	assert.Equal(t, "repo-archive/", RepoArchive.Storage.MinioConfig.BasePath)
-
-	assert.NoError(t, loadActionsFrom(cfg))
-	assert.EqualValues(t, "minio", Actions.LogStorage.Type)
-	assert.Equal(t, "ourfruit", Actions.LogStorage.MinioConfig.Bucket)
-	assert.Equal(t, "actions_log/", Actions.LogStorage.MinioConfig.BasePath)
-
-	assert.EqualValues(t, "minio", Actions.ArtifactStorage.Type)
-	assert.Equal(t, "ourfruit", Actions.ArtifactStorage.MinioConfig.Bucket)
-	assert.Equal(t, "actions_artifacts/", Actions.ArtifactStorage.MinioConfig.BasePath)
 
 	assert.NoError(t, loadAvatarsFrom(cfg))
 	assert.EqualValues(t, "minio", Avatar.Storage.Type)
@@ -105,24 +91,10 @@ STORAGE_TYPE = azureblob
 	cfg, err := NewConfigProviderFromData(iniStr)
 	assert.NoError(t, err)
 
-	assert.NoError(t, loadPackagesFrom(cfg))
-	assert.EqualValues(t, "azureblob", Packages.Storage.Type)
-	assert.Equal(t, "ourfruit", Packages.Storage.AzureBlobConfig.Container)
-	assert.Equal(t, "packages/", Packages.Storage.AzureBlobConfig.BasePath)
-
 	assert.NoError(t, loadRepoArchiveFrom(cfg))
 	assert.EqualValues(t, "azureblob", RepoArchive.Storage.Type)
 	assert.Equal(t, "ourfruit", RepoArchive.Storage.AzureBlobConfig.Container)
 	assert.Equal(t, "repo-archive/", RepoArchive.Storage.AzureBlobConfig.BasePath)
-
-	assert.NoError(t, loadActionsFrom(cfg))
-	assert.EqualValues(t, "azureblob", Actions.LogStorage.Type)
-	assert.Equal(t, "ourfruit", Actions.LogStorage.AzureBlobConfig.Container)
-	assert.Equal(t, "actions_log/", Actions.LogStorage.AzureBlobConfig.BasePath)
-
-	assert.EqualValues(t, "azureblob", Actions.ArtifactStorage.Type)
-	assert.Equal(t, "ourfruit", Actions.ArtifactStorage.AzureBlobConfig.Container)
-	assert.Equal(t, "actions_artifacts/", Actions.ArtifactStorage.AzureBlobConfig.BasePath)
 
 	assert.NoError(t, loadAvatarsFrom(cfg))
 	assert.EqualValues(t, "azureblob", Avatar.Storage.Type)
@@ -226,10 +198,7 @@ PATH = /data/gitea/archives
 			testLocalStoragePath(t, "/appdata", tc.ini, []testLocalStoragePathCase{
 				{loadAttachmentFrom, &Attachment.Storage, tc.basePath + "/attachments"},
 				{loadLFSFrom, &LFS.Storage, tc.basePath + "/lfs"},
-				{loadActionsFrom, &Actions.ArtifactStorage, tc.basePath + "/actions_artifacts"},
-				{loadPackagesFrom, &Packages.Storage, tc.basePath + "/packages"},
 				{loadRepoArchiveFrom, &RepoArchive.Storage, tc.archivePath},
-				{loadActionsFrom, &Actions.LogStorage, tc.basePath + "/actions_log"},
 				{loadAvatarsFrom, &Avatar.Storage, tc.basePath + "/avatars"},
 				{loadRepoAvatarFrom, &RepoAvatar.Storage, tc.basePath + "/repo-avatars"},
 			})

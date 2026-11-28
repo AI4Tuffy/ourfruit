@@ -259,7 +259,7 @@ function attachDomEvents(dropdown: AriaDropdownElement, focusable: HTMLElement, 
       const elItem = menu.querySelector<HTMLElement>(':scope > .item.selected, .menu > .item.selected');
       // if the selected item is clickable, then trigger the click event.
       // we can not click any item without check, because Fomantic code might also handle the Enter event. that would result in double click.
-      if (elItem?.matches('a, .js-aria-clickable') && !elItem.matches('.tw-hidden, .filtered')) {
+      if (elItem?.matches('a, button, .js-aria-clickable') && !elItem.matches('.tw-hidden, .filtered')) {
         e.preventDefault();
         elItem.click();
       }

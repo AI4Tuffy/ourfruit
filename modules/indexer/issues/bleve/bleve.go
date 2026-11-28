@@ -232,25 +232,6 @@ func (b *Indexer) Search(ctx context.Context, options *internal.SearchOptions) (
 		}
 	}
 
-	if len(options.MilestoneIDs) > 0 {
-		var milestoneQueries []query.Query
-		for _, milestoneID := range options.MilestoneIDs {
-			milestoneQueries = append(milestoneQueries, inner_bleve.NumericEqualityQuery(milestoneID, "milestone_id"))
-		}
-		queries = append(queries, bleve.NewDisjunctionQuery(milestoneQueries...))
-	}
-
-	if options.NoProjectOnly {
-		queries = append(queries, inner_bleve.BoolFieldQuery(true, "no_project"))
-	} else if len(options.ProjectIDs) > 0 {
-		var projectQueries []query.Query
-		for _, projectID := range options.ProjectIDs {
-			projectQueries = append(projectQueries, inner_bleve.NumericEqualityQuery(projectID, "project_ids"))
-		}
-		// FIXME: ISSUE-MULTIPLE-PROJECTS-FILTER: this logic is not right, it should use "AND" but not "OR"
-		queries = append(queries, bleve.NewDisjunctionQuery(projectQueries...))
-	}
-
 	if options.PosterID != "" {
 		posterIDInt64, _ := strconv.ParseInt(options.PosterID, 10, 64)
 		queries = append(queries, inner_bleve.NumericEqualityQuery(posterIDInt64, "poster_id"))

@@ -17,7 +17,6 @@ import (
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/glob"
 	"github.com/AI4Tuffy/ourfruit/modules/jsonlimit"
@@ -86,8 +85,7 @@ func SettingsProtectedBranch(c *context.Context) {
 		return
 	}
 
-	pushUsers := []*user_model.User{user_model.NewActionsUser(), user_model.NewDeployKeyUser()}
-	pushUsers = append(pushUsers, repoUsers...)
+	pushUsers := repoUsers
 
 	c.Data["PushUsers"] = pushUsers
 	c.Data["ForcePushUsers"] = pushUsers

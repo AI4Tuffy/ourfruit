@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/auth/httpauth"
@@ -19,7 +18,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/actions"
 	"github.com/AI4Tuffy/ourfruit/services/oauth2_provider"
 )
 
@@ -55,18 +53,6 @@ func GetOAuthAccessTokenScopeAndUserID(ctx context.Context, accessToken string) 
 	}
 	accessTokenScope = oauth2_provider.GrantAdditionalScopes(grant.Scope)
 	return accessTokenScope, grant.UserID, grant.ID
-}
-
-// CheckTaskIsRunning verifies that the TaskID corresponds to a running task
-func CheckTaskIsRunning(ctx context.Context, taskID int64) bool {
-	// Verify the task exists
-	task, err := actions_model.GetTaskByID(ctx, taskID)
-	if err != nil {
-		return false
-	}
-
-	// Verify that it's running
-	return task.Status == actions_model.StatusRunning
 }
 
 // OAuth2 implements the Auth interface and authenticates requests
@@ -110,14 +96,7 @@ func parseToken(req *http.Request) (string, bool) {
 func (o *OAuth2) userFromToken(ctx context.Context, tokenSHA string) (*user_model.User, error) {
 	// Let's see if token is valid.
 	if strings.Contains(tokenSHA, ".") {
-		// First attempt to decode an actions JWT, returning the actions user
-		if taskID, err := actions.TokenToTaskID(tokenSHA); err == nil {
-			if CheckTaskIsRunning(ctx, taskID) {
-				return user_model.NewActionsUserWithTaskID(taskID), nil
-			}
-		}
-
-		// Otherwise, check if this is an OAuth access token
+		// Check if this is an OAuth access token
 		accessTokenScope, uid, grantID := GetOAuthAccessTokenScopeAndUserID(ctx, tokenSHA)
 		user, err := user_model.GetUserByID(ctx, uid)
 		if err != nil || !user.IsIndividual() {
@@ -128,13 +107,6 @@ func (o *OAuth2) userFromToken(ctx context.Context, tokenSHA string) (*user_mode
 	}
 	t, err := auth_model.GetAccessTokenBySHA(ctx, tokenSHA)
 	if err != nil {
-		if errors.Is(err, util.ErrNotExist) {
-			// check task token
-			if task, err := actions_model.GetRunningTaskByToken(ctx, tokenSHA); err == nil {
-				log.Trace("Basic Authorization: Valid AccessToken for task[%d]", task.ID)
-				return user_model.NewActionsUserWithTaskID(task.ID), nil
-			}
-		}
 		return nil, err
 	}
 

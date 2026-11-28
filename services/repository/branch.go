@@ -30,7 +30,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 
@@ -543,10 +542,6 @@ func RenameBranch(ctx context.Context, repo *repo_model.Repository, doer *user_m
 		return "", err
 	}
 
-	if isDefault {
-		actions_service.SwitchSchedulesToDefaultBranch(ctx, repo, from)
-	}
-
 	notify_service.DeleteRef(ctx, doer, repo, git.RefNameFromBranch(from))
 	notify_service.CreateRef(ctx, doer, repo, git.RefNameFromBranch(to), fromBranch.CommitID)
 
@@ -772,7 +767,6 @@ func SetRepoDefaultBranch(ctx context.Context, repo *repo_model.Repository, newB
 		}
 	}
 
-	oldDefaultBranchName := repo.DefaultBranch
 	repo.DefaultBranch = newBranchName
 	if err := db.WithTx(ctx, func(ctx context.Context) error {
 		if err := repo_model.UpdateDefaultBranch(ctx, repo); err != nil {
@@ -783,8 +777,6 @@ func SetRepoDefaultBranch(ctx context.Context, repo *repo_model.Repository, newB
 	}); err != nil {
 		return err
 	}
-
-	actions_service.SwitchSchedulesToDefaultBranch(ctx, repo, oldDefaultBranchName)
 
 	if !repo.IsEmpty {
 		if err := AddRepoToLicenseUpdaterQueue(&LicenseUpdaterOptions{

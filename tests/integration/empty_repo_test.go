@@ -6,7 +6,6 @@ package integration
 import (
 	"bytes"
 	"encoding/base64"
-	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -28,17 +27,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func testAPINewFile(t *testing.T, session *TestSession, user, repo, branch, treePath, content string) {
-	url := fmt.Sprintf("/%s/%s/_new/%s", user, repo, branch)
-	req := NewRequestWithValues(t, "POST", url, map[string]string{
-		"commit_choice": "direct",
-		"tree_path":     treePath,
-		"content":       content,
-	})
-	resp := session.MakeRequest(t, req, http.StatusOK)
-	assert.NotEmpty(t, test.RedirectURL(resp))
-}
 
 func TestEmptyRepo(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()

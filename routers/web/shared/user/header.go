@@ -10,7 +10,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -132,7 +131,6 @@ const (
 )
 
 func RenderUserOrgHeader(ctx *context.Context) (result *PrepareOwnerHeaderResult, err error) {
-	ctx.Data["IsPackageEnabled"] = setting.Packages.Enabled
 	ctx.Data["IsRepoIndexerEnabled"] = setting.Indexer.RepoIndexerEnabled
 	ctx.Data["EnableFeed"] = setting.Other.EnableFeed
 	ctx.Data["FeedURL"] = ctx.ContextUser.HomeLink()
@@ -167,22 +165,6 @@ func loadHeaderCount(ctx *context.Context) error {
 		return err
 	}
 	ctx.Data["RepoCount"] = repoCount
-
-	var projectType project_model.Type
-	if ctx.ContextUser.IsOrganization() {
-		projectType = project_model.TypeOrganization
-	} else {
-		projectType = project_model.TypeIndividual
-	}
-	projectCount, err := db.Count[project_model.Project](ctx, project_model.SearchOptions{
-		OwnerID:  ctx.ContextUser.ID,
-		IsClosed: optional.Some(false),
-		Type:     projectType,
-	})
-	if err != nil {
-		return err
-	}
-	ctx.Data["ProjectCount"] = projectCount
 
 	return nil
 }

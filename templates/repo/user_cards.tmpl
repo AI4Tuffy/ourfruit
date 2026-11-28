@@ -13,7 +13,7 @@
 					</div>
 					<div class="item flex-text-inline">
 						{{if $card.Website}}
-							{{svg "octicon-link"}} <a href="{{$card.Website}}" target="_blank" class="muted">{{$card.Website}}</a>
+							{{svg "octicon-link"}} <a href="{{$card.Website}}" target="_blank" rel="noopener noreferrer" class="muted">{{$card.Website}}</a>
 						{{else if $card.Location}}
 							{{svg "octicon-location"}} <span>{{$card.Location}}</span>
 						{{else}}

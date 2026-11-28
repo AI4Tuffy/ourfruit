@@ -13,7 +13,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
@@ -162,8 +161,7 @@ func setTagsContext(ctx *context.Context) error {
 		ctx.ServerErrorAuto(err)
 		return err
 	}
-	users := []*user_model.User{user_model.NewActionsUser(), user_model.NewDeployKeyUser()}
-	ctx.Data["PushUsers"] = append(users, repoUsers...)
+	ctx.Data["PushUsers"] = repoUsers
 
 	if ctx.Repo.Owner.IsOrganization() {
 		teams, err := organization.GetTeamsWithAccessToAnyRepoUnit(ctx, ctx.Repo.Owner.ID, ctx.Repo.Repository.ID, perm.AccessModeRead, unit.TypeCode, unit.TypePullRequests)

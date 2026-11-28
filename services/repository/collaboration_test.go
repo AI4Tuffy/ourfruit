@@ -61,7 +61,7 @@ func TestRepository_DeleteCollaboration(t *testing.T) {
 	unittest.CheckConsistencyFor(t, &repo_model.Repository{ID: repo.ID})
 }
 
-func TestRepository_DeleteCollaborationRemovesSubscriptionsAndStopwatches(t *testing.T) {
+func TestRepository_DeleteCollaborationRemovesSubscriptions(t *testing.T) {
 	assert.NoError(t, unittest.PrepareTestDatabase())
 
 	ctx := t.Context()
@@ -85,9 +85,6 @@ func TestRepository_DeleteCollaborationRemovesSubscriptionsAndStopwatches(t *tes
 	}
 	assert.NoError(t, db.Insert(ctx, tempIssue))
 	assert.NoError(t, issues_model.CreateOrUpdateIssueWatch(ctx, user.ID, tempIssue.ID, true))
-	ok, err := issues_model.CreateIssueStopwatch(ctx, user, tempIssue)
-	assert.NoError(t, err)
-	assert.True(t, ok)
 
 	assert.NoError(t, DeleteCollaboration(ctx, repo, user))
 
@@ -102,10 +99,6 @@ func TestRepository_DeleteCollaborationRemovesSubscriptionsAndStopwatches(t *tes
 	_, exists, err := issues_model.GetIssueWatch(ctx, user.ID, tempIssue.ID)
 	assert.NoError(t, err)
 	assert.False(t, exists)
-
-	hasStopwatch, _, _, err := issues_model.HasUserStopwatch(ctx, user.ID)
-	assert.NoError(t, err)
-	assert.False(t, hasStopwatch)
 }
 
 func TestRepository_DeleteCollaborationPreservesWatchWithPublicAccess(t *testing.T) {

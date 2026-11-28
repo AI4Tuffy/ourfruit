@@ -6,11 +6,8 @@ package notify
 import (
 	"context"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -30,33 +27,6 @@ func recoverPanic() {
 func RegisterNotifier(notifier Notifier) {
 	go notifier.Run()
 	notifiers = append(notifiers, notifier)
-}
-
-// NewWikiPage notifies creating new wiki pages to notifiers
-func NewWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, page, comment string) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.NewWikiPage(ctx, doer, repo, page, comment)
-	}
-}
-
-// EditWikiPage notifies editing or renaming wiki pages to notifiers
-func EditWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, page, comment string) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.EditWikiPage(ctx, doer, repo, page, comment)
-	}
-}
-
-// DeleteWikiPage notifies deleting wiki pages to notifiers
-func DeleteWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, page string) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.DeleteWikiPage(ctx, doer, repo, page)
-	}
 }
 
 func shouldSendCommentChangeNotification(ctx context.Context, comment *issues_model.Comment) bool {
@@ -265,15 +235,6 @@ func DeleteRelease(ctx context.Context, doer *user_model.User, rel *repo_model.R
 	}
 }
 
-// IssueChangeMilestone notifies change milestone to notifiers
-func IssueChangeMilestone(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldMilestoneID int64) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.IssueChangeMilestone(ctx, doer, issue, oldMilestoneID)
-	}
-}
-
 // IssueChangeContent notifies change content to notifiers
 func IssueChangeContent(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldContent string) {
 	defer recoverPanic()
@@ -339,22 +300,6 @@ func IssueChangeLabels(ctx context.Context, doer *user_model.User, issue *issues
 	}
 }
 
-func IssueChangeProjects(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, addedProjectIDs, removedProjectIDs []int64) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.IssueChangeProjects(ctx, doer, issue, addedProjectIDs, removedProjectIDs)
-	}
-}
-
-func IssueChangeProjectColumn(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldColumnID int64, newColumn *project_model.Column) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.IssueChangeProjectColumn(ctx, doer, issue, oldColumnID, newColumn)
-	}
-}
-
 // CreateRepository notifies create repository to notifiers
 func CreateRepository(ctx context.Context, doer, u *user_model.User, repo *repo_model.Repository) {
 	defer recoverPanic()
@@ -388,15 +333,6 @@ func DeleteRepository(ctx context.Context, doer *user_model.User, repo *repo_mod
 
 	for _, notifier := range notifiers {
 		notifier.DeleteRepository(ctx, doer, repo)
-	}
-}
-
-// ForkRepository notifies fork repository to notifiers
-func ForkRepository(ctx context.Context, doer *user_model.User, oldRepo, repo *repo_model.Repository) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.ForkRepository(ctx, doer, oldRepo, repo)
 	}
 }
 
@@ -472,24 +408,6 @@ func RepoPendingTransfer(ctx context.Context, doer, newOwner *user_model.User, r
 	}
 }
 
-// PackageCreate notifies creation of a package to notifiers
-func PackageCreate(ctx context.Context, doer *user_model.User, pd *packages_model.PackageDescriptor) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.PackageCreate(ctx, doer, pd)
-	}
-}
-
-// PackageDelete notifies deletion of a package to notifiers
-func PackageDelete(ctx context.Context, doer *user_model.User, pd *packages_model.PackageDescriptor) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.PackageDelete(ctx, doer, pd)
-	}
-}
-
 // ChangeDefaultBranch notifies change default branch to notifiers
 func ChangeDefaultBranch(ctx context.Context, repo *repo_model.Repository) {
 	defer recoverPanic()
@@ -507,42 +425,11 @@ func CreateCommitStatus(ctx context.Context, repo *repo_model.Repository, commit
 	}
 }
 
-// WorkflowRunStatusUpdate dispatches a workflow run status change to every registered notifier.
-// Prefer the helpers in services/actions/notify.go over calling this directly;
-// unless you are sure the caller has already resolved the correct sender and paired notifications.
-func WorkflowRunStatusUpdate(ctx context.Context, repo *repo_model.Repository, sender *user_model.User, run *actions_model.ActionRun) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.WorkflowRunStatusUpdate(ctx, repo, sender, run)
-	}
-}
-
-// WorkflowJobStatusUpdate dispatches a workflow job status change to every registered notifier.
-// Prefer the helpers in services/actions/notify.go over calling this directly;
-// unless you are sure the caller has already resolved the correct sender and paired notifications.
-func WorkflowJobStatusUpdate(ctx context.Context, repo *repo_model.Repository, sender *user_model.User, job *actions_model.ActionRunJob, task *actions_model.ActionTask) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.WorkflowJobStatusUpdate(ctx, repo, sender, job, task)
-	}
-}
-
 // Callers must invoke this after any DB write affecting the user's unread count.
 func NotificationCountChange(ctx context.Context, userID int64) {
 	defer recoverPanic()
 
 	for _, notifier := range notifiers {
 		notifier.NotificationCountChange(ctx, userID)
-	}
-}
-
-// Callers must invoke this after any stopwatch start/stop/cancel so the user's connected tabs refresh.
-func StopwatchChanged(ctx context.Context, user *user_model.User) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.StopwatchChanged(ctx, user)
 	}
 }

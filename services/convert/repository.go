@@ -5,7 +5,6 @@ package convert
 
 import (
 	"context"
-	"time"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
@@ -68,10 +67,8 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		hasIssues = true
 		issuesCreationRestriction = config.CreationRestriction
 		internalTracker = &api.InternalTracker{
-			EnableTimeTracker:                config.EnableTimetracker,
-			AllowOnlyContributorsToTrackTime: config.AllowOnlyContributorsToTrackTime,
-			EnableIssueDependencies:          config.EnableDependencies,
-			CreationRestriction:              new(config.CreationRestriction),
+			EnableIssueDependencies: config.EnableDependencies,
+			CreationRestriction:     new(config.CreationRestriction),
 		}
 	} else if unit, err := repo.GetUnit(ctx, unit_model.TypeExternalTracker); err == nil {
 		config := unit.ExternalTrackerConfig()
@@ -81,17 +78,6 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 			ExternalTrackerFormat:        config.ExternalTrackerFormat,
 			ExternalTrackerStyle:         config.ExternalTrackerStyle,
 			ExternalTrackerRegexpPattern: config.ExternalTrackerRegexpPattern,
-		}
-	}
-	hasWiki := false
-	var externalWiki *api.ExternalWiki
-	if _, err := repo.GetUnit(ctx, unit_model.TypeWiki); err == nil {
-		hasWiki = true
-	} else if unit, err := repo.GetUnit(ctx, unit_model.TypeExternalWiki); err == nil {
-		hasWiki = true
-		config := unit.ExternalWikiConfig()
-		externalWiki = &api.ExternalWiki{
-			ExternalWikiURL: config.ExternalWikiURL,
 		}
 	}
 	hasPullRequests := false
@@ -133,18 +119,9 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		defaultTargetBranch = config.DefaultTargetBranch
 		pullRequestsCreationRestriction = config.CreationRestriction
 	}
-	hasProjects := false
-	projectsMode := repo_model.ProjectsModeAll
-	if unit, err := repo.GetUnit(ctx, unit_model.TypeProjects); err == nil {
-		hasProjects = true
-		config := unit.ProjectsConfig()
-		projectsMode = config.ProjectsMode
-	}
 
 	hasCode := repo.UnitEnabled(ctx, unit_model.TypeCode)
 	hasReleases := repo.UnitEnabled(ctx, unit_model.TypeReleases)
-	hasPackages := repo.UnitEnabled(ctx, unit_model.TypePackages)
-	hasActions := repo.UnitEnabled(ctx, unit_model.TypeActions)
 
 	if err := repo.LoadOwner(ctx); err != nil {
 		return nil
@@ -161,18 +138,6 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		log.Error("CountBranches [%d]: %v", repo.ID, err)
 	}
 
-	mirrorInterval := ""
-	var mirrorUpdated time.Time
-	var lastSync time.Time
-	if repo.IsMirror {
-		pullMirror, err := repo_model.GetMirrorByRepoID(ctx, repo.ID)
-		if err == nil {
-			mirrorInterval = pullMirror.Interval.String()
-			mirrorUpdated = pullMirror.UpdatedUnix.AsTime()
-			lastSync = pullMirror.LastSyncUnix.AsTime()
-		}
-	}
-
 	var transfer *api.RepoTransfer
 	if repo.Status == repo_model.RepositoryPendingTransfer {
 		t, err := repo_model.GetPendingRepositoryTransfer(ctx, repo)
@@ -185,11 +150,6 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 				transfer = ToRepoTransfer(ctx, t)
 			}
 		}
-	}
-
-	var language string
-	if repo.PrimaryLanguage != nil {
-		language = repo.PrimaryLanguage.Language
 	}
 
 	repoLicenses, err := repo_model.GetRepoLicenses(ctx, repo)
@@ -206,7 +166,6 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		FullName:                        repo.FullName(),
 		Description:                     repo.Description,
 		Private:                         repo.IsPrivate,
-		Template:                        repo.IsTemplate,
 		Empty:                           repo.IsEmpty,
 		Archived:                        repo.IsArchived,
 		Size:                            int(repo.Size / 1024),
@@ -219,8 +178,6 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		CloneURL:                        cloneLink.HTTPS,
 		OriginalURL:                     repo.SanitizedOriginalURL(),
 		Website:                         repo.Website,
-		Language:                        language,
-		LanguagesURL:                    repoAPIURL + "/languages",
 		Stars:                           repo.NumStars,
 		Forks:                           repo.NumForks,
 		Watchers:                        repo.NumWatches,
@@ -238,13 +195,7 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		IssuesCreationRestriction:       issuesCreationRestriction,
 		ExternalTracker:                 externalTracker,
 		InternalTracker:                 internalTracker,
-		HasWiki:                         hasWiki,
-		HasProjects:                     hasProjects,
-		ProjectsMode:                    string(projectsMode),
 		HasReleases:                     hasReleases,
-		HasPackages:                     hasPackages,
-		HasActions:                      hasActions,
-		ExternalWiki:                    externalWiki,
 		HasPullRequests:                 hasPullRequests,
 		IgnoreWhitespaceConflicts:       ignoreWhitespaceConflicts,
 		AllowMerge:                      allowMerge,
@@ -265,9 +216,6 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		PullRequestsCreationRestriction: pullRequestsCreationRestriction,
 		AvatarURL:                       repo.AvatarLink(ctx),
 		Internal:                        !repo.IsPrivate && repo.Owner.Visibility == api.VisibleTypePrivate,
-		MirrorLastSyncAt:                lastSync,
-		MirrorInterval:                  mirrorInterval,
-		MirrorUpdated:                   mirrorUpdated,
 		RepoTransfer:                    transfer,
 		Topics:                          util.SliceNilAsEmpty(repo.Topics),
 		ObjectFormatName:                api.ObjectFormatName(repo.ObjectFormatName),

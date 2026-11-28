@@ -54,9 +54,6 @@ type swaggerParameterBodies struct {
 	CreateKeyOption api.CreateKeyOption
 
 	// in:body
-	CreateDeployKeyTokenOption api.CreateDeployKeyTokenOption
-
-	// in:body
 	RenameUserOption api.RenameUserOption
 
 	// in:body
@@ -68,11 +65,6 @@ type swaggerParameterBodies struct {
 	MarkupOption api.MarkupOption
 	// in:body
 	MarkdownOption api.MarkdownOption
-
-	// in:body
-	CreateMilestoneOption api.CreateMilestoneOption
-	// in:body
-	EditMilestoneOption api.EditMilestoneOption
 
 	// in:body
 	CreateOrgOption api.CreateOrgOption
@@ -103,10 +95,6 @@ type swaggerParameterBodies struct {
 	RenameBranchRepoOption api.RenameBranchRepoOption
 	// in:body
 	TransferRepoOption api.TransferRepoOption
-	// in:body
-	CreateForkOption api.CreateForkOption
-	// in:body
-	GenerateRepoOption api.GenerateRepoOption
 
 	// in:body
 	CreateStatusOption api.CreateStatusOption
@@ -115,9 +103,6 @@ type swaggerParameterBodies struct {
 	CreateTeamOption api.CreateTeamOption
 	// in:body
 	EditTeamOption api.EditTeamOption
-
-	// in:body
-	AddTimeOption api.AddTimeOption
 
 	// in:body
 	CreateUserOption api.CreateUserOption
@@ -188,9 +173,6 @@ type swaggerParameterBodies struct {
 	DismissPullReviewOptions api.DismissPullReviewOptions
 
 	// in:body
-	MigrateRepoOptions api.MigrateRepoOptions
-
-	// in:body
 	PullReviewRequestOptions api.PullReviewRequestOptions
 
 	// in:body
@@ -209,63 +191,17 @@ type swaggerParameterBodies struct {
 	UserSettingsOptions api.UserSettingsOptions
 
 	// in:body
-	CreateWikiPageOptions api.CreateWikiPageOptions
-
-	// in:body
-	CreatePushMirrorOption api.CreatePushMirrorOption
-
-	// in:body
 	UpdateUserAvatarOptions api.UpdateUserAvatarOption
 
 	// in:body
 	UpdateRepoAvatarOptions api.UpdateRepoAvatarOption
 
 	// in:body
-	CreateOrUpdateSecretOption api.CreateOrUpdateSecretOption
-
-	// in:body
 	UserBadgeOption api.UserBadgeOption
-
-	// in:body
-	CreateVariableOption api.CreateVariableOption
 
 	// in:body
 	RenameOrgOption api.RenameOrgOption
 
 	// in:body
-	CreateActionWorkflowDispatch api.CreateActionWorkflowDispatch
-
-	// in:body
-	UpdateVariableOption api.UpdateVariableOption
-
-	// in:body
-	EditActionRunnerOption api.EditActionRunnerOption
-
-	// in:body
 	LockIssueOption api.LockIssueOption
-
-	// in:body
-	CreateProjectOption api.CreateProjectOption
-	// in:body
-	EditProjectOption api.EditProjectOption
-
-	// in:body
-	CreateProjectColumnOption api.CreateProjectColumnOption
-	// in:body
-	EditProjectColumnOption api.EditProjectColumnOption
-
-	// in:body
-	MoveProjectColumnsOption api.MoveProjectColumnsOption
-
-	// in:body
-	MoveProjectIssueOption api.MoveProjectIssueOption
-
-	// in:body
-	CreateProjectWorkflowOption api.CreateProjectWorkflowOption
-
-	// in:body
-	EditProjectWorkflowOption api.EditProjectWorkflowOption
-
-	// in:body
-	MergeUpstreamRequest api.MergeUpstreamRequest
 }

@@ -10,8 +10,6 @@ import (
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/services/contexttest"
 
-	_ "github.com/AI4Tuffy/ourfruit/models/actions"
-
 	"github.com/stretchr/testify/assert"
 )
 

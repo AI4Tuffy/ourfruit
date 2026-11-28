@@ -21,18 +21,12 @@ type Type int
 
 // Enumerate all the unit types
 const (
-	TypeInvalid Type = iota // 0 invalid
-
-	TypeCode            // 1 code
-	TypeIssues          // 2 issues
-	TypePullRequests    // 3 PRs
-	TypeReleases        // 4 Releases
-	TypeWiki            // 5 Wiki
-	TypeExternalWiki    // 6 ExternalWiki
-	TypeExternalTracker // 7 ExternalTracker
-	TypeProjects        // 8 Projects: implies that the doer can read some information from issue & PR, org-level is not well-designed
-	TypePackages        // 9 Packages: for most cases, it is for owner-level (not well-designed though)
-	TypeActions         // 10 Actions
+	TypeInvalid         Type = 0 // invalid
+	TypeCode            Type = 1 // code
+	TypeIssues          Type = 2 // issues
+	TypePullRequests    Type = 3 // PRs
+	TypeReleases        Type = 4 // Releases
+	TypeExternalTracker Type = 7 // ExternalTracker
 )
 
 // Value returns integer value for unit type (used by template)
@@ -56,12 +50,7 @@ var (
 		TypeIssues,
 		TypePullRequests,
 		TypeReleases,
-		TypeWiki,
-		TypeExternalWiki,
 		TypeExternalTracker,
-		TypeProjects,
-		TypePackages,
-		TypeActions,
 	}
 
 	// DefaultRepoUnits contains the default unit types
@@ -70,35 +59,10 @@ var (
 		TypeIssues,
 		TypePullRequests,
 		TypeReleases,
-		TypeActions,
-	}
-
-	// ForkRepoUnits contains the default unit types for forks
-	DefaultForkRepoUnits = []Type{
-		TypeCode,
-		TypeIssues,
-		TypePullRequests,
-		TypeReleases,
-	}
-
-	// DefaultMirrorRepoUnits contains the default unit types for mirrors
-	DefaultMirrorRepoUnits = []Type{
-		TypeCode,
-		TypeIssues,
-		TypeReleases,
-	}
-
-	// DefaultTemplateRepoUnits contains the default unit types for templates
-	DefaultTemplateRepoUnits = []Type{
-		TypeCode,
-		TypeIssues,
-		TypePullRequests,
-		TypeReleases,
 	}
 
 	// NotAllowedDefaultRepoUnits contains units that can't be default
 	NotAllowedDefaultRepoUnits = []Type{
-		TypeExternalWiki,
 		TypeExternalTracker,
 	}
 
@@ -163,33 +127,6 @@ func LoadUnitConfig() error {
 	if len(DefaultRepoUnits) == 0 {
 		return errors.New("no default repository units found")
 	}
-	// default fork repo units
-	setDefaultForkRepoUnits, invalidKeys := FindUnitTypes(setting.Repository.DefaultForkRepoUnits...)
-	if len(invalidKeys) > 0 {
-		log.Warn("Invalid keys in default fork repo units: %s", strings.Join(invalidKeys, ", "))
-	}
-	DefaultForkRepoUnits = validateDefaultRepoUnits(DefaultForkRepoUnits, setDefaultForkRepoUnits)
-	if len(DefaultForkRepoUnits) == 0 {
-		return errors.New("no default fork repository units found")
-	}
-	// default mirror repo units
-	setDefaultMirrorRepoUnits, invalidKeys := FindUnitTypes(setting.Repository.DefaultMirrorRepoUnits...)
-	if len(invalidKeys) > 0 {
-		log.Warn("Invalid keys in default mirror repo units: %s", strings.Join(invalidKeys, ", "))
-	}
-	DefaultMirrorRepoUnits = validateDefaultRepoUnits(DefaultMirrorRepoUnits, setDefaultMirrorRepoUnits)
-	if len(DefaultMirrorRepoUnits) == 0 {
-		return errors.New("no default mirror repository units found")
-	}
-	// default template repo units
-	setDefaultTemplateRepoUnits, invalidKeys := FindUnitTypes(setting.Repository.DefaultTemplateRepoUnits...)
-	if len(invalidKeys) > 0 {
-		log.Warn("Invalid keys in default template repo units: %s", strings.Join(invalidKeys, ", "))
-	}
-	DefaultTemplateRepoUnits = validateDefaultRepoUnits(DefaultTemplateRepoUnits, setDefaultTemplateRepoUnits)
-	if len(DefaultTemplateRepoUnits) == 0 {
-		return errors.New("no default template repository units found")
-	}
 	return nil
 }
 
@@ -220,7 +157,7 @@ func (u Unit) IsLessThan(unit Unit) bool {
 
 // MaxPerm returns the max perms of this unit
 func (u Unit) MaxPerm() perm.AccessMode {
-	if u.Type == TypeExternalTracker || u.Type == TypeExternalWiki {
+	if u.Type == TypeExternalTracker {
 		return perm.AccessModeRead
 	}
 	return perm.AccessModeAdmin
@@ -273,51 +210,6 @@ var (
 		perm.AccessModeOwner,
 	}
 
-	UnitWiki = Unit{
-		TypeWiki,
-		"repo.wiki",
-		"/wiki",
-		"repo.wiki.desc",
-		4,
-		perm.AccessModeOwner,
-	}
-
-	UnitExternalWiki = Unit{
-		TypeExternalWiki,
-		"repo.ext_wiki",
-		"/wiki",
-		"repo.ext_wiki.desc",
-		102,
-		perm.AccessModeRead,
-	}
-
-	UnitProjects = Unit{
-		TypeProjects,
-		"repo.projects",
-		"/projects",
-		"repo.projects.desc",
-		5,
-		perm.AccessModeOwner,
-	}
-
-	UnitPackages = Unit{
-		TypePackages,
-		"repo.packages",
-		"/packages",
-		"packages.desc",
-		6,
-		perm.AccessModeRead,
-	}
-
-	UnitActions = Unit{
-		TypeActions,
-		"repo.actions",
-		"/actions",
-		"actions.unit.desc",
-		7,
-		perm.AccessModeOwner,
-	}
-
 	// Units contains all the units
 	Units = map[Type]Unit{
 		TypeCode:            UnitCode,
@@ -325,11 +217,6 @@ var (
 		TypeExternalTracker: UnitExternalTracker,
 		TypePullRequests:    UnitPullRequests,
 		TypeReleases:        UnitReleases,
-		TypeWiki:            UnitWiki,
-		TypeExternalWiki:    UnitExternalWiki,
-		TypeProjects:        UnitProjects,
-		TypePackages:        UnitPackages,
-		TypeActions:         UnitActions,
 	}
 )
 

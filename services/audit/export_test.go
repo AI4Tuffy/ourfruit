@@ -19,7 +19,6 @@ import (
 
 func TestWriteEventsAsJSON(t *testing.T) {
 	r := &repository_model.Repository{ID: 3, Name: "TestRepo", OwnerName: "TestUser"}
-	m := &repository_model.PushMirror{ID: 4, RemoteAddress: "git@example.com:repo.git"}
 	doer := &user_model.User{ID: 2, Name: "Doer"}
 
 	ctx := reqctx.NewRequestContextForTest(t)
@@ -30,8 +29,8 @@ func TestWriteEventsAsJSON(t *testing.T) {
 		Actor:  actorRef(doer),
 		Scope:  ScopeFromRepository(r),
 		Metadata: metaPairs(
-			"mirror_id", m.ID,
-			"remote_address", m.RemoteAddress,
+			"mirror_id", int64(4),
+			"remote_address", "git@example.com:repo.git",
 		),
 	})
 	e.TimestampUnix = timeutil.TimeStamp(time.Time{}.Unix())

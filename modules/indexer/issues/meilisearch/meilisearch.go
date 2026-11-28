@@ -179,17 +179,6 @@ func (b *Indexer) Search(ctx context.Context, options *internal.SearchOptions) (
 		}
 	}
 
-	if len(options.MilestoneIDs) > 0 {
-		query.And(inner_meilisearch.NewFilterIn("milestone_id", options.MilestoneIDs...))
-	}
-
-	if options.NoProjectOnly {
-		query.And(inner_meilisearch.NewFilterEq("no_project", true))
-	} else if len(options.ProjectIDs) > 0 {
-		// FIXME: ISSUE-MULTIPLE-PROJECTS-FILTER: this logic is not right, it should use "AND" but not "OR"
-		query.And(inner_meilisearch.NewFilterIn("project_ids", options.ProjectIDs...))
-	}
-
 	if options.PosterID != "" {
 		posterIDInt64, _ := strconv.ParseInt(options.PosterID, 10, 64)
 		query.And(inner_meilisearch.NewFilterEq("poster_id", posterIDInt64))

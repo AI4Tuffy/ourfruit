@@ -67,12 +67,6 @@ export async function apiCreateTeam(requestContext: APIRequestContext, org: stri
   }), 'apiCreateTeam');
 }
 
-export async function apiStartStopwatch(requestContext: APIRequestContext, owner: string, repo: string, issueIndex: number, {headers}: {headers?: Record<string, string>} = {}) {
-  await apiRetry(() => requestContext.post(`${baseUrl()}/api/v1/repos/${owner}/${repo}/issues/${issueIndex}/stopwatch/start`, {
-    headers: headers || apiHeaders(),
-  }), 'apiStartStopwatch');
-}
-
 /** Commit one or more files in a single API call. */
 export async function apiCreateFiles(requestContext: APIRequestContext, owner: string, repo: string, files: Array<{path: string; content: string}>, {branch, newBranch, headers}: {branch?: string; newBranch?: string; headers?: Record<string, string>} = {}) {
   await apiRetry(() => requestContext.post(`${baseUrl()}/api/v1/repos/${owner}/${repo}/contents`, {
@@ -130,21 +124,6 @@ export async function apiCreateReview(requestContext: APIRequestContext, owner: 
   return response.json();
 }
 
-export async function createProjectColumn(requestContext: APIRequestContext, owner: string, repo: string, projectID: string, title: string) {
-  await apiRetry(() => requestContext.post(`${baseUrl()}/${owner}/${repo}/projects/${projectID}/columns/new`, {
-    headers: apiHeaders(),
-    form: {title},
-  }), 'createProjectColumn');
-}
-
-export async function apiCreateProject(requestContext: APIRequestContext, owner: string, repo: string, title: string, {templateType}: {templateType?: string} = {}): Promise<number> {
-  const response = await apiRetry(() => requestContext.post(`${baseUrl()}/api/v1/repos/${owner}/${repo}/projects`, {
-    headers: apiHeaders(),
-    data: {title, template_type: templateType},
-  }), 'apiCreateProject');
-  return (await response.json()).id;
-}
-
 export async function apiCreateLabel(requestContext: APIRequestContext, owner: string, repo: string, name: string, color: string) {
   await apiRetry(() => requestContext.post(`${baseUrl()}/api/v1/repos/${owner}/${repo}/labels`, {
     headers: apiHeaders(),
@@ -184,39 +163,13 @@ export async function apiDeleteUser(requestContext: APIRequestContext, username:
   }), 'apiDeleteUser');
 }
 
-export async function createProject(
-  page: Page,
-  {owner, repo, title}: {owner: string; repo: string; title: string},
-): Promise<{id: number}> {
-  // Navigate to new project page
-  await page.goto(`/${owner}/${repo}/projects/new`);
-
-  // Fill in project details
-  await page.getByLabel('Title').fill(title);
-
-  // Submit the form
-  await page.getByRole('button', {name: 'Create Project'}).click();
-
-  // Wait for redirect to projects list
-  await page.waitForURL(new RegExp(`/${owner}/${repo}/projects$`));
-
-  // Extract the project ID from the project link in the list
-  const projectLink = page.locator('.milestone-list > .item').filter({hasText: title}).locator('a').first();
-  const href = await projectLink.getAttribute('href');
-  const match = /\/projects\/(\d+)/.exec(href || '');
-  const id = match ? parseInt(match[1]) : 0;
-
-  return {id};
-}
-
 export async function apiCreateIssue(
   requestContext: APIRequestContext,
-  {owner, repo, title, body, projects, headers}: {
+  {owner, repo, title, body, headers}: {
     owner: string;
     repo: string;
     title: string;
     body?: string;
-    projects?: number[];
     headers?: Record<string, string>;
   },
 ): Promise<{index: number}> {
@@ -224,7 +177,7 @@ export async function apiCreateIssue(
   await apiRetry(async () => {
     const response = await requestContext.post(`${baseUrl()}/api/v1/repos/${owner}/${repo}/issues`, {
       headers: headers || apiHeaders(),
-      data: {title, body: body || '', projects: projects || []},
+      data: {title, body: body || ''},
     });
     if (response.ok()) {
       const json = await response.json();

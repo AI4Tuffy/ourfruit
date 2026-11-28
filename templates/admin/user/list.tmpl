@@ -1,18 +1,16 @@
 {{template "admin/layout_head" (dict "pageClass" "admin user")}}
 	<div class="admin-setting-content">
-		<h4 class="ui top attached header">
-			{{ctx.Locale.Tr "admin.users.user_manage_panel"}} ({{ctx.Locale.Tr "admin.total" .Total}})
-			<div class="ui right">
-				<a class="ui primary tiny button" href="{{AppSubUrl}}/-/admin/users/new">{{ctx.Locale.Tr "admin.users.new_account"}}</a>
-			</div>
+		<h4 class="ui top attached header flex-left-right">
+			<span>{{ctx.Locale.Tr "admin.users.user_manage_panel"}} ({{ctx.Locale.Tr "admin.total" .Total}})</span>
+			<a class="ui primary tiny button" href="{{AppSubUrl}}/-/admin/users/new">{{ctx.Locale.Tr "admin.users.new_account"}}</a>
 		</h4>
 		<div class="ui attached segment">
-			<form class="ui form ignore-dirty flex-text-block" id="user-list-search-form">
-				<div class="tw-flex-1">
+			<form class="ui form ignore-dirty flex-text-block tw-flex-wrap" id="user-list-search-form">
+				<div class="tw-flex-1 tw-min-w-[200px]">
 					{{template "shared/search/combo" dict "Value" .Keyword "Placeholder" (ctx.Locale.Tr "search.user_kind")}}
 				</div>
 				<!-- Right Menu -->
-				<div class="ui secondary menu tw-m-0">
+				<div class="ui secondary menu tw-m-0 tw-flex-wrap">
 					<!-- Status Filter Menu Item -->
 					<div class="ui dropdown type jump item">
 						<span class="text">{{ctx.Locale.Tr "admin.users.list_status_filter.menu_text"}}</span>

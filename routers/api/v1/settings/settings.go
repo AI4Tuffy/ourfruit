@@ -58,11 +58,11 @@ func GetGeneralRepoSettings(ctx *context.APIContext) {
 	//   "200":
 	//     "$ref": "#/responses/GeneralRepoSettings"
 	ctx.JSON(http.StatusOK, api.GeneralRepoSettings{
-		MirrorsDisabled:      !setting.Mirror.Enabled,
+		MirrorsDisabled:      true,
 		HTTPGitDisabled:      setting.Repository.DisableHTTPGit,
-		MigrationsDisabled:   setting.Repository.DisableMigrations,
+		MigrationsDisabled:   true,
 		StarsDisabled:        setting.Repository.DisableStars,
-		TimeTrackingDisabled: !setting.Service.EnableTimetracking,
+		TimeTrackingDisabled: true,
 		LFSDisabled:          !setting.LFS.StartServer,
 	})
 }

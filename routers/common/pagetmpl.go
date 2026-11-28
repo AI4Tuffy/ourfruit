@@ -10,43 +10,9 @@ import (
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
-
-// StopwatchTmplInfo is a view on a stopwatch specifically for template rendering
-type StopwatchTmplInfo struct {
-	IssueLink  string
-	RepoSlug   string
-	IssueIndex int64
-	Seconds    int64
-}
-
-func getActiveStopwatch(ctx *context.Context) *StopwatchTmplInfo {
-	if ctx.Doer == nil {
-		return nil
-	}
-
-	_, sw, issue, err := issues_model.HasUserStopwatch(ctx, ctx.Doer.ID)
-	if err != nil {
-		if !errors.Is(err, goctx.Canceled) {
-			log.Error("Unable to HasUserStopwatch for user:%-v: %v", ctx.Doer, err)
-		}
-		return nil
-	}
-
-	if sw == nil || sw.ID == 0 {
-		return nil
-	}
-
-	return &StopwatchTmplInfo{
-		issue.Link(),
-		issue.Repo.FullName(),
-		issue.Index,
-		sw.Seconds() + 1, // ensure time is never zero in ui
-	}
-}
 
 func notificationUnreadCount(ctx *context.Context) int64 {
 	if ctx.Doer == nil {
@@ -70,7 +36,6 @@ type pageGlobalDataType struct {
 	IsSiteAdmin bool
 
 	GetNotificationUnreadCount func() int64
-	GetActiveStopwatch         func() *StopwatchTmplInfo
 }
 
 func PageGlobalData(ctx *context.Context) {
@@ -78,6 +43,5 @@ func PageGlobalData(ctx *context.Context) {
 	data.IsSigned = ctx.Doer != nil
 	data.IsSiteAdmin = ctx.Doer != nil && ctx.Doer.IsAdmin
 	data.GetNotificationUnreadCount = sync.OnceValue(func() int64 { return notificationUnreadCount(ctx) })
-	data.GetActiveStopwatch = sync.OnceValue(func() *StopwatchTmplInfo { return getActiveStopwatch(ctx) })
 	ctx.Data["PageGlobalData"] = data
 }

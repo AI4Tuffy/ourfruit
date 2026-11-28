@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content ui repository branches">
+<main aria-label="{{.Title}}" class="page-content ui repository branches">
 	{{template "repo/header" .}}
 	<div class="ui container">
 		{{template "base/alert" .}}
@@ -216,7 +216,7 @@
 		</div>
 		{{template "base/paginate" .}}
 	</div>
-</div>
+</main>
 
 <dialog class="modal-dialog" id="delete-branch-modal">
 	<div class="header">

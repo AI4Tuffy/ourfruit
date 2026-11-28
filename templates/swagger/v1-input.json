@@ -5,7 +5,7 @@
   "basePath": "/OURFRUIT-API-APP-SUBURL/api/v1",
   "tags": [
     {"name": "admin", "description": "Site administration"},
-    {"name": "issue", "description": "Issues, pull requests, comments, labels and milestones"},
+    {"name": "issue", "description": "Issues, pull requests, comments and labels"},
     {"name": "miscellaneous", "description": "Miscellaneous endpoints"},
     {"name": "notification", "description": "User notifications"},
     {"name": "organization", "description": "Organizations and teams"},

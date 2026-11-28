@@ -284,24 +284,24 @@ func TestIsUsableTeamName(t *testing.T) {
 func TestTeam_UnitAccessModeEx(t *testing.T) {
 	team := &organization.Team{
 		AccessMode: perm.AccessModeWrite, Units: []*organization.TeamUnit{
-			{Type: unit.TypeIssues, AccessMode: perm.AccessModeRead}, // team mode wins
-			{Type: unit.TypeWiki, AccessMode: perm.AccessModeAdmin},  // unit mode wins
+			{Type: unit.TypeIssues, AccessMode: perm.AccessModeRead},    // team mode wins
+			{Type: unit.TypeReleases, AccessMode: perm.AccessModeAdmin}, // unit mode wins
 		},
 	}
-	mode, exist := team.UnitAccessModeEx(t.Context(), unit.TypeActions)
+	mode, exist := team.UnitAccessModeEx(t.Context(), unit.TypePullRequests)
 	assert.True(t, exist)
 	assert.Equal(t, perm.AccessModeWrite, mode)
 	assert.Equal(t, perm.AccessModeWrite, team.UnitAccessMode(t.Context(), unit.TypeIssues))
-	assert.Equal(t, perm.AccessModeAdmin, team.UnitAccessMode(t.Context(), unit.TypeWiki))
-	assert.Equal(t, perm.AccessModeRead, team.UnitAccessMode(t.Context(), unit.TypeExternalWiki)) // limited by unit definition
+	assert.Equal(t, perm.AccessModeAdmin, team.UnitAccessMode(t.Context(), unit.TypeReleases))
+	assert.Equal(t, perm.AccessModeRead, team.UnitAccessMode(t.Context(), unit.TypeExternalTracker)) // limited by unit definition
 
 	team = &organization.Team{AccessMode: perm.AccessModeOwner, Units: []*organization.TeamUnit{}}
-	mode, exist = team.UnitAccessModeEx(t.Context(), unit.TypePackages)
+	mode, exist = team.UnitAccessModeEx(t.Context(), unit.TypeReleases)
 	assert.True(t, exist)
 	assert.Equal(t, perm.AccessModeAdmin, mode)
 
 	team = &organization.Team{AccessMode: perm.AccessModeNone, Units: []*organization.TeamUnit{}}
-	mode, exist = team.UnitAccessModeEx(t.Context(), unit.TypeActions)
+	mode, exist = team.UnitAccessModeEx(t.Context(), unit.TypePullRequests)
 	assert.False(t, exist)
 	assert.Equal(t, perm.AccessModeNone, mode)
 }

@@ -6,7 +6,6 @@ package repo
 import (
 	"html/template"
 	"net/url"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,41 +13,19 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/container"
-	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 )
 
-type issueSidebarMilestoneData struct {
-	SelectedMilestoneID int64
-	OpenMilestones      []*issues_model.Milestone
-	ClosedMilestones    []*issues_model.Milestone
-}
-
 type issueSidebarAssigneesData struct {
 	SelectedAssigneeIDs string
 	CandidateAssignees  []*user_model.User
-}
-
-type issueSidebarProjectCardData struct {
-	Project        *project_model.Project
-	Columns        []*project_model.Column
-	SelectedColumn *project_model.Column
-}
-
-type issueSidebarProjectsData struct {
-	SelectedProjectIDs []int64
-	ProjectCards       []*issueSidebarProjectCardData
-
-	OpenProjects   []*project_model.Project
-	ClosedProjects []*project_model.Project
 }
 
 type IssuePageMetaData struct {
@@ -58,11 +35,9 @@ type IssuePageMetaData struct {
 	IsPullRequest        bool
 	CanModifyIssueOrPull bool
 
-	ReviewersData  *issueSidebarReviewersData
-	LabelsData     *issueSidebarLabelsData
-	MilestonesData *issueSidebarMilestoneData
-	ProjectsData   *issueSidebarProjectsData
-	AssigneesData  *issueSidebarAssigneesData
+	ReviewersData *issueSidebarReviewersData
+	LabelsData    *issueSidebarLabelsData
+	AssigneesData *issueSidebarAssigneesData
 }
 
 func retrieveRepoIssueMetaData(ctx *context.Context, repo *repo_model.Repository, issue *issues_model.Issue, isPull bool) *IssuePageMetaData {
@@ -72,11 +47,9 @@ func retrieveRepoIssueMetaData(ctx *context.Context, repo *repo_model.Repository
 		Issue:         issue,
 		IsPullRequest: isPull,
 
-		ReviewersData:  &issueSidebarReviewersData{},
-		LabelsData:     &issueSidebarLabelsData{},
-		MilestonesData: &issueSidebarMilestoneData{},
-		ProjectsData:   &issueSidebarProjectsData{},
-		AssigneesData:  &issueSidebarAssigneesData{},
+		ReviewersData: &issueSidebarReviewersData{},
+		LabelsData:    &issueSidebarLabelsData{},
+		AssigneesData: &issueSidebarAssigneesData{},
 	}
 	ctx.Data["IssuePageMetaData"] = data
 
@@ -104,28 +77,13 @@ func retrieveRepoIssueMetaData(ctx *context.Context, repo *repo_model.Repository
 		return data
 	}
 
-	data.retrieveProjectData(ctx)
-	if ctx.Written() {
-		return data
-	}
-
 	// TODO: the issue/pull permissions are quite complex and unclear
 	// A reader could create an issue/PR with setting some meta (eg: assignees from issue template, reviewers, target branch)
 	// A reader(creator) could update some meta (eg: target branch), but can't change assignees anymore.
-	// For non-creator users, only writers could update some meta (eg: assignees, milestone, project)
+	// For non-creator users, only writers could update some meta (eg: assignees)
 	// Need to clarify the logic and add some tests in the future
 	data.CanModifyIssueOrPull = ctx.Repo.Permission.CanWriteIssuesOrPulls(isPull) && !ctx.Repo.Repository.IsArchived
 	if !data.CanModifyIssueOrPull {
-		return data
-	}
-
-	data.retrieveMilestonesDataForIssueWriter(ctx)
-	if ctx.Written() {
-		return data
-	}
-
-	data.retrieveProjectsDataForIssueWriter(ctx)
-	if ctx.Written() {
 		return data
 	}
 
@@ -136,13 +94,11 @@ func retrieveRepoIssueMetaData(ctx *context.Context, repo *repo_model.Repository
 const (
 	newIssuePrefillLabelFallback = "labels" // "labels" was introduced long time ago
 	newIssuePrefillLabel         = "label"  // to be consistent with other prefill params, we use "label" instead of "labels"
-	newIssuePrefillMilestone     = "milestone"
-	newIssuePrefillProject       = "project"
 	newIssuePrefillAssignee      = "assignee"
 )
 
 func issuePrefillQuery(ctx *context.Context) template.URL {
-	keys := []string{newIssuePrefillLabel, newIssuePrefillLabelFallback, newIssuePrefillMilestone, newIssuePrefillProject, newIssuePrefillAssignee}
+	keys := []string{newIssuePrefillLabel, newIssuePrefillLabelFallback, newIssuePrefillAssignee}
 	query := url.Values{}
 	for _, key := range keys {
 		if value := ctx.FormString(key); value != "" {
@@ -192,24 +148,6 @@ func retrieveRepoIssueMetaDataWithPrefill(ctx *context.Context, repo *repo_model
 	})
 	data.LabelsData.SetSelectedLabelIDs(labelIDs)
 
-	// milestone
-	paramMilestone := ctx.FormString(newIssuePrefillMilestone)
-	allMilestones := slices.Concat(data.MilestonesData.OpenMilestones, data.MilestonesData.ClosedMilestones)
-	milestoneIDs := pickItemIDsFromQueryParam(allMilestones, paramMilestone, func(milestone *issues_model.Milestone) (int64, string) {
-		return milestone.ID, milestone.Name
-	})
-	if len(milestoneIDs) > 0 {
-		data.MilestonesData.SelectedMilestoneID = milestoneIDs[0]
-	}
-
-	// project
-	paramProject := ctx.FormString(newIssuePrefillProject)
-	allProjects := slices.Concat(data.ProjectsData.OpenProjects, data.ProjectsData.ClosedProjects)
-	projectOpenIDs := pickItemIDsFromQueryParam(allProjects, paramProject, func(project *project_model.Project) (int64, string) {
-		return project.ID, project.Title
-	})
-	data.SetSelectedProjectIDs(projectOpenIDs)
-
 	// assignee
 	paramAssignee := ctx.FormString(newIssuePrefillAssignee)
 	assigneeIDs := pickItemIDsFromQueryParam(data.AssigneesData.CandidateAssignees, paramAssignee, func(user *user_model.User) (int64, string) {
@@ -217,29 +155,6 @@ func retrieveRepoIssueMetaDataWithPrefill(ctx *context.Context, repo *repo_model
 	})
 	data.AssigneesData.SelectedAssigneeIDs = base.JoinInt64s(assigneeIDs, ",")
 	return data
-}
-
-func (d *IssuePageMetaData) retrieveMilestonesDataForIssueWriter(ctx *context.Context) {
-	var err error
-	if d.Issue != nil {
-		d.MilestonesData.SelectedMilestoneID = d.Issue.MilestoneID
-	}
-	d.MilestonesData.OpenMilestones, err = db.Find[issues_model.Milestone](ctx, issues_model.FindMilestoneOptions{
-		RepoID:   d.Repository.ID,
-		IsClosed: optional.Some(false),
-	})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	d.MilestonesData.ClosedMilestones, err = db.Find[issues_model.Milestone](ctx, issues_model.FindMilestoneOptions{
-		RepoID:   d.Repository.ID,
-		IsClosed: optional.Some(true),
-	})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
 }
 
 func (d *IssuePageMetaData) retrieveAssigneesData(ctx *context.Context) {
@@ -259,83 +174,6 @@ func (d *IssuePageMetaData) retrieveAssigneesData(ctx *context.Context) {
 		d.AssigneesData.SelectedAssigneeIDs = strings.Join(ids, ",")
 	}
 	ctx.Data["Assignees"] = d.AssigneesData.CandidateAssignees
-}
-
-func (d *IssuePageMetaData) retrieveProjectCardsForExistingIssue(ctx *context.Context) {
-	if err := d.Issue.LoadProjects(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	// Load column mappings for all projects
-	projectColumnMap, err := d.Issue.ProjectColumnMap(ctx)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	// Build project cards for each project
-	d.ProjectsData.ProjectCards = make([]*issueSidebarProjectCardData, 0, len(d.Issue.Projects))
-	for _, project := range d.Issue.Projects {
-		columns, err := project_model.GetColumns(ctx, project.ID, db.ListOptionsAll)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-
-		var selectedColumn *project_model.Column
-		columnID := projectColumnMap[project.ID]
-		for _, col := range columns {
-			if col.ID == columnID {
-				selectedColumn = col
-				break
-			}
-		}
-
-		if selectedColumn == nil {
-			selectedColumn, err = project.MustDefaultColumn(ctx)
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-		}
-		d.ProjectsData.ProjectCards = append(d.ProjectsData.ProjectCards, &issueSidebarProjectCardData{
-			Project:        project,
-			Columns:        columns,
-			SelectedColumn: selectedColumn,
-		})
-	}
-	d.ProjectsData.SelectedProjectIDs = make([]int64, 0, len(d.ProjectsData.ProjectCards))
-	for _, card := range d.ProjectsData.ProjectCards {
-		d.ProjectsData.SelectedProjectIDs = append(d.ProjectsData.SelectedProjectIDs, card.Project.ID)
-	}
-}
-
-func (d *IssuePageMetaData) retrieveProjectData(ctx *context.Context) {
-	if d.Issue == nil {
-		return
-	}
-	d.retrieveProjectCardsForExistingIssue(ctx)
-}
-
-func (d *IssuePageMetaData) SetSelectedProjectIDs(ids []int64) {
-	allProjects := map[int64]*project_model.Project{}
-	for _, p := range d.ProjectsData.OpenProjects {
-		allProjects[p.ID] = p
-	}
-	for _, p := range d.ProjectsData.ClosedProjects {
-		allProjects[p.ID] = p
-	}
-	for _, id := range ids {
-		if project, ok := allProjects[id]; ok {
-			d.ProjectsData.ProjectCards = append(d.ProjectsData.ProjectCards, &issueSidebarProjectCardData{Project: project})
-		}
-	}
-	d.ProjectsData.SelectedProjectIDs = ids
-}
-
-func (d *IssuePageMetaData) retrieveProjectsDataForIssueWriter(ctx *context.Context) {
-	d.ProjectsData.OpenProjects, d.ProjectsData.ClosedProjects = retrieveProjectsInternal(ctx, ctx.Repo.Repository)
 }
 
 // repoReviewerSelection items to bee shown

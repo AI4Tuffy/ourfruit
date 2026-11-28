@@ -63,10 +63,10 @@ func (ctx *preReceiveContext) assertCanWriteRef(refFullName git.RefName) bool {
 	return true
 }
 
-func assertCanCreatePullRequest(ctx *gitea_context.PrivateContext, opts *private.HookOptions) bool {
+func assertCanCreatePullRequest(ctx *gitea_context.PrivateContext) bool {
 	canReadPullRequests := ctx.Repo.Permission.CanRead(unit.TypePullRequests)
-	if !canReadPullRequests || opts.IsWiki {
-		ctx.PrivateUserErrorf(http.StatusForbidden, "%s", util.Iif(canReadPullRequests, "Pull requests are not supported on the wiki.", "User permission denied for creating pull-request."))
+	if !canReadPullRequests {
+		ctx.PrivateUserErrorf(http.StatusForbidden, "User permission denied for creating pull-request.")
 		return false
 	}
 	return true
@@ -122,9 +122,6 @@ func preReceiveBranch(ctx *preReceiveContext, oldCommitID, newCommitID string, r
 	isDeletingBranch := newCommitID == objectFormat.EmptyObjectID().String()
 
 	defaultBranch := repo.DefaultBranch
-	if ctx.opts.IsWiki && repo.DefaultWikiBranch != "" {
-		defaultBranch = repo.DefaultWikiBranch
-	}
 
 	if isDeletingBranch && branchName == defaultBranch {
 		ctx.PrivateUserErrorf(http.StatusForbidden, "Branch %s is the default branch and cannot be deleted", branchName)
@@ -365,7 +362,7 @@ func preReceiveTag(ctx *preReceiveContext, refFullName git.RefName) {
 }
 
 func preReceiveFor(ctx *preReceiveContext, refFullName git.RefName) {
-	if !assertCanCreatePullRequest(ctx.PrivateContext, ctx.opts) {
+	if !assertCanCreatePullRequest(ctx.PrivateContext) {
 		return
 	} else if ctx.Repo.Repository.IsEmpty {
 		ctx.PrivateUserErrorf(http.StatusForbidden, "Can't create pull request for an empty repository.")

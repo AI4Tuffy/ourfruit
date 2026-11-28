@@ -5,13 +5,9 @@ package webhook
 
 import (
 	"context"
-	"errors"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	"github.com/AI4Tuffy/ourfruit/models/organization"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -22,7 +18,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 	webhook_module "github.com/AI4Tuffy/ourfruit/modules/webhook"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
@@ -80,34 +75,6 @@ func (m *webhookNotifier) IssueClearLabels(ctx context.Context, doer *user_model
 	}
 	if err != nil {
 		log.Error("PrepareWebhooks [is_pull: %v]: %v", issue.IsPull, err)
-	}
-}
-
-func (m *webhookNotifier) ForkRepository(ctx context.Context, doer *user_model.User, oldRepo, repo *repo_model.Repository) {
-	oldPermission, _ := access_model.GetDoerRepoPermission(ctx, oldRepo, doer)
-	permission, _ := access_model.GetDoerRepoPermission(ctx, repo, doer)
-
-	// forked webhook
-	if err := PrepareWebhooks(ctx, EventSource{Repository: oldRepo}, webhook_module.HookEventFork, &api.ForkPayload{
-		Forkee: convert.ToRepo(ctx, oldRepo, oldPermission),
-		Repo:   convert.ToRepo(ctx, repo, permission),
-		Sender: convert.ToUser(ctx, doer, nil),
-	}); err != nil {
-		log.Error("PrepareWebhooks [repo_id: %d]: %v", oldRepo.ID, err)
-	}
-
-	u := repo.MustOwner(ctx)
-
-	// Add to hook queue for created repo after session commit.
-	if u.IsOrganization() {
-		if err := PrepareWebhooks(ctx, EventSource{Repository: repo}, webhook_module.HookEventRepository, &api.RepositoryPayload{
-			Action:       api.HookRepoCreated,
-			Repository:   convert.ToRepo(ctx, repo, access_model.Permission{AccessMode: perm.AccessModeOwner}),
-			Organization: convert.ToUser(ctx, u, nil),
-			Sender:       convert.ToUser(ctx, doer, nil),
-		}); err != nil {
-			log.Error("PrepareWebhooks [repo_id: %d]: %v", repo.ID, err)
-		}
 	}
 }
 
@@ -549,44 +516,6 @@ func (m *webhookNotifier) DeleteComment(ctx context.Context, doer *user_model.Us
 	}
 }
 
-func (m *webhookNotifier) NewWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, page, comment string) {
-	// Add to hook queue for created wiki page.
-	if err := PrepareWebhooks(ctx, EventSource{Repository: repo}, webhook_module.HookEventWiki, &api.WikiPayload{
-		Action:     api.HookWikiCreated,
-		Repository: convert.ToRepo(ctx, repo, access_model.Permission{AccessMode: perm.AccessModeOwner}),
-		Sender:     convert.ToUser(ctx, doer, nil),
-		Page:       page,
-		Comment:    comment,
-	}); err != nil {
-		log.Error("PrepareWebhooks [repo_id: %d]: %v", repo.ID, err)
-	}
-}
-
-func (m *webhookNotifier) EditWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, page, comment string) {
-	// Add to hook queue for edit wiki page.
-	if err := PrepareWebhooks(ctx, EventSource{Repository: repo}, webhook_module.HookEventWiki, &api.WikiPayload{
-		Action:     api.HookWikiEdited,
-		Repository: convert.ToRepo(ctx, repo, access_model.Permission{AccessMode: perm.AccessModeOwner}),
-		Sender:     convert.ToUser(ctx, doer, nil),
-		Page:       page,
-		Comment:    comment,
-	}); err != nil {
-		log.Error("PrepareWebhooks [repo_id: %d]: %v", repo.ID, err)
-	}
-}
-
-func (m *webhookNotifier) DeleteWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, page string) {
-	// Add to hook queue for edit wiki page.
-	if err := PrepareWebhooks(ctx, EventSource{Repository: repo}, webhook_module.HookEventWiki, &api.WikiPayload{
-		Action:     api.HookWikiDeleted,
-		Repository: convert.ToRepo(ctx, repo, access_model.Permission{AccessMode: perm.AccessModeOwner}),
-		Sender:     convert.ToUser(ctx, doer, nil),
-		Page:       page,
-	}); err != nil {
-		log.Error("PrepareWebhooks [repo_id: %d]: %v", repo.ID, err)
-	}
-}
-
 func (m *webhookNotifier) IssueChangeLabels(ctx context.Context, doer *user_model.User, issue *issues_model.Issue,
 	addedLabels, removedLabels []*issues_model.Label,
 ) {
@@ -622,48 +551,6 @@ func (m *webhookNotifier) IssueChangeLabels(ctx context.Context, doer *user_mode
 	} else {
 		err = PrepareWebhooks(ctx, EventSource{Repository: issue.Repo}, webhook_module.HookEventIssueLabel, &api.IssuePayload{
 			Action:     api.HookIssueLabelUpdated,
-			Index:      issue.Index,
-			Issue:      convert.ToAPIIssue(ctx, doer, issue),
-			Repository: convert.ToRepo(ctx, issue.Repo, permission),
-			Sender:     convert.ToUser(ctx, doer, nil),
-		})
-	}
-	if err != nil {
-		log.Error("PrepareWebhooks [is_pull: %v]: %v", issue.IsPull, err)
-	}
-}
-
-func (m *webhookNotifier) IssueChangeMilestone(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldMilestoneID int64) {
-	var hookAction api.HookIssueAction
-	var err error
-	if issue.MilestoneID > 0 {
-		hookAction = api.HookIssueMilestoned
-	} else {
-		hookAction = api.HookIssueDemilestoned
-	}
-
-	if err = issue.LoadAttributes(ctx); err != nil {
-		log.Error("issue.LoadAttributes failed: %v", err)
-		return
-	}
-
-	permission, _ := access_model.GetDoerRepoPermission(ctx, issue.Repo, doer)
-	if issue.IsPull {
-		err = issue.PullRequest.LoadIssue(ctx)
-		if err != nil {
-			log.Error("LoadIssue: %v", err)
-			return
-		}
-		err = PrepareWebhooks(ctx, EventSource{Repository: issue.Repo}, webhook_module.HookEventPullRequestMilestone, &api.PullRequestPayload{
-			Action:      hookAction,
-			Index:       issue.Index,
-			PullRequest: convert.ToPayloadPullRequest(ctx, issue.PullRequest, doer),
-			Repository:  convert.ToRepo(ctx, issue.Repo, permission),
-			Sender:      convert.ToUser(ctx, doer, nil),
-		})
-	} else {
-		err = PrepareWebhooks(ctx, EventSource{Repository: issue.Repo}, webhook_module.HookEventIssueMilestone, &api.IssuePayload{
-			Action:     hookAction,
 			Index:      issue.Index,
 			Issue:      convert.ToAPIIssue(ctx, doer, issue),
 			Repository: convert.ToRepo(ctx, issue.Repo, permission),
@@ -981,118 +868,4 @@ func (m *webhookNotifier) SyncCreateRef(ctx context.Context, pusher *user_model.
 
 func (m *webhookNotifier) SyncDeleteRef(ctx context.Context, pusher *user_model.User, repo *repo_model.Repository, refFullName git.RefName) {
 	m.DeleteRef(ctx, pusher, repo, refFullName)
-}
-
-func (m *webhookNotifier) PackageCreate(ctx context.Context, doer *user_model.User, pd *packages_model.PackageDescriptor) {
-	notifyPackage(ctx, doer, pd, api.HookPackageCreated)
-}
-
-func (m *webhookNotifier) PackageDelete(ctx context.Context, doer *user_model.User, pd *packages_model.PackageDescriptor) {
-	notifyPackage(ctx, doer, pd, api.HookPackageDeleted)
-}
-
-func notifyPackage(ctx context.Context, sender *user_model.User, pd *packages_model.PackageDescriptor, action api.HookPackageAction) {
-	source := EventSource{
-		Repository: pd.Repository,
-		Owner:      pd.Owner,
-	}
-
-	apiPackage, err := convert.ToPackage(ctx, pd, sender)
-	if err != nil {
-		log.Error("Error converting package: %v", err)
-		return
-	}
-
-	var org *api.Organization
-	if pd.Owner.IsOrganization() {
-		org = convert.ToOrganization(ctx, organization.OrgFromUser(pd.Owner))
-	}
-
-	if err := PrepareWebhooks(ctx, source, webhook_module.HookEventPackage, &api.PackagePayload{
-		Action:       action,
-		Package:      apiPackage,
-		Organization: org,
-		Sender:       convert.ToUser(ctx, sender, nil),
-	}); err != nil {
-		log.Error("PrepareWebhooks: %v", err)
-	}
-}
-
-func (*webhookNotifier) WorkflowJobStatusUpdate(ctx context.Context, repo *repo_model.Repository, sender *user_model.User, job *actions_model.ActionRunJob, task *actions_model.ActionTask) {
-	if err := job.LoadRun(ctx); err != nil {
-		log.Error("LoadRun: %v", err)
-		return
-	}
-	status, _ := convert.ToRunActionsStatus(job.Run, job.Status)
-	if status == "requested" || status == "pending" {
-		return // announce a job only once it is queued
-	}
-	source := EventSource{
-		Repository: repo,
-		Owner:      repo.Owner,
-	}
-
-	var org *api.Organization
-	if repo.Owner.IsOrganization() {
-		org = convert.ToOrganization(ctx, organization.OrgFromUser(repo.Owner))
-	}
-
-	convertedJob, err := convert.ToActionWorkflowJob(ctx, repo, task, job)
-	if err != nil {
-		log.Error("ToActionWorkflowJob: %v", err)
-		return
-	}
-
-	if err := PrepareWebhooks(ctx, source, webhook_module.HookEventWorkflowJob, &api.WorkflowJobPayload{
-		Action:       status,
-		WorkflowJob:  convertedJob,
-		Organization: org,
-		Repo:         convert.ToRepo(ctx, repo, access_model.Permission{AccessMode: perm.AccessModeOwner}),
-		Sender:       convert.ToUser(ctx, sender, nil),
-	}); err != nil {
-		log.Error("PrepareWebhooks: %v", err)
-	}
-}
-
-func (*webhookNotifier) WorkflowRunStatusUpdate(ctx context.Context, repo *repo_model.Repository, sender *user_model.User, run *actions_model.ActionRun) {
-	source := EventSource{
-		Repository: repo,
-		Owner:      repo.Owner,
-	}
-
-	var org *api.Organization
-	if repo.Owner.IsOrganization() {
-		org = convert.ToOrganization(ctx, organization.OrgFromUser(repo.Owner))
-	}
-
-	status := convert.ToWorkflowRunAction(run.Status)
-
-	// Resolve the workflow definition from its source repo.
-	convertedWorkflow, err := convert.ResolveActionWorkflowForRun(ctx, repo, run)
-	if err != nil {
-		if errors.Is(err, util.ErrNotExist) {
-			log.Debug("WorkflowRunStatusUpdate: workflow %q for run %d not found: %v", run.WorkflowID, run.ID, err)
-			return
-		}
-		log.Error("ResolveActionWorkflowForRun: %v", err)
-		return
-	}
-
-	run.Repo = repo
-	convertedRun, err := convert.ToActionWorkflowRun(ctx, run, nil, false)
-	if err != nil {
-		log.Error("ToActionWorkflowRun: %v", err)
-		return
-	}
-
-	if err := PrepareWebhooks(ctx, source, webhook_module.HookEventWorkflowRun, &api.WorkflowRunPayload{
-		Action:       status,
-		Workflow:     convertedWorkflow,
-		WorkflowRun:  convertedRun,
-		Organization: org,
-		Repo:         convert.ToRepo(ctx, repo, access_model.Permission{AccessMode: perm.AccessModeOwner}),
-		Sender:       convert.ToUser(ctx, sender, nil),
-	}); err != nil {
-		log.Error("PrepareWebhooks: %v", err)
-	}
 }

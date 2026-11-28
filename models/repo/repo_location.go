@@ -28,10 +28,3 @@ func (repo *Repository) GitRepoManagedID() string {
 	// TODO: use CodeGitRepo instead of this one
 	return repoCodeGitRepoManagedID(repo.ID)
 }
-
-func (repo *Repository) WikiStorageRepo() gitrepo.RepositoryFacade {
-	// The wiki repository should have the same object format as the code repository. TODO: old comment, REALLY? Why?
-	id := "repo-wiki-" + strconv.FormatInt(repo.ID, 10)
-	repoPath := gitrepo.RepoWikiGitRepoRelativePath(repo.OwnerName, repo.Name)
-	return gitrepo.RepositoryManaged(id, repoPath)
-}

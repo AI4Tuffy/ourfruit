@@ -80,20 +80,12 @@ export type GitRefType = 'branch' | 'tag';
 
 export type Promisable<T> = T | Promise<T>; // stricter than type-fest which uses PromiseLike
 
-export type StopwatchData = {
-  repo_owner_name: string,
-  repo_name: string,
-  issue_index: number,
-  seconds: number,
-};
-
 // keep in sync with services/websocket
 export type ServerUserEventMessage =
   {eventType: 'notification-count', eventData: {count: number}} |
-  {eventType: 'stopwatches', eventData: Array<StopwatchData>} |
   {eventType: 'logout'};
 
-export const serverUserEventTypes = ['notification-count', 'stopwatches', 'logout'] as const satisfies ReadonlyArray<ServerUserEventMessage['eventType']>;
+export const serverUserEventTypes = ['notification-count', 'logout'] as const satisfies ReadonlyArray<ServerUserEventMessage['eventType']>;
 
 export type UserEventMessage = ServerUserEventMessage |
   {eventType: 'worker-unavailable'} |

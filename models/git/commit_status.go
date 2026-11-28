@@ -16,9 +16,7 @@ import (
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/cache"
 	"github.com/AI4Tuffy/ourfruit/modules/cachegroup"
@@ -46,7 +44,6 @@ type CommitStatus struct {
 	State  commitstatus.CommitStatusState `xorm:"VARCHAR(7) NOT NULL"`
 
 	// TargetURL points to the commit status page reported by a CI system
-	// If Gitea Actions is used, it is a relative link like "{RepoLink}/actions/runs/{RunID}/jobs{JobID}"
 	TargetURL string `xorm:"TEXT"`
 
 	Description string           `xorm:"TEXT"`
@@ -219,47 +216,6 @@ func (status *CommitStatus) APIURL(ctx context.Context) string {
 // LocaleString returns the locale string name of the Status
 func (status *CommitStatus) LocaleString(lang translation.Locale) string {
 	return lang.TrString("repo.commitstatus." + status.State.String())
-}
-
-// hideActionsURL set `TargetURL` to an empty string if the status comes from Gitea Actions
-func (status *CommitStatus) hideActionsURL(ctx context.Context) {
-	if _, ok := status.cutTargetURLGiteaActionsPrefix(ctx); ok {
-		status.TargetURL = ""
-	}
-}
-
-func (status *CommitStatus) cutTargetURLGiteaActionsPrefix(ctx context.Context) (string, bool) {
-	if status.RepoID == 0 {
-		return "", false
-	}
-
-	if err := status.loadRepository(ctx); err != nil {
-		log.Error("loadRepository: %v", err)
-		return "", false
-	}
-
-	prefix := status.Repo.Link() + "/actions"
-	return strings.CutPrefix(status.TargetURL, prefix)
-}
-
-// ParseGiteaActionsTargetURL parses the commit status target URL as Gitea Actions link
-func (status *CommitStatus) ParseGiteaActionsTargetURL(ctx context.Context) (runID, jobID int64, ok bool) {
-	s, ok := status.cutTargetURLGiteaActionsPrefix(ctx)
-	if !ok {
-		return 0, 0, false
-	}
-
-	parts := strings.Split(s, "/") // expect: /runs/{runID}/jobs/{jobID}
-	if len(parts) < 5 || parts[1] != "runs" || parts[3] != "jobs" {
-		return 0, 0, false
-	}
-
-	runID, err1 := strconv.ParseInt(parts[2], 10, 64)
-	jobID, err2 := strconv.ParseInt(parts[4], 10, 64)
-	if err1 != nil || err2 != nil {
-		return 0, 0, false
-	}
-	return runID, jobID, true
 }
 
 // CalcCommitStatus returns commit status state via some status, the commit statues should order by id desc
@@ -552,39 +508,10 @@ func HashCommitStatusContext(context string) string {
 	return fmt.Sprintf("%x", sha1.Sum([]byte(context)))
 }
 
-// CommitStatusesApplyDoerPermission hides the Gitea Actions url of every status whose repository
-// the doer cannot read the Actions unit of, so the "Details" link does not lead to a 404.
+// CommitStatusesApplyDoerPermission applies doer-level filtering to commit statuses.
 func CommitStatusesApplyDoerPermission(ctx context.Context, doer *user_model.User, statuses []*CommitStatus) {
-	for _, status := range statuses {
-		if status != nil && !statusRepoCanReadActions(ctx, doer, status) {
-			status.hideActionsURL(ctx)
-		}
-	}
 }
 
 // SignCommitsApplyDoerPermission is CommitStatusesApplyDoerPermission for a list of commits.
 func SignCommitsApplyDoerPermission(ctx context.Context, doer *user_model.User, commits []*SignCommitWithStatuses) {
-	var statuses []*CommitStatus
-	for _, commit := range commits {
-		statuses = append(statuses, commit.Status)
-		statuses = append(statuses, commit.Statuses...)
-	}
-	CommitStatusesApplyDoerPermission(ctx, doer, statuses)
-}
-
-func statusRepoCanReadActions(ctx context.Context, doer *user_model.User, status *CommitStatus) bool {
-	if err := status.loadRepository(ctx); err != nil {
-		log.Error("loadRepository: %v", err)
-		return false
-	}
-	perm, err := cache.GetWithContextCache(ctx, cachegroup.RepoUserPermission, access_model.RepoUserPermissionCacheKey(status.RepoID, doer),
-		func(ctx context.Context, _key string) (access_model.Permission, error) {
-			return access_model.GetDoerRepoPermission(ctx, status.Repo, doer)
-		},
-	)
-	if err != nil {
-		log.Error("GetDoerRepoPermission[%d]: %v", status.RepoID, err)
-		return false
-	}
-	return perm.CanRead(unit.TypeActions)
 }

@@ -9,8 +9,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -56,7 +54,6 @@ func TestIssueList_LoadRepositories(t *testing.T) {
 	t.Run("LoadAttributes", func(t *testing.T) {
 		require.NoError(t, prepareErr)
 
-		defer test.MockVariableValue(&setting.Service.EnableTimetracking, true)()
 		fixtureIssues := issues_model.IssueList{
 			unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1}),
 			unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 2}),
@@ -93,9 +90,6 @@ func TestIssueList_LoadRepositories(t *testing.T) {
 			if issue.AssigneeID > 0 {
 				assert.Equal(t, issue.AssigneeID, issue.Assignee.ID)
 			}
-			if issue.MilestoneID > 0 {
-				assert.Equal(t, issue.MilestoneID, issue.Milestone.ID)
-			}
 			if issue.IsPull {
 				require.NotNil(t, issue.PullRequest)
 				assert.Equal(t, issue.ID, issue.PullRequest.IssueID)
@@ -107,17 +101,7 @@ func TestIssueList_LoadRepositories(t *testing.T) {
 			for _, comment := range issue.Comments {
 				assert.Equal(t, issue.ID, comment.IssueID)
 			}
-			if issue.ID == int64(1) {
-				assert.Equal(t, int64(400), issue.TotalTrackedTime)
-			}
-			if issue.ID == 1 || issue.ID == 2 {
-				require.Len(t, issue.Projects, 1)
-				assert.Equal(t, int64(1), issue.Projects[0].ID)
-			} else {
-				assert.Empty(t, issue.Projects)
-			}
 		}
-		assert.Equal(t, int64(3682), fixtureIssues[1].TotalTrackedTime)
 
 		require.NoError(t, issueList.LoadDiscussComments(t.Context()))
 		assert.Len(t, fixtureIssues[0].Comments, 2)

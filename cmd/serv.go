@@ -173,8 +173,6 @@ func runServ(ctx context.Context, c *cli.Command) error {
 		}
 		var authSuccessMsg string
 		switch key.Type {
-		case asymkey_model.KeyTypeDeploy:
-			authSuccessMsg = "Hi there! You've successfully authenticated with an SSH deploy key."
 		case asymkey_model.KeyTypePrincipal:
 			authSuccessMsg = "Hi there! You've successfully authenticated with the SSH principal " + key.Content + "."
 		default:
@@ -211,7 +209,7 @@ func runServ(ctx context.Context, c *cli.Command) error {
 		if !ok {
 			return fail(ctx, "Invalid repository path", "Invalid repository path: %v", reqRepoPath)
 		}
-		reqRepoName = strings.TrimSuffix(reqRepoName, ".git") // "the-repo-name" or "the-repo-name.wiki"
+		reqRepoName = strings.TrimSuffix(reqRepoName, ".git")
 	}
 
 	if !repo_model.IsValidSSHAccessRepoName(reqRepoName) {
@@ -255,9 +253,6 @@ func runServ(ctx context.Context, c *cli.Command) error {
 
 	// LFS SSH protocol
 	if verb == git.CmdVerbLfsTransfer {
-		if results.IsWiki {
-			return fail(ctx, "LFS Transfer is not supported for wikis", "")
-		}
 		token, err := lfs.GetLFSAuthTokenWithBearer(lfs.AuthTokenOptions{Op: lfsVerb, UserID: results.UserID, UserExtDoerData: results.UserExtDoerData, RepoID: results.RepoID})
 		if err != nil {
 			return err
@@ -267,9 +262,6 @@ func runServ(ctx context.Context, c *cli.Command) error {
 
 	// LFS token authentication
 	if verb == git.CmdVerbLfsAuthenticate {
-		if results.IsWiki {
-			return fail(ctx, "LFS Authenticate is not supported for wikis", "")
-		}
 		lfsTokenHref := fmt.Sprintf("%s%s/%s.git/info/lfs", setting.AppURL, url.PathEscape(results.OwnerName), url.PathEscape(results.RepoName))
 
 		token, err := lfs.GetLFSAuthTokenWithBearer(lfs.AuthTokenOptions{Op: lfsVerb, UserID: results.UserID, UserExtDoerData: results.UserExtDoerData, RepoID: results.RepoID})
@@ -314,8 +306,6 @@ func runServ(ctx context.Context, c *cli.Command) error {
 	command.Stderr = os.Stderr
 	command.Env = append(command.Env, os.Environ()...)
 	command.Env = append(command.Env,
-		repo_module.EnvRepoIsWiki+"="+strconv.FormatBool(results.IsWiki),
-
 		repo_module.EnvRepoUsername+"="+results.OwnerName,
 		repo_module.EnvRepoName+"="+results.RepoName,
 		repo_module.EnvRepoID+"="+strconv.FormatInt(results.RepoID, 10),

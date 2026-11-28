@@ -1,6 +1,6 @@
 {{template "base/head" .}}
-{{$commitLinkBase := print $.RepoLink (Iif $.PageIsWiki "/wiki" "") "/commit"}}
-<div role="main" aria-label="{{.Title}}" class="page-content repository diff">
+{{$commitLinkBase := print $.RepoLink "/commit"}}
+<main aria-label="{{.Title}}" class="page-content repository diff">
 	{{template "repo/header" .}}
 	<div class="ui container fluid padded">
 		<div class="ui top attached header segment">
@@ -9,8 +9,7 @@
 					<span class="commit-summary tw-align-middle" title="{{.Commit.MessageTitle}}">{{ctx.RenderUtils.RenderCommitMessage .Commit.MessageUTF8 $.Repository}}</span>
 					{{template "repo/commit_statuses" dict "Status" .CommitStatus "Statuses" .CommitStatuses}}
 				</h3>
-				{{if not $.PageIsWiki}}
-					<div class="commit-header-buttons">
+				<div class="commit-header-buttons">
 						<a class="ui tiny button" href="{{.SourcePath}}">
 							{{ctx.Locale.Tr "repo.diff.browse_source"}}
 						</a>
@@ -120,7 +119,6 @@
 							</div>
 						{{end}}
 					</div>
-				{{end}}
 			</div>
 			{{if .Commit.MessageBody}}
 				<pre class="commit-body">{{ctx.RenderUtils.RenderCommitBody .Commit.MessageUTF8 $.Repository}}</pre>
@@ -200,5 +198,5 @@
 
 		{{template "repo/diff/box" .}}
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

@@ -7,12 +7,10 @@ import (
 	"context"
 
 	modelmigration "github.com/AI4Tuffy/ourfruit/modelmigration"
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	secret_model "github.com/AI4Tuffy/ourfruit/models/secret"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
@@ -105,9 +103,6 @@ func prepareDBConsistencyChecks() []consistencyCheck {
 		// find pull requests without base repository
 		genericOrphanCheck("Pull request entries without existing base repository",
 			"pull_request", "repository", "pull_request.base_repo_id=repository.id"),
-		// find tracked times without existing issues/pulls
-		genericOrphanCheck("Orphaned TrackedTimes without existing issue",
-			"tracked_time", "issue", "tracked_time.issue_id=issue.id"),
 		{
 			Name:    "Orphaned Attachments without existing issues, comments or releases",
 			Counter: repo_model.CountOrphanedAttachments,
@@ -127,40 +122,10 @@ func prepareDBConsistencyChecks() []consistencyCheck {
 			FixedMessage: "Set to zero",
 		},
 		{
-			Name:         "Action Runners without existing owner",
-			Counter:      actions_model.CountRunnersWithoutBelongingOwner,
-			Fixer:        actions_model.FixRunnersWithoutBelongingOwner,
-			FixedMessage: "Removed",
-		},
-		{
-			Name:         "Action Runners without existing repository",
-			Counter:      actions_model.CountRunnersWithoutBelongingRepo,
-			Fixer:        actions_model.FixRunnersWithoutBelongingRepo,
-			FixedMessage: "Removed",
-		},
-		{
 			Name:         "Topics with empty repository count",
 			Counter:      repo_model.CountOrphanedTopics,
 			Fixer:        repo_model.DeleteOrphanedTopics,
 			FixedMessage: "Removed",
-		},
-		{
-			Name:         "Repository level Runners with non-zero owner_id",
-			Counter:      actions_model.CountWrongRepoLevelRunners,
-			Fixer:        actions_model.UpdateWrongRepoLevelRunners,
-			FixedMessage: "Corrected",
-		},
-		{
-			Name:         "Repository level Variables with non-zero owner_id",
-			Counter:      actions_model.CountWrongRepoLevelVariables,
-			Fixer:        actions_model.UpdateWrongRepoLevelVariables,
-			FixedMessage: "Corrected",
-		},
-		{
-			Name:         "Repository level Secrets with non-zero owner_id",
-			Counter:      secret_model.CountWrongRepoLevelSecrets,
-			Fixer:        secret_model.UpdateWrongRepoLevelSecrets,
-			FixedMessage: "Corrected",
 		},
 	}
 
@@ -215,12 +180,6 @@ func prepareDBConsistencyChecks() []consistencyCheck {
 		// find OAuth2AuthorizationCode without existing OAuth2Grant
 		genericOrphanCheck("Orphaned OAuth2AuthorizationCode without existing OAuth2Grant",
 			"oauth2_authorization_code", "oauth2_grant", "oauth2_authorization_code.grant_id=oauth2_grant.id"),
-		// find stopwatches without existing user
-		genericOrphanCheck("Orphaned Stopwatches without existing User",
-			"stopwatch", "user", "stopwatch.user_id=`user`.id"),
-		// find stopwatches without existing issue
-		genericOrphanCheck("Orphaned Stopwatches without existing Issue",
-			"stopwatch", "issue", "stopwatch.issue_id=`issue`.id"),
 		// find redirects without existing user.
 		genericOrphanCheck("Orphaned Redirects without existing redirect user",
 			"user_redirect", "user", "user_redirect.redirect_user_id=`user`.id"),

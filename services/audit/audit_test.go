@@ -75,21 +75,20 @@ func TestBuildEvent(t *testing.T) {
 
 	t.Run("MetadataFillsPlaceholders", func(t *testing.T) {
 		r := &repository_model.Repository{ID: 3, Name: "TestRepo", OwnerName: "TestUser"}
-		m := &repository_model.PushMirror{ID: 4, RemoteAddress: "git@example.com:repo.git"}
 
 		e := buildEvent(context.Background(), RecordParams{
 			Action: audit_model.RepositoryMirrorPushAdd,
 			Actor:  actorRef(doer),
 			Scope:  ScopeFromRepository(r),
 			Metadata: metaPairs(
-				"mirror_id", m.ID,
-				"remote_address", m.RemoteAddress,
+				"mirror_id", int64(4),
+				"remote_address", "git@example.com:repo.git",
 			),
 		})
 
 		assert.Equal(t, "TestUser/TestRepo", e.ScopeName)
 		assert.Equal(t, "Added push mirror to git@example.com:repo.git for repository TestUser/TestRepo.", e.Message)
-		assert.InDelta(t, float64(m.ID), audit_model.DecodeMetadata(e.Metadata)["mirror_id"], 0)
+		assert.InDelta(t, float64(4), audit_model.DecodeMetadata(e.Metadata)["mirror_id"], 0)
 	})
 
 	t.Run("LongMessageTruncatedToColumnSize", func(t *testing.T) {
@@ -109,22 +108,6 @@ func TestBuildEvent(t *testing.T) {
 		})
 
 		assert.Equal(t, "Changed restricted status of user TestUser to true.", e.Message)
-	})
-
-	t.Run("SystemActorNamesTaskOrKey", func(t *testing.T) {
-		actions := user_model.NewActionsUserWithTaskID(42)
-		e := buildEvent(context.Background(), RecordParams{
-			Action:          audit_model.UserCreate,
-			Actor:           actorRef(actions),
-			ActorCredential: user_model.GetDoerCredential(actions),
-			Scope:           ScopeFromUser(u),
-		})
-		assert.Equal(t, user_model.ActionsUserID, e.ActorID)
-		assert.Equal(t, "gitea-actions:42", e.ActorCredential)
-
-		key := user_model.NewDeployKeyUserWithKeyID(7)
-		assert.Equal(t, "deploy-key:7", user_model.GetDoerCredential(key))
-		assert.Empty(t, user_model.GetDoerCredential(doer))
 	})
 
 	t.Run("RequestInfo", func(t *testing.T) {
@@ -259,7 +242,7 @@ func TestRenderMessage(t *testing.T) {
 	}{
 		{"ReservedPlaceholders", audit_model.UserImpersonation, nil, "User Actor started impersonating user owner/repo."},
 		{"NonStringMetadata", audit_model.UserExternalLoginRemove, map[string]any{"auth_source_id": int64(7)}, "Removed external login from authentication source 7 for user owner/repo."},
-		{"MissingMetadataKeepsTheKey", audit_model.RepositoryDeployKeyAdd, nil, "Added deploy key deploy_key for repository owner/repo."},
+		{"MissingMetadataKeepsTheKey", audit_model.RepositoryWebhookAdd, nil, "Added webhook webhook to repository owner/repo."},
 		{"UnknownActionFallsBackToItsName", audit_model.Action("not:an:action"), nil, "not:an:action"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

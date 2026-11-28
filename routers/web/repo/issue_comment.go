@@ -122,10 +122,6 @@ func NewComment(ctx *context.Context) {
 					}
 				}
 			} else {
-				if err := stopTimerIfAvailable(ctx, ctx.Doer, issue); err != nil {
-					ctx.ServerErrorAuto(err)
-					return
-				}
 				log.Trace("Issue [%d] status changed to closed: %v", issue.ID, issue.IsClosed)
 			}
 		} else if form.Status == "reopen" && issue.IsClosed && branchOtherUnmergedPR == nil {

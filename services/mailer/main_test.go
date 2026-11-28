@@ -9,7 +9,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
 	_ "github.com/AI4Tuffy/ourfruit/models"
-	_ "github.com/AI4Tuffy/ourfruit/models/actions"
 )
 
 func TestMain(m *testing.M) {

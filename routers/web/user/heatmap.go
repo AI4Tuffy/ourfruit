@@ -5,32 +5,11 @@ package user
 
 import (
 	"net/http"
-	"net/url"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
-
-func prepareHeatmapURL(ctx *context.Context) {
-	ctx.Data["EnableHeatmap"] = setting.Service.EnableUserHeatmap
-	if !setting.Service.EnableUserHeatmap {
-		return
-	}
-
-	if ctx.Org.Organization == nil {
-		// for individual user
-		ctx.Data["HeatmapURL"] = ctx.Doer.HomeLink() + "/-/heatmap"
-		return
-	}
-
-	// for org or team
-	heatmapURL := ctx.Org.Organization.OrganisationLink() + "/dashboard/-/heatmap"
-	if ctx.Org.Team != nil {
-		heatmapURL += "/" + url.PathEscape(ctx.Org.Team.LowerName)
-	}
-	ctx.Data["HeatmapURL"] = heatmapURL
-}
 
 func writeHeatmapJSON(ctx *context.Context, hdata []*activities_model.UserHeatmapData) {
 	data := make([][2]int64, len(hdata))

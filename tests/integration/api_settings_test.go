@@ -41,10 +41,10 @@ func TestAPIExposedSettings(t *testing.T) {
 
 	repo := DecodeJSON(t, resp, &api.GeneralRepoSettings{})
 	assert.Equal(t, &api.GeneralRepoSettings{
-		MirrorsDisabled:      !setting.Mirror.Enabled,
+		MirrorsDisabled:      true,
 		HTTPGitDisabled:      setting.Repository.DisableHTTPGit,
-		MigrationsDisabled:   setting.Repository.DisableMigrations,
-		TimeTrackingDisabled: false,
+		MigrationsDisabled:   true,
+		TimeTrackingDisabled: true,
 		LFSDisabled:          !setting.LFS.StartServer,
 	}, repo)
 

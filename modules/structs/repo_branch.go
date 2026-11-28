@@ -41,12 +41,10 @@ type BranchProtection struct {
 	EnablePushWhitelist           bool     `json:"enable_push_whitelist"`
 	PushWhitelistUsernames        []string `json:"push_whitelist_usernames"`
 	PushWhitelistTeams            []string `json:"push_whitelist_teams"`
-	PushWhitelistDeployKeys       bool     `json:"push_whitelist_deploy_keys"`
 	EnableForcePush               bool     `json:"enable_force_push"`
 	EnableForcePushAllowlist      bool     `json:"enable_force_push_allowlist"`
 	ForcePushAllowlistUsernames   []string `json:"force_push_allowlist_usernames"`
 	ForcePushAllowlistTeams       []string `json:"force_push_allowlist_teams"`
-	ForcePushAllowlistDeployKeys  bool     `json:"force_push_allowlist_deploy_keys"`
 	EnableDeletion                bool     `json:"enable_deletion"`
 	EnableDeletionAllowlist       bool     `json:"enable_deletion_allowlist"`
 	DeletionAllowlistUsernames    []string `json:"deletion_allowlist_usernames"`
@@ -82,20 +80,18 @@ type BranchProtection struct {
 // CreateBranchProtectionOption options for creating a branch protection
 type CreateBranchProtectionOption struct {
 	// Deprecated: true
-	BranchName              string   `json:"branch_name"`
-	RuleName                string   `json:"rule_name"`
-	Priority                int64    `json:"priority"`
-	EnablePush              bool     `json:"enable_push"`
-	EnablePushWhitelist     bool     `json:"enable_push_whitelist"`
-	PushWhitelistUsernames  []string `json:"push_whitelist_usernames"`
-	PushWhitelistTeams      []string `json:"push_whitelist_teams"`
-	PushWhitelistDeployKeys bool     `json:"push_whitelist_deploy_keys"`
-	EnableForcePush         bool     `json:"enable_force_push"`
+	BranchName             string   `json:"branch_name"`
+	RuleName               string   `json:"rule_name"`
+	Priority               int64    `json:"priority"`
+	EnablePush             bool     `json:"enable_push"`
+	EnablePushWhitelist    bool     `json:"enable_push_whitelist"`
+	PushWhitelistUsernames []string `json:"push_whitelist_usernames"`
+	PushWhitelistTeams     []string `json:"push_whitelist_teams"`
+	EnableForcePush        bool     `json:"enable_force_push"`
 	// EnableForcePushAllowlist only takes effect when enable_force_push is true
 	EnableForcePushAllowlist      bool     `json:"enable_force_push_allowlist"`
 	ForcePushAllowlistUsernames   []string `json:"force_push_allowlist_usernames"`
 	ForcePushAllowlistTeams       []string `json:"force_push_allowlist_teams"`
-	ForcePushAllowlistDeployKeys  bool     `json:"force_push_allowlist_deploy_keys"`
 	EnableDeletion                bool     `json:"enable_deletion"`
 	EnableDeletionAllowlist       bool     `json:"enable_deletion_allowlist"`
 	DeletionAllowlistUsernames    []string `json:"deletion_allowlist_usernames"`
@@ -131,12 +127,10 @@ type EditBranchProtectionOption struct {
 	EnablePushWhitelist           *bool    `json:"enable_push_whitelist"`
 	PushWhitelistUsernames        []string `json:"push_whitelist_usernames"`
 	PushWhitelistTeams            []string `json:"push_whitelist_teams"`
-	PushWhitelistDeployKeys       *bool    `json:"push_whitelist_deploy_keys"`
 	EnableForcePush               *bool    `json:"enable_force_push"`
 	EnableForcePushAllowlist      *bool    `json:"enable_force_push_allowlist"`
 	ForcePushAllowlistUsernames   []string `json:"force_push_allowlist_usernames"`
 	ForcePushAllowlistTeams       []string `json:"force_push_allowlist_teams"`
-	ForcePushAllowlistDeployKeys  *bool    `json:"force_push_allowlist_deploy_keys"`
 	EnableDeletion                *bool    `json:"enable_deletion"`
 	EnableDeletionAllowlist       *bool    `json:"enable_deletion_allowlist"`
 	DeletionAllowlistUsernames    []string `json:"deletion_allowlist_usernames"`
@@ -168,13 +162,4 @@ type EditBranchProtectionOption struct {
 // UpdateBranchProtectionPriories a list to update the branch protection rule priorities
 type UpdateBranchProtectionPriories struct {
 	IDs []int64 `json:"ids"`
-}
-
-type MergeUpstreamRequest struct {
-	Branch string `json:"branch"`
-	FfOnly bool   `json:"ff_only"`
-}
-
-type MergeUpstreamResponse struct {
-	MergeStyle string `json:"merge_type"`
 }

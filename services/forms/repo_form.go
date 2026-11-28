@@ -8,19 +8,19 @@ import (
 	"strings"
 
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/modules/validation"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
-	"github.com/AI4Tuffy/ourfruit/services/webhook"
 )
 
 // CreateRepoForm form for creating repository
 type CreateRepoForm struct {
 	middleware.FormDefaultValidator
 	PaperTitle    string `binding:"MaxSize(255)"`
+	Cite          string `binding:"MaxSize(255)"`
+	CiteVersion   string `binding:"MaxSize(20)"`
+	CiteRelation  string `binding:"MaxSize(20)"`
 	UID           int64  `binding:"Required"`
 	RepoName      string `binding:"Required;AlphaDashDot;MaxSize(100)"`
 	Private       bool
@@ -31,18 +31,7 @@ type CreateRepoForm struct {
 	IssueLabels   string `binding:"MaxSize(255)"`
 	License       string `binding:"MaxSize(100)"`
 	Readme        string `binding:"MaxSize(255)"`
-	Template      bool
 
-	RepoTemplate    int64
-	GitContent      bool
-	Topics          bool
-	GitHooks        bool
-	Webhooks        bool
-	Avatar          bool
-	Labels          bool
-	ProtectedBranch bool
-
-	ForkSingleBranch string `binding:"MaxSize(255)"`
 	ObjectFormatName string
 }
 
@@ -65,8 +54,6 @@ type MigrateRepoForm struct {
 	LFSEndpoint    string `json:"lfs_endpoint"`
 	Private        bool   `json:"private"`
 	Description    string `json:"description" binding:"MaxSize(2048)"`
-	Wiki           bool   `json:"wiki"`
-	Milestones     bool   `json:"milestones"`
 	Labels         bool   `json:"labels"`
 	Issues         bool   `json:"issues"`
 	PullRequests   bool   `json:"pull_requests"`
@@ -95,16 +82,10 @@ type RepoSettingForm struct {
 	PushMirrorPassword     string
 	PushMirrorSyncOnCommit bool
 	PushMirrorInterval     string
-	Template               bool
 	EnablePrune            bool
 
 	// Advanced settings
 	EnableCode bool
-
-	EnableWiki         bool
-	EnableExternalWiki bool
-	DefaultWikiBranch  string
-	ExternalWikiURL    string
 
 	EnableInternalTracker                 bool
 	EnableExternalTracker                 bool
@@ -114,13 +95,8 @@ type RepoSettingForm struct {
 	ExternalTrackerRegexpPattern          string `binding:"TrimSpace"`
 	EnableCloseIssuesViaCommitInAnyBranch bool
 
-	EnableProjects bool
-	ProjectsMode   string
-
 	EnableReleases             bool
 	ReleasesAutoPublishOnMerge bool
-
-	EnablePackages bool
 
 	EnablePulls                      bool
 	PullsIgnoreWhitespace            bool
@@ -198,28 +174,21 @@ type WebhookForm struct {
 	Events                   string
 	Create                   bool
 	Delete                   bool
-	Fork                     bool
 	Push                     bool
 	Issues                   bool
 	IssueAssign              bool
 	IssueLabel               bool
-	IssueMilestone           bool
 	IssueComment             bool
 	PullRequest              bool
 	PullRequestAssign        bool
 	PullRequestLabel         bool
-	PullRequestMilestone     bool
 	PullRequestComment       bool
 	PullRequestReview        bool
 	PullRequestSync          bool
 	PullRequestReviewRequest bool
-	Wiki                     bool
 	Repository               bool
 	Release                  bool
-	Package                  bool
 	Status                   bool
-	WorkflowRun              bool
-	WorkflowJob              bool
 	Active                   bool
 	BranchFilter             string `binding:"GlobPattern"`
 	AuthorizationHeader      string
@@ -258,87 +227,6 @@ type NewGogshookForm struct {
 	WebhookForm
 }
 
-// NewSlackHookForm form for creating slack hook
-type NewSlackHookForm struct {
-	PayloadURL string `binding:"Required;ValidUrl"`
-	Channel    string `binding:"Required"`
-	Username   string
-	IconURL    string
-	Color      string
-	WebhookForm
-}
-
-func (f *NewSlackHookForm) Validate(ctx *middleware.ValidateContext, errs validation.BindingErrors) validation.BindingErrors {
-	if !webhook.IsValidSlackChannel(strings.TrimSpace(f.Channel)) {
-		errs = validation.AddValidationError(errs, "Channel", ctx.Locale.TrString("repo.settings.add_webhook.invalid_channel_name"))
-	}
-	return errs
-}
-
-// NewDiscordHookForm form for creating discord hook
-type NewDiscordHookForm struct {
-	middleware.FormDefaultValidator
-	PayloadURL string `binding:"Required;ValidUrl"`
-	Username   string
-	IconURL    string
-	WebhookForm
-}
-
-// NewDingtalkHookForm form for creating dingtalk hook
-type NewDingtalkHookForm struct {
-	middleware.FormDefaultValidator
-	PayloadURL string `binding:"Required;ValidUrl"`
-	WebhookForm
-}
-
-// NewTelegramHookForm form for creating telegram hook
-type NewTelegramHookForm struct {
-	middleware.FormDefaultValidator
-	BotToken string `binding:"Required"`
-	ChatID   string `binding:"Required"`
-	ThreadID string
-	WebhookForm
-}
-
-// NewMatrixHookForm form for creating Matrix hook
-type NewMatrixHookForm struct {
-	middleware.FormDefaultValidator
-	HomeserverURL string `binding:"Required;ValidUrl"`
-	RoomID        string `binding:"Required"`
-	MessageType   int
-	WebhookForm
-}
-
-// NewMSTeamsHookForm form for creating MS Teams hook
-type NewMSTeamsHookForm struct {
-	middleware.FormDefaultValidator
-	PayloadURL string `binding:"Required;ValidUrl"`
-	WebhookForm
-}
-
-// NewFeishuHookForm form for creating feishu hook
-type NewFeishuHookForm struct {
-	middleware.FormDefaultValidator
-	PayloadURL string `binding:"Required;ValidUrl"`
-	WebhookForm
-}
-
-// NewWechatWorkHookForm form for creating wechatwork hook
-type NewWechatWorkHookForm struct {
-	middleware.FormDefaultValidator
-	PayloadURL string `binding:"Required;ValidUrl"`
-	WebhookForm
-}
-
-// NewPackagistHookForm form for creating packagist hook
-type NewPackagistHookForm struct {
-	middleware.FormDefaultValidator
-	Username   string `binding:"Required"`
-	APIToken   string `binding:"Required"`
-	PackageURL string `binding:"Required;ValidUrl"`
-	WebhookForm
-}
-
 // CreateIssueForm form for creating issue
 type CreateIssueForm struct {
 	middleware.FormDefaultValidator
@@ -346,7 +234,6 @@ type CreateIssueForm struct {
 	AssigneeIDs         string `form:"assignee_ids"`
 	ReviewerIDs         string `form:"reviewer_ids"`
 	Ref                 string `form:"ref"`
-	MilestoneID         int64
 	Content             string
 	Files               []string
 	AllowMaintainerEdit bool
@@ -370,31 +257,6 @@ type ReactionForm struct {
 type IssueLockForm struct {
 	middleware.FormDefaultValidator
 	Reason string `binding:"Required"`
-}
-
-// CreateProjectForm form for creating a project
-type CreateProjectForm struct {
-	middleware.FormDefaultValidator
-	Title        string `binding:"Required;MaxSize(100)"`
-	Content      string
-	TemplateType project_model.TemplateType
-	CardType     project_model.CardType
-}
-
-// EditProjectColumnForm is a form for editing a project column
-type EditProjectColumnForm struct {
-	middleware.FormDefaultValidator
-	Title   string `binding:"Required;MaxSize(100)"`
-	Sorting int8
-	Color   string `binding:"MaxSize(7)"`
-}
-
-// CreateMilestoneForm form for creating milestone
-type CreateMilestoneForm struct {
-	middleware.FormDefaultValidator
-	Title    string `binding:"Required;MaxSize(50)"`
-	Content  string
-	Deadline string
 }
 
 // CreateLabelForm form for creating label
@@ -567,25 +429,4 @@ type EditReleaseForm struct {
 	Prerelease bool   `form:"prerelease"`
 	MakeLatest bool   `form:"make_latest"`
 	Files      []string
-}
-
-type WikiEditForm struct {
-	middleware.FormDefaultValidator
-	Title   string `binding:"TrimSpace;Required"`
-	Content string
-	Message string
-}
-
-// AddTimeManuallyForm form that adds spent time manually.
-type AddTimeManuallyForm struct {
-	middleware.FormDefaultValidator
-	Hours   int `binding:"Range(0,1000)"`
-	Minutes int `binding:"Range(0,1000)"`
-}
-
-// AddDeployTokenForm form for adding a deploy token to a repository
-type AddDeployTokenForm struct {
-	middleware.FormDefaultValidator
-	Title      string `binding:"Required;MaxSize(50)"`
-	IsWritable bool
 }

@@ -65,20 +65,6 @@ func (cfg *UnitConfig) ToDB() ([]byte, error) {
 	return json.Marshal(cfg)
 }
 
-// ExternalWikiConfig describes external wiki config
-type ExternalWikiConfig struct {
-	ExternalWikiURL string
-}
-
-func (cfg *ExternalWikiConfig) FromDB(bs []byte) error {
-	db.UnmarshalFromDB(bs, cfg)
-	return nil
-}
-
-func (cfg *ExternalWikiConfig) ToDB() ([]byte, error) {
-	return json.Marshal(cfg)
-}
-
 // ExternalTrackerConfig describes external tracker config
 type ExternalTrackerConfig struct {
 	ExternalTrackerURL           string
@@ -107,18 +93,14 @@ const (
 
 // IssuesConfig describes issues config
 type IssuesConfig struct {
-	EnableTimetracker                bool
-	AllowOnlyContributorsToTrackTime bool
-	EnableDependencies               bool
-	CreationRestriction              string
+	EnableDependencies  bool
+	CreationRestriction string
 }
 
 func DefaultIssuesConfig() *IssuesConfig {
 	return &IssuesConfig{
-		EnableTimetracker:                setting.Service.DefaultEnableTimetracking,
-		AllowOnlyContributorsToTrackTime: setting.Service.DefaultAllowOnlyContributorsToTrackTime,
-		EnableDependencies:               setting.Service.DefaultEnableDependencies,
-		CreationRestriction:              CreationRestrictionReader,
+		EnableDependencies:  setting.Service.DefaultEnableDependencies,
+		CreationRestriction: CreationRestrictionReader,
 	}
 }
 
@@ -227,39 +209,6 @@ func DefaultPullRequestsUnit(repoID int64) RepoUnit {
 	return RepoUnit{RepoID: repoID, Type: unit.TypePullRequests, Config: DefaultPullRequestsConfig()}
 }
 
-// ProjectsMode represents the projects enabled for a repository
-type ProjectsMode string
-
-const (
-	// ProjectsModeRepo allows only repo-level projects
-	ProjectsModeRepo ProjectsMode = "repo"
-	// ProjectsModeOwner allows only owner-level projects
-	ProjectsModeOwner ProjectsMode = "owner"
-	// ProjectsModeAll allows both kinds of projects
-	ProjectsModeAll ProjectsMode = "all"
-	// ProjectsModeNone doesn't allow projects
-	ProjectsModeNone ProjectsMode = "none"
-)
-
-// ProjectsConfig describes projects config
-type ProjectsConfig struct {
-	ProjectsMode ProjectsMode
-}
-
-func (cfg *ProjectsConfig) FromDB(bs []byte) error {
-	db.UnmarshalFromDB(bs, cfg)
-	cfg.ProjectsMode = util.IfZero(cfg.ProjectsMode, ProjectsModeAll)
-	return nil
-}
-
-func (cfg *ProjectsConfig) ToDB() ([]byte, error) {
-	return json.Marshal(cfg)
-}
-
-func (cfg *ProjectsConfig) IsProjectsAllowed(m ProjectsMode) bool {
-	return m == ProjectsModeNone || cfg.ProjectsMode == m || cfg.ProjectsMode == ProjectsModeAll
-}
-
 // ReleasesConfig describes config for unit.TypeReleases.
 type ReleasesConfig struct {
 	AutoPublishOnMerge       bool
@@ -286,21 +235,15 @@ func (r *RepoUnit) BeforeSet(colName string, val xorm.Cell) {
 			setting.PanicInDevOrTesting("Unable to convert repo unit (id=%d) type: %v", r.ID, err)
 		}
 		switch r.Type {
-		case unit.TypeExternalWiki:
-			r.Config = new(ExternalWikiConfig)
 		case unit.TypeExternalTracker:
 			r.Config = new(ExternalTrackerConfig)
 		case unit.TypePullRequests:
 			r.Config = new(PullRequestsConfig)
 		case unit.TypeIssues:
 			r.Config = new(IssuesConfig)
-		case unit.TypeActions:
-			r.Config = new(ActionsConfig)
-		case unit.TypeProjects:
-			r.Config = new(ProjectsConfig)
 		case unit.TypeReleases:
 			r.Config = new(ReleasesConfig)
-		case unit.TypeCode, unit.TypeWiki, unit.TypePackages:
+		case unit.TypeCode:
 			fallthrough
 		default:
 			r.Config = new(UnitConfig)
@@ -345,11 +288,6 @@ func (r *RepoUnit) ReleasesConfig() *ReleasesConfig {
 	return unitConfig[*ReleasesConfig](r)
 }
 
-// ExternalWikiConfig returns config for unit.TypeExternalWiki
-func (r *RepoUnit) ExternalWikiConfig() *ExternalWikiConfig {
-	return unitConfig[*ExternalWikiConfig](r)
-}
-
 // IssuesConfig returns config for unit.TypeIssues
 func (r *RepoUnit) IssuesConfig() *IssuesConfig {
 	return unitConfig[*IssuesConfig](r)
@@ -360,16 +298,6 @@ func (r *RepoUnit) ExternalTrackerConfig() *ExternalTrackerConfig {
 	return unitConfig[*ExternalTrackerConfig](r)
 }
 
-// ActionsConfig returns config for unit.ActionsConfig
-func (r *RepoUnit) ActionsConfig() *ActionsConfig {
-	return unitConfig[*ActionsConfig](r)
-}
-
-// ProjectsConfig returns config for unit.ProjectsConfig
-func (r *RepoUnit) ProjectsConfig() *ProjectsConfig {
-	return unitConfig[*ProjectsConfig](r)
-}
-
 func getUnitsByRepoID(ctx context.Context, repoID int64) (units []*RepoUnit, err error) {
 	var tmpUnits []*RepoUnit
 	if err := db.GetEngine(ctx).Where("repo_id = ?", repoID).Find(&tmpUnits); err != nil {
@@ -377,7 +305,7 @@ func getUnitsByRepoID(ctx context.Context, repoID int64) (units []*RepoUnit, err
 	}
 
 	for _, u := range tmpUnits {
-		if !u.Type.UnitGlobalDisabled() {
+		if _, ok := unit.Units[u.Type]; ok && !u.Type.UnitGlobalDisabled() {
 			units = append(units, u)
 		}
 	}

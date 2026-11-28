@@ -63,7 +63,7 @@ func prepareEditorPageFormOptions(ctx *context.Context, editorAction string) *co
 	}
 
 	if commitFormOptions.NeedFork {
-		ForkToEdit(ctx)
+		ctx.NotFound()
 		return nil
 	}
 

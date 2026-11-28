@@ -31,13 +31,13 @@
 					{{range .Pointers}}
 						<tr>
 							<td>
-								<a href="{{$.RepoLink}}/raw/blob/{{.SHA}}" rel="nofollow" target="_blank" title="{{.SHA}}" class="ui label commit-id-short">
+								<a href="{{$.RepoLink}}/raw/blob/{{.SHA}}" rel="nofollow noopener noreferrer" target="_blank" title="{{.SHA}}" class="ui label commit-id-short">
 									{{ShortSha .SHA}}
 								</a>
 							</td>
 							<td>
 								{{$lfsObjectViewable := and .Exists .InRepo}}
-								<a href="{{$.LFSFilesLink}}/show/{{.Oid}}" rel="nofollow" target="_blank" title="{{.Oid}}" class="ui label commit-id-short {{if not $lfsObjectViewable}}disabled{{end}}">
+								<a href="{{$.LFSFilesLink}}/show/{{.Oid}}" rel="nofollow noopener noreferrer" target="_blank" title="{{.Oid}}" class="ui label commit-id-short {{if not $lfsObjectViewable}}disabled{{end}}">
 									{{ShortSha .Oid}}
 								</a>
 							</td>

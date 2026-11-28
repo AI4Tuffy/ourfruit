@@ -20,9 +20,7 @@
 			{{if $cloneLink.SupportSSH}}
 				<button type="button" class="item repo-clone-ssh" data-link="{{$cloneLink.SSH}}">SSH</button>
 			{{end}}
-			{{if not $cloneLink.IsWikiRepo}}
-				<button type="button" class="item repo-clone-cli" data-link="{{$cloneLink.CLI}}">Gitea CLI</button>
-			{{end}}
+			<button type="button" class="item repo-clone-cli" data-link="{{$cloneLink.CLI}}">Gitea CLI</button>
 		</div>
 		<div class="divider"></div>
 

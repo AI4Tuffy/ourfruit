@@ -54,6 +54,7 @@ func TestWebSocketSnapshotFollowsBacklog(t *testing.T) {
 
 	const sentinelCount = -2
 	lastCount := 0
+	sentSentinel := false
 	for {
 		_, payload, err := conn.Read(t.Context())
 		require.NoError(t, err)
@@ -62,10 +63,6 @@ func TestWebSocketSnapshotFollowsBacklog(t *testing.T) {
 			EventData json.Value `json:"eventData"`
 		}
 		require.NoError(t, json.Unmarshal(payload, &event))
-		if event.EventType == "stopwatches" {
-			pubsub.DefaultBroker.Publish(pubsub.UserTopic(2), countEvent(sentinelCount))
-			continue
-		}
 		var data struct {
 			Count int `json:"count"`
 		}
@@ -74,6 +71,10 @@ func TestWebSocketSnapshotFollowsBacklog(t *testing.T) {
 			break
 		}
 		lastCount = data.Count
+		if !sentSentinel && data.Count >= 0 {
+			sentSentinel = true
+			pubsub.DefaultBroker.Publish(pubsub.UserTopic(2), countEvent(sentinelCount))
+		}
 	}
 	assert.Equal(t, unittest.GetCount(t, &activities_model.Notification{UserID: 2, Status: activities_model.NotificationStatusUnread}), lastCount)
 }

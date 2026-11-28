@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content repository releases">
+<main aria-label="{{.Title}}" class="page-content repository releases">
 	{{template "repo/header" .}}
 	<div class="ui container">
 		{{template "base/alert" .}}
@@ -92,7 +92,7 @@
 								<div class="flex-divided-list items-px-default">
 									{{range $att := $release.Attachments}}
 										<div class="item release-asset">
-											<a target="_blank" rel="nofollow" download href="{{$att.DownloadURL ctx}}">
+											<a target="_blank" rel="nofollow noopener noreferrer" download href="{{$att.DownloadURL ctx}}">
 												<strong class="flex-text-inline">{{svg "octicon-package" 16 "tw-text-text-light-1"}}<span class="gt-ellipsis">{{$att.Name}}</span></strong>
 											</a>
 											<span class="flex-text-inline release-asset-digest">
@@ -135,6 +135,6 @@
 
 		{{template "base/paginate" .}}
 	</div>
-</div>
+</main>
 
 {{template "base/footer" .}}

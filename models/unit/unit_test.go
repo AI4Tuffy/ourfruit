@@ -17,31 +17,26 @@ func mockUnitConfig(t *testing.T) {
 	disabledRepoUnits := DisabledRepoUnitsGet()
 	t.Cleanup(func() { DisabledRepoUnitsSet(disabledRepoUnits) })
 	t.Cleanup(test.MockVariableValue(&DefaultRepoUnits, slices.Clone(DefaultRepoUnits)))
-	t.Cleanup(test.MockVariableValue(&DefaultForkRepoUnits, slices.Clone(DefaultForkRepoUnits)))
-	t.Cleanup(test.MockVariableValue(&DefaultMirrorRepoUnits, slices.Clone(DefaultMirrorRepoUnits)))
-	t.Cleanup(test.MockVariableValue(&DefaultTemplateRepoUnits, slices.Clone(DefaultTemplateRepoUnits)))
 	t.Cleanup(test.MockVariableValue(&setting.Repository))
 }
 
 func TestLoadUnitConfig(t *testing.T) {
 	for _, testCase := range []struct {
-		name                      string
-		disabled, defaults, forks []string
+		name               string
+		disabled, defaults []string
 	}{
-		{"regular", []string{"repo.issues"}, []string{"repo.code", "repo.releases", "repo.issues", "repo.pulls"}, []string{"repo.releases"}},
-		{"invalid", []string{"repo.issues", "invalid.1"}, []string{"repo.code", "invalid.2", "repo.releases", "repo.issues", "repo.pulls"}, []string{"invalid.3", "repo.releases"}},
-		{"duplicate", []string{"repo.issues", "repo.issues"}, []string{"repo.code", "repo.releases", "repo.issues", "repo.pulls", "repo.code"}, []string{"repo.releases", "repo.releases"}},
+		{"regular", []string{"repo.issues"}, []string{"repo.code", "repo.releases", "repo.issues", "repo.pulls"}},
+		{"invalid", []string{"repo.issues", "invalid.1"}, []string{"repo.code", "invalid.2", "repo.releases", "repo.issues", "repo.pulls"}},
+		{"duplicate", []string{"repo.issues", "repo.issues"}, []string{"repo.code", "repo.releases", "repo.issues", "repo.pulls", "repo.code"}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			mockUnitConfig(t)
 
 			setting.Repository.DisabledRepoUnits = testCase.disabled
 			setting.Repository.DefaultRepoUnits = testCase.defaults
-			setting.Repository.DefaultForkRepoUnits = testCase.forks
 			assert.NoError(t, LoadUnitConfig())
 			assert.Equal(t, []Type{TypeIssues}, DisabledRepoUnitsGet())
 			assert.Equal(t, []Type{TypeCode, TypeReleases, TypePullRequests}, DefaultRepoUnits)
-			assert.Equal(t, []Type{TypeReleases}, DefaultForkRepoUnits)
 		})
 	}
 	t.Run("empty_default", func(t *testing.T) {
@@ -49,10 +44,8 @@ func TestLoadUnitConfig(t *testing.T) {
 
 		setting.Repository.DisabledRepoUnits = []string{"repo.issues", "repo.issues"}
 		setting.Repository.DefaultRepoUnits = []string{}
-		setting.Repository.DefaultForkRepoUnits = []string{"repo.releases", "repo.releases"}
 		assert.NoError(t, LoadUnitConfig())
 		assert.Equal(t, []Type{TypeIssues}, DisabledRepoUnitsGet())
-		assert.ElementsMatch(t, []Type{TypeCode, TypePullRequests, TypeReleases, TypeActions}, DefaultRepoUnits)
-		assert.Equal(t, []Type{TypeReleases}, DefaultForkRepoUnits)
+		assert.ElementsMatch(t, []Type{TypeCode, TypePullRequests, TypeReleases}, DefaultRepoUnits)
 	})
 }

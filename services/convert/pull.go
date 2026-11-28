@@ -95,7 +95,6 @@ func toAPIPullRequest(ctx context.Context, pr *issues_model.PullRequest, doer *u
 		Title:          apiIssue.Title,
 		Body:           apiIssue.Body,
 		Labels:         apiIssue.Labels,
-		Milestone:      apiIssue.Milestone,
 		Assignee:       apiIssue.Assignee,
 		Assignees:      util.SliceNilAsEmpty(apiIssue.Assignees),
 		State:          apiIssue.State,
@@ -322,9 +321,6 @@ func ToAPIPullRequests(ctx context.Context, baseRepo *repo_model.Repository, prs
 	if err := issueList.LoadAttachments(ctx); err != nil {
 		return nil, err
 	}
-	if err := issueList.LoadMilestones(ctx); err != nil {
-		return nil, err
-	}
 	if err := issueList.LoadAssignees(ctx); err != nil {
 		return nil, err
 	}
@@ -386,7 +382,6 @@ func ToAPIPullRequests(ctx context.Context, baseRepo *repo_model.Repository, prs
 			Title:          apiIssue.Title,
 			Body:           apiIssue.Body,
 			Labels:         apiIssue.Labels,
-			Milestone:      apiIssue.Milestone,
 			Assignee:       apiIssue.Assignee,
 			Assignees:      apiIssue.Assignees,
 			State:          apiIssue.State,

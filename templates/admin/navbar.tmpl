@@ -33,14 +33,9 @@
 				</a>
 			</div>
 		</details>
-		<details class="item" {{if or .PageIsAdminRepositories (and .EnablePackages .PageIsAdminPackages)}}open{{end}}>
+		<details class="item" {{if .PageIsAdminRepositories}}open{{end}}>
 			<summary>{{ctx.Locale.Tr "admin.assets"}}</summary>
 			<div class="menu">
-				{{if .EnablePackages}}
-					<a class="{{if .PageIsAdminPackages}}active {{end}}item" href="{{AppSubUrl}}/-/admin/packages">
-						{{ctx.Locale.Tr "packages.title"}}
-					</a>
-				{{end}}
 				<a class="{{if .PageIsAdminRepositories}}active {{end}}item" href="{{AppSubUrl}}/-/admin/repos">
 					{{ctx.Locale.Tr "admin.repositories"}}
 				</a>
@@ -70,25 +65,6 @@
 					{{ctx.Locale.Tr "settings.applications"}}
 				</a>
 			{{end}}
-		{{end}}
-		{{if .EnableActions}}
-		<details class="item" {{if or .PageIsSharedSettingsRunners .PageIsSharedSettingsVariables .PageIsSharedSettingsScopedWorkflows .PageIsSharedSettingsActionsJobQueue}}open{{end}}>
-			<summary>{{ctx.Locale.Tr "actions.actions"}}</summary>
-			<div class="menu">
-				<a class="{{if .PageIsSharedSettingsRunners}}active {{end}}item" href="{{AppSubUrl}}/-/admin/actions/runners">
-					{{ctx.Locale.Tr "actions.runners"}}
-				</a>
-				<a class="{{if .PageIsSharedSettingsVariables}}active {{end}}item" href="{{AppSubUrl}}/-/admin/actions/variables">
-					{{ctx.Locale.Tr "actions.variables"}}
-				</a>
-				<a class="{{if .PageIsSharedSettingsScopedWorkflows}}active {{end}}item" href="{{AppSubUrl}}/-/admin/actions/scoped-workflows">
-					{{ctx.Locale.Tr "actions.scoped_workflows"}}
-				</a>
-				<a class="{{if .PageIsSharedSettingsActionsJobQueue}}active {{end}}item" href="{{AppSubUrl}}/-/admin/actions/job_queue">
-					{{ctx.Locale.Tr "actions.job_queue.title"}}
-				</a>
-			</div>
-		</details>
 		{{end}}
 		<details class="item" {{if or .PageIsAdminConfig}}open{{end}}>
 			<summary>{{ctx.Locale.Tr "admin.config"}}</summary>

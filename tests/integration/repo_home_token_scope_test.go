@@ -23,7 +23,6 @@ func TestRepoWebTokenScopes(t *testing.T) {
 		url  string
 	}{
 		{"repository home", "/user2/repo2"},
-		{"workflow badge", "/org3/repo3/actions/workflows/test.yml/badge.svg"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			assertBasicAuthStatus(t, test.url, miscToken, http.StatusForbidden)
@@ -31,8 +30,6 @@ func TestRepoWebTokenScopes(t *testing.T) {
 			assertBasicAuthStatus(t, test.url, readToken, http.StatusOK)
 		})
 	}
-
-	assertBasicAuthStatus(t, "/user2/repo1/actions/workflows/test.yml/badge.svg", publicOnlyToken, http.StatusOK)
 }
 
 func assertBasicAuthStatus(t *testing.T, url, token string, status int) {

@@ -33,8 +33,6 @@ func ServNoCommand(ctx context.Context, keyID int64) (*asymkey_model.PublicKey, 
 
 // ServCommandResults are the results of a call to the private route serv
 type ServCommandResults struct {
-	IsWiki bool
-
 	OwnerName string
 	RepoName  string
 	RepoID    int64

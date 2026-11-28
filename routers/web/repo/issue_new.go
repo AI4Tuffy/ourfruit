@@ -9,14 +9,12 @@ import (
 	"html/template"
 	"maps"
 	"net/http"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -116,17 +114,11 @@ func NewIssue(ctx *context.Context) {
 	body := ctx.FormString("body")
 	ctx.Data["BodyQuery"] = body
 
-	isProjectsEnabled := ctx.Repo.Permission.CanRead(unit.TypeProjects)
-	ctx.Data["IsProjectsEnabled"] = isProjectsEnabled
 	upload.AddUploadContext(ctx, "comment")
 
 	pageMetaData := retrieveRepoIssueMetaDataWithPrefill(ctx, ctx.Repo.Repository, false)
 	if ctx.Written() {
 		return
-	}
-
-	if len(pageMetaData.ProjectsData.SelectedProjectIDs) == 1 {
-		ctx.Data["redirect_after_creation"] = "project"
 	}
 
 	tags, err := repo_model.GetTagNamesByRepoID(ctx, ctx.Repo.Repository.ID)
@@ -241,8 +233,6 @@ func toSet[ItemType any, KeyType comparable](slice []ItemType, keyFunc func(Item
 // ValidateRepoMetasForCreateIssue check and returns repository's meta information
 func ValidateRepoMetasForCreateIssue(ctx *context.Context, form forms.CreateIssueForm, isPull bool) (ret struct {
 	LabelIDs, AssigneeIDs []int64
-	MilestoneID           int64
-	ProjectIDs            []int64
 
 	Reviewers     []*user_model.User
 	TeamReviewers []*organization.Team
@@ -260,23 +250,6 @@ func ValidateRepoMetasForCreateIssue(ctx *context.Context, form forms.CreateIssu
 		return ret
 	}
 	pageMetaData.LabelsData.SetSelectedLabelIDs(inputLabelIDs)
-
-	allMilestones := append(slices.Clone(pageMetaData.MilestonesData.OpenMilestones), pageMetaData.MilestonesData.ClosedMilestones...)
-	candidateMilestones := toSet(allMilestones, func(milestone *issues_model.Milestone) int64 { return milestone.ID })
-	if form.MilestoneID > 0 && !candidateMilestones.Contains(form.MilestoneID) {
-		ctx.NotFound()
-		return ret
-	}
-	pageMetaData.MilestonesData.SelectedMilestoneID = form.MilestoneID
-
-	inputProjectIDs := ctx.FormStringInt64s("project_ids")
-	allProjects := slices.Concat(pageMetaData.ProjectsData.OpenProjects, pageMetaData.ProjectsData.ClosedProjects)
-	candidateProjects := toSet(allProjects, func(project *project_model.Project) int64 { return project.ID })
-	if len(inputProjectIDs) > 0 && !candidateProjects.Contains(inputProjectIDs...) {
-		ctx.NotFound()
-		return ret
-	}
-	pageMetaData.SetSelectedProjectIDs(inputProjectIDs)
 
 	// prepare assignees
 	candidateAssignees := toSet(pageMetaData.AssigneesData.CandidateAssignees, func(user *user_model.User) int64 { return user.ID })
@@ -322,7 +295,7 @@ func ValidateRepoMetasForCreateIssue(ctx *context.Context, form forms.CreateIssu
 	}
 
 	// Return only the validated IDs.
-	ret.LabelIDs, ret.AssigneeIDs, ret.MilestoneID, ret.ProjectIDs = inputLabelIDs, inputAssigneeIDs, form.MilestoneID, inputProjectIDs
+	ret.LabelIDs, ret.AssigneeIDs = inputLabelIDs, inputAssigneeIDs
 	ret.Reviewers, ret.TeamReviewers = reviewers, teamReviewers
 	return ret
 }
@@ -338,15 +311,7 @@ func NewIssuePost(ctx *context.Context) {
 		return
 	}
 
-	labelIDs, assigneeIDs, milestoneID, projectIDs := validateRet.LabelIDs, validateRet.AssigneeIDs, validateRet.MilestoneID, validateRet.ProjectIDs
-
-	if len(projectIDs) > 0 {
-		if !ctx.Repo.Permission.CanRead(unit.TypeProjects) {
-			// User must also be able to see the project.
-			ctx.HTTPError(http.StatusBadRequest, "user hasn't permissions to read projects")
-			return
-		}
-	}
+	labelIDs, assigneeIDs := validateRet.LabelIDs, validateRet.AssigneeIDs
 
 	var attachments []string
 	if setting.Attachment.Enabled {
@@ -366,33 +331,20 @@ func NewIssuePost(ctx *context.Context) {
 	}
 
 	issue := &issues_model.Issue{
-		RepoID:      repo.ID,
-		Repo:        repo,
-		Title:       form.Title,
-		PosterID:    ctx.Doer.ID,
-		Poster:      ctx.Doer,
-		MilestoneID: milestoneID,
-		Content:     content,
-		Ref:         form.Ref,
+		RepoID:   repo.ID,
+		Repo:     repo,
+		Title:    form.Title,
+		PosterID: ctx.Doer.ID,
+		Poster:   ctx.Doer,
+		Content:  content,
+		Ref:      form.Ref,
 	}
 
-	if err := issue_service.NewIssue(ctx, repo, ctx.Repo.Permission, issue, labelIDs, attachments, assigneeIDs, projectIDs); err != nil {
+	if err := issue_service.NewIssue(ctx, repo, ctx.Repo.Permission, issue, labelIDs, attachments, assigneeIDs); err != nil {
 		ctx.JSONErrorAuto(err)
 		return
 	}
 
 	log.Trace("Issue created: %d/%d", repo.ID, issue.ID)
-	if ctx.FormString("redirect_after_creation") == "project" && len(projectIDs) > 0 {
-		// When issue is in multiple projects, redirect to first project from form order.
-		project, err := project_model.GetProjectByID(ctx, projectIDs[0])
-		if err == nil {
-			if project.Type == project_model.TypeOrganization {
-				ctx.JSONRedirect(project_model.ProjectLinkForOrg(ctx.Repo.Owner, project.ID))
-			} else {
-				ctx.JSONRedirect(project_model.ProjectLinkForRepo(repo, project.ID))
-			}
-			return
-		}
-	}
 	ctx.JSONRedirect(issue.Link())
 }

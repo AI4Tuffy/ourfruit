@@ -20,7 +20,6 @@ const (
 	AccessTokenScopeCategoryMisc // WARN: this is now just a placeholder, don't remove it which will change the following values
 	AccessTokenScopeCategoryNotification
 	AccessTokenScopeCategoryOrganization
-	AccessTokenScopeCategoryPackage
 	AccessTokenScopeCategoryIssue
 	AccessTokenScopeCategoryRepository
 	AccessTokenScopeCategoryUser
@@ -34,7 +33,6 @@ var AllAccessTokenScopeCategories = []AccessTokenScopeCategory{
 	AccessTokenScopeCategoryMisc,
 	AccessTokenScopeCategoryNotification,
 	AccessTokenScopeCategoryOrganization,
-	AccessTokenScopeCategoryPackage,
 	AccessTokenScopeCategoryIssue,
 	AccessTokenScopeCategoryRepository,
 	AccessTokenScopeCategoryUser,
@@ -74,9 +72,6 @@ const (
 	AccessTokenScopeReadOrganization  AccessTokenScope = "read:organization"
 	AccessTokenScopeWriteOrganization AccessTokenScope = "write:organization"
 
-	AccessTokenScopeReadPackage  AccessTokenScope = "read:package"
-	AccessTokenScopeWritePackage AccessTokenScope = "write:package"
-
 	AccessTokenScopeReadIssue  AccessTokenScope = "read:issue"
 	AccessTokenScopeWriteIssue AccessTokenScope = "write:issue"
 
@@ -98,7 +93,7 @@ const (
 	// AccessTokenScopeAllBits is the bitmap of all access token scopes
 	accessTokenScopeAllBits accessTokenScopeBitmap = accessTokenScopeWriteActivityPubBits |
 		accessTokenScopeWriteAdminBits | accessTokenScopeWriteMiscBits | accessTokenScopeWriteNotificationBits |
-		accessTokenScopeWriteOrganizationBits | accessTokenScopeWritePackageBits | accessTokenScopeWriteIssueBits |
+		accessTokenScopeWriteOrganizationBits | accessTokenScopeWriteIssueBits |
 		accessTokenScopeWriteRepositoryBits | accessTokenScopeWriteUserBits
 
 	accessTokenScopePublicOnlyBits accessTokenScopeBitmap = 1 << iota
@@ -117,9 +112,6 @@ const (
 
 	accessTokenScopeReadOrganizationBits  accessTokenScopeBitmap = 1 << iota
 	accessTokenScopeWriteOrganizationBits accessTokenScopeBitmap = 1<<iota | accessTokenScopeReadOrganizationBits
-
-	accessTokenScopeReadPackageBits  accessTokenScopeBitmap = 1 << iota
-	accessTokenScopeWritePackageBits accessTokenScopeBitmap = 1<<iota | accessTokenScopeReadPackageBits
 
 	accessTokenScopeReadIssueBits  accessTokenScopeBitmap = 1 << iota
 	accessTokenScopeWriteIssueBits accessTokenScopeBitmap = 1<<iota | accessTokenScopeReadIssueBits
@@ -147,7 +139,6 @@ var allAccessTokenScopes = []AccessTokenScope{
 	AccessTokenScopeWriteMisc, AccessTokenScopeReadMisc,
 	AccessTokenScopeWriteNotification, AccessTokenScopeReadNotification,
 	AccessTokenScopeWriteOrganization, AccessTokenScopeReadOrganization,
-	AccessTokenScopeWritePackage, AccessTokenScopeReadPackage,
 	AccessTokenScopeWriteIssue, AccessTokenScopeReadIssue,
 	AccessTokenScopeWriteRepository, AccessTokenScopeReadRepository,
 	AccessTokenScopeWriteUser, AccessTokenScopeReadUser,
@@ -169,8 +160,6 @@ var allAccessTokenScopeBits = map[AccessTokenScope]accessTokenScopeBitmap{
 	AccessTokenScopeWriteNotification: accessTokenScopeWriteNotificationBits,
 	AccessTokenScopeReadOrganization:  accessTokenScopeReadOrganizationBits,
 	AccessTokenScopeWriteOrganization: accessTokenScopeWriteOrganizationBits,
-	AccessTokenScopeReadPackage:       accessTokenScopeReadPackageBits,
-	AccessTokenScopeWritePackage:      accessTokenScopeWritePackageBits,
 	AccessTokenScopeReadIssue:         accessTokenScopeReadIssueBits,
 	AccessTokenScopeWriteIssue:        accessTokenScopeWriteIssueBits,
 	AccessTokenScopeReadRepository:    accessTokenScopeReadRepositoryBits,
@@ -189,7 +178,6 @@ var accessTokenScopes = map[AccessTokenScopeLevel]map[AccessTokenScopeCategory]A
 		AccessTokenScopeCategoryMisc:         AccessTokenScopeReadMisc,
 		AccessTokenScopeCategoryNotification: AccessTokenScopeReadNotification,
 		AccessTokenScopeCategoryOrganization: AccessTokenScopeReadOrganization,
-		AccessTokenScopeCategoryPackage:      AccessTokenScopeReadPackage,
 		AccessTokenScopeCategoryIssue:        AccessTokenScopeReadIssue,
 		AccessTokenScopeCategoryRepository:   AccessTokenScopeReadRepository,
 		AccessTokenScopeCategoryUser:         AccessTokenScopeReadUser,
@@ -201,7 +189,6 @@ var accessTokenScopes = map[AccessTokenScopeLevel]map[AccessTokenScopeCategory]A
 		AccessTokenScopeCategoryMisc:         AccessTokenScopeWriteMisc,
 		AccessTokenScopeCategoryNotification: AccessTokenScopeWriteNotification,
 		AccessTokenScopeCategoryOrganization: AccessTokenScopeWriteOrganization,
-		AccessTokenScopeCategoryPackage:      AccessTokenScopeWritePackage,
 		AccessTokenScopeCategoryIssue:        AccessTokenScopeWriteIssue,
 		AccessTokenScopeCategoryRepository:   AccessTokenScopeWriteRepository,
 		AccessTokenScopeCategoryUser:         AccessTokenScopeWriteUser,
@@ -402,7 +389,7 @@ func (bitmap accessTokenScopeBitmap) toScope() AccessTokenScope {
 	scope := AccessTokenScope(strings.Join(scopes, ","))
 	scope = AccessTokenScope(strings.ReplaceAll(
 		string(scope),
-		"write:activitypub,write:admin,write:misc,write:notification,write:organization,write:package,write:issue,write:repository,write:user",
+		"write:activitypub,write:admin,write:misc,write:notification,write:organization,write:issue,write:repository,write:user",
 		"all",
 	))
 	return scope

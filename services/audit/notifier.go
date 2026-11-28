@@ -9,7 +9,6 @@ import (
 
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -33,10 +32,6 @@ func (n *auditNotifier) CreateRepository(ctx context.Context, doer, _ *user_mode
 
 func (n *auditNotifier) MigrateRepository(ctx context.Context, doer, _ *user_model.User, repo *repo_model.Repository) {
 	RecordAs(ctx, doer, audit_model.RepositoryCreate, repo)
-}
-
-func (n *auditNotifier) ForkRepository(ctx context.Context, doer *user_model.User, oldRepo, repo *repo_model.Repository) {
-	RecordAs(ctx, doer, audit_model.RepositoryCreateFork, repo, "base_repo", oldRepo.FullName())
 }
 
 func (n *auditNotifier) RenameRepository(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, oldRepoName string) {
@@ -165,18 +160,6 @@ func (n *auditNotifier) DeleteComment(ctx context.Context, doer *user_model.User
 	RecordAs(ctx, doer, action, repo, key, issueLabel(comment.Issue), "comment_id", comment.ID)
 }
 
-func (n *auditNotifier) NewWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, page, _ string) {
-	RecordAs(ctx, doer, audit_model.WikiPageCreate, repo, "page", page)
-}
-
-func (n *auditNotifier) EditWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, page, _ string) {
-	RecordAs(ctx, doer, audit_model.WikiPageUpdate, repo, "page", page)
-}
-
-func (n *auditNotifier) DeleteWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, page string) {
-	RecordAs(ctx, doer, audit_model.WikiPageDelete, repo, "page", page)
-}
-
 func (n *auditNotifier) PullReviewDismiss(ctx context.Context, doer *user_model.User, review *issues_model.Review, _ *issues_model.Comment) {
 	if repo := loadIssueRepo(ctx, review.Issue); repo != nil {
 		RecordAs(ctx, doer, audit_model.PullRequestReviewDismiss, repo, "pull_request", issueLabel(review.Issue), "review_id", review.ID)
@@ -188,8 +171,4 @@ func (n *auditNotifier) DeleteRef(ctx context.Context, doer *user_model.User, re
 	if refFullName.IsTag() {
 		RecordAs(ctx, doer, audit_model.RepositoryTagRemove, repo, "tag", refFullName.TagName())
 	}
-}
-
-func (n *auditNotifier) PackageDelete(ctx context.Context, doer *user_model.User, pd *packages_model.PackageDescriptor) {
-	RecordScoped(WithDoer(ctx, doer), pd.Owner, nil, PackageRemove, "package", pd.Package.Name, "version", pd.Version.Version)
 }

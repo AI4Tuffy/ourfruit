@@ -21,7 +21,6 @@ func TestLoadMarkup(t *testing.T) {
 	loadMarkupFrom(cfg)
 	assert.Equal(t, MarkdownMathCodeBlockOptions{ParseInlineDollar: true, ParseBlockDollar: true}, Markdown.MathCodeBlockOptions)
 	assert.Equal(t, MarkdownRenderOptions{NewLineHardBreak: true, ShortIssuePattern: true}, Markdown.RenderOptionsComment)
-	assert.Equal(t, MarkdownRenderOptions{ShortIssuePattern: true}, Markdown.RenderOptionsWiki)
 	assert.Equal(t, MarkdownRenderOptions{}, Markdown.RenderOptionsRepoFile)
 
 	t.Run("Math", func(t *testing.T) {

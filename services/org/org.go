@@ -7,15 +7,12 @@ import (
 	"context"
 	"fmt"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	secret_model "github.com/AI4Tuffy/ourfruit/models/secret"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
@@ -38,11 +35,7 @@ func deleteOrganization(ctx context.Context, org *org_model.Organization) error 
 		&org_model.TeamUser{OrgID: org.ID},
 		&org_model.TeamUnit{OrgID: org.ID},
 		&org_model.TeamInvite{OrgID: org.ID},
-		&secret_model.Secret{OwnerID: org.ID},
 		&user_model.Blocking{BlockerID: org.ID},
-		&actions_model.ActionRunner{OwnerID: org.ID},
-		&actions_model.ActionRunnerToken{OwnerID: org.ID},
-		&actions_model.ActionScopedWorkflowSource{OwnerID: org.ID},
 	); err != nil {
 		return fmt.Errorf("DeleteBeans: %w", err)
 	}
@@ -70,13 +63,6 @@ func DeleteOrganization(ctx context.Context, org *org_model.Organization, purge 
 			return fmt.Errorf("GetRepositoryCount: %w", err)
 		} else if count > 0 {
 			return repo_model.ErrUserOwnRepos{UID: org.ID}
-		}
-
-		// Check ownership of packages.
-		if ownsPackages, err := packages_model.HasOwnerPackages(ctx, org.ID); err != nil {
-			return fmt.Errorf("HasOwnerPackages: %w", err)
-		} else if ownsPackages {
-			return packages_model.ErrUserOwnPackages{UID: org.ID}
 		}
 
 		if err := deleteOrganization(ctx, org); err != nil {
@@ -144,16 +130,6 @@ func updateRepoForVisibilityChanged(ctx context.Context, repo *repo_model.Reposi
 	// Since the data in the issue indexer have field to indicate if the repo is public or not.
 	// FIXME: it should check organization visibility instead of repository visibility only.
 	issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
-
-	forkRepos, err := repo_model.GetRepositoriesByForkID(ctx, repo.ID)
-	if err != nil {
-		return fmt.Errorf("getRepositoriesByForkID: %w", err)
-	}
-	for i := range forkRepos {
-		if err := updateRepoForVisibilityChanged(ctx, forkRepos[i], makePrivate); err != nil {
-			return fmt.Errorf("updateRepoForVisibilityChanged[%s]: %w", forkRepos[i].FullName(), err)
-		}
-	}
 	return nil
 }
 

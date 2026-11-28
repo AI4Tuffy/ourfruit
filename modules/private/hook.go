@@ -23,8 +23,6 @@ const (
 
 // HookOptions represents the options for the Hook calls
 type HookOptions struct {
-	IsWiki bool
-
 	OldCommitIDs []string
 	NewCommitIDs []string
 	RefFullNames []git.RefName

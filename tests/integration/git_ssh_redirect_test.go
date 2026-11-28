@@ -55,6 +55,7 @@ func testGitSSHRedirect(t *testing.T, u *url.URL) {
 		doAPICreateOrganizationRepository(apiTestContext, "olduser2", &structs.CreateRepoOption{
 			Name:     "repo1",
 			AutoInit: true,
+			Readme:   "Default",
 		})(t)
 		testEditFile(t, session, "olduser2", "repo1", "master", "README.md", "This is olduser2's repo1\n")
 

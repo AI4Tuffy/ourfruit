@@ -51,17 +51,11 @@ var (
 		EnablePushCreateOrg                     bool
 		DisabledRepoUnits                       []string
 		DefaultRepoUnits                        []string
-		DefaultForkRepoUnits                    []string
-		DefaultMirrorRepoUnits                  []string
-		DefaultTemplateRepoUnits                []string
 		PrefixArchiveFiles                      bool
-		DisableMigrations                       bool
 		DisableStars                            bool `ini:"DISABLE_STARS"`
 		DefaultBranch                           string
 		DefaultObjectFormat                     string
 		DisableDownloadSourceArchives           bool
-		AllowForkWithoutMaximumLimit            bool
-		AllowForkIntoSameOwner                  bool
 
 		// StreamArchives makes Gitea stream git archive files to the client directly instead of creating an archive first.
 		// Ideally all users should use this streaming method. However, at the moment we don't know whether there are
@@ -122,7 +116,6 @@ var (
 			InitialCommit     []string
 			CRUDActions       []string `ini:"CRUD_ACTIONS"`
 			Merges            []string
-			Wiki              []string
 			DefaultTrustModel string
 			TrustedSSHKeys    []string `ini:"TRUSTED_SSH_KEYS"`
 		} `ini:"repository.signing"`
@@ -145,15 +138,10 @@ var (
 		EnablePushCreateOrg:                     false,
 		DisabledRepoUnits:                       []string{},
 		DefaultRepoUnits:                        []string{},
-		DefaultForkRepoUnits:                    []string{},
-		DefaultMirrorRepoUnits:                  []string{},
-		DefaultTemplateRepoUnits:                []string{},
 		PrefixArchiveFiles:                      true,
-		DisableMigrations:                       false,
 		DisableStars:                            false,
 		DefaultBranch:                           "main",
 		DefaultObjectFormat:                     "sha1",
-		AllowForkWithoutMaximumLimit:            true,
 		StreamArchives:                          true,
 
 		// Repository editor settings
@@ -243,7 +231,6 @@ var (
 			InitialCommit     []string
 			CRUDActions       []string `ini:"CRUD_ACTIONS"`
 			Merges            []string
-			Wiki              []string
 			DefaultTrustModel string
 			TrustedSSHKeys    []string `ini:"TRUSTED_SSH_KEYS"`
 		}{
@@ -254,7 +241,6 @@ var (
 			InitialCommit:     []string{"always"},
 			CRUDActions:       []string{"pubkey", "twofa", "parentsigned"},
 			Merges:            []string{"pubkey", "twofa", "basesigned", "commitssigned"},
-			Wiki:              []string{"never"},
 			DefaultTrustModel: "collaborator",
 			TrustedSSHKeys:    []string{},
 		},
@@ -341,14 +327,6 @@ func loadRepositoryFrom(rootCfg ConfigProvider) {
 
 	if !slices.Contains([]string{"BLANK", "COMMIT_MESSAGES", "PR_BODY"}, Repository.PullRequest.DefaultSquashMergeMessage) { // uppercase unlike other config values, to match GitHub's squash_merge_commit_message which the API also uses
 		log.Fatal("Invalid repository.pull-request.DEFAULT_SQUASH_MERGE_MESSAGE: %s", Repository.PullRequest.DefaultSquashMergeMessage)
-	}
-
-	if !rootCfg.Section("packages").Key("ENABLED").MustBool(Packages.Enabled) {
-		Repository.DisabledRepoUnits = append(Repository.DisabledRepoUnits, "repo.packages")
-	}
-
-	if !rootCfg.Section("actions").Key("ENABLED").MustBool(Actions.Enabled) {
-		Repository.DisabledRepoUnits = append(Repository.DisabledRepoUnits, "repo.actions")
 	}
 
 	// Handle default trustmodel settings

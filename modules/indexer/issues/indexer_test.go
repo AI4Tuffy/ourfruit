@@ -15,7 +15,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	_ "github.com/AI4Tuffy/ourfruit/models"
-	_ "github.com/AI4Tuffy/ourfruit/models/actions"
 	_ "github.com/AI4Tuffy/ourfruit/models/activities"
 
 	"github.com/stretchr/testify/assert"
@@ -41,11 +40,9 @@ func TestDBSearchIssues(t *testing.T) {
 	t.Run("search issues is pr", searchIssueIsPull)
 	t.Run("search issues is closed", searchIssueIsClosed)
 	t.Run("search issues is archived", searchIssueIsArchived)
-	t.Run("search issues by milestone", searchIssueByMilestoneID)
 	t.Run("search issues by label", searchIssueByLabelID)
 	t.Run("search issues by time", searchIssueByTime)
 	t.Run("search issues with order", searchIssueWithOrder)
-	t.Run("search issues in project", searchIssueInProject)
 	t.Run("search issues with paginator", searchIssueWithPaginator)
 	t.Run("search issues with any assignee", searchIssueWithAnyAssignee)
 }
@@ -318,31 +315,6 @@ func searchIssueIsArchived(t *testing.T) {
 	}
 }
 
-func searchIssueByMilestoneID(t *testing.T) {
-	tests := []struct {
-		opts        SearchOptions
-		expectedIDs []int64
-	}{
-		{
-			SearchOptions{
-				MilestoneIDs: []int64{1},
-			},
-			[]int64{2},
-		},
-		{
-			SearchOptions{
-				MilestoneIDs: []int64{3},
-			},
-			[]int64{3},
-		},
-	}
-	for _, test := range tests {
-		issueIDs, _, err := SearchIssues(t.Context(), &test.opts)
-		require.NoError(t, err)
-		assert.Equal(t, test.expectedIDs, issueIDs)
-	}
-}
-
 func searchIssueByLabelID(t *testing.T) {
 	tests := []struct {
 		opts        SearchOptions
@@ -410,51 +382,6 @@ func searchIssueWithOrder(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, test.expectedIDs, issueIDs)
 	}
-}
-
-func searchIssueInProject(t *testing.T) {
-	tests := []struct {
-		opts        SearchOptions
-		expectedIDs []int64
-	}{
-		{
-			SearchOptions{
-				ProjectIDs: []int64{1},
-			},
-			[]int64{5, 3, 2, 1},
-		},
-	}
-	for _, test := range tests {
-		issueIDs, _, err := SearchIssues(t.Context(), &test.opts)
-		require.NoError(t, err)
-		assert.Equal(t, test.expectedIDs, issueIDs)
-	}
-
-	// Test filtering for issues with no project assigned using dynamic validation
-	t.Run("no project assigned", func(t *testing.T) {
-		issueIDs, total, err := SearchIssues(t.Context(), &SearchOptions{
-			ProjectIDs: []int64{db.NoConditionID},
-		})
-		require.NoError(t, err)
-		assert.NotEmpty(t, issueIDs)
-		assert.Equal(t, total, int64(len(issueIDs)))
-
-		// Verify each returned issue actually has no project
-		for _, issueID := range issueIDs {
-			issue, err := issues.GetIssueByID(t.Context(), issueID)
-			require.NoError(t, err)
-			err = issue.LoadProjects(t.Context())
-			require.NoError(t, err)
-			assert.Empty(t, issue.Projects, "Issue %d should have no projects", issueID)
-		}
-
-		// Count total issues with no project to verify we got them all
-		allIssues, err := issues.Issues(t.Context(), &issues.IssuesOptions{
-			ProjectIDs: []int64{db.NoConditionID},
-		})
-		require.NoError(t, err)
-		assert.Len(t, issueIDs, len(allIssues), "Should return all issues with no project")
-	})
 }
 
 func searchIssueWithPaginator(t *testing.T) {

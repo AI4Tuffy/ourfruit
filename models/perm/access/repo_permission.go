@@ -5,15 +5,11 @@ package access
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	perm_model "github.com/AI4Tuffy/ourfruit/models/perm"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -254,167 +250,14 @@ func finalProcessRepoUnitPermission(user *user_model.User, perm *Permission) {
 	}
 }
 
-func checkSameOwnerCrossRepoAccess(ctx context.Context, taskRepo, targetRepo *repo_model.Repository, isForkPR bool) bool {
-	if isForkPR {
-		// Fork PRs are never allowed cross-repo access to other private repositories of the owner.
-		return false
-	}
-	if taskRepo.OwnerID != targetRepo.OwnerID {
-		return false
-	}
-	ownerCfg, err := actions_model.GetOwnerActionsConfig(ctx, targetRepo.OwnerID)
-	if err != nil {
-		log.Error("GetOwnerActionsConfig: %v", err)
-		return false
-	}
-
-	return slices.Contains(ownerCfg.AllowedCrossRepoIDs, targetRepo.ID)
-}
-
-// GetActionsUserRepoPermission returns the actions user permissions to the repository
-func GetActionsUserRepoPermission(ctx context.Context, repo *repo_model.Repository, actionsUser *user_model.User, taskID int64) (perm Permission, err error) {
-	if actionsUser.ID != user_model.ActionsUserID {
-		return perm, errors.New("api GetActionsUserRepoPermission can only be called by the actions user")
-	}
-	task, err := actions_model.GetTaskByID(ctx, taskID)
-	if err != nil {
-		return perm, err
-	}
-
-	if err := task.LoadJob(ctx); err != nil {
-		return perm, err
-	}
-
-	var taskRepo *repo_model.Repository
-	if task.RepoID != repo.ID {
-		if err := task.Job.LoadRepo(ctx); err != nil {
-			return perm, err
-		}
-		taskRepo = task.Job.Repo
-	} else {
-		taskRepo = repo
-	}
-
-	// Compute effective permissions for this task against the target repo
-	effectivePerms, err := actions_model.ComputeTaskTokenPermissions(ctx, task, repo)
-	if err != nil {
-		return perm, err
-	}
-	if task.RepoID != repo.ID {
-		// Cross-repo access must also respect the target repo's permission ceiling.
-		targetRepoActionsCfg := repo.MustGetUnit(ctx, unit.TypeActions).ActionsConfig()
-		if targetRepoActionsCfg.OverrideOwnerConfig {
-			effectivePerms = targetRepoActionsCfg.ClampPermissions(effectivePerms)
-		} else {
-			targetRepoOwnerActionsCfg, err := actions_model.GetOwnerActionsConfig(ctx, repo.OwnerID)
-			if err != nil {
-				return perm, err
-			}
-			effectivePerms = targetRepoOwnerActionsCfg.ClampPermissions(effectivePerms)
-		}
-	}
-
-	if err := repo.LoadUnits(ctx); err != nil {
-		return perm, err
-	}
-
-	var maxPerm Permission
-
-	// Set up per-unit access modes based on configured permissions
-	maxPerm.units = repo.Units
-	maxPerm.unitsMode = maps.Clone(effectivePerms.UnitAccessModes)
-
-	// Check permission like simple user but limit to read-only (PR #36095)
-	// Enhanced to also grant read-only access if isSameRepo is true and target repository is public
-	botPerm, err := GetIndividualUserRepoPermission(ctx, repo, user_model.NewActionsUser())
-	if err != nil {
-		return perm, err
-	}
-	if botPerm.AccessMode >= perm_model.AccessModeRead {
-		// Public repo allows read access, increase permissions to at least read
-		// Otherwise you cannot access your own repository if your permissions are set to none but the repository is public
-		for _, u := range repo.Units {
-			if botPerm.CanRead(u.Type) {
-				maxPerm.unitsMode[u.Type] = max(maxPerm.unitsMode[u.Type], perm_model.AccessModeRead)
-			}
-		}
-	}
-
-	if task.RepoID == repo.ID {
-		return maxPerm, nil
-	}
-
-	if checkSameOwnerCrossRepoAccess(ctx, taskRepo, repo, task.IsForkPullRequest) {
-		// Access allowed by owner policy (grants access to private repos).
-		// Note: maxPerm has already been restricted to Read-Only in ComputeTaskTokenPermissions
-		// because isSameRepo is false.
-		return maxPerm, nil
-	}
-
-	// Fall through to allow public repository read access via botPerm check below
-
-	// Check if the repo is public or the Bot has explicit access
-	if botPerm.AccessMode >= perm_model.AccessModeRead {
-		return maxPerm, nil
-	}
-
-	// Check Collaborative Owner and explicit Bot permissions
-	// We allow access if:
-	// 1. It's a collaborative owner relationship
-	// 2. The Actions Bot user has been explicitly granted access and repository is private
-	// 3. The repository is public (handled by botPerm above)
-
-	// Fork PRs are never allowed cross-repo access to other private repositories,
-	// matching the discriminator enforced by checkSameOwnerCrossRepoAccess above.
-	if taskRepo.IsPrivate && !task.IsForkPullRequest {
-		actionsUnit := repo.MustGetUnit(ctx, unit.TypeActions)
-		if actionsUnit.ActionsConfig().IsCollaborativeOwner(taskRepo.OwnerID) {
-			return maxPerm, nil
-		}
-	}
-
-	return perm, nil
-}
-
-// getDeployKeyRepoPermission returns the permissions that a deploy key grants on a repository.
-// A key only ever reaches the git data of the one repository it was added to, at its own access mode.
-func getDeployKeyRepoPermission(ctx context.Context, repo *repo_model.Repository, keyID int64) (perm Permission, err error) {
-	key, err := deploykey_model.GetDeployKeyByID(ctx, repo.ID, keyID)
-	if err != nil {
-		if deploykey_model.IsErrDeployKeyNotExist(err) {
-			return perm, nil // the key belongs to another repository, so it grants nothing here
-		}
-		return perm, err
-	}
-	if err = repo.LoadUnits(ctx); err != nil {
-		return perm, err
-	}
-
-	perm.units = repo.Units
-	perm.unitsMode = make(map[unit.Type]perm_model.AccessMode)
-	for _, u := range repo.Units {
-		if u.Type == unit.TypeCode || u.Type == unit.TypeWiki { // a deploy-key only ever reaches git data
-			perm.unitsMode[u.Type] = key.Mode
-		}
-	}
-	return perm, nil
-}
-
 // GetDoerRepoPermission returns the repository permission for the current actor,
 // dispatching to the credential-scoped permissions when the actor is a token or key user.
 func GetDoerRepoPermission(ctx context.Context, repo *repo_model.Repository, user *user_model.User) (Permission, error) {
-	if taskID, ok := user_model.GetActionsUserTaskID(user); ok {
-		return GetActionsUserRepoPermission(ctx, repo, user, taskID)
-	}
-	if keyID, ok := user_model.GetDeployKeyUserDeployKeyID(user); ok {
-		return getDeployKeyRepoPermission(ctx, repo, keyID)
-	}
 	return GetIndividualUserRepoPermission(ctx, repo, user)
 }
 
 // GetIndividualUserRepoPermission returns the permissions for an explicit user identity.
 // In most request paths, callers should use GetDoerRepoPermission instead.
-// Unlike GetDoerRepoPermission, this helper does not resolve Actions task users.
 func GetIndividualUserRepoPermission(ctx context.Context, repo *repo_model.Repository, user *user_model.User) (perm Permission, err error) {
 	if !repo_model.DoerTokenAllowsRepo(ctx, user, repo) {
 		return PermissionNoAccess(), nil
@@ -680,38 +523,6 @@ func RepoUserPermissionCacheKey(repoID int64, doer *user_model.User) string {
 		}
 	}
 	return fmt.Sprintf("%d-%d-%s", repoID, doerID, doerExtData)
-}
-
-// CanReadWorkflowCrossRepo checks whether the run can read workflow files from targetRepo.
-func CanReadWorkflowCrossRepo(ctx context.Context, targetRepo *repo_model.Repository, run *actions_model.ActionRun) (bool, error) {
-	if err := run.LoadRepo(ctx); err != nil {
-		return false, err
-	}
-	if targetRepo.IsPrivate && !run.Repo.IsPrivate {
-		return false, nil
-	}
-
-	// (1) Same owner: allowed by owner policy (fork-PR scrubbing handled inside).
-	if checkSameOwnerCrossRepoAccess(ctx, run.Repo, targetRepo, run.IsForkPullRequest) {
-		return true, nil
-	}
-
-	// (2) Cross-owner access requires a private caller and the target's collaborative-owner grant.
-	if run.Repo.IsPrivate && !run.IsForkPullRequest {
-		if actionsUnit, err := targetRepo.GetUnit(ctx, unit.TypeActions); err == nil {
-			if actionsUnit.ActionsConfig().IsCollaborativeOwner(run.Repo.OwnerID) {
-				return true, nil
-			}
-		}
-	}
-
-	// (3) Public target: the Actions user's individual permission gives read on any public repo, so `uses:` to a public reusable-workflow library is permitted by default.
-	// Matches GitHub's behavior: public reusable workflows are universally readable.
-	botPerm, err := GetIndividualUserRepoPermission(ctx, targetRepo, user_model.NewActionsUser())
-	if err != nil {
-		return false, err
-	}
-	return botPerm.AccessMode >= perm_model.AccessModeRead, nil
 }
 
 func CanDoerManageRepoDangerZone(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, perm *Permission) bool {

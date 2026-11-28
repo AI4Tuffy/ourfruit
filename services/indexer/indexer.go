@@ -8,7 +8,6 @@ import (
 
 	code_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/code"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
-	stats_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/stats"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
@@ -20,7 +19,7 @@ func Init() error {
 
 	issue_indexer.InitIssueIndexer(&startup)
 	code_indexer.Init(&startup)
-	return stats_indexer.Init(&startup)
+	return nil
 }
 
 func WaitForStartup() {

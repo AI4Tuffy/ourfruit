@@ -127,9 +127,6 @@ func NewMainApp(appVer AppVersion) *cli.Command {
 		newManagerCommand(),
 		newEmbeddedCommand(),
 		newMigrateStorageCommand(),
-		newDumpRepositoryCommand(),
-		newRestoreRepositoryCommand(),
-		newActionsCommand(),
 	}
 
 	// these sub-commands do not need the config file, and they do not depend on any path or environment variable.

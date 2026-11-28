@@ -59,9 +59,8 @@ type Context struct {
 
 	ContextUser *user_model.User // the user which is being visited, in most cases it differs from Doer
 
-	Repo    *Repository
-	Org     *Organization
-	Package *Package
+	Repo *Repository
+	Org  *Organization
 }
 
 func init() {
@@ -88,19 +87,13 @@ func NewTemplateContextForWeb(ctx reqctx.RequestContext, req *http.Request, loca
 	tmplCtx["AvatarUtils"] = templates.NewAvatarUtils(ctx)
 	tmplCtx["RenderUtils"] = templates.NewRenderUtils(ctx)
 	tmplCtx["MiscUtils"] = templates.NewMiscUtils(ctx)
-	tmplCtx["ActionsUtils"] = templates.NewActionsUtils(ctx)
 	tmplCtx["RootData"] = ctx.GetData()
 	tmplCtx["Consts"] = map[string]any{
 		"RepoUnitTypeCode":            unit.TypeCode,
 		"RepoUnitTypeIssues":          unit.TypeIssues,
 		"RepoUnitTypePullRequests":    unit.TypePullRequests,
 		"RepoUnitTypeReleases":        unit.TypeReleases,
-		"RepoUnitTypeWiki":            unit.TypeWiki,
-		"RepoUnitTypeExternalWiki":    unit.TypeExternalWiki,
 		"RepoUnitTypeExternalTracker": unit.TypeExternalTracker,
-		"RepoUnitTypeProjects":        unit.TypeProjects,
-		"RepoUnitTypePackages":        unit.TypePackages,
-		"RepoUnitTypeActions":         unit.TypeActions,
 	}
 	return tmplCtx
 }
@@ -188,9 +181,7 @@ func Contexter() func(next http.Handler) http.Handler {
 			ctx.Data["ShowTwoFactorRequiredMessage"] = ctx.DoerNeedTwoFactorAuth()
 
 			// FIXME: do we really always need these setting? There should be someway to have to avoid having to always set these
-			ctx.Data["DisableMigrations"] = setting.Repository.DisableMigrations
 			ctx.Data["DisableStars"] = setting.Repository.DisableStars
-			ctx.Data["EnableActions"] = setting.Actions.Enabled && !unit.TypeActions.UnitGlobalDisabled()
 
 			ctx.Data["AllLangs"] = translation.AllLangs()
 

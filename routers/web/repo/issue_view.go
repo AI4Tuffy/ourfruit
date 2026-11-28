@@ -18,7 +18,6 @@ import (
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -344,7 +343,6 @@ func ViewIssue(ctx *context.Context) {
 		ctx.Data["NewIssueChooseTemplate"] = issue_service.HasTemplatesOrContactLinks(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo)
 	}
 
-	ctx.Data["IsProjectsEnabled"] = ctx.Repo.Permission.CanRead(unit.TypeProjects)
 	ctx.Data["AllowedIssueReactions"] = setting.UI.Reactions
 	upload.AddUploadContext(ctx, "comment")
 
@@ -381,7 +379,6 @@ func ViewIssue(ctx *context.Context) {
 		prepareIssueViewContent,
 		prepareIssueViewCommentsAndSidebarParticipants,
 		prepareIssueViewSidebarWatch,
-		prepareIssueViewSidebarTimeTracker,
 		prepareIssueViewSidebarDependency,
 		prepareIssueViewSidebarPin,
 	}
@@ -411,7 +408,6 @@ func ViewIssue(ctx *context.Context) {
 	ctx.Data["SignInLink"] = middleware.RedirectLinkUserLogin(ctx.Req)
 	ctx.Data["IsIssuePoster"] = ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
 	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
-	ctx.Data["HasProjectsWritePermission"] = ctx.Repo.Permission.CanWrite(unit.TypeProjects)
 	ctx.Data["IsRepoAdmin"] = ctx.Repo.Permission.IsAdmin()
 	ctx.Data["LockReasons"] = setting.Repository.Issue.LockReasons
 	ctx.Data["RefEndName"] = git.RefName(issue.Ref).ShortName()
@@ -525,39 +521,6 @@ func prepareIssueViewSidebarWatch(ctx *context.Context, issue *issues_model.Issu
 	ctx.Data["IssueWatch"] = iw
 }
 
-func prepareIssueViewSidebarTimeTracker(ctx *context.Context, issue *issues_model.Issue) {
-	if !ctx.Repo.Repository.IsTimetrackerEnabled(ctx) {
-		return
-	}
-
-	if ctx.IsSigned {
-		// Deal with the stopwatch
-		isStopwatchRunning := issues_model.StopwatchExists(ctx, ctx.Doer.ID, issue.ID)
-		ctx.Data["IsStopwatchRunning"] = isStopwatchRunning
-		if !isStopwatchRunning {
-			exists, _, swIssue, err := issues_model.HasUserStopwatch(ctx, ctx.Doer.ID)
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			ctx.Data["HasUserStopwatch"] = exists
-			if exists {
-				// Add warning if the user has already a stopwatch
-				// Add link to the issue of the already running stopwatch
-				ctx.Data["OtherStopwatchURL"] = swIssue.Link()
-			}
-		}
-		ctx.Data["CanUseTimetracker"] = ctx.Repo.CanUseTimetracker(ctx, issue, ctx.Doer)
-	} else {
-		ctx.Data["CanUseTimetracker"] = false
-	}
-	var err error
-	if ctx.Data["WorkingUsers"], err = issues_model.TotalTimesForEachUser(ctx, &issues_model.FindTrackedTimesOptions{IssueID: issue.ID}); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-}
-
 func (prInfo *pullRequestViewInfo) prepareMergeBoxDeleteBranch(ctx *context.Context, canDelete bool) {
 	pull := prInfo.issue.PullRequest
 	isPullBranchDeletable := canDelete &&
@@ -658,44 +621,6 @@ func prepareIssueViewCommentsAndSidebarParticipants(ctx *context.Context, issue 
 				ctx.ServerErrorAuto(err)
 				return
 			}
-		} else if comment.Type == issues_model.CommentTypeMilestone {
-			if err = comment.LoadMilestone(ctx); err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			ghostMilestone := &issues_model.Milestone{
-				ID:   -1,
-				Name: ctx.Locale.TrString("repo.issues.deleted_milestone"),
-			}
-			if comment.OldMilestoneID > 0 && comment.OldMilestone == nil {
-				comment.OldMilestone = ghostMilestone
-			}
-			if comment.MilestoneID > 0 && comment.Milestone == nil {
-				comment.Milestone = ghostMilestone
-			}
-		} else if comment.Type == issues_model.CommentTypeProject {
-			if err = comment.LoadProject(ctx); err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-
-			ghostProject := &project_model.Project{
-				ID:    project_model.GhostProjectID,
-				Title: ctx.Locale.TrString("repo.issues.deleted_project"),
-			}
-
-			if comment.OldProjectID > 0 && comment.OldProject == nil {
-				comment.OldProject = ghostProject
-			}
-
-			if comment.ProjectID > 0 && comment.Project == nil {
-				comment.Project = ghostProject
-			}
-		} else if comment.Type == issues_model.CommentTypeProjectColumn {
-			if err = comment.LoadProject(ctx); err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
 		} else if comment.Type == issues_model.CommentTypeAssignees || comment.Type == issues_model.CommentTypeReviewRequest {
 			if err = comment.LoadAssigneeUserAndTeam(ctx); err != nil {
 				ctx.ServerErrorAuto(err)
@@ -760,23 +685,6 @@ func prepareIssueViewCommentsAndSidebarParticipants(ctx *context.Context, issue 
 				return
 			}
 			git_model.SignCommitsApplyDoerPermission(ctx, ctx.Doer, comment.Commits)
-		} else if comment.Type == issues_model.CommentTypeAddTimeManual ||
-			comment.Type == issues_model.CommentTypeStopTracking ||
-			comment.Type == issues_model.CommentTypeDeleteTimeManual {
-			// drop error since times could be pruned from DB
-			_ = comment.LoadTime(ctx)
-			if comment.Content != "" {
-				// Content before v1.21 did store the formatted string instead of seconds,
-				// so "|" is used as delimiter to mark the new format
-				if comment.Content[0] != '|' {
-					// handle old time comments that have formatted text stored
-					comment.RenderedContent = markup.Sanitize(comment.Content)
-					comment.Content = ""
-				} else {
-					// else it's just a duration in seconds to pass on to the frontend
-					comment.Content = comment.Content[1:]
-				}
-			}
 		} else if comment.Type == issues_model.CommentTypePRScheduledToAutoMerge {
 			comment.RenderedContent = trMergeStyleShortName(ctx.Locale, repo_model.MergeStyle(comment.Content))
 		} else if comment.Type == issues_model.CommentTypePRUnScheduledToAutoMerge {

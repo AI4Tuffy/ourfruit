@@ -5,51 +5,20 @@ package setting
 
 import (
 	"net/http"
-	"net/url"
 	"testing"
 
-	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/test"
-	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/contexttest"
-	"github.com/AI4Tuffy/ourfruit/services/forms"
-	mirror_service "github.com/AI4Tuffy/ourfruit/services/mirror"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
-
-func TestAddDeployKey(t *testing.T) {
-	assert.NoError(t, unittest.PrepareTestDatabase())
-	t.Run("ReadOnly", func(t *testing.T) {
-		const testKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICV0MGX/W9IvLA4FXpIuUcdDcbj5KX4syHgsTy7soVgf\n"
-		ctx, _ := contexttest.MockContext(t, "POST /user2/repo1/settings/keys")
-		contexttest.MockRequestPostForm(ctx.Req, url.Values{"title": {"read-only"}, "content": {testKey}})
-		contexttest.LoadRepo(t, ctx, 2)
-		DeployKeysPost(ctx)
-		assert.Equal(t, http.StatusOK, ctx.Resp.WrittenStatus())
-		unittest.AssertExistsAndLoadBean(t, &deploykey_model.DeployKey{Name: "read-only", Mode: perm.AccessModeRead})
-	})
-	t.Run("ReadWrite", func(t *testing.T) {
-		const testKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEHjnNEfE88W1pvBLdV3otv28x760gdmPao3lVD5uAt9\n"
-		ctx, _ := contexttest.MockContext(t, "POST /user2/repo1/settings/keys")
-		contexttest.MockRequestPostForm(ctx.Req, url.Values{"title": {"read-write"}, "content": {testKey}, "is_writable": {"on"}})
-		contexttest.LoadRepo(t, ctx, 2)
-		DeployKeysPost(ctx)
-		assert.Equal(t, http.StatusOK, ctx.Resp.WrittenStatus())
-		unittest.AssertExistsAndLoadBean(t, &deploykey_model.DeployKey{Name: "read-write", Mode: perm.AccessModeWrite})
-	})
-}
 
 func TestCollaborationPost(t *testing.T) {
 	for _, c := range []struct {
@@ -159,41 +128,4 @@ func TestDeleteTeam(t *testing.T) {
 	assert.True(t, repo_service.HasRepository(t.Context(), team, repo.ID))
 	DeleteTeam(ctx)
 	assert.False(t, repo_service.HasRepository(t.Context(), team, repo.ID))
-}
-
-func TestHandleSettingsPostMirrorReusesCredentialsOnlyForSameAddress(t *testing.T) {
-	defer test.MockVariableValue(&setting.Mirror.Enabled, true)()
-
-	unittest.PrepareTestEnv(t)
-
-	// Use the existing fixture mirror repo (org3/repo5) which has a git repo on disk.
-	mirrorRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 5})
-	mirror := unittest.AssertExistsAndLoadBean(t, &repo_model.Mirror{RepoID: 5})
-
-	require.NoError(t, mirror_service.UpdateAddress(t.Context(), mirror, "https://existing-user:existing-password@example.com/user2/repo1.git"))
-
-	postMirrorSettings := func(form *forms.RepoSettingForm) string {
-		ctx, _ := contexttest.MockContext(t, mirrorRepo.Link()+"/settings")
-		contexttest.LoadUser(t, ctx, 2)
-		contexttest.LoadRepo(t, ctx, mirrorRepo.ID)
-		form.Interval = "8h"
-		web.SetForm(ctx, form)
-		handleSettingsPostMirror(ctx)
-		require.Equal(t, http.StatusSeeOther, ctx.Resp.WrittenStatus())
-		remoteURL, err := git.ParseRemoteAddressURL(t.Context(), mirrorRepo, mirror.GetRemoteName())
-		require.NoError(t, err)
-		return remoteURL.User.String()
-	}
-
-	assert.Equal(t, "existing-user:updated-password", postMirrorSettings(&forms.RepoSettingForm{
-		MirrorAddress:  "https://example.com/user2/repo1.git",
-		MirrorPassword: "updated-password",
-	}))
-	assert.Equal(t, "https://example.com/user2/repo1.git", unittest.AssertExistsAndLoadBean(t, &repo_model.Mirror{RepoID: mirrorRepo.ID}).RemoteAddress)
-	assert.Equal(t, "https://example.com/user2/repo1.git", unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: mirrorRepo.ID}).OriginalURL)
-
-	assert.Equal(t, "existing-user:", postMirrorSettings(&forms.RepoSettingForm{
-		MirrorAddress:  "https://example.com/user2/private.git",
-		MirrorUsername: "existing-user",
-	}))
 }

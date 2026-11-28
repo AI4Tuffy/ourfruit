@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content organization new team" data-global-init="initOrgTeamSettings">
+<main aria-label="{{.Title}}" class="page-content organization new team" data-global-init="initOrgTeamSettings">
 	{{template "org/header" .}}
 	<div class="ui container">
 		<div class="ui grid">
@@ -192,7 +192,7 @@
 			</div>
 		</div>
 	</div>
-</div>
+</main>
 
 <dialog class="modal-dialog" id="delete-team">
 	<div class="header">

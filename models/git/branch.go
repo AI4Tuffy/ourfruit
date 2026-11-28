@@ -440,22 +440,12 @@ func FindRecentlyPushedNewBranches(ctx context.Context, doer *user_model.User, o
 
 	// find all related repo ids
 	repoOpts := repo_model.SearchRepoOptions{
-		Actor:      doer,
-		Private:    true,
-		AllPublic:  false, // Include also all public repositories of users and public organisations
-		AllLimited: false, // Include also all public repositories of limited organisations
-		Fork:       optional.Some(true),
-		ForkFrom:   opts.BaseRepo.ID,
-		Archived:   optional.Some(false),
+		Actor:     doer,
+		Private:   true,
+		AllPublic: false, // Include also all public repositories of users and public organisations
+		Archived:  optional.Some(false),
 	}
-	repoCond := repo_model.SearchRepositoryCondition(repoOpts).And(repo_model.AccessibleRepositoryCondition(doer, unit.TypeCode))
-	if opts.Repo.ID == opts.BaseRepo.ID {
-		// should also include the base repo's branches
-		repoCond = repoCond.Or(builder.Eq{"id": opts.BaseRepo.ID})
-	} else {
-		// in fork repo, we only detect the fork repo's branch
-		repoCond = repoCond.And(builder.Eq{"id": opts.Repo.ID})
-	}
+	repoCond := repo_model.SearchRepositoryCondition(repoOpts).And(repo_model.AccessibleRepositoryCondition(doer, unit.TypeCode)).And(builder.Eq{"id": opts.BaseRepo.ID})
 	repoIDs := builder.Select("id").From("repository").Where(repoCond)
 
 	if opts.PushedAfterUnix == 0 {

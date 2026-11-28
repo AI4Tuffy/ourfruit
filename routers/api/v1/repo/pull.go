@@ -132,7 +132,6 @@ func ListPullRequests(ctx *context.APIContext) {
 		IsClosed:    common.ParseIssueFilterStateIsClosed(ctx.FormTrim("state")),
 		SortType:    ctx.FormTrim("sort"),
 		Labels:      labelIDs,
-		MilestoneID: ctx.FormInt64("milestone"),
 		PosterID:    posterID,
 		BaseBranch:  ctx.FormTrim("base_branch"),
 	})
@@ -396,9 +395,8 @@ func CreatePullRequest(ctx *context.APIContext) {
 	}
 
 	var (
-		repo        = ctx.Repo.Repository
-		labelIDs    []int64
-		milestoneID int64
+		repo     = ctx.Repo.Repository
+		labelIDs []int64
 	)
 
 	// Get repo/branch information
@@ -467,20 +465,6 @@ func CreatePullRequest(ctx *context.APIContext) {
 		}
 	}
 
-	if form.Milestone > 0 {
-		milestone, err := issues_model.GetMilestoneByRepoID(ctx, ctx.Repo.Repository.ID, form.Milestone)
-		if err != nil {
-			if issues_model.IsErrMilestoneNotExist(err) {
-				ctx.APIErrorNotFound()
-			} else {
-				ctx.APIErrorInternal(fmt.Errorf("GetMilestoneByRepoID: %w", err))
-			}
-			return
-		}
-
-		milestoneID = milestone.ID
-	}
-
 	unitPullRequest, err := ctx.Repo.Repository.GetUnit(ctx, unit.TypePullRequests)
 	if err != nil {
 		ctx.APIErrorInternal(err)
@@ -488,13 +472,12 @@ func CreatePullRequest(ctx *context.APIContext) {
 	}
 
 	prIssue := &issues_model.Issue{
-		RepoID:      repo.ID,
-		Title:       form.Title,
-		PosterID:    ctx.Doer.ID,
-		Poster:      ctx.Doer,
-		MilestoneID: milestoneID,
-		IsPull:      true,
-		Content:     form.Body,
+		RepoID:   repo.ID,
+		Title:    form.Title,
+		PosterID: ctx.Doer.ID,
+		Poster:   ctx.Doer,
+		IsPull:   true,
+		Content:  form.Body,
 	}
 	_, err = common.ApplyAPIDeadlineTimestamp(&prIssue.DeadlineUnix, form.Deadline, nil)
 	if err != nil {
@@ -663,21 +646,6 @@ func EditPullRequest(ctx *context.APIContext) {
 			} else {
 				ctx.APIErrorInternal(err)
 			}
-			return
-		}
-	}
-
-	if ctx.Repo.Permission.CanWrite(unit.TypePullRequests) && form.Milestone != 0 &&
-		issue.MilestoneID != form.Milestone {
-		oldMilestoneID := issue.MilestoneID
-		issue.MilestoneID = form.Milestone
-		issue.Milestone, err = issues_model.GetMilestoneByRepoID(ctx, ctx.Repo.Repository.ID, form.Milestone)
-		if err != nil {
-			ctx.APIErrorInternal(err)
-			return
-		}
-		if err = issue_service.ChangeMilestoneAssign(ctx, issue, ctx.Doer, oldMilestoneID); err != nil {
-			ctx.APIErrorInternal(err)
 			return
 		}
 	}

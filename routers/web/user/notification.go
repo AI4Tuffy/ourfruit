@@ -363,10 +363,6 @@ func NotificationWatching(ctx *context.Context) {
 		orderBy = db.SearchOrderByStarsReverse
 	case "feweststars":
 		orderBy = db.SearchOrderByStars
-	case "mostforks":
-		orderBy = db.SearchOrderByForksReverse
-	case "fewestforks":
-		orderBy = db.SearchOrderByForks
 	default:
 		ctx.Data["SortType"] = "recentupdate"
 		orderBy = db.SearchOrderByRecentUpdated
@@ -375,14 +371,8 @@ func NotificationWatching(ctx *context.Context) {
 	archived := ctx.FormOptionalBool("archived")
 	ctx.Data["IsArchived"] = archived
 
-	fork := ctx.FormOptionalBool("fork")
-	ctx.Data["IsFork"] = fork
-
 	mirror := ctx.FormOptionalBool("mirror")
 	ctx.Data["IsMirror"] = mirror
-
-	template := ctx.FormOptionalBool("template")
-	ctx.Data["IsTemplate"] = template
 
 	private := ctx.FormOptionalBool("private")
 	ctx.Data["IsPrivate"] = private
@@ -401,9 +391,7 @@ func NotificationWatching(ctx *context.Context) {
 		TopicOnly:          ctx.FormBool("topic"),
 		IncludeDescription: setting.UI.SearchRepoDescription,
 		Archived:           archived,
-		Fork:               fork,
 		Mirror:             mirror,
-		Template:           template,
 		IsPrivate:          private,
 	})
 	if err != nil {

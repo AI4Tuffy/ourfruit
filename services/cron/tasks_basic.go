@@ -14,32 +14,9 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/services/auth"
-	"github.com/AI4Tuffy/ourfruit/services/migrations"
-	mirror_service "github.com/AI4Tuffy/ourfruit/services/mirror"
-	packages_cleanup_service "github.com/AI4Tuffy/ourfruit/services/packages/cleanup"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	archiver_service "github.com/AI4Tuffy/ourfruit/services/repository/archiver"
 )
-
-func registerUpdateMirrorTask() {
-	type UpdateMirrorTaskConfig struct {
-		BaseConfig
-		PullLimit int
-		PushLimit int
-	}
-
-	RegisterTaskFatal("update_mirrors", &UpdateMirrorTaskConfig{
-		BaseConfig: BaseConfig{
-			Enabled:    true,
-			RunAtStart: false,
-			Schedule:   "@every 10m",
-		},
-		PullLimit: 50,
-		PushLimit: 50,
-	}, func(ctx context.Context, _ *user_model.User, cfg *UpdateMirrorTaskConfig) error {
-		return mirror_service.Update(ctx, cfg.PullLimit, cfg.PushLimit)
-	})
-}
 
 func registerRepoHealthCheck() {
 	type RepoHealthCheckConfig struct {
@@ -111,16 +88,6 @@ func registerDeletedBranchesCleanup() {
 	})
 }
 
-func registerUpdateMigrationPosterID() {
-	RegisterTaskFatal("update_migration_poster_id", &BaseConfig{
-		Enabled:    true,
-		RunAtStart: true,
-		Schedule:   "@midnight",
-	}, func(ctx context.Context, _ *user_model.User, _ *BaseConfig) error {
-		return migrations.UpdateMigrationPosterID(ctx)
-	})
-}
-
 func registerCleanupHookTaskTable() {
 	RegisterTaskFatal("cleanup_hook_task_table", &CleanupHookTaskConfig{
 		BaseConfig: BaseConfig{
@@ -136,19 +103,6 @@ func registerCleanupHookTaskTable() {
 	})
 }
 
-func registerCleanupPackages() {
-	RegisterTaskFatal("cleanup_packages", &OlderThanConfig{
-		BaseConfig: BaseConfig{
-			Enabled:    true,
-			RunAtStart: true,
-			Schedule:   "@midnight",
-		},
-		OlderThan: 24 * time.Hour,
-	}, func(ctx context.Context, _ *user_model.User, config *OlderThanConfig) error {
-		return packages_cleanup_service.CleanupTask(ctx, config.OlderThan)
-	})
-}
-
 func registerSyncRepoLicenses() {
 	RegisterTaskFatal("sync_repo_licenses", &BaseConfig{
 		Enabled:    false,
@@ -160,20 +114,11 @@ func registerSyncRepoLicenses() {
 }
 
 func initBasicTasks() {
-	if setting.Mirror.Enabled {
-		registerUpdateMirrorTask()
-	}
 	registerRepoHealthCheck()
 	registerCheckRepoStats()
 	registerArchiveCleanup()
 	registerSyncExternalUsers()
 	registerDeletedBranchesCleanup()
-	if !setting.Repository.DisableMigrations {
-		registerUpdateMigrationPosterID()
-	}
 	registerCleanupHookTaskTable()
-	if setting.Packages.Enabled {
-		registerCleanupPackages()
-	}
 	registerSyncRepoLicenses()
 }

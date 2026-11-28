@@ -53,7 +53,7 @@ func NewDiscussion(ctx context.Context, repo *repo_model.Repository, gitRepo *gi
 		return nil, util.ErrInvalidArgument
 	}
 	topic := &issues_model.Issue{RepoID: repo.ID, Repo: repo, PosterID: author.ID, Poster: author, Title: opt.Title, Content: content}
-	if err := NewIssue(ctx, repo, permission, topic, nil, nil, nil, nil); err != nil {
+	if err := NewIssue(ctx, repo, permission, topic, nil, nil, nil); err != nil {
 		return nil, err
 	}
 	return topic, nil

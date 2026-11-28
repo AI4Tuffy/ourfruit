@@ -12,8 +12,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/services/contexttest"
 
-	_ "github.com/AI4Tuffy/ourfruit/models/actions"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

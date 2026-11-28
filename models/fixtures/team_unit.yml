@@ -23,18 +23,6 @@
   access_mode: 4
 
 -
-  id: 5
-  team_id: 1
-  type: 5
-  access_mode: 4
-
--
-  id: 6
-  team_id: 1
-  type: 6
-  access_mode: 4
-
--
   id: 7
   team_id: 1
   type: 7
@@ -62,18 +50,6 @@
   id: 11
   team_id: 2
   type: 4
-  access_mode: 2
-
--
-  id: 12
-  team_id: 2
-  type: 5
-  access_mode: 2
-
--
-  id: 13
-  team_id: 2
-  type: 6
   access_mode: 2
 
 -
@@ -107,18 +83,6 @@
   access_mode: 4
 
 -
-  id: 19
-  team_id: 3
-  type: 5
-  access_mode: 4
-
--
-  id: 20
-  team_id: 3
-  type: 6
-  access_mode: 4
-
--
   id: 21
   team_id: 3
   type: 7
@@ -146,18 +110,6 @@
   id: 25
   team_id: 4
   type: 4
-  access_mode: 4
-
--
-  id: 26
-  team_id: 4
-  type: 5
-  access_mode: 4
-
--
-  id: 27
-  team_id: 4
-  type: 6
   access_mode: 4
 
 -
@@ -191,18 +143,6 @@
   access_mode: 4
 
 -
-  id: 33
-  team_id: 5
-  type: 5
-  access_mode: 4
-
--
-  id: 34
-  team_id: 5
-  type: 6
-  access_mode: 4
-
--
   id: 35
   team_id: 5
   type: 7
@@ -233,18 +173,6 @@
   access_mode: 4
 
 -
-  id: 40
-  team_id: 6
-  type: 5
-  access_mode: 4
-
--
-  id: 41
-  team_id: 6
-  type: 6
-  access_mode: 4
-
--
   id: 42
   team_id: 6
   type: 7
@@ -268,24 +196,6 @@
   team_id: 9
   type: 1 # code
   access_mode: 1
-
--
-  id: 46
-  team_id: 17
-  type: 9 # package
-  access_mode: 2
-
--
-  id: 47
-  team_id: 20
-  type: 9 # package
-  access_mode: 2
-
--
-  id: 48
-  team_id: 2
-  type: 8
-  access_mode: 2
 
 -
   id: 49

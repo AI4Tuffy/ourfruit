@@ -59,9 +59,6 @@ func orgHome(ctx *context.Context, viewRepositories bool) {
 	keyword := ctx.FormTrim("q")
 	ctx.Data["Keyword"] = keyword
 
-	language := ctx.FormTrim("language")
-	ctx.Data["Language"] = language
-
 	page := ctx.FormInt("page")
 	if page <= 0 {
 		page = 1
@@ -70,14 +67,8 @@ func orgHome(ctx *context.Context, viewRepositories bool) {
 	archived := ctx.FormOptionalBool("archived")
 	ctx.Data["IsArchived"] = archived
 
-	fork := ctx.FormOptionalBool("fork")
-	ctx.Data["IsFork"] = fork
-
 	mirror := ctx.FormOptionalBool("mirror")
 	ctx.Data["IsMirror"] = mirror
-
-	template := ctx.FormOptionalBool("template")
-	ctx.Data["IsTemplate"] = template
 
 	private := ctx.FormOptionalBool("private")
 	ctx.Data["IsPrivate"] = private
@@ -117,7 +108,6 @@ func orgHome(ctx *context.Context, viewRepositories bool) {
 		}
 	}
 	ctx.Data["OrgOverviewTeams"] = overviewTeams[:min(len(overviewTeams), orgOverviewTeamsLimit)]
-	ctx.Data["DisableNewPullMirrors"] = setting.Mirror.DisableNewPull
 	ctx.Data["ShowMemberAndTeamTab"] = ctx.Org.IsMember || len(members) > 0
 
 	prepareResult, err := shared_user.RenderUserOrgHeader(ctx)
@@ -142,12 +132,9 @@ func orgHome(ctx *context.Context, viewRepositories bool) {
 		OrderBy:            orderBy,
 		Private:            ctx.IsSigned,
 		Actor:              ctx.Doer,
-		Language:           language,
 		IncludeDescription: setting.UI.SearchRepoDescription,
 		Archived:           archived,
-		Fork:               fork,
 		Mirror:             mirror,
-		Template:           template,
 		IsPrivate:          private,
 	})
 	if err != nil {

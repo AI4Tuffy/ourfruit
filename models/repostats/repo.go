@@ -6,8 +6,6 @@ package repostats
 
 import (
 	"context"
-	"strconv"
-	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
@@ -79,33 +77,6 @@ func labelStatsCorrectNumClosedIssues(ctx context.Context, id int64) error {
 func labelStatsCorrectNumClosedIssuesRepo(ctx context.Context, id int64) error {
 	_, err := db.GetEngine(ctx).Exec("UPDATE `label` SET num_closed_issues=(SELECT COUNT(*) FROM `issue_label`,`issue` WHERE `issue_label`.label_id=`label`.id AND `issue_label`.issue_id=`issue`.id AND `issue`.is_closed=?) WHERE `label`.repo_id=?", true, id)
 	return err
-}
-
-func milestoneStatsQueryNumIssuesSQL() string {
-	sql := `
-SELECT "milestone".id FROM "milestone"
-WHERE (
-	"milestone".num_closed_issues != (SELECT COUNT(*) FROM "issue" WHERE "issue".milestone_id="milestone".id AND "issue".is_closed=?)
-	OR "milestone".num_issues != (SELECT COUNT(*) FROM "issue" WHERE "issue".milestone_id="milestone".id)
-)
-`
-	return strings.TrimSpace(strings.ReplaceAll(sql, "\"", "`"))
-}
-
-func milestoneStatsCorrectNumIssuesRepo(ctx context.Context, id int64) error {
-	e := db.GetEngine(ctx)
-	results, err := e.Query(milestoneStatsQueryNumIssuesSQL()+" AND `milestone`.repo_id = ?", true, id)
-	if err != nil {
-		return err
-	}
-	for _, result := range results {
-		id, _ := strconv.ParseInt(string(result["id"]), 10, 64)
-		err = issues_model.UpdateMilestoneCounters(ctx, id)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func userStatsCorrectNumRepos(ctx context.Context, id int64) error {
@@ -194,12 +165,6 @@ func CheckRepoStats(ctx context.Context) error {
 			labelStatsCorrectNumClosedIssues,
 			"label count 'num_closed_issues'",
 		},
-		// Milestone.Num{,Closed}Issues
-		{
-			statsQuery(milestoneStatsQueryNumIssuesSQL(), true),
-			issues_model.UpdateMilestoneCounters,
-			"milestone count 'num_closed_issues' and 'num_issues'",
-		},
 		// User.NumRepos
 		{
 			statsQuery("SELECT `user`.id FROM `user` WHERE `user`.num_repos!=(SELECT COUNT(*) FROM `repository` WHERE owner_id=`user`.id)"),
@@ -231,43 +196,6 @@ func CheckRepoStats(ctx context.Context) error {
 			repoStatsCheck(ctx, checker)
 		}
 	}
-
-	// FIXME: use checker when stop supporting old fork repo format.
-	// ***** START: Repository.NumForks *****
-	e := db.GetEngine(ctx)
-	results, err := e.Query("SELECT repo.id FROM `repository` repo WHERE repo.num_forks!=(SELECT COUNT(*) FROM `repository` WHERE fork_id=repo.id)")
-	if err != nil {
-		log.Error("Select repository count 'num_forks': %v", err)
-	} else {
-		for _, result := range results {
-			id, _ := strconv.ParseInt(string(result["id"]), 10, 64)
-			select {
-			case <-ctx.Done():
-				log.Warn("CheckRepoStats: Cancelled")
-				return db.ErrCancelledf("during repository count 'num_fork' for repo ID %d", id)
-			default:
-			}
-			log.Trace("Updating repository count 'num_forks': %d", id)
-
-			repo, err := repo_model.GetRepositoryByID(ctx, id)
-			if err != nil {
-				log.Error("repo_model.GetRepositoryByID[%d]: %v", id, err)
-				continue
-			}
-
-			_, err = e.SQL("SELECT COUNT(*) FROM `repository` WHERE fork_id=?", repo.ID).Get(&repo.NumForks)
-			if err != nil {
-				log.Error("Select count of forks[%d]: %v", repo.ID, err)
-				continue
-			}
-
-			if _, err = e.ID(repo.ID).Cols("num_forks").Update(repo); err != nil {
-				log.Error("UpdateRepository[%d]: %v", id, err)
-				continue
-			}
-		}
-	}
-	// ***** END: Repository.NumForks *****
 	return nil
 }
 
@@ -283,7 +211,6 @@ func UpdateRepoStats(ctx context.Context, id int64) error {
 		repoStatsCorrectNumClosedPulls,
 		labelStatsCorrectNumIssuesRepo,
 		labelStatsCorrectNumClosedIssuesRepo,
-		milestoneStatsCorrectNumIssuesRepo,
 	} {
 		err = f(ctx, id)
 		if err != nil {

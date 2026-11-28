@@ -1,7 +1,8 @@
 import {addDelegatedEventListener, hideElem, isElemVisible, showElem, toggleElem} from '../utils/dom.ts';
 import {showModal} from '../modules/modal.ts';
-import {camelize} from 'vue';
 import {applyAutoFocus} from './common-page.ts';
+
+const camelize = (str: string) => str.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 
 export function initGlobalButtonClickOnEnter(): void {
   addDelegatedEventListener(document, 'keypress', 'div.ui.button, span.ui.button', (el, e: KeyboardEvent) => {

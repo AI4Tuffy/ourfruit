@@ -55,10 +55,6 @@
 		{{end}}
 
 		{{template "repo/issue/sidebar/label_list" $.IssuePageMetaData}}
-		{{template "repo/issue/sidebar/milestone_list" $.IssuePageMetaData}}
-		{{if .IsProjectsEnabled}}
-			{{template "repo/issue/sidebar/project_list" $.IssuePageMetaData}}
-		{{end}}
 		{{template "repo/issue/sidebar/assignee_list" $.IssuePageMetaData}}
 
 		{{if and .PageIsComparePull (not (eq .HeadRepo.FullName .BaseCompareRepo.FullName)) .CanWriteToHeadRepo}}

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
 	perm_model "github.com/AI4Tuffy/ourfruit/models/perm"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
@@ -104,19 +103,5 @@ func TestAuthenticate(t *testing.T) {
 	t.Run("handleLFSToken allows writes for authorized users", func(t *testing.T) {
 		err := handleLFSTokenTestPerm("upload", 2, repo1, perm_model.AccessModeWrite)
 		assert.NoError(t, err)
-	})
-
-	// a deploy-key doer has no user row, so the token must carry its ext doer data to stay redeemable
-	t.Run("handleLFSToken resolves deploy-key doers", func(t *testing.T) {
-		key, err := deploykey_model.AddDeployKeyToken(t.Context(), repo1.ID, "lfs", perm_model.AccessModeRead)
-		require.NoError(t, err)
-		doer := user_model.NewDeployKeyUserWithKeyID(key.ID)
-
-		u, err := handleLFSToken(ctx, getUserToken("download", doer.ID, repo1, doer.ExtDoerData.EncodeToString()), repo1, perm_model.AccessModeRead)
-		require.NoError(t, err)
-		assert.Equal(t, user_model.DeployKeyUserID, u.ID)
-
-		_, err = handleLFSToken(ctx, getUserToken("upload", doer.ID, repo1, doer.ExtDoerData.EncodeToString()), repo1, perm_model.AccessModeWrite)
-		assert.ErrorContains(t, err, "no permission to access the repository")
 	})
 }

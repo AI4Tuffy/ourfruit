@@ -164,20 +164,6 @@ func SearchIssues(ctx *context.APIContext) {
 		}
 	}
 
-	var includedMilestones []int64
-	{
-		milestones := ctx.FormTrim("milestones")
-		var includedMilestoneNames []string
-		if len(milestones) > 0 {
-			includedMilestoneNames = strings.Split(milestones, ",")
-		}
-		includedMilestones, err = issues_model.GetMilestoneIDsByNames(ctx, includedMilestoneNames)
-		if err != nil {
-			ctx.APIErrorInternal(err)
-			return
-		}
-	}
-
 	limit := util.IfZero(ctx.FormInt("limit"), setting.API.DefaultPagingNum)
 
 	searchOpt := &issue_indexer.SearchOptions{
@@ -191,7 +177,6 @@ func SearchIssues(ctx *context.APIContext) {
 		IsPull:              isPull,
 		IsClosed:            isClosed,
 		IncludedAnyLabelIDs: includedAnyLabels,
-		MilestoneIDs:        includedMilestones,
 		SortBy:              issue_indexer.SortByCreatedDesc,
 	}
 
@@ -340,36 +325,6 @@ func ListIssues(ctx *context.APIContext) {
 		}
 	}
 
-	var mileIDs []int64
-	if part := strings.Split(ctx.FormString("milestones"), ","); len(part) > 0 {
-		for i := range part {
-			// uses names and fall back to ids
-			// non existent milestones are discarded
-			mile, err := issues_model.GetMilestoneByRepoIDANDName(ctx, ctx.Repo.Repository.ID, part[i])
-			if err == nil {
-				mileIDs = append(mileIDs, mile.ID)
-				continue
-			}
-			if !issues_model.IsErrMilestoneNotExist(err) {
-				ctx.APIErrorInternal(err)
-				return
-			}
-			id, err := strconv.ParseInt(part[i], 10, 64)
-			if err != nil {
-				continue
-			}
-			mile, err = issues_model.GetMilestoneByRepoID(ctx, ctx.Repo.Repository.ID, id)
-			if err == nil {
-				mileIDs = append(mileIDs, mile.ID)
-				continue
-			}
-			if issues_model.IsErrMilestoneNotExist(err) {
-				continue
-			}
-			ctx.APIErrorInternal(err)
-		}
-	}
-
 	listOptions := utils.GetListOptions(ctx)
 
 	isPull, ok := common.ParseIssueFilterTypeIsPullWithPermission(ctx.Repo.Permission, ctx.FormString("type"))
@@ -416,12 +371,6 @@ func ListIssues(ctx *context.APIContext) {
 				searchOpt.ExcludedLabelIDs = append(searchOpt.ExcludedLabelIDs, -labelID)
 			}
 		}
-	}
-
-	if len(mileIDs) == 1 && mileIDs[0] == db.NoConditionID {
-		searchOpt.MilestoneIDs = []int64{0}
-	} else {
-		searchOpt.MilestoneIDs = mileIDs
 	}
 
 	if createdByID > 0 {
@@ -586,23 +535,21 @@ func CreateIssue(ctx *context.APIContext) {
 			ctx.APIErrorAuto(err)
 			return
 		}
-		issue.MilestoneID = form.Milestone
 		assigneeIDs = loadAssigneeUserIDs(ctx, form.Assignee, form.Assignees)
 		if ctx.Written() {
 			return
 		}
 	} else {
-		// setting labels and projects is not allowed if user is not a writer
+		// setting labels is not allowed if user is not a writer
 		form.Labels = make([]int64, 0)
-		form.Projects = nil
 	}
 
-	if err := issue_service.NewIssue(ctx, ctx.Repo.Repository, ctx.Repo.Permission, issue, form.Labels, nil, assigneeIDs, form.Projects); err != nil {
+	if err := issue_service.NewIssue(ctx, ctx.Repo.Repository, ctx.Repo.Permission, issue, form.Labels, nil, assigneeIDs); err != nil {
 		ctx.APIErrorAuto(err)
 		return
 	}
 
-	// Refetch from database to assign some automatic values and project workflow changes
+	// Refetch from database to assign some automatic values
 	var err error
 	issue, err = issues_model.GetIssueByID(ctx, issue.ID)
 	if err != nil {
@@ -750,24 +697,6 @@ func EditIssue(ctx *context.APIContext) {
 		}
 	}
 
-	if canWrite && form.Milestone != nil &&
-		issue.MilestoneID != *form.Milestone {
-		oldMilestoneID := issue.MilestoneID
-		issue.MilestoneID = *form.Milestone
-		if issue.MilestoneID > 0 {
-			issue.Milestone, err = issues_model.GetMilestoneByRepoID(ctx, ctx.Repo.Repository.ID, *form.Milestone)
-			if err != nil {
-				ctx.APIErrorInternal(err)
-				return
-			}
-		} else {
-			issue.Milestone = nil
-		}
-		if err = issue_service.ChangeMilestoneAssign(ctx, issue, ctx.Doer, oldMilestoneID); err != nil {
-			ctx.APIErrorInternal(err)
-			return
-		}
-	}
 	if form.State != nil {
 		if issue.IsPull {
 			if err := issue.LoadPullRequest(ctx); err != nil {
@@ -787,25 +716,9 @@ func EditIssue(ctx *context.APIContext) {
 		}
 	}
 
-	// Update projects if provided
-	if canWrite && form.Projects != nil {
-		if err := issue_service.AssignOrRemoveProjects(ctx, issue, ctx.Doer, *form.Projects); err != nil {
-			if errors.Is(err, util.ErrPermissionDenied) || errors.Is(err, util.ErrNotExist) {
-				ctx.APIError(http.StatusBadRequest, err.Error())
-			} else {
-				ctx.APIErrorInternal(err)
-			}
-			return
-		}
-	}
-
 	// Refetch from database to assign some automatic values
 	issue, err = issues_model.GetIssueByID(ctx, issue.ID)
 	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	if err = issue.LoadMilestone(ctx); err != nil {
 		ctx.APIErrorInternal(err)
 		return
 	}

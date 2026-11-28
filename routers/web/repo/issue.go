@@ -11,11 +11,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
@@ -23,7 +21,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
-	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
@@ -97,70 +94,6 @@ func MustAllowPulls(ctx *context.Context) {
 		ctx.NotFound()
 		return
 	}
-}
-
-func retrieveProjectsInternal(ctx *context.Context, repo *repo_model.Repository) (open, closed []*project_model.Project) {
-	// Distinguish whether the owner of the repository
-	// is an individual or an organization
-	repoOwnerType := project_model.TypeIndividual
-	if repo.Owner.IsOrganization() {
-		repoOwnerType = project_model.TypeOrganization
-	}
-
-	projectsUnit := repo.MustGetUnit(ctx, unit.TypeProjects)
-
-	var openProjects []*project_model.Project
-	var closedProjects []*project_model.Project
-	var err error
-
-	if projectsUnit.ProjectsConfig().IsProjectsAllowed(repo_model.ProjectsModeRepo) {
-		openProjects, err = db.Find[project_model.Project](ctx, project_model.SearchOptions{
-			ListOptions: db.ListOptionsAll,
-			RepoID:      repo.ID,
-			IsClosed:    optional.Some(false),
-			Type:        project_model.TypeRepository,
-		})
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return nil, nil
-		}
-		closedProjects, err = db.Find[project_model.Project](ctx, project_model.SearchOptions{
-			ListOptions: db.ListOptionsAll,
-			RepoID:      repo.ID,
-			IsClosed:    optional.Some(true),
-			Type:        project_model.TypeRepository,
-		})
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return nil, nil
-		}
-	}
-
-	if projectsUnit.ProjectsConfig().IsProjectsAllowed(repo_model.ProjectsModeOwner) {
-		openProjects2, err := db.Find[project_model.Project](ctx, project_model.SearchOptions{
-			ListOptions: db.ListOptionsAll,
-			OwnerID:     repo.OwnerID,
-			IsClosed:    optional.Some(false),
-			Type:        repoOwnerType,
-		})
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return nil, nil
-		}
-		openProjects = append(openProjects, openProjects2...)
-		closedProjects2, err := db.Find[project_model.Project](ctx, project_model.SearchOptions{
-			ListOptions: db.ListOptionsAll,
-			OwnerID:     repo.OwnerID,
-			IsClosed:    optional.Some(true),
-			Type:        repoOwnerType,
-		})
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return nil, nil
-		}
-		closedProjects = append(closedProjects, closedProjects2...)
-	}
-	return openProjects, closedProjects
 }
 
 // GetActionIssue will return the issue which is used in the context.
@@ -367,39 +300,6 @@ func UpdateIssueDeadline(ctx *context.Context) {
 	}
 
 	ctx.JSONRedirect("")
-}
-
-// UpdateIssueMilestone change issue's milestone
-func UpdateIssueMilestone(ctx *context.Context) {
-	issues := getActionIssues(ctx, perm.AccessModeWrite)
-	if ctx.Written() {
-		return
-	}
-
-	milestoneID := ctx.FormInt64("id")
-	for _, issue := range issues {
-		oldMilestoneID := issue.MilestoneID
-		if oldMilestoneID == milestoneID {
-			continue
-		}
-		issue.MilestoneID = milestoneID
-		if milestoneID > 0 {
-			var err error
-			issue.Milestone, err = issues_model.GetMilestoneByRepoID(ctx, ctx.Repo.Repository.ID, milestoneID)
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-		} else {
-			issue.Milestone = nil
-		}
-		if err := issue_service.ChangeMilestoneAssign(ctx, issue, ctx.Doer, oldMilestoneID); err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-	}
-
-	ctx.JSONOK()
 }
 
 // UpdateIssueAssignee change issue's or pull's assignee

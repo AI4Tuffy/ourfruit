@@ -4,27 +4,21 @@
 package devtest
 
 import (
-	"fmt"
-	"html/template"
 	"net/http"
 	"path"
-	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/AI4Tuffy/ourfruit/models/asymkey"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/gituser"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/badge"
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/indexer/code"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
@@ -122,46 +116,6 @@ func prepareMockDataBadgeCommitSign(ctx *context.Context) {
 	ctx.Data["MockCommits"] = commits
 }
 
-func prepareMockDataBadgeActionsSvg(ctx *context.Context) {
-	fontFamilyNames := strings.Split(badge.DefaultFontFamily, ",")
-	selectedFontFamilyName := ctx.FormString("font", fontFamilyNames[0])
-	selectedStyle := ctx.FormString("style", badge.DefaultStyle)
-	var badges []badge.Badge
-	badges = append(badges, badge.GenerateBadge("啊啊啊啊啊啊啊啊啊啊啊啊", "🌞🌞🌞🌞🌞", "green"))
-	for r := range rune(256) {
-		if unicode.IsPrint(r) {
-			s := strings.Repeat(string(r), 15)
-			badges = append(badges, badge.GenerateBadge(s, util.TruncateRunes(s, 7), "green"))
-		}
-	}
-
-	var badgeSVGs []template.HTML
-	for i, b := range badges {
-		b.IDPrefix = "devtest-" + strconv.FormatInt(int64(i), 10) + "-"
-		b.FontFamily = selectedFontFamilyName
-		var h template.HTML
-		var err error
-		switch selectedStyle {
-		case badge.StyleFlat:
-			h, err = ctx.RenderToHTML("shared/actions/runner_badge_flat", map[string]any{"Badge": b})
-		case badge.StyleFlatSquare:
-			h, err = ctx.RenderToHTML("shared/actions/runner_badge_flat-square", map[string]any{"Badge": b})
-		default:
-			err = fmt.Errorf("unknown badge style: %s", selectedStyle)
-		}
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		badgeSVGs = append(badgeSVGs, h)
-	}
-	ctx.Data["BadgeSVGs"] = badgeSVGs
-	ctx.Data["BadgeFontFamilyNames"] = fontFamilyNames
-	ctx.Data["SelectedFontFamilyName"] = selectedFontFamilyName
-	ctx.Data["BadgeStyles"] = badge.GlobalVars().AllStyles
-	ctx.Data["SelectedStyle"] = selectedStyle
-}
-
 func prepareMockDataAvatarStack(ctx *context.Context) {
 	/*
 		mockUsers, _ := db.Find[user_model.User](ctx, user_model.SearchUserOptions{ListOptions: db.ListOptions{PageSize: 3}})
@@ -257,8 +211,6 @@ func prepareMockData(ctx *context.Context) {
 		prepareMockDataGiteaUI(ctx)
 	case "/devtest/badge-commit-sign":
 		prepareMockDataBadgeCommitSign(ctx)
-	case "/devtest/badge-actions-svg":
-		prepareMockDataBadgeActionsSvg(ctx)
 	case "/devtest/markdown":
 		prepareMockDataMarkdown(ctx)
 	case "/devtest/relative-time":

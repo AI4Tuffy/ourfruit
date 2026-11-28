@@ -179,9 +179,6 @@ type Repository struct {
 	NumProjects         int `xorm:"NOT NULL DEFAULT 0"`
 	NumClosedProjects   int `xorm:"NOT NULL DEFAULT 0"`
 	NumOpenProjects     int `xorm:"-"`
-	NumActionRuns       int `xorm:"NOT NULL DEFAULT 0"`
-	NumClosedActionRuns int `xorm:"NOT NULL DEFAULT 0"`
-	NumOpenActionRuns   int `xorm:"-"`
 
 	IsPrivate  bool `xorm:"INDEX"`
 	IsEmpty    bool `xorm:"INDEX"`
@@ -192,8 +189,7 @@ type Repository struct {
 
 	commonRenderingMetas map[string]string `xorm:"-"`
 
-	Units           []*RepoUnit   `xorm:"-"`
-	PrimaryLanguage *LanguageStat `xorm:"-"`
+	Units []*RepoUnit `xorm:"-"`
 
 	IsFork                          bool               `xorm:"INDEX NOT NULL DEFAULT false"`
 	ForkID                          int64              `xorm:"INDEX"`
@@ -204,7 +200,6 @@ type Repository struct {
 	GitSize                         int64              `xorm:"NOT NULL DEFAULT 0"`
 	LFSSize                         int64              `xorm:"NOT NULL DEFAULT 0"`
 	CodeIndexerStatus               *RepoIndexerStatus `xorm:"-"`
-	StatsIndexerStatus              *RepoIndexerStatus `xorm:"-"`
 	IsFsckEnabled                   bool               `xorm:"NOT NULL DEFAULT true"`
 	CloseIssuesViaCommitInAnyBranch bool               `xorm:"NOT NULL DEFAULT false"`
 	Topics                          []string           `xorm:"TEXT JSON"`
@@ -304,12 +299,6 @@ func (repo *Repository) MarkAsBrokenEmpty() {
 func (repo *Repository) AfterLoad() {
 	repo.NumOpenIssues = repo.NumIssues - repo.NumClosedIssues
 	repo.NumOpenPulls = repo.NumPulls - repo.NumClosedPulls
-	repo.NumOpenMilestones = repo.NumMilestones - repo.NumClosedMilestones
-	repo.NumOpenProjects = repo.NumProjects - repo.NumClosedProjects
-	repo.NumOpenActionRuns = repo.NumActionRuns - repo.NumClosedActionRuns
-	if repo.DefaultWikiBranch == "" {
-		repo.DefaultWikiBranch = setting.Repository.DefaultBranch
-	}
 }
 
 // LoadAttributes loads attributes of the repository.
@@ -317,21 +306,6 @@ func (repo *Repository) LoadAttributes(ctx context.Context) error {
 	// Load owner
 	if err := repo.LoadOwner(ctx); err != nil {
 		return fmt.Errorf("load owner: %w", err)
-	}
-
-	// Load primary language
-	stats := make(LanguageStatList, 0, 1)
-	if err := db.GetEngine(ctx).
-		Where("`repo_id` = ? AND `is_primary` = ? AND `language` != ?", repo.ID, true, "other").
-		Find(&stats); err != nil {
-		return fmt.Errorf("find primary languages: %w", err)
-	}
-	stats.LoadAttributes()
-	for _, st := range stats {
-		if st.RepoID == repo.ID {
-			repo.PrimaryLanguage = st
-			break
-		}
 	}
 	return nil
 }
@@ -407,18 +381,12 @@ func (repo *Repository) MustGetUnit(ctx context.Context, tp unit.Type) *RepoUnit
 	}
 	ru = &RepoUnit{RepoID: repo.ID, Type: tp}
 	switch tp {
-	case unit.TypeExternalWiki:
-		ru.Config = new(ExternalWikiConfig)
 	case unit.TypeExternalTracker:
 		ru.Config = new(ExternalTrackerConfig)
 	case unit.TypePullRequests:
 		ru.Config = new(PullRequestsConfig)
 	case unit.TypeIssues:
 		ru.Config = new(IssuesConfig)
-	case unit.TypeActions:
-		ru.Config = new(ActionsConfig)
-	case unit.TypeProjects:
-		ru.Config = new(ProjectsConfig)
 	case unit.TypeReleases:
 		ru.Config = new(ReleasesConfig)
 	default: // other units don't have config
@@ -516,15 +484,6 @@ func (repo *Repository) ComposeCommentMetas(ctx context.Context) map[string]stri
 	metas := maps.Clone(repo.composeCommonMetas(ctx))
 	metas["markdownNewLineHardBreak"] = strconv.FormatBool(setting.Markdown.RenderOptionsComment.NewLineHardBreak)
 	metas["markupAllowShortIssuePattern"] = strconv.FormatBool(setting.Markdown.RenderOptionsComment.ShortIssuePattern)
-	return metas
-}
-
-// ComposeWikiMetas composes a map of metas for properly rendering wikis
-func (repo *Repository) ComposeWikiMetas(ctx context.Context) map[string]string {
-	// does wiki need the "teams" and "org" from common metas?
-	metas := maps.Clone(repo.composeCommonMetas(ctx))
-	metas["markdownNewLineHardBreak"] = strconv.FormatBool(setting.Markdown.RenderOptionsWiki.NewLineHardBreak)
-	metas["markupAllowShortIssuePattern"] = strconv.FormatBool(setting.Markdown.RenderOptionsWiki.ShortIssuePattern)
 	return metas
 }
 
@@ -824,27 +783,6 @@ func IsRepositoryModelExist(ctx context.Context, u *user_model.User, repoName st
 		"owner_id":   u.ID,
 		"lower_name": strings.ToLower(repoName),
 	})
-}
-
-// GetTemplateRepo populates repo.TemplateRepo for a generated repository and
-// returns an error on failure (NOTE: no error is returned for
-// non-generated repositories, and TemplateRepo will be left untouched)
-func GetTemplateRepo(ctx context.Context, repo *Repository) (*Repository, error) {
-	if !repo.IsGenerated() {
-		return nil, nil //nolint:nilnil // return nil for non-generated repositories
-	}
-
-	return GetRepositoryByID(ctx, repo.TemplateID)
-}
-
-// TemplateRepo returns the repository, which is template of this repository
-func (repo *Repository) TemplateRepo(ctx context.Context) *Repository {
-	repo, err := GetTemplateRepo(ctx, repo)
-	if err != nil {
-		log.Error("TemplateRepo: %v", err)
-		return nil
-	}
-	return repo
 }
 
 // ErrUserOwnRepos represents a "UserOwnRepos" kind of error.

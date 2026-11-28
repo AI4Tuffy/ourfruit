@@ -63,7 +63,7 @@
 									<form action="{{AppSubUrl}}/user/settings/account/email" method="post">
 										<input name="_method" type="hidden" value="PRIMARY">
 										<input name="id" type="hidden" value="{{.ID}}">
-										<button type="submit" class="ui primary tiny button">{{ctx.Locale.Tr "settings.primary_email"}}</button>
+										<button type="submit" class="ui tiny button">{{ctx.Locale.Tr "settings.primary_email"}}</button>
 									</form>
 								{{end}}
 							{{end}}
@@ -72,9 +72,9 @@
 									<input name="_method" type="hidden" value="SENDACTIVATION">
 									<input name="id" type="hidden" value="{{.ID}}">
 									{{if $.ActivationsPending}}
-										<button type="submit" disabled class="ui primary tiny button">{{ctx.Locale.Tr "settings.activations_pending"}}</button>
+										<button type="submit" disabled class="ui tiny button">{{ctx.Locale.Tr "settings.activations_pending"}}</button>
 									{{else}}
-										<button type="submit" class="ui primary tiny button">{{ctx.Locale.Tr "settings.activate_email"}}</button>
+										<button type="submit" class="ui tiny button">{{ctx.Locale.Tr "settings.activate_email"}}</button>
 									{{end}}
 								</form>
 							{{end}}
@@ -93,7 +93,7 @@
 					<label for="email">{{ctx.Locale.Tr "settings.add_new_email"}}</label>
 					<input id="email" name="email" type="email" required {{if not .CanAddEmails}}disabled{{end}}>
 				</div>
-				<button type="submit" class="ui primary button" {{if not .CanAddEmails}}disabled{{end}}>
+				<button type="submit" class="ui button" {{if not .CanAddEmails}}disabled{{end}}>
 					{{ctx.Locale.Tr "settings.add_email"}}
 				</button>
 			</form>

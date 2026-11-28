@@ -43,7 +43,6 @@
 @import "./features/gitgraph.css";
 @import "./features/heatmap.css";
 @import "./features/imagediff.css";
-@import "./features/projects.css";
 @import "./features/expander.css";
 @import "./features/cropper.css";
 @import "./features/console.css";
@@ -58,7 +57,6 @@
 @import "./font_i18n.css";
 @import "./base.css";
 @import "./avatar.css";
-@import "./home.css";
 @import "./install.css";
 
 @import "./repo.css";
@@ -69,24 +67,22 @@
 @import "./repo/issue-list.css";
 @import "./repo/list-header.css";
 @import "./repo/file-view.css";
-@import "./repo/wiki.css";
 @import "./repo/home.css";
 @import "./repo/home-file-list.css";
 @import "./repo/reactions.css";
 @import "./repo/clone.css";
 @import "./repo/commit-sign.css";
 @import "./repo/merge-box.css";
-@import "./repo/packages.css";
 
 @import "./editor/combomarkdowneditor.css";
 
 @import "./org.css";
 @import "./user.css";
 @import "./dashboard.css";
+@import "./home.css";
 @import "./admin.css";
 @import "./explore.css";
 @import "./review.css";
-@import "./actions.css";
 
 @import "./helpers.css";
 

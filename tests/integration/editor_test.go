@@ -57,9 +57,6 @@ func TestEditor(t *testing.T) {
 			testEditorActionPostRequest(t, sessionUser2, "/user2/repo1/_delete/branch2/README.md", map[string]string{"commit_choice": "direct"})
 			sessionUser2.MakeRequest(t, NewRequest(t, "GET", viewLink), http.StatusNotFound)
 		})
-		t.Run("ForkToEditFile", func(t *testing.T) {
-			testForkToEditFile(t, loginUser(t, "user4"), "user4", "user2", "repo1", "master", "README.md")
-		})
 		t.Run("WebGitCommitEmail", testEditorWebGitCommitEmail)
 		t.Run("ProtectedBranch", testEditorProtectedBranch)
 	})
@@ -380,108 +377,6 @@ index 0000000000..bbbbbbbbbb
 
 		// By the way, test the "cherrypick" page: a successful revert redirects to the main branch
 		assert.Equal(t, "/user2/repo1/src/branch/master", test.RedirectURL(resp1))
-	})
-}
-
-func testForkToEditFile(t *testing.T, session *TestSession, user, owner, repo, branch, filePath string) {
-	forkToEdit := func(t *testing.T, session *TestSession, owner, repo, operation, branch, filePath string) {
-		// visit the base repo, see the "Add File" button
-		req := NewRequest(t, "GET", "/"+path.Join(owner, repo))
-		resp := session.MakeRequest(t, req, http.StatusOK)
-		htmlDoc := NewHTMLParser(t, resp.Body)
-		AssertHTMLElement(t, htmlDoc, ".repo-add-file", 1)
-
-		// attempt to edit a file, see the guideline page
-		req = NewRequest(t, "GET", "/"+path.Join(owner, repo, operation, branch, filePath))
-		resp = session.MakeRequest(t, req, http.StatusOK)
-		assert.Contains(t, resp.Body.String(), "Fork Repository to Propose Changes")
-
-		// fork the repository
-		req = NewRequest(t, "POST", "/"+path.Join(owner, repo, "_fork", branch))
-		resp = session.MakeRequest(t, req, http.StatusOK)
-		assert.JSONEq(t, `{"redirect":""}`, resp.Body.String())
-	}
-
-	t.Run("ForkButArchived", func(t *testing.T) {
-		// Fork repository because we can't edit it
-		forkToEdit(t, session, owner, repo, "_edit", branch, filePath)
-
-		// Archive the repository
-		req := NewRequestWithValues(t, "POST", "/"+path.Join(user, repo, "settings"),
-			map[string]string{
-				"repo_name": user + "/" + repo,
-				"action":    "archive",
-			},
-		)
-		session.MakeRequest(t, req, http.StatusSeeOther)
-
-		// Check editing archived repository is disabled
-		req = NewRequest(t, "GET", "/"+path.Join(owner, repo, "_edit", branch, filePath)).SetHeader("Accept", "text/html")
-		resp := session.MakeRequest(t, req, http.StatusNotFound)
-		assert.Contains(t, resp.Body.String(), "You have forked this repository but your fork is not editable.")
-
-		// Unfork the repository
-		req = NewRequestWithValues(t, "POST", "/"+path.Join(user, repo, "settings"),
-			map[string]string{
-				"repo_name": user + "/" + repo,
-				"action":    "convert_fork",
-			},
-		)
-		resp = session.MakeRequest(t, req, http.StatusOK)
-		assert.NotNil(t, test.ParseJSONRedirect(resp.Body.Bytes()).Redirect)
-	})
-
-	// Fork repository again, and check the existence of the forked repo with unique name
-	forkToEdit(t, session, owner, repo, "_edit", branch, filePath)
-	session.MakeRequest(t, NewRequestf(t, "GET", "/%s/%s-1", user, repo), http.StatusOK)
-
-	t.Run("CheckBaseRepoForm", func(t *testing.T) {
-		// the base repo's edit form should have the correct action and upload links (pointing to the forked repo)
-		req := NewRequest(t, "GET", "/"+path.Join(owner, repo, "_upload", branch, filePath)+"?foo=bar")
-		resp := session.MakeRequest(t, req, http.StatusOK)
-		htmlDoc := NewHTMLParser(t, resp.Body)
-
-		uploadForm := htmlDoc.doc.Find(".repo-file-upload.form-fetch-action")
-		formAction := uploadForm.AttrOr("action", "")
-		assert.Equal(t, fmt.Sprintf("/%s/%s-1/_upload/%s/%s?from_base_branch=%s&foo=bar", user, repo, branch, filePath, branch), formAction)
-		uploadLink := uploadForm.Find(".dropzone").AttrOr("data-upload-url", "")
-		assert.Equal(t, fmt.Sprintf("/%s/%s-1/upload-file", user, repo), uploadLink)
-		newBranchName := uploadForm.Find("input[name=new_branch_name]").AttrOr("value", "")
-		assert.Equal(t, user+"-patch-1", newBranchName)
-		commitChoice := uploadForm.Find("input[name=commit_choice][checked]").AttrOr("value", "")
-		assert.Equal(t, "commit-to-new-branch", commitChoice)
-		lastCommit := uploadForm.Find("input[name=last_commit]").AttrOr("value", "")
-		assert.NotEmpty(t, lastCommit)
-	})
-
-	t.Run("ViewBaseEditFormAndCommitToFork", func(t *testing.T) {
-		req := NewRequest(t, "GET", "/"+path.Join(owner, repo, "_edit", branch, filePath))
-		resp := session.MakeRequest(t, req, http.StatusOK)
-		htmlDoc := NewHTMLParser(t, resp.Body)
-		editRequestForm := map[string]string{
-			"last_commit":   htmlDoc.GetInputValueByName("last_commit"),
-			"tree_path":     filePath,
-			"content":       "new content in fork",
-			"commit_choice": "commit-to-new-branch",
-		}
-		// change a file in the forked repo with existing branch name (should fail)
-		editRequestForm["new_branch_name"] = "master"
-		req = NewRequestWithValues(t, "POST", fmt.Sprintf("/%s/%s-1/_edit/%s/%s?from_base_branch=%s", user, repo, branch, filePath, branch), editRequestForm)
-		resp = session.MakeRequest(t, req, http.StatusBadRequest)
-		respJSON := test.ParseJSONError(resp.Body.Bytes())
-		assert.Equal(t, `Branch "master" already exists in your fork. Please choose a new branch name.`, respJSON.ErrorMessage)
-
-		// change a file in the forked repo (should succeed)
-		newBranchName := htmlDoc.GetInputValueByName("new_branch_name")
-		editRequestForm["new_branch_name"] = newBranchName
-		req = NewRequestWithValues(t, "POST", fmt.Sprintf("/%s/%s-1/_edit/%s/%s?from_base_branch=%s", user, repo, branch, filePath, branch), editRequestForm)
-		resp = session.MakeRequest(t, req, http.StatusOK)
-		assert.Equal(t, fmt.Sprintf("/%s/%s/compare/%s...%s/%s-1:%s", owner, repo, branch, user, repo, newBranchName), test.RedirectURL(resp))
-
-		// check the file in the fork's branch is changed
-		req = NewRequest(t, "GET", fmt.Sprintf("/%s/%s-1/src/branch/%s/%s", user, repo, newBranchName, filePath))
-		resp = session.MakeRequest(t, req, http.StatusOK)
-		assert.Contains(t, resp.Body.String(), "new content in fork")
 	})
 }
 

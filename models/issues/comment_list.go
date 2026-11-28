@@ -73,74 +73,6 @@ func (comments CommentList) loadLabels(ctx context.Context) error {
 	return nil
 }
 
-func (comments CommentList) getMilestoneIDs() []int64 {
-	return container.FilterSlice(comments, func(comment *Comment) (int64, bool) {
-		return comment.MilestoneID, comment.MilestoneID > 0
-	})
-}
-
-func (comments CommentList) loadMilestones(ctx context.Context) error {
-	if len(comments) == 0 {
-		return nil
-	}
-
-	milestoneIDs := comments.getMilestoneIDs()
-	if len(milestoneIDs) == 0 {
-		return nil
-	}
-
-	milestoneMaps := make(map[int64]*Milestone, len(milestoneIDs))
-	err := db.QueryAndProcessByChunk(milestoneIDs, func(chunk []int64) (out []*Milestone, err error) {
-		err = db.GetEngine(ctx).In("id", chunk).Find(&out)
-		return out, err
-	}, func(milestone *Milestone) error {
-		milestoneMaps[milestone.ID] = milestone
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-
-	for _, comment := range comments {
-		comment.Milestone = milestoneMaps[comment.MilestoneID]
-	}
-	return nil
-}
-
-func (comments CommentList) getOldMilestoneIDs() []int64 {
-	return container.FilterSlice(comments, func(comment *Comment) (int64, bool) {
-		return comment.OldMilestoneID, comment.OldMilestoneID > 0
-	})
-}
-
-func (comments CommentList) loadOldMilestones(ctx context.Context) error {
-	if len(comments) == 0 {
-		return nil
-	}
-
-	milestoneIDs := comments.getOldMilestoneIDs()
-	if len(milestoneIDs) == 0 {
-		return nil
-	}
-
-	milestoneMaps := make(map[int64]*Milestone, len(milestoneIDs))
-	err := db.QueryAndProcessByChunk(milestoneIDs, func(chunk []int64) (out []*Milestone, err error) {
-		err = db.GetEngine(ctx).In("id", chunk).Find(&out)
-		return out, err
-	}, func(milestone *Milestone) error {
-		milestoneMaps[milestone.ID] = milestone
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-
-	for _, issue := range comments {
-		issue.OldMilestone = milestoneMaps[issue.MilestoneID]
-	}
-	return nil
-}
-
 func (comments CommentList) getAssigneeIDs() []int64 {
 	return container.FilterSlice(comments, func(comment *Comment) (int64, bool) {
 		return comment.AssigneeID, comment.AssigneeID > 0
@@ -446,14 +378,6 @@ func (comments CommentList) LoadAttributes(ctx context.Context) (err error) {
 	}
 
 	if err = comments.loadLabels(ctx); err != nil {
-		return err
-	}
-
-	if err = comments.loadMilestones(ctx); err != nil {
-		return err
-	}
-
-	if err = comments.loadOldMilestones(ctx); err != nil {
 		return err
 	}
 

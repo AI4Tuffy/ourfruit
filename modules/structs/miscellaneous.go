@@ -35,11 +35,6 @@ type MarkupOption struct {
 	//
 	// in: body
 	Context string
-	// Is it a wiki page? (use mode=wiki instead)
-	//
-	// Deprecated: true
-	// in: body
-	Wiki bool
 	// File path for detecting extension in file mode
 	//
 	// in: body
@@ -65,11 +60,6 @@ type MarkdownOption struct {
 	//
 	// in: body
 	Context string
-	// Is it a wiki page? (use mode=wiki instead)
-	//
-	// Deprecated: true
-	// in: body
-	Wiki bool
 }
 
 // MarkdownRender is a rendered markdown document

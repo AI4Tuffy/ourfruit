@@ -6,9 +6,7 @@ package repo
 import (
 	"testing"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
-	actions_module "github.com/AI4Tuffy/ourfruit/modules/actions"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/translation"
 
@@ -20,12 +18,12 @@ func TestGroupStatusChecks(t *testing.T) {
 	checkData := &pullCommitStatusCheckData{}
 	checkData.groupStatuses([]*git_model.CommitStatus{
 		{ID: 1, Context: "lint", State: commitstatus.CommitStatusFailure},
-		{ID: 3, Context: "running", State: commitstatus.CommitStatusPending},
+		{ID: 3, Context: "running", State: commitstatus.CommitStatusRunning},
 		{ID: 4, Context: "test", State: commitstatus.CommitStatusSuccess},
 		{ID: 6, Context: "docs", State: commitstatus.CommitStatusSkipped},
 		{ID: 7, Context: "CI10", State: commitstatus.CommitStatusPending},
 		{ID: 8, Context: "ci2", State: commitstatus.CommitStatusPending},
-	}, []string{"[Cc][Ii]*", "missing", "missing*", "test"}, actions_module.CommitActionsStatusMap{3: actions_model.StatusRunning}, translation.MockLocale{})
+	}, []string{"[Cc][Ii]*", "missing", "missing*", "test"}, translation.MockLocale{})
 
 	require.Len(t, checkData.StatusCheckGroups, 5)
 	assert.Equal(t, statusCheckPending, checkData.StatusCheckGroups[1].CheckKind)
@@ -38,7 +36,6 @@ func TestGroupStatusChecks(t *testing.T) {
 		StatusState: commitstatus.CommitStatusPending, IsRequired: true,
 	}, checkData.StatusCheckGroups[1].StatusChecks[2])
 	assert.False(t, checkData.StatusCheckGroups[0].StatusChecks[0].IsRequired)
-	assert.Equal(t, "running", checkData.StatusCheckGroups[2].StatusChecks[0].ActionStatus)
 	assert.True(t, checkData.StatusCheckGroups[4].StatusChecks[0].IsRequired)
 	assert.EqualValues(t, "repo.pulls.status_checks_count_1:repo.pulls.status_checks_failing:1, repo.pulls.status_checks_pending:2, repo.pulls.status_checks_in_progress:1, repo.pulls.status_checks_skipped:1, repo.pulls.status_checks_expected:2, repo.pulls.status_checks_successful:1", checkData.StatusChecksSection(translation.MockLocale{}).SectionDetails[0])
 
@@ -46,15 +43,10 @@ func TestGroupStatusChecks(t *testing.T) {
 	externalData.groupStatuses([]*git_model.CommitStatus{
 		{ID: 1, Context: "external", State: commitstatus.CommitStatusRunning},
 		{ID: 2, Context: "custom", State: "stage-1"},
-	}, nil, nil, translation.MockLocale{})
+	}, nil, translation.MockLocale{})
 	assert.False(t, externalData.AllPassed())
 	assert.Equal(t, 1, externalData.count(statusCheckInProgress))
 	assert.Equal(t, 1, externalData.count(statusCheckPending))
-
-	approvalData := &pullCommitStatusCheckData{RequireApprovalRunCount: 1}
-	approvalData.groupStatuses([]*git_model.CommitStatus{{ID: 1, Context: "lint", State: commitstatus.CommitStatusSuccess}}, nil, nil, translation.MockLocale{})
-	assert.False(t, approvalData.AllPassed())
-	assert.Equal(t, "octicon-alert-fill", approvalData.StatusChecksSection(translation.MockLocale{}).StatusIcon)
 
 	assert.Equal(t, []statusCheckProgressSegment{
 		{StrokeClass: "tw-stroke-green", DashLength: 19, DashOffset: -2.5},

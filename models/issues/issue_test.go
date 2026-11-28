@@ -17,7 +17,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
@@ -155,12 +154,6 @@ func TestIssueQueries(t *testing.T) {
 			},
 			{
 				issues_model.IssuesOptions{
-					MilestoneIDs: []int64{1},
-				},
-				[]int64{2},
-			},
-			{
-				issues_model.IssuesOptions{
 					SubscriberID: 11,
 				},
 				[]int64{11, 5, 9, 8, 3, 2, 1},
@@ -183,13 +176,6 @@ func TestIssueQueries(t *testing.T) {
 				}
 			}
 		}
-	})
-
-	t.Run("Issue_loadTotalTimes", func(t *testing.T) {
-		ms, err := issues_model.GetIssueByID(t.Context(), 2)
-		assert.NoError(t, err)
-		assert.NoError(t, ms.LoadTotalTimes(t.Context()))
-		assert.Equal(t, int64(3682), ms.TotalTrackedTime)
 	})
 
 	t.Run("Issue_ResolveMentions", func(t *testing.T) {
@@ -220,24 +206,6 @@ func TestIssueQueries(t *testing.T) {
 		testSuccess("org17", "big_test_private_4", "user20", []string{"user5"}, []int64{})
 		// Private repo, whole team
 		testSuccess("org17", "big_test_private_4", "user15", []string{"org17/owners"}, []int64{18})
-	})
-
-	t.Run("MilestoneList_LoadTotalTrackedTimes", func(t *testing.T) {
-		miles := issues_model.MilestoneList{
-			unittest.AssertExistsAndLoadBean(t, &issues_model.Milestone{ID: 1}),
-		}
-
-		assert.NoError(t, miles.LoadTotalTrackedTimes(t.Context()))
-
-		assert.Equal(t, int64(3682), miles[0].TotalTrackedTime)
-	})
-
-	t.Run("LoadTotalTrackedTime", func(t *testing.T) {
-		milestone := unittest.AssertExistsAndLoadBean(t, &issues_model.Milestone{ID: 1})
-
-		assert.NoError(t, milestone.LoadTotalTrackedTime(t.Context()))
-
-		assert.Equal(t, int64(3682), milestone.TotalTrackedTime)
 	})
 
 	t.Run("CountIssues", func(t *testing.T) {
@@ -381,7 +349,6 @@ func TestCorrectIssueStats(t *testing.T) {
 
 func TestIssueLoadAttributes(t *testing.T) {
 	assert.NoError(t, unittest.PrepareTestDatabase())
-	setting.Service.EnableTimetracking = true
 
 	issueList := issues_model.IssueList{
 		unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1}),
@@ -401,9 +368,6 @@ func TestIssueLoadAttributes(t *testing.T) {
 		if issue.AssigneeID > 0 {
 			assert.Equal(t, issue.AssigneeID, issue.Assignee.ID)
 		}
-		if issue.MilestoneID > 0 {
-			assert.Equal(t, issue.MilestoneID, issue.Milestone.ID)
-		}
 		if issue.IsPull {
 			assert.Equal(t, issue.ID, issue.PullRequest.IssueID)
 		}
@@ -412,13 +376,6 @@ func TestIssueLoadAttributes(t *testing.T) {
 		}
 		for _, comment := range issue.Comments {
 			assert.Equal(t, issue.ID, comment.IssueID)
-		}
-		if issue.ID == int64(1) {
-			assert.Equal(t, int64(400), issue.TotalTrackedTime)
-			assert.NotEmpty(t, issue.Projects)
-			assert.Equal(t, int64(1), issue.Projects[0].ID)
-		} else {
-			assert.Empty(t, issue.Projects)
 		}
 	}
 }
@@ -429,8 +386,6 @@ func assertCreateIssues(t *testing.T, isPull bool) {
 	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{Name: reponame})
 	owner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
 	label := unittest.AssertExistsAndLoadBean(t, &issues_model.Label{ID: 1})
-	milestone := unittest.AssertExistsAndLoadBean(t, &issues_model.Milestone{ID: 1})
-	assert.EqualValues(t, 1, milestone.ID)
 	reaction := &issues_model.Reaction{
 		Type:   "heart",
 		UserID: owner.ID,
@@ -438,17 +393,16 @@ func assertCreateIssues(t *testing.T, isPull bool) {
 
 	title := "issuetitle1"
 	is := &issues_model.Issue{
-		RepoID:      repo.ID,
-		MilestoneID: milestone.ID,
-		Repo:        repo,
-		Title:       title,
-		Content:     "issuecontent1",
-		IsPull:      isPull,
-		PosterID:    owner.ID,
-		Poster:      owner,
-		IsClosed:    true,
-		Labels:      []*issues_model.Label{label},
-		Reactions:   []*issues_model.Reaction{reaction},
+		RepoID:    repo.ID,
+		Repo:      repo,
+		Title:     title,
+		Content:   "issuecontent1",
+		IsPull:    isPull,
+		PosterID:  owner.ID,
+		Poster:    owner,
+		IsClosed:  true,
+		Labels:    []*issues_model.Label{label},
+		Reactions: []*issues_model.Reaction{reaction},
 	}
 	err := issues_model.InsertIssues(t.Context(), is)
 	assert.NoError(t, err)

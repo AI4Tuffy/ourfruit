@@ -29,10 +29,6 @@ type IndexerData struct {
 	IsArchived         bool               `json:"is_archived"`
 	LabelIDs           []int64            `json:"label_ids"`
 	NoLabel            bool               `json:"no_label"` // True if LabelIDs is empty
-	MilestoneID        int64              `json:"milestone_id"`
-	ProjectIDs         []int64            `json:"project_ids"`
-	NoProject          bool               `json:"no_project"`                   // True if ProjectIDs is empty
-	ProjectColumnMap   map[int64]int64    `json:"project_column_map,omitempty"` // Maps project ID to column ID for each project the issue is in
 	PosterID           int64              `json:"poster_id"`
 	AssigneeIDs        []int64            `json:"assignee_ids"`
 	NoAssignee         bool               `json:"no_assignee"` // True if the issue has no assignees
@@ -93,11 +89,6 @@ type SearchOptions struct {
 	ExcludedLabelIDs    []int64 // labels the issues don't have
 	IncludedAnyLabelIDs []int64 // labels the issues have at least one. It will be ignored if IncludedLabelIDs is not empty. It's an uncommon filter, but it has been supported accidentally by issues.IssuesOptions.IncludedLabelNames.
 	NoLabelOnly         bool    // if the issues have no label, if true, IncludedLabelIDs and ExcludedLabelIDs, IncludedAnyLabelIDs will be ignored
-
-	MilestoneIDs []int64 // milestones the issues have
-
-	ProjectIDs    []int64 // project the issues belong to. FIXME: ISSUE-MULTIPLE-PROJECTS-FILTER: no multiple project filter support yet. Search logic is wrong.
-	NoProjectOnly bool    // if the issues have no project, if true, ProjectIDs will be ignored
 
 	PosterID   string // poster of the issues, a user ID
 	AssigneeID string // assignee of the issues, "(none)" or "(any)" or a user ID

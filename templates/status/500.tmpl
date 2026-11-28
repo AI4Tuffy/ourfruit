@@ -30,7 +30,7 @@
 			</div>
 		</nav>
 		<div class="divider tw-my-0"></div>
-		<div role="main" class="page-content status-page-500">
+		<main class="page-content status-page-500">
 			<div class="ui container" >
 				{{template "base/alert" .}}
 				<div class="status-page-error">
@@ -47,7 +47,7 @@
 					</div>
 				</div>
 			</div>
-		</div>
+		</main>
 	</div>
 
 	{{/* When a sub-template triggers an 500 error, its parent template has been partially rendered, then the 500 page

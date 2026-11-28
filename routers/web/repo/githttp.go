@@ -91,14 +91,8 @@ func httpBase(ctx *context.Context, optGitService ...string) *serviceHandler {
 		accessMode = perm.AccessModeWrite
 	}
 
-	isWiki := false
 	unitType := unit.TypeCode
 	repoName := strings.TrimSuffix(ctx.PathParam("reponame"), ".git")
-	if strings.HasSuffix(repoName, ".wiki") {
-		isWiki = true
-		unitType = unit.TypeWiki
-		repoName = repoName[:len(repoName)-5]
-	}
 
 	owner := ctx.ContextUser
 	if !owner.IsOrganization() && !owner.IsActive {
@@ -183,10 +177,7 @@ func httpBase(ctx *context.Context, optGitService ...string) *serviceHandler {
 		}
 
 		if repoExist {
-			// Only the main code repo accepts refs/for pushes, so wiki pushes must keep write checks.
-			if !isWiki {
-				accessMode = perm.AccessModeRead
-			}
+			accessMode = perm.AccessModeRead
 
 			p, err := access_model.GetDoerRepoPermission(ctx, repo, ctx.Doer)
 			if err != nil {
@@ -217,11 +208,6 @@ func httpBase(ctx *context.Context, optGitService ...string) *serviceHandler {
 			return nil
 		}
 
-		if isWiki { // you cannot send wiki operation before create the repository
-			ctx.PlainText(http.StatusNotFound, "Repository not found")
-			return nil
-		}
-
 		if owner.IsOrganization() && !setting.Repository.EnablePushCreateOrg {
 			ctx.PlainText(http.StatusForbidden, "Push to create is not enabled for organizations.")
 			return nil
@@ -245,24 +231,12 @@ func httpBase(ctx *context.Context, optGitService ...string) *serviceHandler {
 		}
 	}
 
-	if isWiki {
-		// Ensure the wiki is enabled before we allow access to it
-		if _, err := repo.GetUnit(ctx, unit.TypeWiki); err != nil {
-			if repo_model.IsErrUnitTypeNotExist(err) {
-				ctx.PlainText(http.StatusForbidden, "repository wiki is disabled")
-				return nil
-			}
-			ctx.ServerErrorAuto(err)
-			return nil
-		}
-	}
-
 	var environ []string
 	if !isPull {
-		environ = repo_module.DoerPushingEnvironment(ctx.Doer, repo, isWiki)
+		environ = repo_module.DoerPushingEnvironment(ctx.Doer, repo)
 	}
 
-	return &serviceHandler{serviceType, repo, isWiki, environ}
+	return &serviceHandler{serviceType, repo, environ}
 }
 
 var (
@@ -308,14 +282,10 @@ type serviceHandler struct {
 	serviceType string
 
 	repo    *repo_model.Repository
-	isWiki  bool
 	environ []string
 }
 
 func (h *serviceHandler) getStorageRepo() git.RepositoryFacade {
-	if h.isWiki {
-		return h.repo.WikiStorageRepo()
-	}
 	return h.repo.CodeStorageRepo()
 }
 
@@ -503,11 +473,7 @@ func GetInfoRefs(ctx *context.Context) {
 	if !repoExists {
 		ctx.Resp.WriteHeader(http.StatusOK)
 		// error-line = PKT-LINE("ERR" SP explanation-text)
-		errMsg := "repository doesn't exist"
-		if h.isWiki {
-			errMsg = "wiki doesn't exist, please initialize the wiki by creating a new page first"
-		}
-		_ = pktLineWriteText(ctx.Resp, "ERR "+errMsg)
+		_ = pktLineWriteText(ctx.Resp, "ERR repository doesn't exist")
 		return
 	}
 

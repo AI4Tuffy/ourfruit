@@ -34,17 +34,3 @@ type swaggerResponseGPGKeyList struct {
 	// in:body
 	Body []api.GPGKey `json:"body"`
 }
-
-// DeployKey
-// swagger:response DeployKey
-type swaggerResponseDeployKey struct {
-	// in:body
-	Body api.DeployKey `json:"body"`
-}
-
-// DeployKeyList
-// swagger:response DeployKeyList
-type swaggerResponseDeployKeyList struct {
-	// in:body
-	Body []api.DeployKey `json:"body"`
-}

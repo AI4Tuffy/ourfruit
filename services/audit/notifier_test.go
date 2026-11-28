@@ -8,7 +8,6 @@ import (
 
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -47,10 +46,6 @@ func TestAuditNotifier(t *testing.T) {
 				notifier.NewPullRequest(ctx, &issues_model.PullRequest{ID: 11, Issue: &issues_model.Issue{ID: 12, Index: 6, Title: "PR title", Poster: doer, Repo: repo, IsPull: true}}, nil)
 			},
 			audit_model.Event{Action: audit_model.PullRequestCreate, Origin: audit_model.OriginUI},
-		},
-		{
-			func() { notifier.NewWikiPage(ctx, doer, repo, "Home", "") },
-			audit_model.Event{Action: audit_model.WikiPageCreate, Origin: audit_model.OriginUI},
 		},
 		{
 			func() { notifier.CreateRepository(ctx, doer, doer, repo) },
@@ -95,11 +90,6 @@ func TestAuditNotifier(t *testing.T) {
 
 	notifier.DeleteRef(ctx, doer, repo, git.RefNameFromBranch("feature"))
 	unittest.AssertCount(t, &audit_model.Event{Action: audit_model.RepositoryTagRemove}, 1)
-
-	org := &user_model.User{ID: 3, Name: "org3", Type: user_model.UserTypeOrganization}
-	impersonatedCtx := WithImpersonator(ctx, &user_model.User{ID: 1, Name: "admin"})
-	notifier.PackageDelete(impersonatedCtx, doer, &packages_model.PackageDescriptor{Owner: org, Package: &packages_model.Package{Name: "pkg"}, Version: &packages_model.PackageVersion{Version: "1.0.0"}})
-	unittest.AssertExistsAndLoadBean(t, &audit_model.Event{Action: audit_model.OrganizationPackageRemove, ActorID: doer.ID, ImpersonatorID: 1, ScopeType: audit_model.ScopeOrganization, ScopeID: org.ID})
 
 	notifier.PullRequestReview(ctx, pr, &issues_model.Review{ID: 21, Type: issues_model.ReviewTypeApprove, Reviewer: doer}, &issues_model.Comment{ID: 31}, nil)
 	assert.JSONEq(t, `{"pull_request":"#7","comment_id":31,"review_id":21,"review_type":"approve"}`, unittest.AssertExistsAndLoadBean(t, &audit_model.Event{

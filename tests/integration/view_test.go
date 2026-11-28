@@ -55,17 +55,6 @@ func testRenderFileSVGIsInImgTag(t *testing.T) {
 func testCommitListActions(t *testing.T) {
 	session := loginUser(t, "user2")
 
-	t.Run("WikiRevisionList", func(t *testing.T) {
-		defer tests.PrintCurrentTest(t)()
-
-		req := NewRequest(t, "GET", "/user2/repo1/wiki/Home?action=_revision")
-		resp := session.MakeRequest(t, req, http.StatusOK)
-		htmlDoc := NewHTMLParser(t, resp.Body)
-		AssertHTMLElement(t, htmlDoc, ".commit-list .copy-commit-id", true)
-		AssertHTMLElement(t, htmlDoc, `.commit-list .view-single-diff`, false)
-		AssertHTMLElement(t, htmlDoc, `.commit-list .view-commit-path`, false)
-	})
-
 	t.Run("RepoCommitList", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
 

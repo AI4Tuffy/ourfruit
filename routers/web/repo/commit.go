@@ -285,17 +285,7 @@ func Diff(ctx *context.Context) {
 		DiffStyle:     GetDiffViewStyle(ctx),
 		AfterCommitID: commitID,
 	}
-	gitRepo := ctx.Repo.GitRepo // don't access ctx.Repo.GitRepo anymore, because it might not be right for wiki repo
-
-	if ctx.Data["PageIsWiki"] != nil {
-		var err error
-		gitRepo, err = git.RepositoryFromRequestContextOrOpen(ctx, ctx.Repo.Repository.WikiStorageRepo())
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		diffBlobExcerptData.BaseLink = ctx.Repo.RepoLink + "/wiki/blob_excerpt"
-	}
+	gitRepo := ctx.Repo.GitRepo
 
 	commit, err := gitRepo.GetCommit(ctx, commitID)
 	if err != nil {
@@ -423,21 +413,10 @@ func Diff(ctx *context.Context) {
 
 // RawDiff dumps diff results of repository in given commit ID to io.Writer
 func RawDiff(ctx *context.Context) {
-	var gitRepo *git.Repository
-	if ctx.Data["PageIsWiki"] != nil {
-		wikiRepo, err := git.OpenRepository(ctx, ctx.Repo.Repository.WikiStorageRepo())
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		defer wikiRepo.Close()
-		gitRepo = wikiRepo
-	} else {
-		gitRepo = ctx.Repo.GitRepo
-		if gitRepo == nil {
-			ctx.ServerErrorAuto(fmt.Errorf("no open git repo for '%s'", ctx.Repo.Repository.FullName()))
-			return
-		}
+	gitRepo := ctx.Repo.GitRepo
+	if gitRepo == nil {
+		ctx.ServerErrorAuto(fmt.Errorf("no open git repo for '%s'", ctx.Repo.Repository.FullName()))
+		return
 	}
 	if err := git.GetRawDiff(ctx,
 		gitRepo,

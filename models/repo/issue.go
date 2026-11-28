@@ -7,26 +7,13 @@ import (
 	"context"
 
 	"github.com/AI4Tuffy/ourfruit/models/unit"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
-// CanEnableTimetracker returns true when the server admin enabled time tracking
-// This overrules IsTimetrackerEnabled
-func (repo *Repository) CanEnableTimetracker() bool {
-	return setting.Service.EnableTimetracking
-}
-
-func (repo *Repository) IsTimetrackerEnabled(ctx context.Context) bool {
-	if !setting.Service.EnableTimetracking {
+// IsDependenciesEnabled returns if dependencies are enabled and returns the setting (allowed to use only internal or both internal and external)
+func (repo *Repository) IsDependenciesEnabled(ctx context.Context) bool {
+	u, err := repo.GetUnit(ctx, unit.TypeIssues)
+	if err != nil {
 		return false
 	}
-	return repo.MustGetUnit(ctx, unit.TypeIssues).IssuesConfig().EnableTimetracker
-}
-
-func (repo *Repository) AllowOnlyContributorsToTrackTime(ctx context.Context) bool {
-	return repo.MustGetUnit(ctx, unit.TypeIssues).IssuesConfig().AllowOnlyContributorsToTrackTime
-}
-
-func (repo *Repository) IsDependenciesEnabled(ctx context.Context) bool {
-	return repo.MustGetUnit(ctx, unit.TypeIssues).IssuesConfig().EnableDependencies
+	return u.IssuesConfig().EnableDependencies
 }

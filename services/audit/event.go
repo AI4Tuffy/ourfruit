@@ -110,7 +110,7 @@ func getOrigin(ctx context.Context) audit_model.Origin {
 // template, so every key a template names must be passed here.
 //
 //	audit.Record(ctx, audit_model.RepositoryArchive, repo)
-//	audit.Record(ctx, audit_model.RepositoryDeployKeyAdd, repo, "deploy_key", key.Name)
+//	audit.Record(ctx, audit_model.RepositoryWebhookAdd, repo, "webhook", webhook.URL)
 func Record(ctx context.Context, action audit_model.Action, scope any, metadata ...any) {
 	RecordAs(ctx, doerFromContext(ctx), action, scope, metadata...)
 }

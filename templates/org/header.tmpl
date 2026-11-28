@@ -26,7 +26,7 @@
 				<div class="flex-text-block">{{svg "octicon-location"}} <span>{{.Org.Location}}</span></div>
 			{{end}}
 			{{if .Org.Website}}
-				<div class="flex-text-block">{{svg "octicon-link"}} <a class="muted" target="_blank" rel="me" href="{{.Org.Website}}">{{.Org.Website}}</a></div>
+				<div class="flex-text-block">{{svg "octicon-link"}} <a class="muted" target="_blank" rel="me noopener noreferrer" href="{{.Org.Website}}">{{.Org.Website}}</a></div>
 			{{end}}
 			{{if and .IsSigned .Org.Email}}
 				<div class="flex-text-block">{{svg "octicon-mail"}} <a class="muted" href="mailto:{{.Org.Email}}">{{.Org.Email}}</a></div>

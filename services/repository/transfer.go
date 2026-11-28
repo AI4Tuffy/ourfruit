@@ -8,14 +8,12 @@ import (
 	"fmt"
 	"strings"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -105,11 +103,10 @@ func isRepositoryModelOrDirExist(ctx context.Context, u *user_model.User, repoNa
 // transferOwnership transfers all corresponding repository items from old user to new one.
 func transferOwnership(ctx context.Context, doer *user_model.User, newOwnerName string, repo *repo_model.Repository, teams []*organization.Team) (err error) {
 	repoRenamed := false
-	wikiRenamed := false
 	oldOwnerName := doer.Name
 
 	defer func() {
-		if !repoRenamed && !wikiRenamed {
+		if !repoRenamed {
 			return
 		}
 
@@ -124,14 +121,6 @@ func transferOwnership(ctx context.Context, doer *user_model.User, newOwnerName 
 			to := gitrepo.CodeRepoByName(oldOwnerName, repo.Name)
 			if err := git.RenameRepository(ctx, from, to); err != nil {
 				log.Error("Unable to revert repository %s/%s to %s/%s: %v", newOwnerName, repo.Name, oldOwnerName, repo.Name, err)
-			}
-		}
-
-		if wikiRenamed {
-			from := gitrepo.WikiRepoByName(newOwnerName, repo.Name)
-			to := gitrepo.WikiRepoByName(oldOwnerName, repo.Name)
-			if err := git.RenameRepository(ctx, from, to); err != nil {
-				log.Error("Unable to revert wiki repository %s/%s to %s/%s: %v", newOwnerName, repo.Name, oldOwnerName, repo.Name, err)
 			}
 		}
 
@@ -216,20 +205,6 @@ func transferOwnership(ctx context.Context, doer *user_model.User, newOwnerName 
 		if err := organization.RemoveOrgRepo(ctx, oldOwner.ID, repo.ID); err != nil {
 			return fmt.Errorf("removeOrgRepo: %w", err)
 		}
-
-		// Remove project's issues that belong to old organization's projects, this intentionally doesn't trigger project workflows
-		projects, err := project_model.GetAllProjectsIDsByOwnerIDAndType(ctx, oldOwner.ID, project_model.TypeOrganization)
-		if err != nil {
-			return fmt.Errorf("Unable to find old org projects: %w", err)
-		}
-		issues, err := issues_model.GetIssueIDsByRepoID(ctx, repo.ID)
-		if err != nil {
-			return fmt.Errorf("Unable to find repo's issues: %w", err)
-		}
-		err = project_model.DeleteAllProjectIssueByIssueIDsAndProjectIDs(ctx, issues, projects)
-		if err != nil {
-			return fmt.Errorf("Unable to delete project's issues: %w", err)
-		}
 	}
 
 	if newOwner.IsOrganization() {
@@ -247,23 +222,6 @@ func transferOwnership(ctx context.Context, doer *user_model.User, newOwnerName 
 	} else if err := access_model.RecalculateAccesses(ctx, repo); err != nil {
 		// Organization called this in addRepository method.
 		return fmt.Errorf("recalculateAccesses: %w", err)
-	}
-
-	// Remove repository from old owner's Actions AllowedCrossRepoIDs if present
-	if oldActionsCfg, err := actions_model.GetOwnerActionsConfig(ctx, oldOwner.ID); err == nil {
-		newAllowedCrossRepoIDs := util.SliceRemoveAll(oldActionsCfg.AllowedCrossRepoIDs, repo.ID)
-		if len(newAllowedCrossRepoIDs) != len(oldActionsCfg.AllowedCrossRepoIDs) {
-			oldActionsCfg.AllowedCrossRepoIDs = newAllowedCrossRepoIDs
-			if err := actions_model.SetOwnerActionsConfig(ctx, oldOwner.ID, oldActionsCfg); err != nil {
-				return fmt.Errorf("SetOwnerActionsConfig: %w", err)
-			}
-		}
-	} else {
-		return fmt.Errorf("GetOwnerActionsConfig: %w", err)
-	}
-
-	if err := actions_model.RemoveOwnerScopedWorkflowSources(ctx, repo.ID); err != nil {
-		return fmt.Errorf("transferOwnership: %w", err)
 	}
 
 	// Update repository count.
@@ -316,19 +274,6 @@ func transferOwnership(ctx context.Context, doer *user_model.User, newOwnerName 
 		return fmt.Errorf("rename repository directory: %w", err)
 	}
 	repoRenamed = true
-
-	// Rename remote wiki repository to new path and delete local copy.
-	oldWikiRepo := gitrepo.WikiRepoByName(oldOwner.Name, repo.Name)
-	if isExist, err := git.IsRepositoryExist(ctx, oldWikiRepo); err != nil {
-		log.Error("Unable to check if wiki of repo %s/%s exists. Error: %v", oldOwner.Name, repo.Name, err)
-		return err
-	} else if isExist {
-		newWikiRepo := gitrepo.WikiRepoByName(newOwner.Name, repo.Name)
-		if err := git.RenameRepository(ctx, oldWikiRepo, newWikiRepo); err != nil {
-			return fmt.Errorf("rename repository wiki: %w", err)
-		}
-		wikiRenamed = true
-	}
 
 	if err := repo_model.DeleteRepositoryTransfer(ctx, repo.ID); err != nil {
 		return fmt.Errorf("deleteRepositoryTransfer: %w", err)
@@ -396,13 +341,6 @@ func changeRepositoryName(ctx context.Context, repo *repo_model.Repository, newR
 		return fmt.Errorf("rename repository directory: %w", err)
 	}
 
-	if HasWiki(ctx, repo) {
-		newWikiRepo := gitrepo.WikiRepoByName(repo.OwnerName, newRepoName)
-		if err = git.RenameRepository(ctx, repo.WikiStorageRepo(), newWikiRepo); err != nil {
-			return fmt.Errorf("rename repository wiki: %w", err)
-		}
-	}
-
 	return db.WithTx(ctx, func(ctx context.Context) error {
 		return repo_model.NewRedirect(ctx, repo.Owner.ID, repo.ID, oldRepoName, newRepoName)
 	})
@@ -450,7 +388,7 @@ func StartRepositoryTransfer(ctx context.Context, doer, newOwner *user_model.Use
 		return err
 	}
 
-	if !doer.CanForkRepoIn(newOwner) {
+	if !doer.CanCreateRepoIn(newOwner) {
 		return LimitReachedError{Limit: newOwner.MaxCreationLimit()}
 	}
 

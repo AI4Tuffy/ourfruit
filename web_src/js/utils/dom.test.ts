@@ -1,9 +1,12 @@
 import {
   createElementFromAttrs, createElementFromHTML,
   queryElemChildren, querySingleVisibleElem,
-  protectMorphElements, recoverMorphElements,
-  toggleElem, morphElementWithProtection,
+  toggleElem,
 } from './dom.ts';
+import {
+  protectMorphElements, recoverMorphElements,
+  morphElementWithProtection,
+} from './morph.ts';
 
 test('createElementFromHTML', () => {
   expect(createElementFromHTML('<div></div>').ownerDocument).toBe(document);

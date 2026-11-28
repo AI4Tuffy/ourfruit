@@ -218,7 +218,6 @@ func (d *DiffLine) GetExpandDirection() string {
 
 type DiffBlobExcerptData struct {
 	BaseLink       string
-	IsWikiRepo     bool
 	PullIssueIndex int64
 	DiffStyle      string
 	AfterCommitID  string

@@ -158,17 +158,6 @@ func TestCombineLabelComments(t *testing.T) {
 				labelComment(1, "1", "kind/bug", 0, []*issues_model.Label{{Name: "reviewed/confirmed"}, {Name: "kind/feature"}}, nil),
 			},
 		},
-		{
-			name: "project workflow",
-			beforeCombined: []*issues_model.Comment{
-				{Type: issues_model.CommentTypeLabel, PosterID: 1, Content: "1", Label: &issues_model.Label{Name: "kind/bug"}},
-				{Type: issues_model.CommentTypeLabel, PosterID: 1, Content: "1", Label: &issues_model.Label{Name: "status/done"}, CommentMetaData: &issues_model.CommentMetaData{SpecialDoerName: issues_model.SpecialDoerNameProjectWorkflow}},
-			},
-			afterCombined: []*issues_model.Comment{
-				{Type: issues_model.CommentTypeLabel, PosterID: 1, Content: "1", Label: &issues_model.Label{Name: "kind/bug"}, AddedLabels: []*issues_model.Label{{Name: "kind/bug"}}},
-				{Type: issues_model.CommentTypeLabel, PosterID: 1, Content: "1", Label: &issues_model.Label{Name: "status/done"}, AddedLabels: []*issues_model.Label{{Name: "status/done"}}, CommentMetaData: &issues_model.CommentMetaData{SpecialDoerName: issues_model.SpecialDoerNameProjectWorkflow}},
-			},
-		},
 	}
 
 	for _, kase := range kases {
@@ -256,24 +245,5 @@ func TestIssueListsRespectUnitReadPermission(t *testing.T) {
 		for _, issue := range issues {
 			assert.Nil(t, issue.PullRequest, "pull request #%d listed", issue.Index)
 		}
-	})
-
-	t.Run("MilestoneIssuesAndPulls", func(t *testing.T) {
-		// milestone1 of repo1 only holds pull request #2
-		view := func(issuesOnly bool) issues_model.IssueList {
-			ctx, resp := issuesOnlyContext("user2/repo1/milestone/1")
-			if !issuesOnly {
-				contexttest.LoadRepo(t, ctx, 1) // restores the owner permission of user2
-			}
-			contexttest.LoadGitRepo(t, ctx)
-			defer ctx.Repo.GitRepo.Close()
-			ctx.SetPathParam("id", "1")
-			MilestoneIssuesAndPulls(ctx)
-			assert.Equal(t, http.StatusOK, resp.Code)
-			issues, _ := ctx.Data["Issues"].(issues_model.IssueList)
-			return issues
-		}
-		assert.Len(t, view(false), 1)
-		assert.Empty(t, view(true))
 	})
 }

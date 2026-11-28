@@ -16,12 +16,11 @@ func TestExploreUser(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 
 	t.Run("Repos", func(t *testing.T) {
-		req := NewRequest(t, "GET", "/explore/repos?q=TheKeyword&topic=1&language=TheLang")
+		req := NewRequest(t, "GET", "/explore/repos?q=TheKeyword&topic=1")
 		resp := MakeRequest(t, req, http.StatusOK)
 		respStr := resp.Body.String()
 
 		assert.Contains(t, respStr, `<input type="hidden" name="topic" value="true">`)
-		assert.Contains(t, respStr, `<input type="hidden" name="language" value="TheLang">`)
 		assert.Contains(t, respStr, `<input type="search" name="q" value="TheKeyword"`)
 	})
 

@@ -60,9 +60,6 @@ func isRoutePathExpensive(routePattern string) bool {
 		"/{username}/{reponame}/pulls",
 		"/{username}/{reponame}/{type:pulls}",
 
-		// wiki
-		"/{username}/{reponame}/wiki/",
-
 		// activity
 		"/{username}/{reponame}/activity/",
 	}

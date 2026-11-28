@@ -18,8 +18,6 @@ type RepoIndexerType int //revive:disable-line:exported
 const (
 	// RepoIndexerTypeCode code indexer
 	RepoIndexerTypeCode RepoIndexerType = iota // 0
-	// RepoIndexerTypeStats repository stats indexer
-	RepoIndexerTypeStats // 1
 )
 
 // RepoIndexerStatus status of a repo's entry in the repo indexer
@@ -64,15 +62,8 @@ func GetUnindexedRepos(ctx context.Context, indexerType RepoIndexerType, maxRepo
 
 // GetIndexerStatus loads repo codes indxer status
 func GetIndexerStatus(ctx context.Context, repo *Repository, indexerType RepoIndexerType) (*RepoIndexerStatus, error) {
-	switch indexerType {
-	case RepoIndexerTypeCode:
-		if repo.CodeIndexerStatus != nil {
-			return repo.CodeIndexerStatus, nil
-		}
-	case RepoIndexerTypeStats:
-		if repo.StatsIndexerStatus != nil {
-			return repo.StatsIndexerStatus, nil
-		}
+	if indexerType == RepoIndexerTypeCode && repo.CodeIndexerStatus != nil {
+		return repo.CodeIndexerStatus, nil
 	}
 	status := &RepoIndexerStatus{RepoID: repo.ID}
 	if has, err := db.GetEngine(ctx).Where("`indexer_type` = ?", indexerType).Get(status); err != nil {
@@ -81,11 +72,8 @@ func GetIndexerStatus(ctx context.Context, repo *Repository, indexerType RepoInd
 		status.IndexerType = indexerType
 		status.CommitSha = ""
 	}
-	switch indexerType {
-	case RepoIndexerTypeCode:
+	if indexerType == RepoIndexerTypeCode {
 		repo.CodeIndexerStatus = status
-	case RepoIndexerTypeStats:
-		repo.StatsIndexerStatus = status
 	}
 	return status, nil
 }

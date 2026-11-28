@@ -27,10 +27,6 @@ type Permission struct {
 // InternalTracker represents settings for internal tracker
 // swagger:model
 type InternalTracker struct {
-	// Enable time tracking (Built-in issue tracker)
-	EnableTimeTracker bool `json:"enable_time_tracker"`
-	// Let only contributors track time (Built-in issue tracker)
-	AllowOnlyContributorsToTrackTime bool `json:"allow_only_contributors_to_track_time"`
 	// Enable dependencies for issues and pull requests (Built-in issue tracker)
 	EnableIssueDependencies bool `json:"enable_issue_dependencies"`
 	// who is allowed to create issues: "reader" (default, any user with read access), "member" (must be a collaborator with read access) or "writer" (must be a collaborator with write access).
@@ -50,13 +46,6 @@ type ExternalTracker struct {
 	ExternalTrackerRegexpPattern string `json:"external_tracker_regexp_pattern"`
 }
 
-// ExternalWiki represents setting for external wiki
-// swagger:model
-type ExternalWiki struct {
-	// URL of external wiki.
-	ExternalWikiURL string `json:"external_wiki_url"`
-}
-
 // Repository represents a repository
 type Repository struct {
 	ID          int64  `json:"id"`
@@ -67,13 +56,10 @@ type Repository struct {
 	Empty       bool   `json:"empty"`
 	Private     bool   `json:"private"`
 	Fork        bool   `json:"fork"`
-	Template    bool   `json:"template"`
 	// the original repository if this repository is a fork, otherwise null
 	Parent              *Repository `json:"parent,omitempty"`
 	Mirror              bool        `json:"mirror"`
 	Size                int         `json:"size"`
-	Language            string      `json:"language"`
-	LanguagesURL        string      `json:"languages_url"`
 	HTMLURL             string      `json:"html_url"`
 	URL                 string      `json:"url"`
 	Link                string      `json:"link"`
@@ -101,14 +87,8 @@ type Repository struct {
 	HasIssues                     bool             `json:"has_issues"`
 	InternalTracker               *InternalTracker `json:"internal_tracker,omitempty"`
 	ExternalTracker               *ExternalTracker `json:"external_tracker,omitempty"`
-	HasWiki                       bool             `json:"has_wiki"`
-	ExternalWiki                  *ExternalWiki    `json:"external_wiki,omitempty"`
 	HasPullRequests               bool             `json:"has_pull_requests"`
-	HasProjects                   bool             `json:"has_projects"`
-	ProjectsMode                  string           `json:"projects_mode"`
 	HasReleases                   bool             `json:"has_releases"`
-	HasPackages                   bool             `json:"has_packages"`
-	HasActions                    bool             `json:"has_actions"`
 	IgnoreWhitespaceConflicts     bool             `json:"ignore_whitespace_conflicts"`
 	AllowMerge                    bool             `json:"allow_merge_commits"`
 	AllowRebase                   bool             `json:"allow_rebase"`
@@ -160,8 +140,6 @@ type CreateRepoOption struct {
 	IssueLabels string `json:"issue_labels" binding:"MaxSize(255)"`
 	// Initialize a working manuscript. Defaults to true. Set false for an empty repository before the first push.
 	AutoInit bool `json:"auto_init"`
-	// Whether the repository is template
-	Template bool `json:"template"`
 	// Gitignores to use
 	Gitignores string `json:"gitignores" binding:"MaxSize(1024)"`
 	// License to use
@@ -191,8 +169,6 @@ type EditRepoOption struct {
 	// Note: you will get a 422 error if the organization restricts changing repository visibility to organization
 	// owners and a non-owner tries to change the value of private.
 	Private *bool `json:"private,omitempty"`
-	// either `true` to make this repository a template or `false` to make it a normal repository
-	Template *bool `json:"template,omitempty"`
 	// either `true` to enable code for this repository or `false` to disable it.
 	HasCode *bool `json:"has_code,omitempty"`
 	// either `true` to enable issues for this repository or `false` to disable them.
@@ -201,24 +177,12 @@ type EditRepoOption struct {
 	InternalTracker *InternalTracker `json:"internal_tracker,omitempty"`
 	// set this structure to use external issue tracker
 	ExternalTracker *ExternalTracker `json:"external_tracker,omitempty"`
-	// either `true` to enable the wiki for this repository or `false` to disable it.
-	HasWiki *bool `json:"has_wiki,omitempty"`
-	// set this structure to use external wiki instead of internal
-	ExternalWiki *ExternalWiki `json:"external_wiki,omitempty"`
 	// sets the default branch for this repository.
 	DefaultBranch *string `json:"default_branch,omitempty"`
 	// either `true` to allow pull requests, or `false` to prevent pull request.
 	HasPullRequests *bool `json:"has_pull_requests,omitempty"`
-	// either `true` to enable project unit, or `false` to disable them.
-	HasProjects *bool `json:"has_projects,omitempty"`
-	// `repo` to only allow repo-level projects, `owner` to only allow owner projects, `all` to allow both.
-	ProjectsMode *string `json:"projects_mode,omitempty" binding:"In(repo,owner,all)"`
 	// either `true` to enable releases unit, or `false` to disable them.
 	HasReleases *bool `json:"has_releases,omitempty"`
-	// either `true` to enable packages unit, or `false` to disable them.
-	HasPackages *bool `json:"has_packages,omitempty"`
-	// either `true` to enable actions unit, or `false` to disable them.
-	HasActions *bool `json:"has_actions,omitempty"`
 	// either `true` to ignore whitespace for conflicts, or `false` to not ignore whitespace.
 	IgnoreWhitespaceConflicts *bool `json:"ignore_whitespace_conflicts,omitempty"`
 	// either `true` to allow merging pull requests with a merge commit, or `false` to prevent merging pull requests with merge commits.
@@ -263,38 +227,6 @@ type EditRepoOption struct {
 	MirrorPassword *string `json:"mirror_password,omitempty"`
 	// authentication token for the remote repository (mirrors)
 	MirrorToken *string `json:"mirror_token,omitempty"`
-}
-
-// GenerateRepoOption options when creating a repository using a template
-// swagger:model
-type GenerateRepoOption struct {
-	// the organization's name or individual user's name who will own the new repository
-	//
-	// required: true
-	Owner string `json:"owner"`
-	// required: true
-	// unique: true
-	Name string `json:"name" binding:"Required;AlphaDashDot;MaxSize(100)"`
-	// Default branch of the new repository
-	DefaultBranch string `json:"default_branch"`
-	// Description of the repository to create
-	Description string `json:"description" binding:"MaxSize(2048)"`
-	// Whether the repository is private
-	Private bool `json:"private"`
-	// include git content of default branch in template repo
-	GitContent bool `json:"git_content"`
-	// include topics in template repo
-	Topics bool `json:"topics"`
-	// include git hooks in template repo
-	GitHooks bool `json:"git_hooks"`
-	// include webhooks in template repo
-	Webhooks bool `json:"webhooks"`
-	// include avatar of the template repo
-	Avatar bool `json:"avatar"`
-	// include labels in template repo
-	Labels bool `json:"labels"`
-	// include protected branches in template repo
-	ProtectedBranch bool `json:"protected_branch"`
 }
 
 // CreateBranchRepoOption options when creating a branch in a repository
@@ -441,8 +373,6 @@ type MigrateRepoOptions struct {
 	LFSEndpoint    string `json:"lfs_endpoint"`
 	Private        bool   `json:"private"`
 	Description    string `json:"description" binding:"MaxSize(2048)"`
-	Wiki           bool   `json:"wiki"`
-	Milestones     bool   `json:"milestones"`
 	Labels         bool   `json:"labels"`
 	Issues         bool   `json:"issues"`
 	PullRequests   bool   `json:"pull_requests"`

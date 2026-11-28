@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -204,11 +203,5 @@ func (m *mailNotifier) NewRelease(ctx context.Context, _doer *user_model.User, r
 func (m *mailNotifier) RepoPendingTransfer(ctx context.Context, doer, newOwner *user_model.User, repo *repo_model.Repository) {
 	if err := SendRepoTransferNotifyMail(ctx, doer, newOwner, repo); err != nil {
 		log.Error("SendRepoTransferNotifyMail: %v", err)
-	}
-}
-
-func (m *mailNotifier) WorkflowRunStatusUpdate(ctx context.Context, repo *repo_model.Repository, sender *user_model.User, run *actions_model.ActionRun) {
-	if err := MailActionsTrigger(ctx, sender, repo, run); err != nil {
-		log.Error("MailActionsTrigger: %v", err)
 	}
 }

@@ -25,13 +25,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/translation"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/modules/web/routing"
-	actions_router "github.com/AI4Tuffy/ourfruit/routers/api/actions"
-	packages_router "github.com/AI4Tuffy/ourfruit/routers/api/packages"
 	apiv1 "github.com/AI4Tuffy/ourfruit/routers/api/v1"
 	"github.com/AI4Tuffy/ourfruit/routers/common"
 	"github.com/AI4Tuffy/ourfruit/routers/private"
 	web_routers "github.com/AI4Tuffy/ourfruit/routers/web"
-	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/auth"
 	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
@@ -43,14 +40,11 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/mailer"
 	mailer_incoming "github.com/AI4Tuffy/ourfruit/services/mailer/incoming"
 	markup_service "github.com/AI4Tuffy/ourfruit/services/markup"
-	mirror_service "github.com/AI4Tuffy/ourfruit/services/mirror"
 	"github.com/AI4Tuffy/ourfruit/services/oauth2_provider"
-	packages_spec "github.com/AI4Tuffy/ourfruit/services/packages/pkgspec"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	"github.com/AI4Tuffy/ourfruit/services/repository/archiver"
-	"github.com/AI4Tuffy/ourfruit/services/task"
 	"github.com/AI4Tuffy/ourfruit/services/uinotification"
 	user_service "github.com/AI4Tuffy/ourfruit/services/user"
 	"github.com/AI4Tuffy/ourfruit/services/webhook"
@@ -144,17 +138,14 @@ func InitWebInstalled(ctx context.Context) {
 	mustInitCtx(ctx, models.Init)
 	mustInitCtx(ctx, authmodel.Init)
 	mustInitCtx(ctx, repo_service.Init)
-	mustInit(packages_spec.InitManager)
 
 	// Booting long running goroutines.
-	mustInitCtx(ctx, gitproxy_service.Run) // must start before mirror/migration services spawn git
+	mustInitCtx(ctx, gitproxy_service.Run)
 	mustInit(indexer_service.Init)
 
-	mirror_service.InitSyncMirrors()
 	mustInit(webhook.Init)
 	mustInit(pull_service.Init)
 	mustInitCtx(ctx, automerge.Init)
-	mustInit(task.Init)
 	mustInit(websocket_service.Init)
 	mustInitCtx(ctx, mailer_incoming.Init)
 
@@ -165,8 +156,6 @@ func InitWebInstalled(ctx context.Context) {
 
 	auth.Init()
 	mustInit(svg.Init)
-
-	mustInitCtx(ctx, actions_service.Init)
 
 	mustInit(repo_service.InitLicenseClassifier)
 
@@ -186,27 +175,6 @@ func NormalRoutes() *web.Router {
 	r.Mount("/api/internal", private.Routes())
 
 	r.Post("/-/fetch-redirect", common.FetchRedirectDelegate)
-
-	if setting.Packages.Enabled {
-		// This implements package support for most package managers
-		r.Mount("/api/packages", packages_router.CommonRoutes())
-		// This implements the OCI API, this container registry "/v2" endpoint must be in the root of the site.
-		// If site admin deploys Gitea in a sub-path, they must configure their reverse proxy to map the "https://host/v2" endpoint to Gitea.
-		r.Mount("/v2", packages_router.ContainerRoutes())
-	}
-
-	if setting.Actions.Enabled {
-		prefix := "/api/actions"
-		r.Mount(prefix, actions_router.Routes(prefix))
-
-		// TODO: Pipeline api used for runner internal communication with gitea server. but only artifact is used for now.
-		// In Github, it uses ACTIONS_RUNTIME_URL=https://pipelines.actions.githubusercontent.com/fLgcSHkPGySXeIFrg8W8OBSfeg3b5Fls1A1CwX566g8PayEGlg/
-		// TODO: this prefix should be generated with a token string with runner ?
-		prefix = "/api/actions_pipeline"
-		r.Mount(prefix, actions_router.ArtifactsRoutes(prefix))
-		prefix = actions_router.ArtifactV4RouteBase
-		r.Mount(prefix, actions_router.ArtifactsV4Routes(prefix))
-	}
 
 	r.NotFound(func(w http.ResponseWriter, req *http.Request) {
 		defer routing.RecordFuncInfo(req.Context(), routing.GetFuncInfo(http.NotFound, "GlobalNotFound"))()

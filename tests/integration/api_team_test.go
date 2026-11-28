@@ -190,7 +190,7 @@ func TestAPITeam(t *testing.T) {
 			Name:                    "team2",
 			Description:             "team two",
 			IncludesAllRepositories: true,
-			UnitsMap:                map[string]string{"repo.code": "read", "repo.issues": "write", "repo.wiki": "none"},
+			UnitsMap:                map[string]string{"repo.code": "read", "repo.issues": "write"},
 			Visibility:              api.TeamVisibilityPrivate,
 		}
 		req = NewRequestWithJSON(t, "POST", fmt.Sprintf("/api/v1/orgs/%s/teams", org.Name), teamToCreate).

@@ -39,6 +39,7 @@ import (
 // CreateRepoOptions contains the create repository options
 type CreateRepoOptions struct {
 	PaperTitle       string
+	PaperReferences  []paper.Reference
 	Name             string
 	Description      string
 	Website          string
@@ -50,11 +51,8 @@ type CreateRepoOptions struct {
 	Readme           string
 	DefaultBranch    string
 	IsPrivate        bool
-	IsMirror         bool
-	IsTemplate       bool
 	AutoInit         bool
 	TrustModel       repo_model.TrustModelType
-	MirrorInterval   string
 	ObjectFormatName string
 }
 
@@ -81,7 +79,7 @@ func writeInitialReadme(ctx context.Context, repo *repo_model.Repository, tmpDir
 }
 
 func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir string, opts CreateRepoOptions) error {
-	meta, err := yaml.Marshal(paper.Metadata{Title: util.IfZero(opts.PaperTitle, repo.Name)})
+	meta, err := yaml.Marshal(paper.Metadata{Title: util.IfZero(opts.PaperTitle, repo.Name), References: opts.PaperReferences})
 	if err != nil {
 		return err
 	}
@@ -147,7 +145,6 @@ func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir 
 // initRepository creates the Git repository and optionally its first manuscript.
 func initRepository(ctx context.Context, u *user_model.User, repo *repo_model.Repository, opts CreateRepoOptions) (err error) {
 	repo.DefaultBranch = util.IfZero(opts.DefaultBranch, setting.Repository.DefaultBranch)
-	repo.DefaultWikiBranch = setting.Repository.DefaultBranch
 
 	// Init git bare new repository.
 	if err = git.InitRepository(ctx, repo, repo.ObjectFormatName, repo.DefaultBranch); err != nil {
@@ -160,7 +157,7 @@ func initRepository(ctx context.Context, u *user_model.User, repo *repo_model.Re
 		repo.IsEmpty = true
 	}
 
-	if err = repo_model.UpdateRepositoryColsNoAutoTime(ctx, repo, "is_empty", "default_branch", "default_wiki_branch"); err != nil {
+	if err = repo_model.UpdateRepositoryColsNoAutoTime(ctx, repo, "is_empty", "default_branch"); err != nil {
 		return fmt.Errorf("updateRepository: %w", err)
 	}
 
@@ -238,21 +235,18 @@ func CreateRepositoryDirectly(ctx context.Context, doer, owner *user_model.User,
 		OriginalURL:                     opts.OriginalURL,
 		OriginalServiceType:             opts.GitServiceType,
 		IsPrivate:                       opts.IsPrivate,
-		IsFsckEnabled:                   !opts.IsMirror,
-		IsTemplate:                      opts.IsTemplate,
+		IsFsckEnabled:                   true,
 		CloseIssuesViaCommitInAnyBranch: setting.Repository.DefaultCloseIssuesViaCommitsInAnyBranch,
 		Status:                          repo_model.RepositoryBeingMigrated,
 		IsEmpty:                         !opts.AutoInit,
 		TrustModel:                      opts.TrustModel,
-		IsMirror:                        opts.IsMirror,
 		DefaultBranch:                   opts.DefaultBranch,
-		DefaultWikiBranch:               setting.Repository.DefaultBranch,
 		ObjectFormatName:                opts.ObjectFormatName,
 	}
 
 	// 1 - create the repository database operations first
 	err := db.WithTx(ctx, func(ctx context.Context) error {
-		return createRepositoryInDB(ctx, doer, owner, repo, false)
+		return createRepositoryInDB(ctx, doer, owner, repo)
 	})
 	if err != nil {
 		return nil, err
@@ -266,11 +260,6 @@ func CreateRepositoryDirectly(ctx context.Context, doer, owner *user_model.User,
 			cleanupRepository(repo)
 		}
 	}()
-
-	// No need for init mirror.
-	if opts.IsMirror {
-		return repo, nil
-	}
 
 	// 2 - check whether the repository with the same storage exists
 	var isExist bool
@@ -333,7 +322,7 @@ func CreateRepositoryDirectly(ctx context.Context, doer, owner *user_model.User,
 }
 
 // createRepositoryInDB creates a repository for the user/organization.
-func createRepositoryInDB(ctx context.Context, doer, u *user_model.User, repo *repo_model.Repository, isFork bool) (err error) {
+func createRepositoryInDB(ctx context.Context, doer, u *user_model.User, repo *repo_model.Repository) (err error) {
 	if err = repo_model.IsUsableRepoName(repo.Name); err != nil {
 		return err
 	}
@@ -357,14 +346,6 @@ func createRepositoryInDB(ctx context.Context, doer, u *user_model.User, repo *r
 
 	// insert units for repo
 	defaultUnits := unit.DefaultRepoUnits
-	switch {
-	case isFork:
-		defaultUnits = unit.DefaultForkRepoUnits
-	case repo.IsMirror:
-		defaultUnits = unit.DefaultMirrorRepoUnits
-	case repo.IsTemplate:
-		defaultUnits = unit.DefaultTemplateRepoUnits
-	}
 	units := make([]repo_model.RepoUnit, 0, len(defaultUnits))
 	for _, tp := range defaultUnits {
 		switch tp {
@@ -376,12 +357,6 @@ func createRepositoryInDB(ctx context.Context, doer, u *user_model.User, repo *r
 			})
 		case unit.TypePullRequests:
 			units = append(units, repo_model.DefaultPullRequestsUnit(repo.ID))
-		case unit.TypeProjects:
-			units = append(units, repo_model.RepoUnit{
-				RepoID: repo.ID,
-				Type:   tp,
-				Config: &repo_model.ProjectsConfig{ProjectsMode: repo_model.ProjectsModeAll},
-			})
 		default:
 			units = append(units, repo_model.RepoUnit{
 				RepoID: repo.ID,

@@ -7,7 +7,6 @@ package repo
 import (
 	"errors"
 	"net/http"
-	"slices"
 
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
@@ -596,16 +595,6 @@ func ListBranchProtections(ctx *context.APIContext) {
 	ctx.JSON(http.StatusOK, apiBps)
 }
 
-func legacySetDeployKeyAllowlist(userIDs []int64, enabled bool) []int64 {
-	if !enabled {
-		return util.SliceRemoveAll(userIDs, user_model.DeployKeyUserID)
-	}
-	if !slices.Contains(userIDs, user_model.DeployKeyUserID) {
-		userIDs = append(userIDs, user_model.DeployKeyUserID)
-	}
-	return userIDs
-}
-
 func loadBranchProtectionUserIDs(ctx *context.APIContext, names []string, def ...[]int64) []int64 {
 	if names == nil {
 		return util.OptionalArg(def)
@@ -752,13 +741,6 @@ func CreateBranchProtection(ctx *context.APIContext) {
 		}
 	}
 
-	if form.EnablePush && form.EnablePushWhitelist && form.PushWhitelistDeployKeys {
-		whitelistUsers = legacySetDeployKeyAllowlist(whitelistUsers, true)
-	}
-	if form.EnableForcePush && form.EnableForcePushAllowlist && form.ForcePushAllowlistDeployKeys {
-		forcePushAllowlistUsers = legacySetDeployKeyAllowlist(forcePushAllowlistUsers, true)
-	}
-
 	protectBranch = &git_model.ProtectedBranch{
 		ProtectedBranchConfig: git_model.ProtectedBranchConfig{
 			CanPush:                       form.EnablePush,
@@ -869,16 +851,11 @@ func EditBranchProtection(ctx *context.APIContext) {
 		return
 	}
 
-	pushDeployKeys := protectBranch.HasDeployKeyPush()
-	forcePushDeployKeys := protectBranch.HasDeployKeyForcePush()
 	if form.EnablePush != nil {
 		protectBranch.CanPush = *form.EnablePush
 	}
 	if form.EnablePushWhitelist != nil {
 		protectBranch.EnableWhitelist = *form.EnablePushWhitelist
-	}
-	if form.PushWhitelistDeployKeys != nil {
-		pushDeployKeys = *form.PushWhitelistDeployKeys
 	}
 	protectBranch.EnableWhitelist = protectBranch.CanPush && protectBranch.EnableWhitelist
 
@@ -887,9 +864,6 @@ func EditBranchProtection(ctx *context.APIContext) {
 	}
 	if form.EnableForcePushAllowlist != nil {
 		protectBranch.EnableForcePushAllowlist = *form.EnableForcePushAllowlist
-	}
-	if form.ForcePushAllowlistDeployKeys != nil {
-		forcePushDeployKeys = *form.ForcePushAllowlistDeployKeys
 	}
 	protectBranch.EnableForcePushAllowlist = protectBranch.CanForcePush && protectBranch.EnableForcePushAllowlist
 
@@ -979,15 +953,6 @@ func EditBranchProtection(ctx *context.APIContext) {
 	if ctx.Written() {
 		return
 	}
-
-	if form.PushWhitelistUsernames != nil && form.PushWhitelistDeployKeys == nil && slices.Contains(whitelistUsers, user_model.DeployKeyUserID) {
-		pushDeployKeys = true
-	}
-	if form.ForcePushAllowlistUsernames != nil && form.ForcePushAllowlistDeployKeys == nil && slices.Contains(forcePushAllowlistUsers, user_model.DeployKeyUserID) {
-		forcePushDeployKeys = true
-	}
-	whitelistUsers = legacySetDeployKeyAllowlist(whitelistUsers, protectBranch.EnableWhitelist && pushDeployKeys)
-	forcePushAllowlistUsers = legacySetDeployKeyAllowlist(forcePushAllowlistUsers, protectBranch.EnableForcePushAllowlist && forcePushDeployKeys)
 
 	var whitelistTeams, forcePushAllowlistTeams, deletionAllowlistTeams, mergeWhitelistTeams, approvalsWhitelistTeams, bypassAllowlistTeams []int64
 	if repo.Owner.IsOrganization() {
@@ -1242,52 +1207,4 @@ func UpdateBranchProtectionPriories(ctx *context.APIContext) {
 	}
 
 	ctx.Status(http.StatusNoContent)
-}
-
-func MergeUpstream(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/merge-upstream repository repoMergeUpstream
-	// ---
-	// summary: Merge a branch from upstream
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/MergeUpstreamRequest"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/MergeUpstreamResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
-	form := web.GetForm[*api.MergeUpstreamRequest](ctx)
-	mergeStyle, err := repo_service.MergeUpstream(ctx, ctx.Doer, ctx.Repo.Repository, form.Branch, form.FfOnly)
-	if err != nil {
-		if errors.Is(err, util.ErrInvalidArgument) {
-			ctx.APIError(http.StatusBadRequest, err.Error())
-			return
-		} else if errors.Is(err, util.ErrNotExist) {
-			ctx.APIError(http.StatusNotFound, err.Error())
-			return
-		} else if errors.Is(err, util.ErrPermissionDenied) {
-			ctx.APIError(http.StatusForbidden, err.Error())
-			return
-		} else if pull_service.IsErrMergeConflicts(err) || pull_service.IsErrMergeUnrelatedHistories(err) {
-			ctx.APIError(http.StatusConflict, err.Error())
-			return
-		}
-		ctx.APIErrorInternal(err)
-		return
-	}
-	ctx.JSON(http.StatusOK, &api.MergeUpstreamResponse{MergeStyle: mergeStyle})
 }

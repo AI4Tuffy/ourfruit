@@ -116,38 +116,9 @@ func (repos RepositoryList) LoadOwners(ctx context.Context) error {
 	return nil
 }
 
-func (repos RepositoryList) LoadLanguageStats(ctx context.Context) error {
-	if len(repos) == 0 {
-		return nil
-	}
-
-	// Load primary language.
-	stats := make(LanguageStatList, 0, len(repos))
-	if err := db.GetEngine(ctx).
-		Where("`is_primary` = ? AND `language` != ?", true, "other").
-		In("`repo_id`", repos.IDs()).
-		Find(&stats); err != nil {
-		return fmt.Errorf("find primary languages: %w", err)
-	}
-	stats.LoadAttributes()
-	for i := range repos {
-		for _, st := range stats {
-			if st.RepoID == repos[i].ID {
-				repos[i].PrimaryLanguage = st
-				break
-			}
-		}
-	}
-	return nil
-}
-
 // LoadAttributes loads the attributes for the given RepositoryList
 func (repos RepositoryList) LoadAttributes(ctx context.Context) error {
-	if err := repos.LoadOwners(ctx); err != nil {
-		return err
-	}
-
-	return repos.LoadLanguageStats(ctx)
+	return repos.LoadOwners(ctx)
 }
 
 // SearchRepoOptions holds the search options
@@ -176,16 +147,6 @@ type SearchRepoOptions struct {
 	// it is ignored if Collaborate is False.
 	// TypeInvalid means any unit type.
 	UnitType unit.Type
-	// None -> include forks AND non-forks
-	// True -> include just forks
-	// False -> include just non-forks
-	Fork optional.Option[bool]
-	// If Fork option is True, you can use this option to limit the forks of a special repo by repo id.
-	ForkFrom int64
-	// None -> include templates AND non-templates
-	// True -> include just templates
-	// False -> include just non-templates
-	Template optional.Option[bool]
 	// None -> include mirrors AND non-mirrors
 	// True -> include just mirrors
 	// False -> include just non-mirrors
@@ -196,17 +157,13 @@ type SearchRepoOptions struct {
 	Archived optional.Option[bool]
 	// only search topic name
 	TopicOnly bool
-	// only search repositories with specified primary language
-	Language string
 	// include description in keyword search
 	IncludeDescription bool
 	// None -> include has milestones AND has no milestone
 	// True -> include just has milestones
 	// False -> include just has no milestone
 	HasMilestones optional.Option[bool]
-	// When specified true, apply some filters over the conditions:
-	// - Don't show forks, when opts.Fork is OptionalBoolNone.
-	// - Do not display repositories that don't have a description, an icon and topics.
+	// Do not display repositories that don't have a description, an icon and topics.
 	OnlyShowRelevant bool
 	// Include indexed paper_metadata (title, authors, abstract) in keyword search.
 	IncludePaperMetadata bool
@@ -389,10 +346,6 @@ func SearchRepositoryCondition(opts SearchRepoOptions) builder.Cond {
 		cond = cond.And(builder.Eq{"is_private": opts.IsPrivate.Value()})
 	}
 
-	if opts.Template.Has() {
-		cond = cond.And(builder.Eq{"is_template": opts.Template.Value()})
-	}
-
 	// Restrict to starred repositories
 	if opts.StarredByID > 0 {
 		cond = cond.And(builder.In("id", builder.Select("repo_id").From("star").Where(builder.Eq{"uid": opts.StarredByID})))
@@ -514,23 +467,8 @@ func SearchRepositoryCondition(opts SearchRepoOptions) builder.Cond {
 		cond = cond.And(builder.In("id", builder.Select("repo_id").From("paper_metadata").Where(builder.Gt{"latest_revision_id": 0})))
 	}
 
-	if opts.Language != "" {
-		cond = cond.And(builder.In("id", builder.
-			Select("repo_id").
-			From("language_stat").
-			Where(builder.Eq{"language": opts.Language}).And(builder.Eq{"is_primary": true})))
-	}
-
-	if opts.Fork.Has() || opts.OnlyShowRelevant {
-		if opts.OnlyShowRelevant && !opts.Fork.Has() {
-			cond = cond.And(builder.Eq{"is_fork": false})
-		} else {
-			cond = cond.And(builder.Eq{"is_fork": opts.Fork.Value()})
-
-			if opts.ForkFrom > 0 && opts.Fork.Value() {
-				cond = cond.And(builder.Eq{"fork_id": opts.ForkFrom})
-			}
-		}
+	if opts.OnlyShowRelevant {
+		cond = cond.And(builder.Eq{"is_fork": false})
 	}
 
 	if opts.Mirror.Has() {
@@ -836,28 +774,6 @@ func NotPublicRepoUnderPublicOwnerCond() builder.Cond {
 		builder.Eq{"`repository`.is_private": true},
 		builder.In("`repository`.owner_id", builder.Select("id").From("`user`").Where(builder.Neq{"visibility": structs.VisibleTypePublic})),
 	)
-}
-
-// UserActionsAccessibleOwnerRepoCond selects the repos owned by ownerID whose Actions `user` may read.
-// It is used to list an org/user's Actions runs and jobs (see the callers in routers/api/v1/shared).
-//   - owner_id = ownerID: only that owner's repos.
-//   - AccessibleRepositoryCondition(user, TypeActions): only repos whose Actions the user can read
-//     (admin/owner teams are handled inside it; a site admin is not, callers must skip the filter for one).
-func UserActionsAccessibleOwnerRepoCond(ownerID int64, user *user_model.User) builder.Cond {
-	return builder.And(
-		builder.Eq{"`repository`.owner_id": ownerID},
-		AccessibleRepositoryCondition(user, unit.TypeActions),
-	)
-}
-
-// FindUserActionsAccessibleOwnerRepoIDsSubQuery returns a subquery selecting the repository IDs the user
-// can see for the given owner, nil if unrestricted. Callers embed it in an `IN (...)` condition so that a large owner does not
-// materialize every repo ID into the SQL statement, which could exceed database parameter limits.
-func FindUserActionsAccessibleOwnerRepoIDsSubQuery(ownerID int64, user *user_model.User) *builder.Builder {
-	if ownerID <= 0 || user_model.DoerIsSiteAdminFullAccess(user) {
-		return nil
-	}
-	return builder.Select("id").From("repository").Where(UserActionsAccessibleOwnerRepoCond(ownerID, user))
 }
 
 // GetUserRepositories returns a list of repositories of given user.

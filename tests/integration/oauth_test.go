@@ -80,7 +80,7 @@ func TestOAuth2AvatarFromPicture(t *testing.T) {
 		emptyTestSession(t).MakeRequest(t, req, http.StatusSeeOther)
 
 		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{LoginName: "oidc-user-ua-pic"})
-		assert.True(t, user.UseCustomAvatar, "avatar must sync (requires Gitea UA)")
+		assert.True(t, user.UseCustomAvatar, "avatar must sync (requires ourfruit UA)")
 		assert.NotEmpty(t, user.Avatar)
 	})
 
@@ -1444,7 +1444,7 @@ func createOAuth2MockProvider() *httptest.Server {
 	mockServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/avatar.png":
-			if !strings.HasPrefix(r.Header.Get("User-Agent"), "Gitea ") {
+			if !strings.HasPrefix(r.Header.Get("User-Agent"), "ourfruit ") {
 				http.Error(w, "user agent doesn't match", http.StatusForbidden)
 				return
 			}

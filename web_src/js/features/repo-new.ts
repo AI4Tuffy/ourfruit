@@ -1,28 +1,12 @@
 import {hideElem, querySingleVisibleElem, showElem, toggleElem} from '../utils/dom.ts';
-import {htmlEscape} from '../utils/html.ts';
 import {fomanticQuery} from '../modules/fomantic/base.ts';
 import {sanitizeRepoName} from './repo-common.ts';
 
-const {appSubUrl} = window.config;
-
-function initRepoNewTemplateSearch(form: HTMLFormElement) {
+function initRepoNewOwnerCheck(form: HTMLFormElement) {
   const elSubmitButton = querySingleVisibleElem<HTMLInputElement>(form, '.ui.primary.button')!;
   const elCreateRepoErrorMessage = form.querySelector('#create-repo-error-message')!;
   const elRepoOwnerDropdown = form.querySelector('#repo_owner_dropdown')!;
-  const elRepoTemplateDropdown = form.querySelector<HTMLInputElement>('#repo_template_search')!;
-  const inputRepoTemplate = form.querySelector<HTMLInputElement>('#repo_template')!;
-  const elTemplateUnits = form.querySelector('#template_units')!;
-  const elNonTemplate = form.querySelector('#non_template')!;
-  const checkTemplate = function () {
-    const hasSelectedTemplate = inputRepoTemplate.value !== '' && inputRepoTemplate.value !== '0';
-    toggleElem(elTemplateUnits, hasSelectedTemplate);
-    toggleElem(elNonTemplate, !hasSelectedTemplate);
-  };
-  inputRepoTemplate.addEventListener('change', checkTemplate);
-  checkTemplate();
-
   const $repoOwnerDropdown = fomanticQuery(elRepoOwnerDropdown);
-  const $repoTemplateDropdown = fomanticQuery(elRepoTemplateDropdown);
   const onChangeOwner = function () {
     const ownerId = $repoOwnerDropdown.dropdown('get value');
     const $ownerItem = $repoOwnerDropdown.dropdown('get item', ownerId);
@@ -35,22 +19,6 @@ function initRepoNewTemplateSearch(form: HTMLFormElement) {
       toggleElem(elCreateRepoErrorMessage, hasError);
       elSubmitButton.disabled = hasError;
     }
-    $repoTemplateDropdown.dropdown('setting', {
-      apiSettings: {
-        url: `${appSubUrl}/repo/search?q={query}&template=true&priority_owner_id=${ownerId}`,
-        onResponse(response: {data: Array<{repository: {full_name: string, id: number}}>}) {
-          const results = [];
-          results.push({name: '', value: ''}); // empty item means not using template
-          for (const tmplRepo of response.data) {
-            results.push({
-              name: htmlEscape(tmplRepo.repository.full_name),
-              value: String(tmplRepo.repository.id),
-            });
-          }
-          return {results};
-        },
-      },
-    });
   };
   $repoOwnerDropdown.dropdown('setting', 'onChange', onChangeOwner);
   onChangeOwner();
@@ -89,5 +57,5 @@ export function initRepoNew(form: HTMLFormElement) {
   });
   updateUiRepoName();
 
-  initRepoNewTemplateSearch(form);
+  initRepoNewOwnerCheck(form);
 }

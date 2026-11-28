@@ -63,7 +63,7 @@ func TestTeam_RemoveMember(t *testing.T) {
 	assert.True(t, organization.IsErrLastOrgOwner(err))
 }
 
-func TestRemoveTeamMemberRemovesSubscriptionsAndStopwatches(t *testing.T) {
+func TestRemoveTeamMemberRemovesSubscriptions(t *testing.T) {
 	assert.NoError(t, unittest.PrepareTestDatabase())
 
 	ctx := t.Context()
@@ -74,9 +74,6 @@ func TestRemoveTeamMemberRemovesSubscriptionsAndStopwatches(t *testing.T) {
 
 	assert.NoError(t, repo_model.WatchRepoAuto(ctx, user, repo, true))
 	assert.NoError(t, issues_model.CreateOrUpdateIssueWatch(ctx, user.ID, issue.ID, true))
-	ok, err := issues_model.CreateIssueStopwatch(ctx, user, issue)
-	assert.NoError(t, err)
-	assert.True(t, ok)
 
 	assert.NoError(t, RemoveTeamMember(ctx, team, user))
 
@@ -87,10 +84,6 @@ func TestRemoveTeamMemberRemovesSubscriptionsAndStopwatches(t *testing.T) {
 	_, exists, err := issues_model.GetIssueWatch(ctx, user.ID, issue.ID)
 	assert.NoError(t, err)
 	assert.False(t, exists)
-
-	hasStopwatch, _, _, err := issues_model.HasUserStopwatch(ctx, user.ID)
-	assert.NoError(t, err)
-	assert.False(t, hasStopwatch)
 }
 
 func TestNewTeam(t *testing.T) {

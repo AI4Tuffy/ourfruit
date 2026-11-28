@@ -120,11 +120,6 @@ var (
 		User:   audit_model.UserVariableRemove,
 		System: audit_model.SystemVariableRemove,
 	}
-
-	PackageRemove = ScopedActions{
-		Org:  audit_model.OrganizationPackageRemove,
-		User: audit_model.UserPackageRemove,
-	}
 )
 
 // resolveScope maps an (owner, repo) pair to the scoped action and audit scope.

@@ -12,9 +12,7 @@ import (
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
-	deploykey_model "github.com/AI4Tuffy/ourfruit/models/deploykey"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -24,82 +22,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 )
-
-func TestViewDeployKeysNoLogin(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-
-	t.Run("view", func(t *testing.T) {
-		req := NewRequest(t, "GET", "/api/v1/repos/user2/repo1/keys")
-		MakeRequest(t, req, http.StatusUnauthorized)
-	})
-
-	t.Run("create", func(t *testing.T) {
-		req := NewRequestWithJSON(t, "POST", "/api/v1/repos/user2/repo1/keys", api.CreateKeyOption{
-			Title: "title",
-			Key:   "key",
-		})
-		MakeRequest(t, req, http.StatusUnauthorized)
-	})
-
-	t.Run("get", func(t *testing.T) {
-		req := NewRequest(t, "GET", "/api/v1/repos/user2/repo1/keys/1")
-		MakeRequest(t, req, http.StatusUnauthorized)
-	})
-
-	t.Run("delete", func(t *testing.T) {
-		req := NewRequest(t, "DELETE", "/api/v1/repos/user2/repo1/keys/1")
-		MakeRequest(t, req, http.StatusUnauthorized)
-	})
-}
-
-func TestCreateDeployKey(t *testing.T) {
-	for _, testCase := range []struct {
-		name     string
-		readOnly bool
-		mode     perm.AccessMode
-	}{
-		{"read-only", true, perm.AccessModeRead},
-		{"read-write", false, perm.AccessModeWrite},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			defer tests.PrepareTestEnv(t)()
-			repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{Name: "repo1"})
-			repoOwner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
-
-			session := loginUser(t, repoOwner.Name)
-			token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-			keysURL := fmt.Sprintf("/api/v1/repos/%s/%s/keys", repoOwner.Name, repo.Name)
-			rawKeyBody := api.CreateKeyOption{
-				Title:    testCase.name,
-				Key:      "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC4cn+iXnA4KvcQYSV88vGn0Yi91vG47t1P7okprVmhNTkipNRIHWr6WdCO4VDr/cvsRkuVJAsLO2enwjGWWueOO6BodiBgyAOZ/5t5nJNMCNuLGT5UIo/RI1b0WRQwxEZTRjt6mFNw6lH14wRd8ulsr9toSWBPMOGWoYs1PDeDL0JuTjL+tr1SZi/EyxCngpYszKdXllJEHyI79KQgeD0Vt3pTrkbNVTOEcCNqZePSVmUH8X8Vhugz3bnE0/iE9Pb5fkWO9c4AnM1FgI/8Bvp27Fw2ShryIXuR6kKvUqhVMTuOSDHwu6A8jLE5Owt3GAYugDpDYuwTVNGrHLXKpPzrGGPE/jPmaLCMZcsdkec95dYeU3zKODEm8UQZFhmJmDeWVJ36nGrGZHL4J5aTTaeFUJmmXDaJYiJ+K2/ioKgXqnXvltu0A9R8/LGy4nrTJRr4JMLuJFoUXvGm1gXQ70w2LSpk6yl71RNC0hCtsBe8BP8IhYCM0EP5jh7eCMQZNvM= nocomment\n",
-				ReadOnly: testCase.readOnly,
-			}
-			req := NewRequestWithJSON(t, "POST", keysURL, rawKeyBody).
-				AddTokenAuth(token)
-			resp := MakeRequest(t, req, http.StatusCreated)
-
-			newDeployKey := DecodeJSON(t, resp, &api.DeployKey{})
-			unittest.AssertExistsAndLoadBean(t, &deploykey_model.DeployKey{
-				ID:   newDeployKey.ID,
-				Name: rawKeyBody.Title,
-				Mode: testCase.mode,
-			})
-
-			// Using the ID of a key that does not belong to the repository must fail
-			if testCase.readOnly {
-				req := NewRequest(t, "GET", fmt.Sprintf("/api/v1/repos/%s/%s/keys/%d", repoOwner.Name, repo.Name, newDeployKey.ID)).
-					AddTokenAuth(token)
-				MakeRequest(t, req, http.StatusOK)
-
-				session5 := loginUser(t, "user5")
-				token5 := getTokenForLoggedInUser(t, session5, auth_model.AccessTokenScopeWriteRepository)
-				req = NewRequest(t, "GET", fmt.Sprintf("/api/v1/repos/user5/repo4/keys/%d", newDeployKey.ID)).
-					AddTokenAuth(token5)
-				MakeRequest(t, req, http.StatusNotFound)
-			}
-		})
-	}
-}
 
 func TestCreateUserKey(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
@@ -186,32 +108,4 @@ func TestCreateUserKey(t *testing.T) {
 
 	fingerprintPublicKeys = DecodeJSON(t, resp, []api.PublicKey{})
 	assert.Empty(t, fingerprintPublicKeys)
-}
-
-func TestCreateDeployToken(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{Name: "repo1"})
-	repoOwner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
-
-	session := loginUser(t, repoOwner.Name)
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-	keysURL := fmt.Sprintf("/api/v1/repos/%s/%s/keys", repoOwner.Name, repo.Name)
-
-	req := NewRequestWithJSON(t, "POST", keysURL+"/tokens", api.CreateDeployKeyTokenOption{Title: "ci", ReadOnly: true}).
-		AddTokenAuth(token)
-	created := DecodeJSON(t, MakeRequest(t, req, http.StatusCreated), &api.DeployKey{})
-	assert.NotEmpty(t, created.Token)
-	assert.True(t, created.ReadOnly)
-
-	// a token is listed and deleted like a deploy key, but it is never readable again
-	resp := MakeRequest(t, NewRequest(t, "GET", keysURL).AddTokenAuth(token), http.StatusOK)
-	listed := DecodeJSON(t, resp, []api.DeployKey{})
-	assert.Len(t, listed, 1)
-	assert.NotContains(t, resp.Body.String(), created.Token)
-	assert.Equal(t, created.Fingerprint, listed[0].Fingerprint)
-	assert.Contains(t, created.Fingerprint, "********")
-
-	MakeRequest(t, NewRequest(t, "DELETE", fmt.Sprintf("%s/%d", keysURL, created.ID)).AddTokenAuth(token), http.StatusNoContent)
-	resp = MakeRequest(t, NewRequest(t, "GET", keysURL).AddTokenAuth(token), http.StatusOK)
-	assert.Empty(t, DecodeJSON(t, resp, []api.DeployKey{}))
 }

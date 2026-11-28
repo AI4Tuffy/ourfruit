@@ -106,13 +106,6 @@ func TestAPITokens(t *testing.T) {
 				},
 			},
 			{
-				[]auth_model.AccessTokenScopeCategory{auth_model.AccessTokenScopeCategoryPackage},
-				[]route{
-					{"/api/v1/packages/user1/type/name/1", "GET", auth_model.Read},
-					{"/api/v1/packages/user1/type/name/1", "DELETE", auth_model.Write},
-				},
-			},
-			{
 				[]auth_model.AccessTokenScopeCategory{auth_model.AccessTokenScopeCategoryRepository},
 				[]route{
 					{"/api/v1/repos/user1/repo1", "GET", auth_model.Read},

@@ -22,9 +22,7 @@ import (
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	actions_module "github.com/AI4Tuffy/ourfruit/modules/actions"
 	"github.com/AI4Tuffy/ourfruit/modules/emoji"
 	"github.com/AI4Tuffy/ourfruit/modules/fileicon"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -38,7 +36,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/utils"
 	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
-	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/automerge"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -47,7 +44,6 @@ import (
 	git_service "github.com/AI4Tuffy/ourfruit/services/git"
 	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 	"github.com/AI4Tuffy/ourfruit/services/notifications"
-	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	user_service "github.com/AI4Tuffy/ourfruit/services/user"
@@ -79,32 +75,6 @@ var pullRequestTemplateCandidates = []string{
 	".github/pull_request_template.md",
 	".github/pull_request_template.yaml",
 	".github/pull_request_template.yml",
-}
-
-func getRepository(ctx *context.Context, repoID int64) *repo_model.Repository {
-	repo, err := repo_model.GetRepositoryByID(ctx, repoID)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return nil
-	}
-
-	perm, err := access_model.GetDoerRepoPermission(ctx, repo, ctx.Doer)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return nil
-	}
-
-	if !perm.CanRead(unit.TypeCode) {
-		log.Trace("Permission Denied: User %-v cannot read %-v of repo %-v\n"+
-			"User in repo has Permissions: %-+v",
-			ctx.Doer,
-			unit.TypeCode,
-			ctx.Repo,
-			perm)
-		ctx.NotFound()
-		return nil
-	}
-	return repo
 }
 
 func getPullInfo(ctx *context.Context) (issue *issues_model.Issue, ok bool) {
@@ -423,22 +393,7 @@ func (prInfo *pullRequestViewInfo) prepareMergeBoxStatusCheckData(ctx *context.C
 
 	statusCheckData := &pullCommitStatusCheckData{}
 	data.StatusCheckData = statusCheckData
-	statusCheckData.ApproveLink = fmt.Sprintf("%s/actions/approve-all-checks?commit_id=%s", ctx.Repo.Repository.Link(), headCommitID)
-
-	runs, err := actions_service.GetRunsFromCommitStatuses(ctx, ctx.Repo.Repository.ID, headCommitID)
-	if err != nil {
-		log.Error("GetRunsFromCommitStatuses: %v", err)
-	}
-	for _, run := range runs {
-		if run.IsAwaitingApproval() {
-			statusCheckData.RequireApprovalRunCount++
-		}
-	}
-	if statusCheckData.RequireApprovalRunCount > 0 {
-		statusCheckData.CanApprove = ctx.Repo.Permission.CanWrite(unit.TypeActions)
-	}
-
-	statusCheckData.groupStatuses(commitStatuses, requiredContexts, actions_module.GetCommitActionsStatusMap(ctx, commitStatuses), ctx.Locale)
+	statusCheckData.groupStatuses(commitStatuses, requiredContexts, ctx.Locale)
 }
 
 // prepareViewMergedPullInfo show meta information for a merged pull request view page
@@ -449,11 +404,8 @@ func (prInfo *pullRequestViewInfo) prepareViewMergedPullInfo(ctx *context.Contex
 }
 
 type pullCommitStatusCheckData struct {
-	RequireApprovalRunCount int    // number of workflow runs that require approval
-	CanApprove              bool   // whether the user can approve workflow runs
-	ApproveLink             string // link to approve all checks
-	StatusCheckGroups       []*statusCheckGroup
-	counts                  map[statusCheckKind]int
+	StatusCheckGroups []*statusCheckGroup
+	counts            map[statusCheckKind]int
 }
 
 func getViewPullHeadBranchCommitID(ctx *context.Context, pull *issues_model.PullRequest) (string, error) {
@@ -1176,14 +1128,6 @@ func MergePullRequest(ctx *context.Context) {
 	}
 	log.Trace("Pull request merged: %d", pr.ID)
 
-	// FIXME: calling it here is wrong.
-	// 1. the ctx might have been canceled ("Merge" might take a very long time and the user closes their browser)
-	// 2. it is inconsistent with API/AutoMerge which all miss the call
-	if err := stopTimerIfAvailable(ctx, ctx.Doer, issue); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
 	if deleteBranchAfterMerge {
 		deleteBranchAfterMergeAndFlashMessage(ctx, pr.ID)
 	}
@@ -1219,15 +1163,6 @@ func CancelAutoMergePullRequest(ctx *context.Context) {
 		ctx.Flash.Success(ctx.Tr("repo.pulls.auto_merge_canceled_schedule"))
 		ctx.JSONRedirect(issue.Link())
 	}
-}
-
-func stopTimerIfAvailable(ctx *context.Context, user *user_model.User, issue *issues_model.Issue) error {
-	stopped, err := issues_model.FinishIssueStopwatch(ctx, user, issue)
-	if err != nil || !stopped {
-		return err
-	}
-	notify_service.StopwatchChanged(ctx, user)
-	return nil
 }
 
 func PullsNewRedirect(ctx *context.Context) {
@@ -1266,7 +1201,7 @@ func CompareAndPullRequestPost(ctx *context.Context) {
 		return
 	}
 
-	labelIDs, assigneeIDs, milestoneID, projectIDs := validateRet.LabelIDs, validateRet.AssigneeIDs, validateRet.MilestoneID, validateRet.ProjectIDs
+	labelIDs, assigneeIDs := validateRet.LabelIDs, validateRet.AssigneeIDs
 
 	var attachments []string
 	if setting.Attachment.Enabled {
@@ -1297,14 +1232,13 @@ func CompareAndPullRequestPost(ctx *context.Context) {
 	}
 
 	pullIssue := &issues_model.Issue{
-		RepoID:      repo.ID,
-		Repo:        repo,
-		Title:       form.Title,
-		PosterID:    ctx.Doer.ID,
-		Poster:      ctx.Doer,
-		MilestoneID: milestoneID,
-		IsPull:      true,
-		Content:     content,
+		RepoID:   repo.ID,
+		Repo:     repo,
+		Title:    form.Title,
+		PosterID: ctx.Doer.ID,
+		Poster:   ctx.Doer,
+		IsPull:   true,
+		Content:  content,
 	}
 	pullRequest := &issues_model.PullRequest{
 		HeadRepoID:          ci.HeadRepo.ID,
@@ -1328,7 +1262,6 @@ func CompareAndPullRequestPost(ctx *context.Context) {
 		AssigneeIDs:     assigneeIDs,
 		Reviewers:       validateRet.Reviewers,
 		TeamReviewers:   validateRet.TeamReviewers,
-		ProjectIDs:      projectIDs,
 	}
 	if err := pull_service.NewPullRequest(ctx, ctx.Repo.Permission, prOpts); err != nil {
 		var pushrejErr *git.ErrPushRejected

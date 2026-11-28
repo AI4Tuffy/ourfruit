@@ -17,7 +17,7 @@ type scopeTestNormalize struct {
 }
 
 func TestAccessTokenScope_Normalize(t *testing.T) {
-	assert.Equal(t, []string{"activitypub", "admin", "commitstatus", "issue", "misc", "notification", "organization", "package", "repository", "user"}, GetAccessTokenCategories())
+	assert.Equal(t, []string{"activitypub", "admin", "commitstatus", "issue", "misc", "notification", "organization", "repository", "user"}, GetAccessTokenCategories())
 	assert.False(t, AccessTokenScopeNone.HasPermissionScope())
 	tests := []scopeTestNormalize{
 		{"", "", nil},
@@ -26,10 +26,10 @@ func TestAccessTokenScope_Normalize(t *testing.T) {
 		{"no-token-scope,read:user", "read:user", nil},
 		{"no-token-scope,public-only", "public-only", nil},
 		{"no-token-scope,all", "all", nil},
-		{"write:misc,write:notification,read:package,write:notification,public-only", "public-only,write:misc,write:notification,read:package", nil},
+		{"write:misc,write:notification,read:issue,write:notification,public-only", "public-only,write:misc,write:notification,read:issue", nil},
 		{"all", "all", nil},
-		{"write:activitypub,write:admin,write:misc,write:notification,write:organization,write:package,write:issue,write:repository,write:user", "all", nil},
-		{"write:activitypub,write:admin,write:misc,write:notification,write:organization,write:package,write:issue,write:repository,write:user,public-only", "public-only,all", nil},
+		{"write:activitypub,write:admin,write:misc,write:notification,write:organization,write:issue,write:repository,write:user", "all", nil},
+		{"write:activitypub,write:admin,write:misc,write:notification,write:organization,write:issue,write:repository,write:user,public-only", "public-only,all", nil},
 		{"write:repository,write:commitstatus", "write:repository", nil},
 		{"read:repository,write:commitstatus", "read:repository,write:commitstatus", nil},
 	}
@@ -62,9 +62,9 @@ type scopeTestHasScope struct {
 
 func TestAccessTokenScope_HasScope(t *testing.T) {
 	tests := []scopeTestHasScope{
-		{"read:admin", "write:package", false, nil},
-		{"all", "write:package", true, nil},
-		{"write:package", "all", false, nil},
+		{"read:admin", "write:issue", false, nil},
+		{"all", "write:issue", true, nil},
+		{"write:issue", "all", false, nil},
 		{"public-only", "read:issue", false, nil},
 		{"no-token-scope", "all", false, nil},
 		{"no-token-scope", "no-token-scope", true, nil},

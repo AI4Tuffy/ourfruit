@@ -10,11 +10,9 @@ import (
 	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/git"
-	"github.com/AI4Tuffy/ourfruit/models/packages"
 	"github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	packages_module "github.com/AI4Tuffy/ourfruit/modules/packages"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -85,7 +83,6 @@ type checkStorageOptions struct {
 	Avatars      bool
 	RepoAvatars  bool
 	RepoArchives bool
-	Packages     bool
 }
 
 // checkStorage will return a doctor check function to check the requested storage types for "orphaned" stored object/files and optionally delete them
@@ -177,32 +174,6 @@ func checkStorage(opts *checkStorageOptions) func(ctx context.Context, logger lo
 			}
 		}
 
-		if opts.Packages || opts.All {
-			if !setting.Packages.Enabled {
-				logger.Info("Packages isn't enabled (skipped)")
-				return nil
-			}
-			if err := commonCheckStorage(logger, autofix,
-				&commonStorageCheckOptions{
-					storer: storage.Packages,
-					isOrphaned: func(path string, obj storage.Object, stat fs.FileInfo) (bool, error) {
-						key, err := packages_module.RelativePathToKey(path)
-						if err != nil {
-							// If there is an error here then the relative path does not match a valid package
-							// Therefore it is orphaned by default
-							return true, nil
-						}
-
-						exists, err := packages.ExistPackageBlobWithSHA(ctx, string(key))
-
-						return !exists, err
-					},
-					name: "package blob",
-				}); err != nil {
-				return err
-			}
-		}
-
 		return nil
 	}
 }
@@ -253,16 +224,6 @@ func init() {
 		Name:                       "storage-archives",
 		IsDefault:                  false,
 		Run:                        checkStorage(&checkStorageOptions{RepoArchives: true}),
-		AbortIfFailed:              false,
-		SkipDatabaseInitialization: false,
-		Priority:                   1,
-	})
-
-	Register(&Check{
-		Title:                      "Check if there are orphaned package blobs in storage",
-		Name:                       "storage-packages",
-		IsDefault:                  false,
-		Run:                        checkStorage(&checkStorageOptions{Packages: true}),
 		AbortIfFailed:              false,
 		SkipDatabaseInitialization: false,
 		Priority:                   1,

@@ -7,8 +7,6 @@ import (
 	"strings"
 	"sync"
 	"unicode"
-
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 )
 
 // The Badge layout: |offset|label|message|
@@ -65,21 +63,10 @@ const (
 )
 
 var GlobalVars = sync.OnceValue(func() (ret struct {
-	StatusColorMap       map[actions_model.Status]string
 	DejaVuGlyphWidthData map[rune]uint8
 	AllStyles            []string
 },
 ) {
-	ret.StatusColorMap = map[actions_model.Status]string{
-		actions_model.StatusSuccess:   "#4c1",    // Green
-		actions_model.StatusSkipped:   "#dfb317", // Yellow
-		actions_model.StatusUnknown:   "#97ca00", // Light Green
-		actions_model.StatusFailure:   "#e05d44", // Red
-		actions_model.StatusCancelled: "#fe7d37", // Orange
-		actions_model.StatusWaiting:   "#dfb317", // Yellow
-		actions_model.StatusRunning:   "#dfb317", // Yellow
-		actions_model.StatusBlocked:   "#dfb317", // Yellow
-	}
 	ret.DejaVuGlyphWidthData = dejaVuGlyphWidthDataFunc()
 	ret.AllStyles = []string{StyleFlat, StyleFlatSquare}
 	return ret

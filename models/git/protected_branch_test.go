@@ -143,7 +143,7 @@ func TestProtectedBranchPermissionsAndPriorities(t *testing.T) {
 		readPermission := access_model.Permission{}
 		readPermission.SetUnitsWithDefaultAccessMode([]*repo_model.RepoUnit{{Type: unit.TypeCode}}, perm.AccessModeRead)
 
-		for _, user := range []*user_model.User{{ID: 2, Name: "user2"}, user_model.NewActionsUser(), user_model.NewDeployKeyUser()} {
+		for _, user := range []*user_model.User{{ID: 2, Name: "user2"}} {
 			t.Run(user.GetDisplayName(), func(t *testing.T) {
 				for _, tt := range []struct {
 					name   string
@@ -260,7 +260,7 @@ func TestNewProtectBranchPriority(t *testing.T) {
 			RepoID: 1, RuleName: "config-test",
 			ProtectedBranchConfig: ProtectedBranchConfig{
 				CanDelete: true, EnableDeletionAllowlist: true,
-				DeletionAllowlistUserIDs: []int64{2, 4, user_model.ActionsUserID, user_model.DeployKeyUserID}, DeletionAllowlistTeamIDs: []int64{1, 2},
+				DeletionAllowlistUserIDs: []int64{2, 4}, DeletionAllowlistTeamIDs: []int64{1, 2},
 				CanPush: true, WhitelistUserIDs: []int64{2, 4}, WhitelistTeamIDs: []int64{1, 2}, StatusCheckContexts: []string{},
 			},
 		}
@@ -275,7 +275,7 @@ func TestNewProtectBranchPriority(t *testing.T) {
 		assert.True(t, loaded.CanPush)
 		assert.True(t, loaded.CanDelete)
 		assert.True(t, loaded.EnableDeletionAllowlist)
-		assert.Equal(t, []int64{4, user_model.ActionsUserID, user_model.DeployKeyUserID}, loaded.DeletionAllowlistUserIDs)
+		assert.Equal(t, []int64{4}, loaded.DeletionAllowlistUserIDs)
 		assert.Equal(t, []int64{2}, loaded.DeletionAllowlistTeamIDs)
 		loaded.ProtectedBranchConfig = ProtectedBranchConfig{}
 		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})

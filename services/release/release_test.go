@@ -22,8 +22,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/attachment"
 	"github.com/AI4Tuffy/ourfruit/services/context/upload"
 
-	_ "github.com/AI4Tuffy/ourfruit/models/actions"
-
 	"github.com/stretchr/testify/assert"
 )
 

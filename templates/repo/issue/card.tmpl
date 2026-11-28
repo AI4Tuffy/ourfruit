@@ -1,14 +1,4 @@
 {{with .Issue}}
-	{{if eq $.Page.Project.CardType 1}}{{/* Images and Text*/}}
-		{{$attachments := index $.Page.issuesAttachmentMap .ID}}
-		{{if $attachments}}
-		<div class="card-attachment-images">
-			{{range $att := $attachments}}
-				<img loading="lazy" src="{{$att.DownloadURL ctx}}" alt="{{$att.Name}}">
-			{{end}}
-		</div>
-		{{end}}
-	{{end}}
 	<div class="content tw-w-full">
 		<div class="tw-flex tw-items-start tw-gap-[5px]">
 			<div class="issue-card-icon">
@@ -34,14 +24,6 @@
 				{{end}}
 			</span>
 		</div>
-		{{if .MilestoneID}}
-		<div class="meta tw-my-1">
-			<a class="milestone" href="{{.Repo.Link}}/milestone/{{.MilestoneID}}">
-				{{svg "octicon-milestone" 16 "tw-mr-1 tw-align-middle"}}
-				<span class="tw-align-middle">{{.Milestone.Name}}</span>
-			</a>
-		</div>
-		{{end}}
 		{{if $.Page.LinkedPRs}}
 		{{range index $.Page.LinkedPRs .ID}}
 		<div class="meta tw-my-1">
@@ -74,7 +56,7 @@
 		{{if .Assignees}}
 		<div class="issue-card-bottom-part tw-justify-end">
 			{{range .Assignees}}
-				<a target="_blank" href="{{.HomeLink}}" data-tooltip-content="{{ctx.Locale.Tr "repo.projects.column.assigned_to"}} {{.Name}}">{{ctx.AvatarUtils.Avatar . 24}}</a>
+				<a target="_blank" rel="noopener noreferrer" href="{{.HomeLink}}" data-tooltip-content="{{.Name}}">{{ctx.AvatarUtils.Avatar . 24}}</a>
 			{{end}}
 		</div>
 		{{end}}

@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
@@ -24,7 +23,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/utils"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
-	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
@@ -40,8 +38,7 @@ func Branches(ctx *context.Context) {
 	ctx.Data["IsWriter"] = ctx.Repo.Permission.CanWrite(unit.TypeCode)
 	ctx.Data["IsMirror"] = ctx.Repo.Repository.IsMirror
 	// TODO: Can be replaced by ctx.Repo.PullRequestCtx.CanCreateNewPull()
-	ctx.Data["CanPull"] = ctx.Repo.Permission.CanWrite(unit.TypeCode) ||
-		(ctx.IsSigned && repo_model.HasForkedRepo(ctx, ctx.Doer.ID, ctx.Repo.Repository.ID))
+	ctx.Data["CanPull"] = ctx.Repo.Permission.CanWrite(unit.TypeCode)
 	ctx.Data["PageIsViewCode"] = true
 	ctx.Data["PageIsBranches"] = true
 
@@ -228,24 +225,4 @@ func CreateBranch(ctx *context.Context) {
 
 	ctx.Flash.Success(ctx.Tr("repo.branch.create_success", form.NewBranchName))
 	ctx.Redirect(ctx.Repo.RepoLink + "/src/branch/" + util.PathEscapeSegments(form.NewBranchName) + "/" + util.PathEscapeSegments(form.CurrentPath))
-}
-
-func MergeUpstream(ctx *context.Context) {
-	branchName := ctx.FormString("branch")
-	_, err := repo_service.MergeUpstream(ctx, ctx.Doer, ctx.Repo.Repository, branchName, false)
-	if err != nil {
-		if errors.Is(err, util.ErrNotExist) || errors.Is(err, util.ErrPermissionDenied) {
-			ctx.JSONErrorNotFound()
-			return
-		} else if pull_service.IsErrMergeConflicts(err) {
-			ctx.JSONError(ctx.Tr("repo.pulls.merge_conflict"))
-			return
-		} else if pull_service.IsErrMergeUnrelatedHistories(err) {
-			ctx.JSONError(ctx.Tr("repo.pulls.unrelated_histories"))
-			return
-		}
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	ctx.JSONRedirect("")
 }

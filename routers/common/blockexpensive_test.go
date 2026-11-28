@@ -19,7 +19,6 @@ func TestBlockExpensive(t *testing.T) {
 		{true, "/{username}/{reponame}/archive/xxx"},
 		{true, "/{username}/{reponame}/graph"},
 		{true, "/{username}/{reponame}/src/xxx"},
-		{true, "/{username}/{reponame}/wiki/xxx"},
 		{true, "/{username}/{reponame}/activity/xxx"},
 	}
 	for _, c := range cases {

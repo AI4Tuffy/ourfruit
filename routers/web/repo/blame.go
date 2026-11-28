@@ -15,7 +15,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/gituser"
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/git/languagestats"
+	"github.com/AI4Tuffy/ourfruit/modules/git/attribute"
 	"github.com/AI4Tuffy/ourfruit/modules/highlight"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -235,9 +235,15 @@ func renderBlameFillFirstBlameRow(ctx *context.Context, repoLink string, part *g
 }
 
 func renderBlame(ctx *context.Context, blameParts []*git.BlamePart, commitNames map[string]*gituser.UserCommit) {
-	language, err := languagestats.GetFileLanguage(ctx, ctx.Repo.GitRepo, ctx.Repo.CommitID, ctx.Repo.TreePath)
+	var language string
+	attrsMap, err := attribute.CheckAttributes(ctx, ctx.Repo.GitRepo, ctx.Repo.CommitID, attribute.CheckAttributeOpts{
+		Filenames:  []string{ctx.Repo.TreePath},
+		Attributes: []string{attribute.LinguistLanguage, attribute.GitlabLanguage},
+	})
 	if err != nil {
 		log.Error("Unable to get file language for %-v:%s. Error: %v", ctx.Repo.Repository, ctx.Repo.TreePath, err)
+	} else if attrs := attrsMap[ctx.Repo.TreePath]; attrs != nil {
+		language = attrs.GetLanguage().Value()
 	}
 
 	buf := &bytes.Buffer{}

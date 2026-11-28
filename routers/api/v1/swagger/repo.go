@@ -379,41 +379,6 @@ type swaggerCombinedStatus struct {
 	Body api.CombinedStatus `json:"body"`
 }
 
-// WikiPageList
-// swagger:response WikiPageList
-type swaggerWikiPageList struct {
-	// in:body
-	Body []api.WikiPageMetaData `json:"body"`
-}
-
-// WikiPage
-// swagger:response WikiPage
-type swaggerWikiPage struct {
-	// in:body
-	Body api.WikiPage `json:"body"`
-}
-
-// WikiCommitList
-// swagger:response WikiCommitList
-type swaggerWikiCommitList struct {
-	// in:body
-	Body api.WikiCommitList `json:"body"`
-}
-
-// PushMirror
-// swagger:response PushMirror
-type swaggerPushMirror struct {
-	// in:body
-	Body api.PushMirror `json:"body"`
-}
-
-// PushMirrorList
-// swagger:response PushMirrorList
-type swaggerPushMirrorList struct {
-	// in:body
-	Body []api.PushMirror `json:"body"`
-}
-
 // RepoCollaboratorPermission
 // swagger:response RepoCollaboratorPermission
 type swaggerRepoCollaboratorPermission struct {
@@ -442,79 +407,10 @@ type swaggerRepoNewIssuePinsAllowed struct {
 	Body api.NewIssuePinsAllowed `json:"body"`
 }
 
-// TasksList
-// swagger:response TasksList
-type swaggerRepoTasksList struct {
-	// in:body
-	Body api.ActionTaskResponse `json:"body"`
-}
-
-// WorkflowRunsList
-// swagger:response WorkflowRunsList
-type swaggerActionWorkflowRunsResponse struct {
-	// in:body
-	Body api.ActionWorkflowRunsResponse `json:"body"`
-}
-
-// WorkflowRun
-// swagger:response WorkflowRun
-type swaggerWorkflowRun struct {
-	// in:body
-	Body api.ActionWorkflowRun `json:"body"`
-}
-
-// WorkflowJobsList
-// swagger:response WorkflowJobsList
-type swaggerActionWorkflowJobsResponse struct {
-	// in:body
-	Body api.ActionWorkflowJobsResponse `json:"body"`
-}
-
-// WorkflowJob
-// swagger:response WorkflowJob
-type swaggerWorkflowJob struct {
-	// in:body
-	Body api.ActionWorkflowJob `json:"body"`
-}
-
-// ArtifactsList
-// swagger:response ArtifactsList
-type swaggerRepoArtifactsList struct {
-	// in:body
-	Body api.ActionArtifactsResponse `json:"body"`
-}
-
-// Artifact
-// swagger:response Artifact
-type swaggerRepoArtifact struct {
-	// in:body
-	Body api.ActionArtifact `json:"body"`
-}
-
-// RunnerList
-// swagger:response RunnerList
-type swaggerRunnerList struct {
-	// in:body
-	Body api.ActionRunnersResponse `json:"body"`
-}
-
-// Runner
-// swagger:response Runner
-type swaggerRunner struct {
-	// in:body
-	Body api.ActionRunner `json:"body"`
-}
-
 // swagger:response Compare
 type swaggerCompare struct {
 	// in:body
 	Body api.Compare `json:"body"`
-}
-
-// swagger:response MergeUpstreamResponse
-type swaggerMergeUpstreamResponse struct {
-	// in:body
-	Body api.MergeUpstreamResponse `json:"body"`
 }
 
 // CodeSearchResults

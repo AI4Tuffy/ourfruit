@@ -172,21 +172,6 @@ func TestAPIRepoFixtureReads(t *testing.T) {
 				user:  {count: 4, includesPrivate: true},
 				user4: {count: 7, includesPrivate: true},
 			}},
-			{name: "RepositoriesAccessibleAndRelatedToUser4/SearchModeSource", requestURL: fmt.Sprintf("/api/v1/repos/search?uid=%d&mode=%s", user4.ID, "source"), expectedResults: expectedResults{
-				nil:   {count: 0},
-				user:  {count: 1, includesPrivate: true},
-				user4: {count: 1, includesPrivate: true},
-			}},
-			{name: "RepositoriesAccessibleAndRelatedToUser4/SearchModeFork", requestURL: fmt.Sprintf("/api/v1/repos/search?uid=%d&mode=%s", user4.ID, "fork"), expectedResults: expectedResults{
-				nil:   {count: 1},
-				user:  {count: 1},
-				user4: {count: 2, includesPrivate: true},
-			}},
-			{name: "RepositoriesAccessibleAndRelatedToUser4/SearchModeFork/Exclusive", requestURL: fmt.Sprintf("/api/v1/repos/search?uid=%d&mode=%s&exclusive=1", user4.ID, "fork"), expectedResults: expectedResults{
-				nil:   {count: 1},
-				user:  {count: 1},
-				user4: {count: 2, includesPrivate: true},
-			}},
 			{name: "RepositoriesAccessibleAndRelatedToUser4/SearchModeMirror", requestURL: fmt.Sprintf("/api/v1/repos/search?uid=%d&mode=%s", user4.ID, "mirror"), expectedResults: expectedResults{
 				nil:   {count: 2},
 				user:  {count: 2},
@@ -350,24 +335,6 @@ func TestAPIRepoFixtureReads(t *testing.T) {
 		MakeRequest(t, req, http.StatusNotFound)
 	})
 
-	// mirror-sync must fail with "400 (Bad Request)" when an attempt is made to
-	// sync a non-mirror repository.
-	t.Run("MirrorSyncNonMirrorRepo", func(t *testing.T) {
-		session := loginUser(t, "user2")
-		token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-
-		req := NewRequest(t, "GET", "/api/v1/repos/user2/repo1")
-		resp := MakeRequest(t, req, http.StatusOK)
-		repo := DecodeJSON(t, resp, &api.Repository{})
-		assert.False(t, repo.Mirror)
-
-		req = NewRequestf(t, "POST", "/api/v1/repos/user2/repo1/mirror-sync").
-			AddTokenAuth(token)
-		resp = MakeRequest(t, req, http.StatusBadRequest)
-		errRespJSON := DecodeJSON(t, resp, map[string]string{})
-		assert.Equal(t, "Repository is not a mirror", errRespJSON["message"])
-	})
-
 	t.Run("RepoGetReviewers", func(t *testing.T) {
 		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
 		session := loginUser(t, user.Name)
@@ -439,85 +406,6 @@ func TestAPIRepoFixtureReads(t *testing.T) {
 		}
 
 		assert.Contains(t, repoNames, repo21.Name)
-	})
-}
-
-func TestAPIRepoMigrate(t *testing.T) {
-	onGiteaRun(t, func(t *testing.T, u *url.URL) {
-		// migrate from a local fixture repo (user2/repo1) via the live listener so the test runs offline
-		repo1 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
-		cloneAddr := fmt.Sprintf("%s%s/%s.git", u.String(), repo1.OwnerName, repo1.Name)
-
-		t.Run("Permitted", func(t *testing.T) {
-			for _, testCase := range []struct {
-				ctxUserID, ownerID int64
-				repoName           string
-				expectedStatus     int
-			}{
-				{ctxUserID: 1, ownerID: 2, repoName: "git-admin", expectedStatus: http.StatusCreated},
-				{ctxUserID: 2, ownerID: 2, repoName: "git-own", expectedStatus: http.StatusCreated},
-				{ctxUserID: 2, ownerID: 1, repoName: "git-bad", expectedStatus: http.StatusForbidden},
-				{ctxUserID: 2, ownerID: 3, repoName: "git-org", expectedStatus: http.StatusCreated},
-				{ctxUserID: 2, ownerID: 6, repoName: "git-bad-org", expectedStatus: http.StatusForbidden},
-			} {
-				user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: testCase.ctxUserID})
-				token := getTokenForLoggedInUser(t, loginUser(t, user.Name), auth_model.AccessTokenScopeWriteRepository)
-				req := NewRequestWithJSON(t, "POST", "/api/v1/repos/migrate", &api.MigrateRepoOptions{
-					CloneAddr:   cloneAddr,
-					RepoOwnerID: testCase.ownerID,
-					RepoName:    testCase.repoName,
-				}).AddTokenAuth(token)
-				MakeRequest(t, req, testCase.expectedStatus)
-			}
-		})
-
-		t.Run("DisallowedHost", func(t *testing.T) {
-			defer test.MockVariableValue(&setting.Migrations.AllowedHostList, "")()
-			for _, cloneURL := range []string{"https://localhost:3000/user/test_repo.git", "https://10.0.0.1/user/test_repo.git"} {
-				req := NewRequestWithJSON(t, "POST", "/api/v1/repos/migrate", &api.MigrateRepoOptions{
-					CloneAddr:   cloneURL,
-					RepoOwnerID: 3,
-					RepoName:    "private-ip",
-				}).AddBasicAuth("user2")
-				resp := MakeRequest(t, req, http.StatusUnprocessableEntity)
-				assert.Equal(t, "You can not import from disallowed hosts.", DecodeJSON(t, resp, map[string]string{})["message"])
-			}
-		})
-	})
-}
-
-func TestAPIRepoMigrateConflict(t *testing.T) {
-	onGiteaRun(t, testAPIRepoMigrateConflict)
-}
-
-func testAPIRepoMigrateConflict(t *testing.T, u *url.URL) {
-	username := "user2"
-	baseAPITestContext := NewAPITestContext(t, username, "repo1", auth_model.AccessTokenScopeWriteRepository, auth_model.AccessTokenScopeWriteUser)
-
-	u.Path = baseAPITestContext.GitPath()
-
-	t.Run("Existing", func(t *testing.T) {
-		httpContext := baseAPITestContext
-
-		httpContext.Reponame = "repo-tmp-17"
-		t.Run("CreateRepo", doAPICreateRepository(httpContext, false))
-
-		user, err := user_model.GetUserByName(t.Context(), httpContext.Username)
-		assert.NoError(t, err)
-		userID := user.ID
-
-		cloneURL := "https://github.com/go-gitea/test_repo.git"
-
-		req := NewRequestWithJSON(t, "POST", "/api/v1/repos/migrate",
-			&api.MigrateRepoOptions{
-				CloneAddr:   cloneURL,
-				RepoOwnerID: userID,
-				RepoName:    httpContext.Reponame,
-			}).
-			AddTokenAuth(httpContext.Token)
-		resp := httpContext.Session.MakeRequest(t, req, http.StatusConflict)
-		respJSON := DecodeJSON(t, resp, map[string]string{})
-		assert.Contains(t, respJSON["message"], "already exists")
 	})
 }
 
@@ -717,39 +605,4 @@ func TestAPIRejectTransfer(t *testing.T) {
 	resp := MakeRequest(t, req, http.StatusOK)
 	apiRepo := DecodeJSON(t, resp, &api.Repository{})
 	assert.Equal(t, "user2", apiRepo.Owner.UserName)
-}
-
-func TestAPIGenerateRepo(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-
-	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
-	session := loginUser(t, user.Name)
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-
-	templateRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 44})
-
-	for _, ownerName := range []string{
-		// user
-		user.Name,
-		// org
-		"org3",
-	} {
-		req := NewRequestWithJSON(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/generate", templateRepo.OwnerName, templateRepo.Name), &api.GenerateRepoOption{
-			Owner:       ownerName,
-			Name:        "new-repo",
-			Description: "test generate repo",
-			Private:     false,
-			GitContent:  true,
-		}).AddTokenAuth(token)
-		resp := MakeRequest(t, req, http.StatusCreated)
-		apiRepo := DecodeJSON(t, resp, &api.Repository{})
-
-		assert.Equal(t, "new-repo", apiRepo.Name)
-		assert.NotEmpty(t, apiRepo.DefaultBranch)
-
-		req = NewRequestf(t, "GET", "/api/v1/repos/%s/%s/branches/%s", ownerName, apiRepo.Name, apiRepo.DefaultBranch).AddTokenAuth(token)
-		resp = MakeRequest(t, req, http.StatusOK)
-		branch := DecodeJSON(t, resp, &api.Branch{})
-		assert.Equal(t, apiRepo.DefaultBranch, branch.Name)
-	}
 }

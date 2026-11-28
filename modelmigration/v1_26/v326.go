@@ -283,7 +283,7 @@ func getCommitStatusCommitID(run *migrationActionRun) (string, error) {
 		webhook_module.HookEventPullRequestAssign,
 		webhook_module.HookEventPullRequestLabel,
 		webhook_module.HookEventPullRequestReviewRequest,
-		webhook_module.HookEventPullRequestMilestone:
+		"pull_request_milestone":
 		payload, err := getPullRequestEventPayload(run)
 		if err != nil {
 			return "", fmt.Errorf("getPullRequestEventPayload: %w", err)

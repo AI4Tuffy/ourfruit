@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content repository labels">
+<main aria-label="{{.Title}}" class="page-content repository labels">
 	{{template "repo/header" .}}
 	<div class="ui container">
 		<div class="issue-navbar tw-mb-4">
@@ -14,5 +14,5 @@
 	{{if and (or .CanWriteIssues .CanWritePulls) (not .Repository.IsArchived)}}
 		{{template "repo/issue/labels/label_edit_modal" .}}
 	{{end}}
-</div>
+</main>
 {{template "base/footer" .}}

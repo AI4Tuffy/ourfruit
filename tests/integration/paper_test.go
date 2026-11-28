@@ -17,13 +17,11 @@ import (
 	"time"
 
 	"github.com/AI4Tuffy/ourfruit/cmd/papercli"
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/queue"
-	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
@@ -90,6 +88,7 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		pinned := snapshot("?paper_commit=" + data.Commit.SHA)
 		require.Len(t, pinned.Materials, 1)
 		assert.Equal(t, "data/counts.csv", pinned.Materials[0].Path)
+		assert.Contains(t, get("?paper_commit="+data.Commit.SHA), `href="`+root+`?draft=true"`, "unpublished snapshots link back to the draft")
 		materialURL, err := url.Parse(pinned.Materials[0].DownloadURL)
 		require.NoError(t, err)
 		downloaded := ctx.Session.MakeRequest(t, NewRequest(t, "GET", materialURL.RequestURI()).AddTokenAuth(ctx.Token), http.StatusOK)
@@ -117,11 +116,14 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 			req := NewRequestWithJSON(t, "POST", "/api/v1/repos"+root+"/releases", &api.CreateReleaseOption{TagName: tag, Title: title, IsDraft: draft}).AddTokenAuth(ctx.Token)
 			return DecodeJSON(t, ctx.Session.MakeRequest(t, req, http.StatusCreated), &api.Release{})
 		}
-		edition := publish("v1", "Initial study", false)
-		editionCommit := snapshot("").Commit
+		editionCommit := snapshot("?draft=true").Commit
+		edition := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", api.PublishPaperRevisionOption{Commit: editionCommit, Title: "Initial study"}).AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperRevision{})
+		software := publish("v1.0", "Software release", false)
+		ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s?revision=%d", root, software.ID)), http.StatusNotFound)
 		call("PUT", "/contents/paper.md", &api.UpdateFileOptions{SHA: file.Content.SHA, ContentBase64: encode("Corrected finding")}, http.StatusOK)
 		assert.Equal(t, edition.ID, snapshot("").RevisionID)
 		assert.Contains(t, get(""), "First finding")
+		assert.Contains(t, get(""), `<li><a href="#results">Results</a></li>`, "contents are rendered with the page")
 		assert.Contains(t, get(""), "Cite this paper")
 		assert.Contains(t, get("?draft=true"), "Corrected finding")
 		draft := publish("candidate", "Unpublished revision", true)
@@ -165,6 +167,7 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		assert.Contains(t, homeHTML, root+"/src/branch/"+createdRepo.DefaultBranch)
 		assert.Contains(t, homeHTML, "js-clone-url")
 		assert.Contains(t, homeHTML, "v2")
+		assert.Contains(t, homeHTML, fmt.Sprintf(`%s?revision=%d"`, root, edition.ID), "version selector lists older revisions")
 		assert.Contains(t, get(fmt.Sprintf("?revision=%d", edition.ID)), "First finding")
 		assert.Contains(t, get(fmt.Sprintf("?revision=%d", edition.ID)), "Ada · Lee")
 		revisionsHTML := get("/revisions")
@@ -525,6 +528,23 @@ func TestPaperExplore(t *testing.T) {
 		ownerExplore := ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=Quantum"), http.StatusOK).Body.String()
 		assert.Contains(t, ownerExplore, "Classified Quantum Study")
 
+		// The dashboard lists the user's own papers, private ones included, and hides revision tag pushes from the feed.
+		dashboard := NewHTMLParser(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/dashboard"), http.StatusOK).Body)
+		assert.Contains(t, dashboard.doc.Find(".dashboard-papers").Text(), "Classified Quantum Study")
+		assert.Contains(t, dashboard.doc.Find("#activity-feed").Text(), "published revision")
+		assert.NotContains(t, dashboard.doc.Find("#activity-feed").Text(), "pushed tag")
+
+		// The home page shows the same public published papers and topics to every visitor.
+		for _, home := range []string{
+			MakeRequest(t, NewRequest(t, "GET", "/"), http.StatusOK).Body.String(),
+			ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/"), http.StatusOK).Body.String(),
+		} {
+			assert.Contains(t, home, "Quantum Annealing Atlas")
+			assert.Contains(t, home, "benchmark-grid")
+			assert.NotContains(t, home, "Unpublished Climate Draft")
+			assert.NotContains(t, home, "Classified Quantum Study")
+		}
+
 		// /repo/search endpoint stays unaffected by paper_metadata and searches repo names as before.
 		assert.NotContains(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/repo/search?q=Quantum"), http.StatusOK).Body.String(), "paper-explore-newer")
 		assert.Contains(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/repo/search?q=paper-explore-newer"), http.StatusOK).Body.String(), "paper-explore-newer")
@@ -590,84 +610,31 @@ func TestPaperPDFPreviewAndBuildAPI(t *testing.T) {
 		apiPDF := ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/paper/pdf").AddTokenAuth(ctx.Token), http.StatusOK)
 		assert.Equal(t, gitPDF, apiPDF.Body.Bytes())
 
-		// Create PR branch WITHOUT committed paper.pdf, then attach an Actions Runner paper-pdf v4 artifact to the PR head commit.
+		// Verify /paper/builds reports readiness when paper.pdf is committed in the PR branch.
 		ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/branches", api.CreateBranchRepoOption{
 			BranchName:    "pr-built-pdf",
 			OldBranchName: createdRepo.DefaultBranch,
 		}).AddTokenAuth(ctx.Token), http.StatusCreated)
-		branchPDF := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.pdf?ref=pr-built-pdf").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
-		callFile("DELETE", "/contents/paper.pdf", &api.DeleteFileOptions{
-			FileOptions: api.FileOptions{BranchName: "pr-built-pdf"},
-			SHA:         branchPDF.SHA,
-		}, http.StatusOK)
 		curBranchMD := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.md?ref=pr-built-pdf").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
 		headCommit := callFile("PUT", "/contents/paper.md", &api.UpdateFileOptions{
 			FileOptions:   api.FileOptions{BranchName: "pr-built-pdf"},
 			SHA:           curBranchMD.SHA,
-			ContentBase64: base64.StdEncoding.EncodeToString([]byte(mdBody + "\nBuilt via runner.\n")),
+			ContentBase64: base64.StdEncoding.EncodeToString([]byte(mdBody + "\nUpdated branch manuscript.\n")),
 		}, http.StatusOK)
 
 		pr := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/pulls", api.CreatePullRequestOption{
-			Title: "Runner compiled PDF",
+			Title: "Branch PDF check",
 			Head:  "pr-built-pdf",
 			Base:  createdRepo.DefaultBranch,
 		}).AddTokenAuth(ctx.Token), http.StatusCreated), &api.PullRequest{})
 
 		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
 
-		// Simulate a completed Actions run + paper-pdf v4 zip artifact for the PR head commit.
-		run := &actions_model.ActionRun{
-			RepoID:     createdRepo.ID,
-			Index:      1,
-			WorkflowID: "paper-pdf.yml",
-			Title:      "Build Paper PDF",
-			CommitSHA:  headCommit.Commit.SHA,
-			Status:     actions_model.StatusSuccess,
-		}
-		require.NoError(t, db.Insert(t.Context(), run))
-
-		var zipBuf bytes.Buffer
-		zw := zip.NewWriter(&zipBuf)
-		entry, err := zw.Create("paper.pdf")
-		require.NoError(t, err)
-		runnerPDF := []byte("%PDF-1.7\nactions-built-pdf\n")
-		_, err = entry.Write(runnerPDF)
-		require.NoError(t, err)
-		require.NoError(t, zw.Close())
-
-		storagePath := "integration/paper-pdf-pr.zip"
-		_, err = storage.ActionsArtifacts.Save(storagePath, bytes.NewReader(zipBuf.Bytes()), int64(zipBuf.Len()))
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = storage.ActionsArtifacts.Delete(storagePath) })
-
-		require.NoError(t, db.Insert(t.Context(), &actions_model.ActionArtifact{
-			RunID:                 run.ID,
-			RunAttemptID:          1,
-			RepoID:                createdRepo.ID,
-			CommitSHA:             headCommit.Commit.SHA,
-			StoragePath:           storagePath,
-			FileSize:              int64(zipBuf.Len()),
-			FileCompressedSize:    int64(zipBuf.Len()),
-			ContentEncodingOrType: actions_model.ContentTypeZip,
-			ArtifactName:          "paper-pdf",
-			ArtifactPath:          "paper-pdf.zip",
-			Status:                actions_model.ArtifactStatusUploadConfirmed,
-		}))
-
-		prPDFHTML := ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/pulls/%d/preview?view=pdf", root, pr.Index)), http.StatusOK).Body.String()
-		assert.Contains(t, prPDFHTML, "Built by Actions")
-		assert.Contains(t, prPDFHTML, root+"/paper/pdf/"+headCommit.Commit.SHA+"/paper.pdf")
-
-		prPDFResp := ctx.Session.MakeRequest(t, NewRequest(t, "GET", root+"/paper/pdf/"+headCommit.Commit.SHA+"/paper.pdf"), http.StatusOK)
-		assert.Equal(t, runnerPDF, prPDFResp.Body.Bytes())
-
 		buildStatus := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/paper/builds?pr=%d", apiRoot, pr.Index)).AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperBuildStatus{})
 		assert.Equal(t, headCommit.Commit.SHA, buildStatus.Commit)
 		assert.Equal(t, "success", buildStatus.OverallState)
 		assert.True(t, buildStatus.PDFReady)
-		assert.Equal(t, "artifact", buildStatus.PDFSource)
-		require.Len(t, buildStatus.Runs, 1)
-		assert.Equal(t, "paper-pdf.yml", buildStatus.Runs[0].WorkflowID)
+		assert.Equal(t, paper.PDFSourceGit, buildStatus.PDFSource)
 	})
 }
 
@@ -773,5 +740,58 @@ func TestPaperCLI(t *testing.T) {
 		deniedOut, code := runCLI(readOnlyToken, "--json", "publish", "user2/"+ctx.Reponame, "--title", "Unauthorized")
 		assert.Equal(t, papercli.ExitAuth, code)
 		assert.Contains(t, deniedOut, `"forbidden"`)
+	})
+}
+
+func TestPaperCitations(t *testing.T) {
+	onGiteaRun(t, func(t *testing.T, _ *url.URL) {
+		ctx := NewAPITestContext(t, "user2", "paper-cite-origin")
+		createPaper := func(name, title, references string, private bool) {
+			ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", "/api/v1/user/repos", map[string]any{
+				"name": name, "paper_title": title, "private": private,
+			}).AddTokenAuth(ctx.Token), http.StatusCreated)
+			apiRoot := "/api/v1/repos/user2/" + name
+			cur := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", apiRoot+"/contents/paper.md").AddTokenAuth(ctx.Token), http.StatusOK), &api.ContentsResponse{})
+			content := fmt.Sprintf("---\ntitle: %s\n%s---\nBody\n", title, references)
+			updated := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "PUT", apiRoot+"/contents/paper.md", &api.UpdateFileOptions{
+				SHA: cur.SHA, ContentBase64: base64.StdEncoding.EncodeToString([]byte(content)),
+			}).AddTokenAuth(ctx.Token), http.StatusOK), &api.FileResponse{})
+			ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", api.PublishPaperRevisionOption{
+				Commit: updated.Commit.SHA, Title: "first",
+			}).AddTokenAuth(ctx.Token), http.StatusOK)
+		}
+		citesOrigin := "references:\n  - paper: user2/paper-cite-origin\n    version: v1\n    relation: replicates\n  - doi: 10.1000/external\n"
+		createPaper("paper-cite-origin", "Origin Study", "", false)
+		createPaper("paper-cite-follow", "Follow Study", citesOrigin, false)
+		createPaper("paper-cite-secret", "Secret Study", citesOrigin, true)
+
+		citedByCount := func(doc *HTMLDoc) string {
+			return strings.TrimSpace(doc.Find(`a.label[href$="/paper-cite-origin/citations"]`).Text())
+		}
+		anon := NewHTMLParser(t, MakeRequest(t, NewRequest(t, "GET", "/user2/paper-cite-origin/citations"), http.StatusOK).Body)
+		assert.Equal(t, "1", citedByCount(anon))
+		assert.Contains(t, anon.doc.Find(".flex-list").Text(), "Follow Study")
+		assert.NotContains(t, anon.doc.Find(".flex-list").Text(), "Secret Study")
+		owner := NewHTMLParser(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/user2/paper-cite-origin/citations"), http.StatusOK).Body)
+		assert.Equal(t, "2", citedByCount(owner))
+		mostCited := NewHTMLParser(t, MakeRequest(t, NewRequest(t, "GET", "/"), http.StatusOK).Body).doc.Find(".home-ranked").Text()
+		assert.Contains(t, mostCited, "Origin Study")
+		assert.Contains(t, mostCited, "Cited by 1")
+		refs := MakeRequest(t, NewRequest(t, "GET", "/user2/paper-cite-follow/citations?tab=references"), http.StatusOK).Body.String()
+		assert.Contains(t, refs, "Origin Study")
+
+		createPage := NewHTMLParser(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/repo/create?cite=user2/paper-cite-origin&version=v1&relation=replicates"), http.StatusOK).Body)
+		assert.Equal(t, "user2/paper-cite-origin", createPage.doc.Find(`input[name="cite"]`).AttrOr("value", ""))
+		ctx.Session.MakeRequest(t, NewRequestWithValues(t, "POST", "/repo/create", map[string]string{
+			"uid": "2", "repo_name": "paper-cite-built", "auto_init": "true", "default_branch": "main",
+			"cite": "user2/paper-cite-origin", "cite_version": "v1", "cite_relation": "replicates",
+		}), http.StatusSeeOther)
+		manuscript := ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/user2/paper-cite-built/raw/branch/main/paper.md"), http.StatusOK).Body.String()
+		assert.Contains(t, manuscript, "paper: user2/paper-cite-origin")
+		assert.Contains(t, manuscript, "relation: replicates")
+
+		// forks are removed: neither the web fork page nor the fork API exists any more
+		ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/user2/paper-cite-origin/fork"), http.StatusNotFound)
+		ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", "/api/v1/repos/user2/paper-cite-origin/forks", map[string]any{}).AddTokenAuth(ctx.Token), http.StatusNotFound)
 	})
 }

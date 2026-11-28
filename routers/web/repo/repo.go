@@ -30,6 +30,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	archiver_service "github.com/AI4Tuffy/ourfruit/services/repository/archiver"
 	commitstatus_service "github.com/AI4Tuffy/ourfruit/services/repository/commitstatus"
@@ -149,18 +150,41 @@ func Create(ctx *context.Context) {
 	ctx.Data["auto_init"] = true
 	ctx.Data["private"] = getRepoPrivate(ctx)
 	ctx.Data["default_branch"] = setting.Repository.DefaultBranch
-	ctx.Data["repo_template_name"] = ctx.Tr("repo.template_select")
-
-	templateID := ctx.FormInt64("template_id")
-	if templateID > 0 {
-		templateRepo, err := repo_model.GetRepositoryByID(ctx, templateID)
-		if err == nil && access_model.CheckRepoUnitUser(ctx, templateRepo, ctxUser, unit.TypeCode) {
-			ctx.Data["repo_template"] = templateID
-			ctx.Data["repo_template_name"] = templateRepo.Name
-		}
+	prepareCreateCitation(ctx, ctx.FormString("cite"), ctx.FormString("version"), ctx.FormString("relation"))
+	if ctx.Written() {
+		return
 	}
 
 	ctx.HTML(http.StatusOK, tplCreate)
+}
+
+// prepareCreateCitation resolves the paper a new paper is created to cite, ignoring papers the doer cannot read.
+func prepareCreateCitation(ctx *context.Context, cite, version, relation string) *paper.Reference {
+	if cite == "" {
+		return nil
+	}
+	ref := paper.Reference{Paper: cite, Version: version, Relation: util.IfZero(relation, string(repo_model.PaperCitationExtends))}
+	if !repo_model.PaperCitationRelation(ref.Relation).IsValid() {
+		return nil
+	}
+	citedRepo, citedRel, err := paper.ResolveReference(ctx, ref)
+	if errors.Is(err, util.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		ctx.ServerErrorAuto(err)
+		return nil
+	}
+	if !access_model.CheckRepoUnitUser(ctx, citedRepo, ctx.Doer, unit.TypeCode) {
+		return nil
+	}
+	if ref.Version, err = paper.RevisionVersion(ctx, citedRel); err != nil {
+		ctx.ServerErrorAuto(err)
+		return nil
+	}
+	ref.Paper = citedRepo.FullName()
+	ctx.Data["CiteRef"] = ref
+	return &ref
 }
 
 func handleCreateError(ctx *context.Context, owner *user_model.User, err error, tpl templates.TplName, form any) {
@@ -199,77 +223,40 @@ func CreatePost(ctx *context.Context) {
 	}
 	ctx.Data["ContextUser"] = ctxUser
 
-	if form.RepoTemplate > 0 {
-		templateRepo, err := repo_model.GetRepositoryByID(ctx, form.RepoTemplate)
-		if err == nil && access_model.CheckRepoUnitUser(ctx, templateRepo, ctxUser, unit.TypeCode) {
-			ctx.Data["repo_template"] = form.RepoTemplate
-			ctx.Data["repo_template_name"] = templateRepo.Name
-		}
-	}
-
 	if ctx.HasError() {
 		ctx.HTML(http.StatusOK, tplCreate)
 		return
 	}
 
-	var repo *repo_model.Repository
-	var err error
-	if form.RepoTemplate > 0 {
-		opts := repo_service.GenerateRepoOptions{
-			Name:            form.RepoName,
-			Description:     form.Description,
-			Private:         form.Private || setting.Repository.ForcePrivate,
-			GitContent:      form.GitContent,
-			Topics:          form.Topics,
-			GitHooks:        form.GitHooks,
-			Webhooks:        form.Webhooks,
-			Avatar:          form.Avatar,
-			IssueLabels:     form.Labels,
-			ProtectedBranch: form.ProtectedBranch,
-		}
-
-		if !opts.IsValid() {
-			ctx.RenderWithErrDeprecated(ctx.Tr("repo.template.one_item"), tplCreate, form)
-			return
-		}
-
-		templateRepo := getRepository(ctx, form.RepoTemplate)
+	var references []paper.Reference
+	if form.Cite != "" {
+		ref := prepareCreateCitation(ctx, form.Cite, form.CiteVersion, form.CiteRelation)
 		if ctx.Written() {
 			return
 		}
-
-		if !templateRepo.IsTemplate {
-			ctx.RenderWithErrDeprecated(ctx.Tr("repo.template.invalid"), tplCreate, form)
-			return
+		if ref != nil {
+			references = []paper.Reference{*ref}
 		}
-
-		repo, err = repo_service.GenerateRepository(ctx, ctx.Doer, ctxUser, templateRepo, opts)
-		if err == nil {
-			log.Trace("Repository generated [%d]: %s/%s", repo.ID, ctxUser.Name, repo.Name)
-			ctx.Redirect(repo.Link())
-			return
-		}
-	} else {
-		repo, err = repo_service.CreateRepository(ctx, ctx.Doer, ctxUser, repo_service.CreateRepoOptions{
-			Name:             form.RepoName,
-			Description:      form.Description,
-			Gitignores:       form.Gitignores,
-			IssueLabels:      form.IssueLabels,
-			License:          form.License,
-			Readme:           form.Readme,
-			PaperTitle:       form.PaperTitle,
-			IsPrivate:        form.Private || setting.Repository.ForcePrivate,
-			DefaultBranch:    form.DefaultBranch,
-			AutoInit:         form.AutoInit,
-			IsTemplate:       form.Template,
-			TrustModel:       repo_model.DefaultTrustModel,
-			ObjectFormatName: form.ObjectFormatName,
-		})
-		if err == nil {
-			log.Trace("Repository created [%d]: %s/%s", repo.ID, ctxUser.Name, repo.Name)
-			ctx.Redirect(repo.Link())
-			return
-		}
+	}
+	repo, err := repo_service.CreateRepository(ctx, ctx.Doer, ctxUser, repo_service.CreateRepoOptions{
+		Name:             form.RepoName,
+		PaperReferences:  references,
+		Description:      form.Description,
+		Gitignores:       form.Gitignores,
+		IssueLabels:      form.IssueLabels,
+		License:          form.License,
+		Readme:           form.Readme,
+		PaperTitle:       form.PaperTitle,
+		IsPrivate:        form.Private || setting.Repository.ForcePrivate,
+		DefaultBranch:    form.DefaultBranch,
+		AutoInit:         form.AutoInit,
+		TrustModel:       repo_model.DefaultTrustModel,
+		ObjectFormatName: form.ObjectFormatName,
+	})
+	if err == nil {
+		log.Trace("Repository created [%d]: %s/%s", repo.ID, ctxUser.Name, repo.Name)
+		ctx.Redirect(repo.Link())
+		return
 	}
 
 	handleCreateError(ctx, ctxUser, err, tplCreate, &form)
@@ -432,13 +419,8 @@ func SearchRepo(ctx *context.Context) {
 		TopicOnly:          ctx.FormBool("topic"),
 		Collaborate:        optional.None[bool](),
 		Private:            ctx.IsSigned && (ctx.FormString("private") == "" || ctx.FormBool("private")),
-		Template:           optional.None[bool](),
 		StarredByID:        ctx.FormInt64("starredBy"),
 		IncludeDescription: ctx.FormBool("includeDesc"),
-	}
-
-	if ctx.FormString("template") != "" {
-		opts.Template = optional.Some(ctx.FormBool("template"))
 	}
 
 	if ctx.FormBool("exclusive") {
@@ -448,10 +430,7 @@ func SearchRepo(ctx *context.Context) {
 	mode := ctx.FormString("mode")
 	switch mode {
 	case "source":
-		opts.Fork = optional.Some(false)
 		opts.Mirror = optional.Some(false)
-	case "fork":
-		opts.Fork = optional.Some(true)
 	case "mirror":
 		opts.Mirror = optional.Some(true)
 	case "collaborative":
@@ -527,7 +506,6 @@ func SearchRepo(ctx *context.Context) {
 				FullName: repo.FullName(),
 				Fork:     repo.IsFork,
 				Private:  repo.IsPrivate,
-				Template: repo.IsTemplate,
 				Mirror:   repo.IsMirror,
 				Stars:    repo.NumStars,
 				HTMLURL:  repo.HTMLURL(ctx),

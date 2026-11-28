@@ -16,7 +16,6 @@ import (
 	"time"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
-	admin_model "github.com/AI4Tuffy/ourfruit/models/admin"
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
@@ -32,13 +31,11 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/typesniffer"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/context"
-	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 
 	_ "golang.org/x/image/bmp"  // for processing bmp images
 	_ "golang.org/x/image/webp" // for processing webp images
@@ -54,8 +51,6 @@ const (
 	tplRepoViewContent templates.TplName = "repo/view_content"
 	tplRepoViewList    templates.TplName = "repo/view_list"
 	tplWatchers        templates.TplName = "repo/watchers"
-	tplForks           templates.TplName = "repo/forks"
-	tplMigrating       templates.TplName = "repo/migrate/migrating"
 )
 
 type fileInfo struct {
@@ -165,31 +160,6 @@ func markupRenderToHTML(ctx *context.Context, renderCtx *markup.RenderContext, r
 
 func checkHomeCodeViewable(ctx *context.Context) {
 	if ctx.Repo.Permission.HasUnits() {
-		if ctx.Repo.Repository.IsBeingCreated() {
-			task, err := admin_model.GetMigratingTask(ctx, ctx.Repo.Repository.ID)
-			if err != nil {
-				if admin_model.IsErrTaskDoesNotExist(err) {
-					ctx.Data["CloneAddr"] = ""
-					ctx.Data["Failed"] = true
-					ctx.HTML(http.StatusOK, tplMigrating)
-					return
-				}
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			cfg, err := task.MigrateConfig()
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-
-			ctx.Data["MigrateTask"] = task
-			ctx.Data["CloneAddr"], _ = util.SanitizeURL(cfg.CloneAddr)
-			ctx.Data["Failed"] = task.Status == structs.TaskStatusFailed
-			ctx.HTML(http.StatusOK, tplMigrating)
-			return
-		}
-
 		if ctx.IsSigned {
 			// Set repo notification-status read if unread
 			if err := activities_model.SetRepoReadBy(ctx, ctx.Repo.Repository.ID, ctx.Doer.ID); err != nil {
@@ -363,37 +333,4 @@ func Stars(ctx *context.Context) {
 	RenderUserCards(ctx, ctx.Repo.Repository.NumStars, func(opts db.ListOptions) ([]*user_model.User, error) {
 		return repo_model.GetStargazers(ctx, ctx.Repo.Repository, opts)
 	}, tplWatchers)
-}
-
-// Forks render repository's forked users
-func Forks(ctx *context.Context) {
-	ctx.Data["Title"] = ctx.Tr("repo.forks")
-
-	page := ctx.FormInt("page")
-	if page <= 0 {
-		page = 1
-	}
-	pageSize := setting.ItemsPerPage
-
-	forks, total, err := repo_service.FindForks(ctx, ctx.Repo.Repository, ctx.Doer, db.ListOptions{
-		Page:     page,
-		PageSize: pageSize,
-	})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	if err := repo_model.RepositoryList(forks).LoadOwners(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	pager := context.NewPagerBuilder(ctx).TotalCount(total).PerPageLimit(pageSize).CurPage(page).Build()
-	ctx.Data["ShowRepoOwnerAvatar"] = true
-	ctx.Data["ShowRepoOwnerOnList"] = true
-	ctx.Data["Page"] = pager
-	ctx.Data["Repos"] = forks
-
-	ctx.HTML(http.StatusOK, tplForks)
 }

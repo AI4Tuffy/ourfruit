@@ -30,7 +30,7 @@ func Init() error {
 }
 
 func UserData(ctx context.Context, user *user_model.User) (data [][]byte) {
-	for _, event := range [][]byte{notificationCountEvent(ctx, user.ID), stopwatchesEvent(ctx, user)} {
+	for _, event := range [][]byte{notificationCountEvent(ctx, user.ID)} {
 		if event != nil {
 			data = append(data, event)
 		}

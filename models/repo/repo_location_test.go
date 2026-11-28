@@ -20,8 +20,4 @@ func TestRepository_GitRepo(t *testing.T) {
 	assert.Equal(t, "user2/repo1.git", gitrepo.CodeRepoByName(repo.OwnerName, repo.Name).GitRepoLocation())
 	assert.Equal(t, "user2/repo1.git", repo.CodeStorageRepo().GitRepoLocation())
 	assert.Equal(t, "repo-1", repo.CodeStorageRepo().GitRepoManagedID())
-
-	assert.Equal(t, "user2/repo1.wiki.git", gitrepo.WikiRepoByName(repo.OwnerName, repo.Name).GitRepoLocation())
-	assert.Equal(t, "user2/repo1.wiki.git", repo.WikiStorageRepo().GitRepoLocation())
-	assert.Equal(t, "repo-wiki-1", repo.WikiStorageRepo().GitRepoManagedID())
 }

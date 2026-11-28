@@ -33,18 +33,6 @@ import (
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 )
 
-func retrieveProjectsForIssueList(ctx *context.Context, repo *repo_model.Repository) {
-	ctx.Data["OpenProjects"], ctx.Data["ClosedProjects"] = retrieveProjectsInternal(ctx, repo)
-}
-
-// parseProjectIDsFromQuery parses the comma-separated `project` (preferred) or `projects`
-// query parameter into a slice of int64 IDs.
-func parseProjectIDsFromQuery(ctx *context.Context) []int64 {
-	// FIXME: ISSUE-MULTIPLE-PROJECTS-FILTER: no multiple project filter support yet
-	// Although here parses the project parameter as a slice, the "search" logic is wrong
-	return ctx.FormStringInt64s("project")
-}
-
 // SearchGlobalIssues searches for issues across the repositories that the user has access to
 func SearchGlobalIssues(ctx *context.Context) {
 	before, since, err := context.GetQueryBeforeSince(ctx.Base)
@@ -86,22 +74,6 @@ func SearchGlobalIssues(ctx *context.Context) {
 		}
 	}
 
-	var includedMilestones []int64
-	{
-		milestones := ctx.FormTrim("milestones")
-		var includedMilestoneNames []string
-		if len(milestones) > 0 {
-			includedMilestoneNames = strings.Split(milestones, ",")
-		}
-		includedMilestones, err = issues_model.GetMilestoneIDsByNames(ctx, includedMilestoneNames)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-	}
-
-	includedProjectIDs := parseProjectIDsFromQuery(ctx)
-
 	// this api is also used in UI,
 	// so the default limit is set to fit UI needs
 	limit := ctx.FormInt("limit")
@@ -122,8 +94,6 @@ func SearchGlobalIssues(ctx *context.Context) {
 		IsPull:              isPull,
 		IsClosed:            isClosed,
 		IncludedAnyLabelIDs: includedAnyLabels,
-		MilestoneIDs:        includedMilestones,
-		ProjectIDs:          includedProjectIDs,
 		SortBy:              issue_indexer.SortByCreatedDesc,
 	}
 
@@ -205,36 +175,6 @@ func SearchRepoIssuesJSON(ctx *context.Context) {
 	isClosed := common.ParseIssueFilterStateIsClosed(ctx.FormString("state"))
 	keyword := ctx.FormTrim("q")
 
-	var mileIDs []int64
-	if part := strings.Split(ctx.FormString("milestones"), ","); len(part) > 0 {
-		for i := range part {
-			// uses names and fall back to ids
-			// non-existent milestones are discarded
-			mile, err := issues_model.GetMilestoneByRepoIDANDName(ctx, ctx.Repo.Repository.ID, part[i])
-			if err == nil {
-				mileIDs = append(mileIDs, mile.ID)
-				continue
-			}
-			if !issues_model.IsErrMilestoneNotExist(err) {
-				ctx.HTTPError(http.StatusInternalServerError, err.Error())
-				return
-			}
-			id, err := strconv.ParseInt(part[i], 10, 64)
-			if err != nil {
-				continue
-			}
-			mile, err = issues_model.GetMilestoneByRepoID(ctx, ctx.Repo.Repository.ID, id)
-			if err == nil {
-				mileIDs = append(mileIDs, mile.ID)
-				continue
-			}
-			if issues_model.IsErrMilestoneNotExist(err) {
-				continue
-			}
-			ctx.HTTPError(http.StatusInternalServerError, err.Error())
-		}
-	}
-
 	isPull, ok := common.ParseIssueFilterTypeIsPullWithPermission(ctx.Repo.Permission, ctx.FormString("type"))
 	if !ok {
 		ctx.HTTPError(http.StatusForbidden, "no permission to read issues or pulls")
@@ -267,26 +207,11 @@ func SearchRepoIssuesJSON(ctx *context.Context) {
 		SortBy:   issue_indexer.SortByCreatedDesc,
 	}
 
-	projectIDs := parseProjectIDsFromQuery(ctx)
-	if len(projectIDs) == 1 && projectIDs[0] == -1 {
-		searchOpt.NoProjectOnly = true
-	} else if len(projectIDs) > 0 {
-		searchOpt.ProjectIDs = projectIDs
-	}
-
 	if since != 0 {
 		searchOpt.UpdatedAfterUnix = optional.Some(since)
 	}
 	if before != 0 {
 		searchOpt.UpdatedBeforeUnix = optional.Some(before)
-	}
-
-	// TODO: the "labels" query parameter is never used, so no need to handle it
-
-	if len(mileIDs) == 1 && mileIDs[0] == db.NoConditionID {
-		searchOpt.MilestoneIDs = []int64{0}
-	} else {
-		searchOpt.MilestoneIDs = mileIDs
 	}
 
 	if createdByID > 0 {
@@ -386,23 +311,7 @@ func prepareIssueFilterExclusiveOrderScopes(ctx *context.Context, allLabels []*i
 	ctx.Data["ExclusiveLabelScopes"] = scopes
 }
 
-func renderMilestones(ctx *context.Context, projectID int64) {
-	// Get milestones
-	milestones, err := db.Find[issues_model.Milestone](ctx, issues_model.FindMilestoneOptions{
-		RepoID:    ctx.Repo.Repository.ID,
-		ProjectID: projectID,
-	})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	openMilestones, closedMilestones := issues_model.MilestoneList(milestones).SplitByOpenClosed()
-	ctx.Data["OpenMilestones"] = openMilestones
-	ctx.Data["ClosedMilestones"] = closedMilestones
-}
-
-func prepareIssueFilterAndList(ctx *context.Context, milestoneID int64, projectIDs []int64, isPullOption optional.Option[bool]) {
+func prepareIssueFilterAndList(ctx *context.Context, isPullOption optional.Option[bool]) {
 	var err error
 	viewType := ctx.FormString("type")
 	sortType := ctx.FormString("sort")
@@ -437,11 +346,6 @@ func prepareIssueFilterAndList(ctx *context.Context, milestoneID int64, projectI
 		keyword = ""
 	}
 
-	var mileIDs []int64
-	if milestoneID > 0 || milestoneID == db.NoConditionID { // -1 to get those issues which have no any milestone assigned
-		mileIDs = []int64{milestoneID}
-	}
-
 	preparedLabelFilter := issue.PrepareFilterIssueLabels(ctx, repo.ID, ctx.Repo.Owner)
 	if ctx.Written() {
 		return
@@ -454,8 +358,6 @@ func prepareIssueFilterAndList(ctx *context.Context, milestoneID int64, projectI
 	statsOpts := &issues_model.IssuesOptions{
 		RepoIDs:           []int64{repo.ID},
 		LabelIDs:          preparedLabelFilter.SelectedLabelIDs,
-		MilestoneIDs:      mileIDs,
-		ProjectIDs:        projectIDs,
 		AssigneeID:        assigneeID,
 		MentionedID:       mentionedID,
 		PosterID:          posterUserID,
@@ -501,15 +403,6 @@ func prepareIssueFilterAndList(ctx *context.Context, milestoneID int64, projectI
 		isShowClosed = optional.None[bool]()
 	}
 
-	if repo.IsTimetrackerEnabled(ctx) {
-		totalTrackedTime, err := issues_model.GetIssueTotalTrackedTime(ctx, statsOpts, isShowClosed)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		ctx.Data["TotalTrackedTime"] = totalTrackedTime
-	}
-
 	// prepare pager
 	total := issueStats.OpenCount + issueStats.ClosedCount
 	if isShowClosed.Has() {
@@ -535,8 +428,6 @@ func prepareIssueFilterAndList(ctx *context.Context, milestoneID int64, projectI
 			MentionedID:       mentionedID,
 			ReviewRequestedID: reviewRequestedID,
 			ReviewedID:        reviewedID,
-			MilestoneIDs:      mileIDs,
-			ProjectIDs:        projectIDs,
 			IsClosed:          isShowClosed,
 			IsPull:            isPullOption,
 			LabelIDs:          preparedLabelFilter.SelectedLabelIDs,
@@ -617,11 +508,6 @@ func prepareIssueFilterAndList(ctx *context.Context, milestoneID int64, projectI
 		return 0
 	}
 
-	retrieveProjectsForIssueList(ctx, repo)
-	if ctx.Written() {
-		return
-	}
-
 	pinned, err := issues_model.GetPinnedIssues(ctx, repo.ID, isPullOption.Value())
 	if err != nil {
 		ctx.ServerErrorAuto(err)
@@ -638,8 +524,6 @@ func prepareIssueFilterAndList(ctx *context.Context, milestoneID int64, projectI
 	ctx.Data["SelLabelIDs"] = preparedLabelFilter.SelectedLabelIDs
 	ctx.Data["ViewType"] = viewType
 	ctx.Data["SortType"] = sortType
-	ctx.Data["MilestoneID"] = milestoneID
-	ctx.Data["ProjectIDs"] = projectIDs
 	ctx.Data["AssigneeID"] = assigneeID
 	ctx.Data["PosterUsername"] = posterUsername
 	ctx.Data["Keyword"] = keyword
@@ -686,14 +570,7 @@ func Issues(ctx *context.Context) {
 		ctx.Data["ShowNewIssueButton"] = !ctx.Repo.Repository.IsArchived && err == nil
 	}
 
-	projectIDs := parseProjectIDsFromQuery(ctx)
-
-	prepareIssueFilterAndList(ctx, ctx.FormInt64("milestone"), projectIDs, optional.Some(isPullList))
-	if ctx.Written() {
-		return
-	}
-
-	renderMilestones(ctx, 0)
+	prepareIssueFilterAndList(ctx, optional.Some(isPullList))
 	if ctx.Written() {
 		return
 	}

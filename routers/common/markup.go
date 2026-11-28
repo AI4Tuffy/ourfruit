@@ -84,9 +84,6 @@ func RenderMarkup(ctx *context.Base, ctxRepo *context.Repository, mode, text, ur
 			FootnoteContextID:   "preview",
 		})
 		rctx = rctx.WithMarkupType(markdown.MarkupName)
-	case "wiki":
-		rctx = renderhelper.NewRenderContextRepoWiki(ctx, repoModel, renderhelper.RepoWikiOptions{DeprecatedOwnerName: repoOwnerName, DeprecatedRepoName: repoName})
-		rctx = rctx.WithMarkupType(markdown.MarkupName)
 	case "file":
 		rctx = renderhelper.NewRenderContextRepoFile(ctx, repoModel, renderhelper.RepoFileOptions{
 			DeprecatedOwnerName: repoOwnerName, DeprecatedRepoName: repoName,

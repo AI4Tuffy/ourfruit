@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content repository tags">
+<main aria-label="{{.Title}}" class="page-content repository tags">
 	{{template "repo/header" .}}
 	<div class="ui container">
 		{{template "base/alert" .}}
@@ -64,7 +64,7 @@
 		</div>
 		{{template "base/paginate" .}}
 	</div>
-</div>
+</main>
 
 {{if $.Permission.CanWrite ctx.Consts.RepoUnitTypeCode}}
 <dialog id="confirm-delete-tag-modal" class="modal-dialog">

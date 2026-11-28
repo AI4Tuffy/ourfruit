@@ -116,7 +116,6 @@ var (
 	UserVariableAdd                 = define("user:variable:add", "Added variable {variable} to user {scope}.")
 	UserVariableUpdate              = define("user:variable:update", "Updated variable {variable} of user {scope}.")
 	UserVariableRemove              = define("user:variable:remove", "Removed variable {variable} from user {scope}.")
-	UserPackageRemove               = define("user:package:remove", "Removed version {version} of package {package} from user {scope}.")
 
 	OrganizationCreate                  = define("organization:create", "Created organization {scope}.")
 	OrganizationDelete                  = define("organization:delete", "Deleted organization {scope}.")
@@ -146,16 +145,13 @@ var (
 	OrganizationVariableAdd             = define("organization:variable:add", "Added variable {variable} to organization {scope}.")
 	OrganizationVariableUpdate          = define("organization:variable:update", "Updated variable {variable} of organization {scope}.")
 	OrganizationVariableRemove          = define("organization:variable:remove", "Removed variable {variable} from organization {scope}.")
-	OrganizationPackageRemove           = define("organization:package:remove", "Removed version {version} of package {package} from organization {scope}.")
 
 	RepositoryCreate                 = define("repository:create", "Created repository {scope}.")
-	RepositoryCreateFork             = define("repository:fork:create", "Created fork {scope} of repository {base_repo}.")
 	RepositoryArchive                = define("repository:archive", "Archived repository {scope}.")
 	RepositoryUnarchive              = define("repository:unarchive", "Unarchived repository {scope}.")
 	RepositoryDelete                 = define("repository:delete", "Deleted repository {scope}.")
 	RepositoryName                   = define("repository:name:update", "Changed repository name from {previous_name} to {scope}.")
 	RepositoryVisibility             = define("repository:visibility:update", "Changed visibility of repository {scope} to {visibility}.")
-	RepositoryConvertFork            = define("repository:fork:convert", "Converted repository {scope} from fork to regular repository.")
 	RepositoryConvertMirror          = define("repository:mirror:convert", "Converted repository {scope} from pull mirror to regular repository.")
 	RepositoryMirrorPushAdd          = define("repository:mirror:push:add", "Added push mirror to {remote_address} for repository {scope}.")
 	RepositoryMirrorPushRemove       = define("repository:mirror:push:remove", "Removed push mirror to {remote_address} for repository {scope}.")
@@ -164,7 +160,6 @@ var (
 	RepositoryTransferStart          = define("repository:transfer:start", "Started repository transfer of {scope} to {new_owner}.")
 	RepositoryTransferFinish         = define("repository:transfer:finish", "Transferred repository {scope} from {old_owner} to {new_owner}.")
 	RepositoryTransferCancel         = define("repository:transfer:cancel", "Canceled transfer of repository {scope}.")
-	RepositoryWikiDelete             = define("repository:wiki:delete", "Deleted wiki of repository {scope}.")
 	RepositoryCollaboratorAdd        = define("repository:collaborator:add", "Added user {collaborator} as collaborator for repository {scope} with access mode {access_mode}.")
 	RepositoryCollaboratorAccess     = define("repository:collaborator:access", "Changed access mode of collaborator {collaborator} of repository {scope} to {access_mode}.")
 	RepositoryCollaboratorRemove     = define("repository:collaborator:remove", "Removed collaborator {collaborator} from repository {scope}.")
@@ -207,18 +202,6 @@ var (
 	PullRequestCommentDelete = define("pr:comment:delete", "Deleted comment {comment_id} from pull request {pull_request} in repository {scope}.")
 	PullRequestReviewDelete  = define("pr:review:delete", "Deleted review {review_id} from pull request {pull_request} in repository {scope}.")
 	PullRequestReviewDismiss = define("pr:review:dismiss", "Dismissed review {review_id} of pull request {pull_request} in repository {scope}.")
-
-	ProjectCreate = define("project:create", "Created project {project} in {scope}.")
-	ProjectUpdate = define("project:update", "Updated project {project} in {scope}.")
-	ProjectDelete = define("project:delete", "Deleted project {project} from {scope}.")
-
-	ProjectWorkflowCreate = define("project:workflow:create", "Created workflow {workflow_id} for {event} in project {project} of {scope}.")
-	ProjectWorkflowUpdate = define("project:workflow:update", "Updated workflow {workflow_id} for {event} in project {project} of {scope}.")
-	ProjectWorkflowDelete = define("project:workflow:delete", "Deleted workflow {workflow_id} for {event} from project {project} of {scope}.")
-
-	WikiPageCreate = define("wiki:page:create", "Created wiki page {page} in repository {scope}.")
-	WikiPageUpdate = define("wiki:page:update", "Updated wiki page {page} in repository {scope}.")
-	WikiPageDelete = define("wiki:page:delete", "Deleted wiki page {page} from repository {scope}.")
 
 	ActionsWorkflowEnable   = define("actions:workflow:enable", "Enabled Actions workflow {workflow} in repository {scope}.")
 	ActionsWorkflowDisable  = define("actions:workflow:disable", "Disabled Actions workflow {workflow} in repository {scope}.")

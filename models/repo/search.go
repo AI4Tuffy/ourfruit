@@ -19,7 +19,6 @@ var OrderByMap = map[string]map[string]db.SearchOrderBy{
 		"lfs_size": "lfs_size ASC",
 		"id":       db.SearchOrderByID,
 		"stars":    db.SearchOrderByStars,
-		"forks":    db.SearchOrderByForks,
 	},
 	"desc": {
 		"alpha":            "owner_name DESC, name DESC",
@@ -30,7 +29,6 @@ var OrderByMap = map[string]map[string]db.SearchOrderBy{
 		"lfs_size":         "lfs_size DESC",
 		"id":               db.SearchOrderByIDReverse,
 		"stars":            db.SearchOrderByStarsReverse,
-		"forks":            db.SearchOrderByForksReverse,
 		"latest_published": SearchOrderByLatestPublished,
 	},
 }

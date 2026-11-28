@@ -54,23 +54,13 @@ func index(ctx context.Context, indexer internal.Indexer, repoID int64) error {
 		repoTypes = []string{"sources"}
 	}
 
-	// skip forks from being indexed if unit is not present
-	if !slices.Contains(repoTypes, "forks") && repo.IsFork {
-		return nil
-	}
-
 	// skip mirrors from being indexed if unit is not present
 	if !slices.Contains(repoTypes, "mirrors") && repo.IsMirror {
 		return nil
 	}
 
-	// skip templates from being indexed if unit is not present
-	if !slices.Contains(repoTypes, "templates") && repo.IsTemplate {
-		return nil
-	}
-
 	// skip regular repos from being indexed if unit is not present
-	if !slices.Contains(repoTypes, "sources") && !repo.IsFork && !repo.IsMirror && !repo.IsTemplate {
+	if !slices.Contains(repoTypes, "sources") && !repo.IsMirror {
 		return nil
 	}
 

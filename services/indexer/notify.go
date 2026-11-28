@@ -11,7 +11,6 @@ import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	code_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/code"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
-	stats_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/stats"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -75,9 +74,6 @@ func (r *indexerNotifier) MigrateRepository(ctx context.Context, doer, u *user_m
 	if setting.Indexer.RepoIndexerEnabled && !repo.IsEmpty {
 		code_indexer.UpdateRepoIndexer(repo)
 	}
-	if err := stats_indexer.UpdateRepoIndexer(repo); err != nil {
-		log.Error("stats_indexer.UpdateRepoIndexer(%d) failed: %v", repo.ID, err)
-	}
 }
 
 func (r *indexerNotifier) PushCommits(ctx context.Context, pusher *user_model.User, repo *repo_model.Repository, opts *repository.PushUpdateOptions, commits *repository.PushCommits) {
@@ -87,9 +83,6 @@ func (r *indexerNotifier) PushCommits(ctx context.Context, pusher *user_model.Us
 
 	if setting.Indexer.RepoIndexerEnabled && opts.RefFullName.BranchName() == repo.DefaultBranch {
 		code_indexer.UpdateRepoIndexer(repo)
-	}
-	if err := stats_indexer.UpdateRepoIndexer(repo); err != nil {
-		log.Error("stats_indexer.UpdateRepoIndexer(%d) failed: %v", repo.ID, err)
 	}
 }
 
@@ -101,17 +94,11 @@ func (r *indexerNotifier) SyncPushCommits(ctx context.Context, pusher *user_mode
 	if setting.Indexer.RepoIndexerEnabled && opts.RefFullName.BranchName() == repo.DefaultBranch {
 		code_indexer.UpdateRepoIndexer(repo)
 	}
-	if err := stats_indexer.UpdateRepoIndexer(repo); err != nil {
-		log.Error("stats_indexer.UpdateRepoIndexer(%d) failed: %v", repo.ID, err)
-	}
 }
 
 func (r *indexerNotifier) ChangeDefaultBranch(ctx context.Context, repo *repo_model.Repository) {
 	if setting.Indexer.RepoIndexerEnabled && !repo.IsEmpty {
 		code_indexer.UpdateRepoIndexer(repo)
-	}
-	if err := stats_indexer.UpdateRepoIndexer(repo); err != nil {
-		log.Error("stats_indexer.UpdateRepoIndexer(%d) failed: %v", repo.ID, err)
 	}
 }
 
@@ -133,16 +120,6 @@ func (r *indexerNotifier) IssueChangeStatus(ctx context.Context, doer *user_mode
 
 func (r *indexerNotifier) IssueChangeAssignee(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, assignee *user_model.User, removed bool, comment *issues_model.Comment) {
 	issue_indexer.UpdateIssueIndexer(ctx, issue.ID)
-}
-
-func (r *indexerNotifier) IssueChangeMilestone(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldMilestoneID int64) {
-	issue_indexer.UpdateIssueIndexer(ctx, issue.ID)
-}
-
-func (r *indexerNotifier) IssueChangeProjects(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, addedProjectIDs, removedProjectIDs []int64) {
-	if len(addedProjectIDs) > 0 || len(removedProjectIDs) > 0 {
-		issue_indexer.UpdateIssueIndexer(ctx, issue.ID)
-	}
 }
 
 func (r *indexerNotifier) IssueChangeLabels(ctx context.Context, doer *user_model.User, issue *issues_model.Issue,

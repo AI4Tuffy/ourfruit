@@ -4,7 +4,6 @@
 package repo
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -29,7 +28,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/routers/web/feed"
 	"github.com/AI4Tuffy/ourfruit/services/context"
-	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 func checkOutdatedBranch(ctx *context.Context) {
@@ -194,16 +192,6 @@ func prepareToRenderDirectory(ctx *context.Context) {
 	prepareToRenderReadmeFile(ctx, subfolder, readmeFile)
 }
 
-func prepareHomeSidebarLanguageStats(ctx *context.Context) {
-	langs, err := repo_model.GetTopLanguageStats(ctx, ctx.Repo.Repository, 5)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	ctx.Data["LanguageStats"] = langs
-}
-
 func prepareHomeSidebarLatestRelease(ctx *context.Context) {
 	if !ctx.Repo.Repository.UnitEnabled(ctx, unit_model.TypeReleases) {
 		return
@@ -221,17 +209,6 @@ func prepareHomeSidebarLatestRelease(ctx *context.Context) {
 			return
 		}
 		ctx.Data["LatestRelease"] = release
-	}
-}
-
-func prepareUpstreamDivergingInfo(ctx *context.Context) {
-	if !ctx.Repo.Repository.IsFork || !ctx.Repo.RefFullName.IsBranch() || ctx.Repo.TreePath != "" {
-		return
-	}
-	if upstreamDivergingInfo, err := repo_service.GetUpstreamDivergingInfo(ctx, ctx.Doer, ctx.Repo.Repository, ctx.Repo.BranchName); err == nil {
-		ctx.Data["UpstreamDivergingInfo"] = upstreamDivergingInfo
-	} else if !errors.Is(err, util.ErrNotExist) && !errors.Is(err, util.ErrInvalidArgument) && !errors.Is(err, util.ErrPermissionDenied) {
-		log.Error("GetUpstreamDivergingInfo: %v", err)
 	}
 }
 
@@ -503,10 +480,9 @@ func Home(ctx *context.Context) {
 
 	if isTreePathRoot {
 		prepareFuncs = append(prepareFuncs,
-			checkOutdatedBranch, prepareUpstreamDivergingInfo,
+			checkOutdatedBranch,
 			prepareHomeSidebarLicenses,
 			prepareHomeSidebarCitationFile,
-			prepareHomeSidebarLanguageStats,
 			prepareHomeSidebarLatestRelease,
 		)
 	}

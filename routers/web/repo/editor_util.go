@@ -113,21 +113,6 @@ func getParentTreeFields(treePath string) (treeNames, treePaths []string) {
 	return treeNames, treePaths
 }
 
-// getUniqueRepositoryName Gets a unique repository name for a user
-// It will append a -<num> postfix if the name is already taken
-func getUniqueRepositoryName(ctx context.Context, ownerID int64, name string) string {
-	uniqueName := name
-	for i := 1; i < 1000; i++ {
-		_, err := repo_model.GetRepositoryByName(ctx, ownerID, uniqueName)
-		if err != nil || repo_model.IsErrRepoNotExist(err) {
-			return uniqueName
-		}
-		uniqueName = fmt.Sprintf("%s-%d", name, i)
-		i++
-	}
-	return ""
-}
-
 func editorPushBranchToForkedRepository(ctx context.Context, doer *user_model.User, baseRepo *repo_model.Repository, baseBranchName string, targetRepo *repo_model.Repository, targetBranchName string) error {
 	if basePerm, err := access_model.GetDoerRepoPermission(ctx, baseRepo, doer); err != nil {
 		return err

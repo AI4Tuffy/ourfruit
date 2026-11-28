@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -50,8 +49,6 @@ func MailPreviewRender(ctx *context.Context) {
 		return
 	}
 	body := mailBody.String()
-	// emulate mail clients, which resolve "cid:" URIs to the mail's inline attachments
-	body = strings.ReplaceAll(body, `src="cid:`, `src="`+setting.AppSubURL+`/devtest/mail-preview-embed/`)
 	// a page can force "color-scheme" on an embedded document but never "prefers-color-scheme"
 	if scheme := ctx.FormString("scheme"); scheme == "light" || scheme == "dark" {
 		body = mailDarkSchemeQuery().ReplaceAllString(body, util.Iif(scheme == "dark", "@media all", "@media not all"))
@@ -60,16 +57,6 @@ func MailPreviewRender(ctx *context.Context) {
 	// fragment templates like "mail/base/head" would be sniffed as text/plain otherwise
 	ctx.Resp.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = ctx.Resp.Write([]byte(body))
-}
-
-func MailPreviewEmbed(ctx *context.Context) {
-	content, err := mailer.LoadMailIcon(ctx.PathParam("*"))
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	ctx.Resp.Header().Set("Content-Type", "image/png")
-	_, _ = ctx.Resp.Write(content)
 }
 
 func prepareMailPreviewRender(ctx *context.Context, tmplName string) {

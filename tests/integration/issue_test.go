@@ -130,20 +130,6 @@ func TestIssueViews(t *testing.T) {
 			htmlDoc := NewHTMLParser(t, resp.Body)
 			assert.Equal(t, "user2/repo1#1", strings.TrimSpace(htmlDoc.doc.Find("#issue-list .index[href='/user2/repo1/issues/1']").Text()))
 		})
-		t.Run("milestone", func(t *testing.T) {
-			req := NewRequest(t, "GET", "/user2/repo1/milestone/1")
-			resp := session.MakeRequest(t, req, http.StatusOK)
-			htmlDoc := NewHTMLParser(t, resp.Body)
-			assert.Equal(t, 1, getIssuesSelection(t, htmlDoc).Length())
-			assert.Empty(t, htmlDoc.doc.Find("#issue-list .milestone").Nodes)
-			labels := htmlDoc.doc.Find("#issue-list .labels-list a")
-			assert.Equal(t, 2, labels.Length())
-			labels.Each(func(_ int, label *goquery.Selection) {
-				link, err := url.Parse(label.AttrOr("href", ""))
-				assert.NoError(t, err)
-				assert.NotContains(t, link.Query(), "milestone")
-			})
-		})
 	})
 
 	t.Run("ViewIssuesSortByType", func(t *testing.T) {
@@ -209,14 +195,6 @@ func TestIssueViews(t *testing.T) {
 		checkIssues(5, "22")
 
 		query = url.Values{"assigned": {"true"}, "state": {"all"}}
-		link.RawQuery = query.Encode()
-		checkIssues(2, "")
-
-		query = url.Values{"milestones": {"milestone1"}, "state": {"all"}}
-		link.RawQuery = query.Encode()
-		checkIssues(1, "")
-
-		query = url.Values{"milestones": {"milestone1,milestone3"}, "state": {"all"}}
 		link.RawQuery = query.Encode()
 		checkIssues(2, "")
 
@@ -506,14 +484,6 @@ func testIssueAddComment(t *testing.T, session *TestSession, issueURL, content, 
 	id, err := strconv.Atoi(idStr)
 	assert.NoError(t, err)
 	return int64(id)
-}
-
-func testIssueChangeMilestone(t *testing.T, session *TestSession, repoLink string, issueID, milestoneID int64) {
-	req := NewRequestWithValues(t, "POST", fmt.Sprintf(repoLink+"/issues/milestone?issue_ids=%d", issueID), map[string]string{
-		"id": strconv.FormatInt(milestoneID, 10),
-	})
-	resp := session.MakeRequest(t, req, http.StatusOK)
-	assert.Equal(t, `{"ok":true}`, strings.TrimSpace(resp.Body.String()))
 }
 
 func TestNewIssue(t *testing.T) {

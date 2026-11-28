@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content organization members">
+<main aria-label="{{.Title}}" class="page-content organization members">
 	{{template "org/header" .}}
 	<div class="ui container">
 		{{template "base/alert" .}}
@@ -82,5 +82,5 @@
 		</div>
 		{{template "base/paginate" .}}
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

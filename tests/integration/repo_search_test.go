@@ -61,7 +61,7 @@ func TestSearchRepo(t *testing.T) {
 
 	doc := testSearch(t, "/user2/repo1/search?q=Description&page=1&search_mode=regexp&l=Go", []string{"README.md"})
 	assert.Zero(t, doc.doc.Find(`form input[name="search_mode"]`).Length())
-	languageLink, exists := doc.doc.Find("a.label").First().Attr("href")
+	languageLink, exists := doc.doc.Find(`a.basic.label[href*="q="]`).First().Attr("href")
 	require.True(t, exists)
 	languageURL, err := url.Parse(languageLink)
 	require.NoError(t, err)
@@ -148,8 +148,8 @@ func TestWebSearchRepoCommitStatus(t *testing.T) {
   "data": [ {
     "repository": {
       "id": 1, "owner": null, "name": "", "full_name": "user2/repo1", "description": "",
-      "empty": false, "private": false, "fork": false, "template": false, "mirror": false, "archived": false, "internal": false,
-      "size": 0, "language": "", "languages_url": "", "topics": null, "licenses": null,
+      "empty": false, "private": false, "fork": false, "mirror": false, "archived": false, "internal": false,
+      "size": 0, "topics": null, "licenses": null,
       "html_url": "`+setting.AppURL+`user2/repo1", "url": "", "link": "/user2/repo1", "avatar_url": "",
       "ssh_url": "", "clone_url": "", "original_url": "", "website": "",
       "stars_count": 0, "forks_count": 0, "watchers_count": 0, "branch_count": 0,
@@ -158,9 +158,8 @@ func TestWebSearchRepoCommitStatus(t *testing.T) {
       "created_at": "0001-01-01T00:00:00Z",
       "updated_at": "0001-01-01T00:00:00Z",
       "archived_at": "0001-01-01T00:00:00Z",
-      "has_code": false, "has_issues": false, "has_wiki": false, "has_pull_requests": false, "has_projects": false,
-      "has_releases": false, "has_packages": false, "has_actions": false,
-      "projects_mode": "",
+      "has_code": false, "has_issues": false, "has_pull_requests": false,
+      "has_releases": false,
       "ignore_whitespace_conflicts": false,
       "allow_merge_commits": false, "allow_rebase": false, "allow_rebase_explicit": false, "allow_squash_merge": false,
       "allow_fast_forward_only_merge": false, "allow_merge_update": false, "allow_rebase_update": false, "allow_manual_merge": false,

@@ -16,4 +16,6 @@
 	data-text-copy-link="{{ctx.Locale.Tr "copy_link"}}"
 >
 	<div class="files"></div>
+	{{/* rendered here instead of by the lazily loaded dropzone library, so the form does not grow after the page is shown */}}
+	<div class="dz-default dz-message"><button class="dz-button" type="button">{{ctx.Locale.Tr "dropzone.default_message"}}</button></div>
 </div>

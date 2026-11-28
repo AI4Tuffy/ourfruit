@@ -10,7 +10,6 @@ import (
 	"net/url"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	packages_model "github.com/AI4Tuffy/ourfruit/models/packages"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/models/webhook"
@@ -134,8 +133,6 @@ func SettingsDeleteOrgPost(ctx *context.Context) {
 	if err := org_service.DeleteOrganization(ctx, ctx.Org.Organization, false /* no purge */); err != nil {
 		if repo_model.IsErrUserOwnRepos(err) {
 			ctx.JSONError(ctx.Tr("form.org_still_own_repo"))
-		} else if packages_model.IsErrUserOwnPackages(err) {
-			ctx.JSONError(ctx.Tr("form.org_still_own_packages"))
 		} else {
 			log.Error("DeleteOrganization: %v", err)
 			ctx.JSONError(util.Iif(ctx.Doer.IsAdmin, err.Error(), string(ctx.Tr("org.settings.delete_failed"))))

@@ -11,12 +11,8 @@
 							<div class="content flex-text-block">
 								{{if .IsPrivate}}
 									{{svg "octicon-lock" 16 "tw-text-gold"}}
-								{{else if .IsFork}}
-									{{svg "octicon-repo-forked"}}
 								{{else if .IsMirror}}
 									{{svg "octicon-mirror"}}
-								{{else if .IsTemplate}}
-									{{svg "octicon-repo-template"}}
 								{{else}}
 									{{svg "octicon-repo"}}
 								{{end}}

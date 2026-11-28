@@ -35,8 +35,7 @@ func Markup(ctx *context.APIContext) {
 	//     "$ref": "#/responses/error"
 
 	form := web.GetForm[*api.MarkupOption](ctx)
-	mode := util.Iif(form.Wiki, "wiki", form.Mode) //nolint:staticcheck // form.Wiki is deprecated
-	common.RenderMarkup(ctx.Base, ctx.Repo, mode, form.Text, form.Context, form.FilePath)
+	common.RenderMarkup(ctx.Base, ctx.Repo, form.Mode, form.Text, form.Context, form.FilePath)
 }
 
 // Markdown render markdown document to HTML
@@ -60,8 +59,7 @@ func Markdown(ctx *context.APIContext) {
 	//     "$ref": "#/responses/error"
 
 	form := web.GetForm[*api.MarkdownOption](ctx)
-	mode := util.Iif(form.Wiki, "wiki", form.Mode) //nolint:staticcheck // form.Wiki is deprecated
-	common.RenderMarkup(ctx.Base, ctx.Repo, mode, form.Text, form.Context, "")
+	common.RenderMarkup(ctx.Base, ctx.Repo, form.Mode, form.Text, form.Context, "")
 }
 
 // MarkdownRaw render raw markdown HTML

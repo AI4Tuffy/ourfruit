@@ -10,12 +10,10 @@ import (
 	"html/template"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	project_model "github.com/AI4Tuffy/ourfruit/models/project"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/container"
@@ -55,34 +53,30 @@ var ErrIssueAlreadyChanged = util.NewInvalidArgumentErrorf("the issue is already
 
 // Issue represents an issue or pull request of repository.
 type Issue struct {
-	ID                int64                  `xorm:"pk autoincr"`
-	RepoID            int64                  `xorm:"INDEX(repo_closed_pull) UNIQUE(repo_index)"`
-	Repo              *repo_model.Repository `xorm:"-"`
-	Index             int64                  `xorm:"UNIQUE(repo_index)"` // Index in one repository.
-	PosterID          int64                  `xorm:"INDEX"`
-	Poster            *user_model.User       `xorm:"-"`
-	OriginalAuthor    string
-	OriginalAuthorID  int64                    `xorm:"index"`
-	Title             string                   `xorm:"name"`
-	Content           string                   `xorm:"LONGTEXT"`
-	RenderedContent   template.HTML            `xorm:"-"`
-	ContentVersion    int                      `xorm:"NOT NULL DEFAULT 0"`
-	Labels            []*Label                 `xorm:"-"`
-	isLabelsLoaded    bool                     `xorm:"-"`
-	MilestoneID       int64                    `xorm:"INDEX"`
-	Milestone         *Milestone               `xorm:"-"`
-	isMilestoneLoaded bool                     `xorm:"-"`
-	Projects          []*project_model.Project `xorm:"-"`
-	isProjectsLoaded  bool                     `xorm:"-"`
-	Priority          int
-	AssigneeID        int64            `xorm:"-"`
-	Assignee          *user_model.User `xorm:"-"`
-	isAssigneeLoaded  bool             `xorm:"-"`
-	IsClosed          bool             `xorm:"INDEX(repo_closed_pull)"`
-	IsRead            bool             `xorm:"-"`
-	IsPull            bool             `xorm:"INDEX(repo_closed_pull)"` // Indicates whether is a pull request or not.
-	PullRequest       *PullRequest     `xorm:"-"`
-	NumComments       int
+	ID               int64                  `xorm:"pk autoincr"`
+	RepoID           int64                  `xorm:"INDEX(repo_closed_pull) UNIQUE(repo_index)"`
+	Repo             *repo_model.Repository `xorm:"-"`
+	Index            int64                  `xorm:"UNIQUE(repo_index)"` // Index in one repository.
+	PosterID         int64                  `xorm:"INDEX"`
+	Poster           *user_model.User       `xorm:"-"`
+	OriginalAuthor   string
+	OriginalAuthorID int64         `xorm:"index"`
+	Title            string        `xorm:"name"`
+	Content          string        `xorm:"LONGTEXT"`
+	RenderedContent  template.HTML `xorm:"-"`
+	ContentVersion   int           `xorm:"NOT NULL DEFAULT 0"`
+	Labels           []*Label      `xorm:"-"`
+	isLabelsLoaded   bool          `xorm:"-"`
+	MilestoneID      int64         `xorm:"INDEX"`
+	Priority         int
+	AssigneeID       int64            `xorm:"-"`
+	Assignee         *user_model.User `xorm:"-"`
+	isAssigneeLoaded bool             `xorm:"-"`
+	IsClosed         bool             `xorm:"INDEX(repo_closed_pull)"`
+	IsRead           bool             `xorm:"-"`
+	IsPull           bool             `xorm:"INDEX(repo_closed_pull)"` // Indicates whether is a pull request or not.
+	PullRequest      *PullRequest     `xorm:"-"`
+	NumComments      int
 
 	// TODO: ISSUE-SIDEBAR-REF-SELECTOR: see "repo/issue/branch_selector_field.tmpl"
 	Ref string
@@ -99,7 +93,6 @@ type Issue struct {
 	isAttachmentsLoaded bool                     `xorm:"-"`
 	Comments            CommentList              `xorm:"-"`
 	Reactions           ReactionList             `xorm:"-"`
-	TotalTrackedTime    int64                    `xorm:"-"`
 	Assignees           []*user_model.User       `xorm:"-"`
 
 	// IsLocked limits commenting abilities to users on an issue
@@ -152,16 +145,6 @@ func (issue *Issue) BeforeUpdate() {
 	sanitizeDatabaseStringContent(&issue.Content)
 }
 
-// LoadTotalTimes load total tracked time
-func (issue *Issue) LoadTotalTimes(ctx context.Context) (err error) {
-	opts := FindTrackedTimesOptions{IssueID: issue.ID}
-	issue.TotalTrackedTime, err = opts.toSession(db.GetEngine(ctx)).SumInt(&TrackedTime{}, "time")
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
 // IsOverdue checks if the issue is overdue
 func (issue *Issue) IsOverdue() bool {
 	if issue.IsClosed {
@@ -192,15 +175,6 @@ func (issue *Issue) LoadAttachments(ctx context.Context) (err error) {
 	}
 	issue.isAttachmentsLoaded = true
 	return nil
-}
-
-// IsTimetrackerEnabled returns true if the repo enables timetracking
-func (issue *Issue) IsTimetrackerEnabled(ctx context.Context) bool {
-	if err := issue.LoadRepo(ctx); err != nil {
-		log.Error(fmt.Sprintf("loadRepo: %v", err))
-		return false
-	}
-	return issue.Repo.IsTimetrackerEnabled(ctx)
 }
 
 // LoadPoster loads poster
@@ -286,18 +260,6 @@ func (issue *Issue) loadAllReactions(ctx context.Context) (err error) {
 	return nil
 }
 
-// LoadMilestone load milestone of this issue.
-func (issue *Issue) LoadMilestone(ctx context.Context) (err error) {
-	if !issue.isMilestoneLoaded && (issue.Milestone == nil || issue.Milestone.ID != issue.MilestoneID) && issue.MilestoneID > 0 {
-		issue.Milestone, err = GetMilestoneByRepoID(ctx, issue.RepoID, issue.MilestoneID)
-		if err != nil && !IsErrMilestoneNotExist(err) {
-			return fmt.Errorf("getMilestoneByRepoID [repo_id: %d, milestone_id: %d]: %w", issue.RepoID, issue.MilestoneID, err)
-		}
-		issue.isMilestoneLoaded = true
-	}
-	return nil
-}
-
 func (issue *Issue) LoadPinOrder(ctx context.Context) error {
 	if issue.PinOrder != 0 {
 		return nil
@@ -329,14 +291,6 @@ func (issue *Issue) LoadAttributes(ctx context.Context) (err error) {
 		return err
 	}
 
-	if err = issue.LoadMilestone(ctx); err != nil {
-		return err
-	}
-
-	if err = issue.LoadProjects(ctx); err != nil {
-		return err
-	}
-
 	if err = issue.LoadAssignees(ctx); err != nil {
 		return err
 	}
@@ -361,11 +315,6 @@ func (issue *Issue) LoadAttributes(ctx context.Context) (err error) {
 	if err = issue.Comments.LoadAttributes(ctx); err != nil {
 		return err
 	}
-	if issue.IsTimetrackerEnabled(ctx) {
-		if err = issue.LoadTotalTimes(ctx); err != nil {
-			return err
-		}
-	}
 
 	return issue.loadAllReactions(ctx)
 }
@@ -380,10 +329,8 @@ func (issue *Issue) IsPinned() bool {
 
 func (issue *Issue) ResetAttributesLoaded() {
 	issue.isLabelsLoaded = false
-	issue.isMilestoneLoaded = false
 	issue.isAttachmentsLoaded = false
 	issue.isAssigneeLoaded = false
-	issue.isProjectsLoaded = false
 }
 
 // GetIsRead load the `IsRead` field of the issue
@@ -808,29 +755,4 @@ func insertIssue(ctx context.Context, issue *Issue) error {
 	}
 
 	return nil
-}
-
-// ChangeIssueTimeEstimate changes the plan time of this issue, as the given user.
-func ChangeIssueTimeEstimate(ctx context.Context, issue *Issue, doer *user_model.User, timeEstimate int64) error {
-	return db.WithTx(ctx, func(ctx context.Context) error {
-		if err := UpdateIssueCols(ctx, &Issue{ID: issue.ID, TimeEstimate: timeEstimate}, "time_estimate"); err != nil {
-			return fmt.Errorf("updateIssueCols: %w", err)
-		}
-
-		if err := issue.LoadRepo(ctx); err != nil {
-			return fmt.Errorf("loadRepo: %w", err)
-		}
-
-		opts := &CreateCommentOptions{
-			Type:    CommentTypeChangeTimeEstimate,
-			Doer:    doer,
-			Repo:    issue.Repo,
-			Issue:   issue,
-			Content: strconv.FormatInt(timeEstimate, 10),
-		}
-		if _, err := CreateComment(ctx, opts); err != nil {
-			return fmt.Errorf("createComment: %w", err)
-		}
-		return nil
-	})
 }

@@ -6,6 +6,7 @@ package user
 
 import (
 	std_ctx "context"
+	"fmt"
 	"net/http"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
@@ -16,7 +17,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/routers/api/v1/repo"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/audit"
@@ -27,8 +27,6 @@ import (
 // appendPrivateInformation appends the owner and key type information to api.PublicKey
 func appendPrivateInformation(ctx std_ctx.Context, apiKey *api.PublicKey, key *asymkey_model.PublicKey, defaultUser *user_model.User) (*api.PublicKey, error) {
 	switch key.Type {
-	case asymkey_model.KeyTypeDeploy:
-		apiKey.KeyType = "deploy"
 	case asymkey_model.KeyTypeUser:
 		apiKey.KeyType = "user"
 
@@ -210,13 +208,13 @@ func CreateUserPublicKey(ctx *context.APIContext, form api.CreateKeyOption, uid 
 
 	content, err := asymkey_model.CheckPublicKeyString(form.Key)
 	if err != nil {
-		repo.HandleCheckKeyStringError(ctx, err)
+		handleCheckKeyStringError(ctx, err)
 		return
 	}
 
 	key, err := asymkey_model.AddPublicKey(ctx, uid, form.Title, content, 0, false)
 	if err != nil {
-		repo.HandleAddKeyError(ctx, err)
+		handleAddKeyError(ctx, err)
 		return
 	}
 	audit.Record(ctx, audit_model.UserKeySSHAdd, audit.ScopeFromUserID(ctx, uid), "fingerprint", key.Fingerprint)
@@ -303,4 +301,25 @@ func DeletePublicKey(ctx *context.APIContext) {
 	}
 
 	ctx.Status(http.StatusNoContent)
+}
+
+func handleCheckKeyStringError(ctx *context.APIContext, err error) {
+	if db.IsErrSSHDisabled(err) {
+		ctx.APIError(http.StatusUnprocessableEntity, "SSH is disabled")
+	} else if asymkey_model.IsErrKeyUnableVerify(err) {
+		ctx.APIError(http.StatusUnprocessableEntity, "Unable to verify key content")
+	} else {
+		ctx.APIError(http.StatusUnprocessableEntity, fmt.Sprintf("Invalid key content: %v", err))
+	}
+}
+
+func handleAddKeyError(ctx *context.APIContext, err error) {
+	switch {
+	case asymkey_model.IsErrKeyAlreadyExist(err):
+		ctx.APIError(http.StatusUnprocessableEntity, "Key content has already been used")
+	case asymkey_model.IsErrKeyNameAlreadyUsed(err):
+		ctx.APIError(http.StatusUnprocessableEntity, "Key title has been used")
+	default:
+		ctx.APIErrorInternal(err)
+	}
 }

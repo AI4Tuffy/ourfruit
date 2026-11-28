@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
@@ -33,14 +32,11 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/validation"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
-	actions_service "github.com/AI4Tuffy/ourfruit/services/actions"
 	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
 	"github.com/AI4Tuffy/ourfruit/services/issue"
-	"github.com/AI4Tuffy/ourfruit/services/migrations"
-	mirror_service "github.com/AI4Tuffy/ourfruit/services/mirror"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
@@ -92,10 +88,6 @@ func Search(ctx *context.APIContext) {
 	//   in: query
 	//   description: show only pubic, private or all repositories (defaults to all)
 	//   type: boolean
-	// - name: template
-	//   in: query
-	//   description: include template repositories this user has access to (defaults to true)
-	//   type: boolean
 	// - name: archived
 	//   in: query
 	//   description: show only archived, non-archived or all repositories (defaults to all)
@@ -103,7 +95,7 @@ func Search(ctx *context.APIContext) {
 	// - name: mode
 	//   in: query
 	//   description: type of repository to search for. Supported values are
-	//                "fork", "source", "mirror" and "collaborative"
+	//                "source", "mirror" and "collaborative"
 	//   type: string
 	// - name: exclusive
 	//   in: query
@@ -112,7 +104,7 @@ func Search(ctx *context.APIContext) {
 	// - name: sort
 	//   in: query
 	//   description: sort repos by attribute. Supported values are
-	//                "alpha", "created", "updated", "size", "git_size", "lfs_size", "stars", "forks" and "id".
+	//                "alpha", "created", "updated", "size", "git_size", "lfs_size", "stars" and "id".
 	//                Default is "alpha"
 	//   type: string
 	// - name: order
@@ -146,13 +138,8 @@ func Search(ctx *context.APIContext) {
 		TopicOnly:          ctx.FormBool("topic"),
 		Collaborate:        optional.None[bool](),
 		Private:            private,
-		Template:           optional.None[bool](),
 		StarredByID:        ctx.FormInt64("starredBy"),
 		IncludeDescription: ctx.FormBool("includeDesc"),
-	}
-
-	if ctx.FormString("template") != "" {
-		opts.Template = optional.Some(ctx.FormBool("template"))
 	}
 
 	if ctx.FormBool("exclusive") {
@@ -162,10 +149,7 @@ func Search(ctx *context.APIContext) {
 	mode := ctx.FormString("mode")
 	switch mode {
 	case "source":
-		opts.Fork = optional.Some(false)
 		opts.Mirror = optional.Some(false)
-	case "fork":
-		opts.Fork = optional.Some(true)
 	case "mirror":
 		opts.Mirror = optional.Some(true)
 	case "collaborative":
@@ -246,7 +230,6 @@ func CreateUserRepo(ctx *context.APIContext, owner *user_model.User, opt api.Cre
 		AutoInit:         opt.AutoInit,
 		DefaultBranch:    opt.DefaultBranch,
 		TrustModel:       repo_model.ToTrustModel(opt.TrustModel),
-		IsTemplate:       opt.Template,
 		ObjectFormatName: string(opt.ObjectFormatName),
 	})
 	if err != nil {
@@ -289,116 +272,6 @@ func Create(ctx *context.APIContext) {
 		return
 	}
 	CreateUserRepo(ctx, ctx.Doer, *opt)
-}
-
-// Generate Create a repository using a template
-func Generate(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{template_owner}/{template_repo}/generate repository generateRepo
-	// ---
-	// summary: Create a repository using a template
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: template_owner
-	//   in: path
-	//   description: owner of the template repository
-	//   type: string
-	//   required: true
-	// - name: template_repo
-	//   in: path
-	//   description: name of the template repository
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/GenerateRepoOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Repository"
-	//   default:
-	//     "$ref": "#/responses/error"
-	form := web.GetForm[*api.GenerateRepoOption](ctx)
-
-	if !ctx.Repo.Repository.IsTemplate {
-		ctx.APIError(http.StatusUnprocessableEntity, "this is not a template repo")
-		return
-	}
-
-	if ctx.Doer.IsOrganization() {
-		ctx.APIError(http.StatusUnprocessableEntity, "not allowed creating repository for organization")
-		return
-	}
-
-	opts := repo_service.GenerateRepoOptions{
-		Name:            form.Name,
-		DefaultBranch:   form.DefaultBranch,
-		Description:     form.Description,
-		Private:         form.Private || setting.Repository.ForcePrivate,
-		GitContent:      form.GitContent,
-		Topics:          form.Topics,
-		GitHooks:        form.GitHooks,
-		Webhooks:        form.Webhooks,
-		Avatar:          form.Avatar,
-		IssueLabels:     form.Labels,
-		ProtectedBranch: form.ProtectedBranch,
-	}
-
-	if !opts.IsValid() {
-		ctx.APIError(http.StatusUnprocessableEntity, "must select at least one template item")
-		return
-	}
-
-	ctxUser := ctx.Doer
-	var err error
-	if form.Owner != ctxUser.Name {
-		ctxUser, err = user_model.GetUserByName(ctx, form.Owner)
-		if err != nil {
-			if user_model.IsErrUserNotExist(err) {
-				ctx.JSON(http.StatusNotFound, map[string]any{
-					"error": "request owner `" + form.Owner + "` does not exist",
-				})
-				return
-			}
-
-			ctx.APIErrorInternal(err)
-			return
-		}
-
-		if !ctx.Doer.IsAdmin && !ctxUser.IsOrganization() {
-			ctx.APIError(http.StatusForbidden, "Only admin can generate repository for other user.")
-			return
-		}
-
-		if !ctx.Doer.IsAdmin {
-			canCreate, err := organization.OrgFromUser(ctxUser).CanCreateOrgRepo(ctx, ctx.Doer.ID)
-			if err != nil {
-				ctx.APIErrorInternal(err)
-				return
-			} else if !canCreate {
-				ctx.APIError(http.StatusForbidden, "Given user is not allowed to create repository in organization.")
-				return
-			}
-		}
-	}
-
-	repo, err := repo_service.GenerateRepository(ctx, ctx.Doer, ctxUser, ctx.Repo.Repository, opts)
-	if err != nil {
-		if repo_model.IsErrRepoAlreadyExist(err) {
-			ctx.APIError(http.StatusConflict, "The repository with the same name already exists.")
-		} else if db.IsErrNameReserved(err) ||
-			db.IsErrNamePatternNotAllowed(err) {
-			ctx.APIError(http.StatusUnprocessableEntity, err.Error())
-		} else {
-			ctx.APIErrorInternal(err)
-		}
-		return
-	}
-	log.Trace("Repository generated [%d]: %s/%s", repo.ID, ctxUser.Name, repo.Name)
-
-	ctx.JSON(http.StatusCreated, convert.ToRepo(ctx, repo, access_model.Permission{AccessMode: perm.AccessModeOwner}))
 }
 
 // CreateOrgRepoDeprecated create one repository of the organization
@@ -461,6 +334,36 @@ func CreateOrgRepo(ctx *context.APIContext) {
 		return
 	}
 	CreateUserRepo(ctx, org.AsUser(), *opt)
+}
+
+// prepareDoerCreateRepoInOrg checks that the doer can create a repository in the named organization
+func prepareDoerCreateRepoInOrg(ctx *context.APIContext, orgName string) *organization.Organization {
+	org, err := organization.GetOrgByName(ctx, orgName)
+	if errors.Is(err, util.ErrNotExist) {
+		ctx.APIErrorNotFound()
+		return nil
+	} else if err != nil {
+		ctx.APIErrorInternal(err)
+		return nil
+	}
+
+	if !organization.HasOrgOrUserVisible(ctx, org.AsUser(), ctx.Doer) {
+		ctx.APIErrorNotFound()
+		return nil
+	}
+
+	if !ctx.Doer.IsAdmin {
+		canCreate, err := org.CanCreateOrgRepo(ctx, ctx.Doer.ID)
+		if err != nil {
+			ctx.APIErrorInternal(err)
+			return nil
+		}
+		if !canCreate {
+			ctx.APIError(http.StatusForbidden, "User is not allowed to create repositories in this organization.")
+			return nil
+		}
+	}
+	return org
 }
 
 // Get one repository
@@ -581,16 +484,6 @@ func Edit(ctx *context.APIContext) {
 		}
 	}
 
-	if opts.MirrorInterval != nil ||
-		opts.EnablePrune != nil ||
-		opts.MirrorUsername != nil ||
-		opts.MirrorPassword != nil ||
-		opts.MirrorToken != nil {
-		if err := updateMirror(ctx, opts); err != nil {
-			return
-		}
-	}
-
 	repo, err := repo_model.GetRepositoryByID(ctx, ctx.Repo.Repository.ID)
 	if err != nil {
 		ctx.APIErrorInternal(err)
@@ -660,10 +553,6 @@ func updateBasicProperties(ctx *context.APIContext, opts api.EditRepoOption) err
 		repo.IsPrivate = *opts.Private
 	}
 
-	if opts.Template != nil {
-		repo.IsTemplate = *opts.Template
-	}
-
 	if ctx.Repo.GitRepo == nil && !repo.IsEmpty {
 		var err error
 		ctx.Repo.GitRepo, err = git.RepositoryFromRequestContextOrOpen(ctx, repo)
@@ -694,7 +583,6 @@ func updateBasicProperties(ctx *context.APIContext, opts api.EditRepoOption) err
 	}
 
 	if oldDefaultBranch != "" {
-		actions_service.SwitchSchedulesToDefaultBranch(ctx, repo, oldDefaultBranch)
 		audit.Record(ctx, audit_model.RepositoryBranchDefault, repo, "default_branch", repo.DefaultBranch)
 	}
 
@@ -715,7 +603,7 @@ func updateBasicProperties(ctx *context.APIContext, opts api.EditRepoOption) err
 	return nil
 }
 
-// updateRepoUnits updates repo units: Issue settings, Wiki settings, PR settings
+// updateRepoUnits updates repo units: Issue settings, PR settings
 func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 	repo := ctx.Repo.Repository
 
@@ -759,8 +647,6 @@ func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 				config = unit.IssuesConfig()
 			}
 			if opts.InternalTracker != nil {
-				config.EnableTimetracker = opts.InternalTracker.EnableTimeTracker
-				config.AllowOnlyContributorsToTrackTime = opts.InternalTracker.AllowOnlyContributorsToTrackTime
 				config.EnableDependencies = opts.InternalTracker.EnableIssueDependencies
 				config.CreationRestriction = optional.FromPtr(opts.InternalTracker.CreationRestriction).ValueOrDefault(config.CreationRestriction)
 			}
@@ -772,39 +658,6 @@ func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 	if opts.HasIssues != nil && !*opts.HasIssues {
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeIssues)
-	}
-
-	if opts.HasWiki != nil {
-		if *opts.HasWiki && opts.ExternalWiki != nil && !unit_model.TypeExternalWiki.UnitGlobalDisabled() {
-			// Check that values are valid
-			if !validation.IsValidURL(opts.ExternalWiki.ExternalWikiURL) {
-				return util.ErrorWrap(util.ErrUnprocessableContent, "external wiki URL not valid")
-			}
-
-			units = append(units, repo_model.RepoUnit{
-				RepoID: repo.ID,
-				Type:   unit_model.TypeExternalWiki,
-				Config: &repo_model.ExternalWikiConfig{
-					ExternalWikiURL: opts.ExternalWiki.ExternalWikiURL,
-				},
-			})
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeWiki)
-		} else if *opts.HasWiki && opts.ExternalWiki == nil && !unit_model.TypeWiki.UnitGlobalDisabled() {
-			config := &repo_model.UnitConfig{}
-			units = append(units, repo_model.RepoUnit{
-				RepoID: repo.ID,
-				Type:   unit_model.TypeWiki,
-				Config: config,
-			})
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalWiki)
-		} else if !*opts.HasWiki {
-			if !unit_model.TypeExternalWiki.UnitGlobalDisabled() {
-				deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalWiki)
-			}
-			if !unit_model.TypeWiki.UnitGlobalDisabled() {
-				deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeWiki)
-			}
-		}
 	}
 
 	if opts.HasCode != nil && !unit_model.TypeCode.UnitGlobalDisabled() {
@@ -874,32 +727,6 @@ func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 		}
 	}
 
-	if opts.HasProjects != nil && !unit_model.TypeProjects.UnitGlobalDisabled() {
-		if *opts.HasProjects {
-			unit, err := repo.GetUnit(ctx, unit_model.TypeProjects)
-			var config *repo_model.ProjectsConfig
-			if err != nil {
-				config = &repo_model.ProjectsConfig{
-					ProjectsMode: repo_model.ProjectsModeAll,
-				}
-			} else {
-				config = unit.ProjectsConfig()
-			}
-
-			if opts.ProjectsMode != nil {
-				config.ProjectsMode = repo_model.ProjectsMode(*opts.ProjectsMode)
-			}
-
-			units = append(units, repo_model.RepoUnit{
-				RepoID: repo.ID,
-				Type:   unit_model.TypeProjects,
-				Config: config,
-			})
-		} else {
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeProjects)
-		}
-	}
-
 	if opts.HasReleases != nil && !unit_model.TypeReleases.UnitGlobalDisabled() {
 		if *opts.HasReleases {
 			units = append(units, repo_model.RepoUnit{
@@ -908,28 +735,6 @@ func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 			})
 		} else {
 			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeReleases)
-		}
-	}
-
-	if opts.HasPackages != nil && !unit_model.TypePackages.UnitGlobalDisabled() {
-		if *opts.HasPackages {
-			units = append(units, repo_model.RepoUnit{
-				RepoID: repo.ID,
-				Type:   unit_model.TypePackages,
-			})
-		} else {
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypePackages)
-		}
-	}
-
-	if opts.HasActions != nil && !unit_model.TypeActions.UnitGlobalDisabled() {
-		if *opts.HasActions {
-			units = append(units, repo_model.RepoUnit{
-				RepoID: repo.ID,
-				Type:   unit_model.TypeActions,
-			})
-		} else {
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeActions)
 		}
 	}
 
@@ -960,9 +765,6 @@ func updateRepoArchivedState(ctx *context.APIContext, opts api.EditRepoOption) e
 				ctx.APIErrorInternal(err)
 				return err
 			}
-			if err := actions_service.CleanRepoScheduleTasks(ctx, repo); err != nil {
-				log.Error("CleanRepoScheduleTasks for archived repo %s/%s: %v", ctx.Repo.Owner.Name, repo.Name, err)
-			}
 			audit.Record(ctx, audit_model.RepositoryArchive, repo)
 			log.Trace("Repository was archived: %s/%s", ctx.Repo.Owner.Name, repo.Name)
 		} else {
@@ -971,123 +773,10 @@ func updateRepoArchivedState(ctx *context.APIContext, opts api.EditRepoOption) e
 				ctx.APIErrorInternal(err)
 				return err
 			}
-			if ctx.Repo.Repository.UnitEnabled(ctx, unit_model.TypeActions) {
-				if err := actions_service.DetectAndHandleSchedules(ctx, repo); err != nil {
-					log.Error("DetectAndHandleSchedules for un-archived repo %s/%s: %v", ctx.Repo.Owner.Name, repo.Name, err)
-				}
-			}
 			audit.Record(ctx, audit_model.RepositoryUnarchive, repo)
 			log.Trace("Repository was un-archived: %s/%s", ctx.Repo.Owner.Name, repo.Name)
 		}
 	}
-	return nil
-}
-
-// updateMirror updates a repo's mirror Interval and EnablePrune
-func updateMirror(ctx *context.APIContext, opts api.EditRepoOption) error {
-	repo := ctx.Repo.Repository
-
-	// Skip this update if the repo is not a mirror, do not return error.
-	// Because reporting errors only makes the logic more complex&fragile, it doesn't really help end users.
-	if !repo.IsMirror {
-		return nil
-	}
-
-	// get the mirror from the repo
-	mirror, err := repo_model.GetMirrorByRepoID(ctx, repo.ID)
-	if err != nil {
-		log.Error("Failed to get mirror: %s", err)
-		ctx.APIErrorInternal(err)
-		return err
-	}
-
-	// update MirrorInterval
-	if opts.MirrorInterval != nil {
-		// MirrorInterval should be a duration
-		interval, err := time.ParseDuration(*opts.MirrorInterval)
-		if err != nil {
-			log.Error("Wrong format for MirrorInternal Sent: %s", err)
-			ctx.APIError(http.StatusUnprocessableEntity, err.Error())
-			return err
-		}
-
-		// Ensure the provided duration is not too short
-		if interval != 0 && interval < setting.Mirror.MinInterval {
-			err := fmt.Errorf("invalid mirror interval: %s is below minimum interval: %s", interval, setting.Mirror.MinInterval)
-			ctx.APIError(http.StatusUnprocessableEntity, err.Error())
-			return err
-		}
-
-		mirror.Interval = interval
-		mirror.Repo = repo
-		mirror.ScheduleNextUpdate()
-		log.Trace("Repository %s Mirror[%d] Set Interval: %s NextUpdateUnix: %s", repo.FullName(), mirror.ID, interval, mirror.NextUpdateUnix)
-	}
-
-	// update EnablePrune
-	if opts.EnablePrune != nil {
-		mirror.EnablePrune = *opts.EnablePrune
-		log.Trace("Repository %s Mirror[%d] Set EnablePrune: %t", repo.FullName(), mirror.ID, mirror.EnablePrune)
-	}
-
-	authUpdateRequested := opts.MirrorPassword != nil || opts.MirrorToken != nil || opts.MirrorUsername != nil
-	if authUpdateRequested {
-		remoteURL, err := git.ParseRemoteAddressURL(ctx, repo, mirror.GetRemoteName())
-		if err != nil {
-			ctx.APIErrorInternal(err)
-			return err
-		}
-
-		authUsername := ""
-		if opts.MirrorUsername != nil {
-			authUsername = *opts.MirrorUsername
-		} else if remoteURL.User != nil {
-			authUsername = remoteURL.User.Username()
-		}
-
-		authPassword := ""
-		authToken := ""
-		if opts.MirrorPassword != nil {
-			authPassword = *opts.MirrorPassword
-		}
-		if opts.MirrorToken != nil {
-			authToken = *opts.MirrorToken
-		}
-
-		if opts.MirrorPassword == nil && opts.MirrorToken == nil && remoteURL.User != nil && (authUsername == "" || authUsername == remoteURL.User.Username()) {
-			authPassword, _ = remoteURL.User.Password()
-		}
-
-		if authToken != "" {
-			authPassword = authToken
-		}
-
-		composedAddress, err := git.ParseRemoteAddr(repo.OriginalURL, authUsername, authPassword)
-		if err == nil {
-			err = migrations.IsMigrateURLAllowed(composedAddress, ctx.Doer)
-		}
-		if err != nil {
-			handleRemoteAddrError(ctx, err)
-			return err
-		}
-
-		if err := mirror_service.UpdateAddress(ctx, mirror, composedAddress); err != nil {
-			ctx.APIErrorInternal(err)
-			return err
-		}
-
-		if sanitized, err := util.SanitizeURL(repo.OriginalURL); err == nil {
-			mirror.RemoteAddress = sanitized
-		}
-	}
-
-	// finally update the mirror in the DB
-	if err := repo_model.UpdateMirror(ctx, mirror); err != nil {
-		log.Error("Failed to Set Mirror Interval: %s", err)
-		ctx.APIError(http.StatusUnprocessableEntity, err.Error())
-		return err
-	}
-
 	return nil
 }
 

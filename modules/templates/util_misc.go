@@ -15,7 +15,6 @@ import (
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
@@ -134,41 +133,6 @@ func migrationIcon(hostname string) string {
 	}
 }
 
-type remoteAddress struct {
-	Address  string
-	Username string
-	Password string
-}
-
-func mirrorRemoteAddress(ctx context.Context, m *repo_model.Repository, remoteName string) remoteAddress {
-	ret := remoteAddress{}
-	u, err := git.ParseRemoteAddressURL(ctx, m, remoteName)
-	if err != nil {
-		log.Error("GetRemoteURL %v", err)
-		return ret
-	}
-
-	if u.Scheme != "ssh" && u.Scheme != "file" {
-		if u.User != nil {
-			ret.Username = u.User.Username()
-			ret.Password, _ = u.User.Password()
-		}
-	}
-
-	// The URL stored in the git repo could contain authentication,
-	// erase it, or it will be shown in the UI.
-	u.User = nil
-	ret.Address = u.String()
-	// Why not use m.OriginalURL to set ret.Address?
-	// It should be OK to use it, since m.OriginalURL should be the same as the authentication-erased URL from the Git repository.
-	// However, the old code has already stored authentication in m.OriginalURL when updating mirror settings.
-	// That means we need to use "giturl.Parse" for m.OriginalURL again to ensure authentication is erased.
-	// Instead of doing this, why not directly use the authentication-erased URL from the Git repository?
-	// It should be the same as long as there are no bugs.
-
-	return ret
-}
-
 // UserTypeLabel marks a bot account next to a name built in Go, the template equivalent is shared/user/user_type_label
 func (ut *RenderUtils) UserTypeLabel(u *user_model.User) template.HTML {
 	if u == nil || !u.IsTypeBot() {
@@ -213,17 +177,6 @@ func (m *MiscUtils) MarkdownEditorComment(repo *repo_model.Repository) *Markdown
 	}
 	return &MarkdownEditorContext{
 		PreviewMode:  "comment",
-		PreviewLink:  repo.Link() + "/markup",
-		MentionsLink: repo.Link() + "/-/mentions-in-repo",
-	}
-}
-
-func (m *MiscUtils) MarkdownEditorWiki(repo *repo_model.Repository) *MarkdownEditorContext {
-	if repo == nil {
-		return nil
-	}
-	return &MarkdownEditorContext{
-		PreviewMode:  "wiki",
 		PreviewLink:  repo.Link() + "/markup",
 		MentionsLink: repo.Link() + "/-/mentions-in-repo",
 	}

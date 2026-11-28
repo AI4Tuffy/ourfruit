@@ -217,21 +217,6 @@ type AddKeyForm struct {
 	IsWritable  bool
 }
 
-// AddSecretForm for adding secrets
-type AddSecretForm struct {
-	middleware.FormDefaultValidator
-	Name        string `binding:"Required;MaxSize(255)"`
-	Data        string `binding:"Required;MaxSize(65535)"`
-	Description string `binding:"MaxSize(65535)"`
-}
-
-type EditVariableForm struct {
-	middleware.FormDefaultValidator
-	Name        string `binding:"Required;MaxSize(255)"`
-	Data        string `binding:"Required;MaxSize(65535)"`
-	Description string `binding:"MaxSize(65535)"`
-}
-
 // NewAccessTokenForm form for creating access token
 type NewAccessTokenForm struct {
 	middleware.FormDefaultValidator
@@ -288,13 +273,6 @@ type WebauthnRenameForm struct {
 	middleware.FormDefaultValidator
 	ID   int64  `binding:"Required"`
 	Name string `binding:"TrimSpace;Required;MaxSize(255)"`
-}
-
-// PackageSettingForm form for package settings
-type PackageSettingForm struct {
-	middleware.FormDefaultValidator
-	Action   string
-	RepoName string `form:"repo_name"`
 }
 
 type BlockUserForm struct {

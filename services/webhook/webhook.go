@@ -7,7 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
+	"maps"
+	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -25,21 +26,9 @@ import (
 	webhook_module "github.com/AI4Tuffy/ourfruit/modules/webhook"
 )
 
-type Requester func(context.Context, *webhook_model.Webhook, *webhook_model.HookTask) (req *http.Request, body []byte, err error)
-
-var webhookRequesters = map[webhook_module.HookType]Requester{}
-
-func RegisterWebhookRequester(hookType webhook_module.HookType, requester Requester) {
-	webhookRequesters[hookType] = requester
-}
-
-// IsValidHookTaskType returns true if a webhook registered
+// IsValidHookTaskType returns true if a webhook type is valid
 func IsValidHookTaskType(name string) bool {
-	if name == webhook_module.GITEA || name == webhook_module.GOGS {
-		return true
-	}
-	_, ok := webhookRequesters[name]
-	return ok
+	return name == webhook_module.GITEA || name == webhook_module.GOGS
 }
 
 // hookQueue is a global queue of web hooks
@@ -261,4 +250,65 @@ func ReplayHookTask(ctx context.Context, w *webhook_model.Webhook, uuid string) 
 	}
 
 	return enqueueHookTask(task.ID)
+}
+
+// ToHook convert models.Webhook to api.Hook
+// This function is not part of the convert package to prevent an import cycle
+func ToHook(repoLink string, w *webhook_model.Webhook) (*api.Hook, error) {
+	config := map[string]string{
+		"url":          w.URL,
+		"content_type": w.ContentType.Name(),
+	}
+
+	return &api.Hook{
+		ID:     w.ID,
+		Name:   w.Name,
+		Type:   w.Type,
+		URL:    fmt.Sprintf("%s/settings/hooks/%d", repoLink, w.ID),
+		Active: w.IsActive,
+		Config: config,
+		Events: w.EventsArray(),
+		// the stored authorization header is a secret and must never be returned by the API,
+		// consistent with the webhook secret which is also omitted from the response
+		AuthorizationHeader: "",
+		Updated:             w.UpdatedUnix.AsTime(),
+		Created:             w.CreatedUnix.AsTime(),
+		BranchFilter:        w.BranchFilter,
+	}, nil
+}
+
+func ToHookDelivery(t *webhook_model.HookTask) *api.HookDelivery {
+	delivery := &api.HookDelivery{
+		UUID:        t.UUID,
+		EventType:   string(t.EventType),
+		IsDelivered: t.IsDelivered,
+		IsSucceeded: t.IsSucceed,
+	}
+	if t.IsDelivered {
+		delivery.Delivered = new(t.Delivered.AsTime())
+	}
+	if t.RequestInfo != nil {
+		delivery.Request = &api.HookDeliveryRequest{
+			URL:        t.RequestInfo.URL,
+			HTTPMethod: t.RequestInfo.HTTPMethod,
+			Headers:    maps.Clone(t.RequestInfo.Headers),
+			Body:       t.RequestInfo.Body,
+		}
+		for name := range delivery.Request.Headers {
+			if strings.EqualFold(name, "Authorization") {
+				delivery.Request.Headers[name] = "******"
+			}
+		}
+		if t.PayloadVersion == 1 && delivery.Request.Body == "" {
+			delivery.Request.Body = t.PayloadContent
+		}
+	}
+	if t.ResponseInfo != nil {
+		delivery.Response = &api.HookDeliveryResponse{
+			Status:  t.ResponseInfo.Status,
+			Headers: t.ResponseInfo.Headers,
+			Body:    t.ResponseInfo.Body,
+		}
+	}
+	return delivery
 }

@@ -1,12 +1,11 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content repository new-repo">
+<main aria-label="{{.Title}}" class="page-content repository new-repo">
 	<div class="ui container medium-width">
 		<h3 class="ui top attached header">
 			{{ctx.Locale.Tr "repo.paper.new"}}
 		</h3>
 		<div class="ui attached segment">
 			{{template "base/alert" .}}
-			{{template "repo/create_helper" .}}
 			<form class="ui form left-right-form" action="{{.Link}}" method="post" data-global-init="initRepoNew">
 				<div id="create-repo-error-message" class="ui negative message tw-text-center tw-hidden"></div>
 				<div class="inline required field {{if .Err_Owner}}error{{end}}">
@@ -60,60 +59,13 @@
 					<label for="description">{{ctx.Locale.Tr "repo.repo_desc"}}</label>
 					<textarea id="description" rows="2" name="description" placeholder="{{ctx.Locale.Tr "repo.repo_desc_helper"}}" maxlength="2048">{{.description}}</textarea>
 				</div>
-				<div class="inline field">
-					<label>{{ctx.Locale.Tr "repo.template"}}</label>
-					<div id="repo_template_search" class="ui search selection dropdown">
-						<input type="hidden" id="repo_template" name="repo_template" value="{{or .repo_template ""}}">
-						<div class="default text">{{.repo_template_name}}</div>
-						<div class="menu">
-						</div>
-					</div>
-				</div>
-
-				<div id="template_units" class="tw-hidden">
-					<div class="inline field">
-						<label>{{ctx.Locale.Tr "repo.template.items"}}</label>
-						<div class="ui checkbox">
-							<input name="git_content" type="checkbox" {{if .git_content}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.template.git_content"}}</label>
-						</div>
-						<div class="ui checkbox" {{if not .SignedUser.CanEditGitHook}}data-tooltip-content="{{ctx.Locale.Tr "repo.template.git_hooks_tooltip"}}"{{end}}>
-							<input name="git_hooks" type="checkbox" {{if .git_hooks}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.template.git_hooks"}}</label>
-						</div>
-					</div>
-					<div class="inline field">
-						<label></label>
-						<div class="ui checkbox">
-							<input name="webhooks" type="checkbox" {{if .webhooks}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.template.webhooks"}}</label>
-						</div>
-						<div class="ui checkbox">
-							<input name="topics" type="checkbox" {{if .topics}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.template.topics"}}</label>
-						</div>
-					</div>
-					<div class="inline field">
-						<label></label>
-						<div class="ui checkbox">
-							<input name="avatar" type="checkbox" {{if .avatar}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.template.avatar"}}</label>
-						</div>
-						<div class="ui checkbox">
-							<input name="labels" type="checkbox" {{if .labels}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.template.issue_labels"}}</label>
-						</div>
-					</div>
-					<div class="inline field">
-						<label></label>
-						<div class="ui checkbox">
-							<input name="protected_branch" type="checkbox" {{if .protected_branch}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.settings.protected_branch"}}</label>
-						</div>
-					</div>
-				</div>
-
 				<div id="non_template">
+					{{if .CiteRef}}
+						<input type="hidden" name="cite" value="{{.CiteRef.Paper}}">
+						<input type="hidden" name="cite_version" value="{{.CiteRef.Version}}">
+						<input type="hidden" name="cite_relation" value="{{.CiteRef.Relation}}">
+						<div class="ui info message">{{svg "octicon-quote"}} {{ctx.Locale.Tr "repo.paper.create_cites" .CiteRef.Paper .CiteRef.Version}}</div>
+					{{end}}
 					<div class="inline field {{if .Err_PaperTitle}}error{{end}}">
 						<label for="paper-title">{{ctx.Locale.Tr "repo.paper.title"}}</label>
 						<input id="paper-title" name="paper_title" value="{{.paper_title}}" maxlength="255">
@@ -205,5 +157,5 @@
 			</form>
 		</div>
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

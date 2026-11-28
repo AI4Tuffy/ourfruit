@@ -9,14 +9,11 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strings"
 	"testing"
 	"time"
 
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	"github.com/AI4Tuffy/ourfruit/models/perm"
-	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
@@ -25,13 +22,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/convert"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
-	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
-	files_service "github.com/AI4Tuffy/ourfruit/services/repository/files"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
@@ -190,34 +184,6 @@ func TestAPIViewPulls(t *testing.T) {
 		req = NewRequestf(t, "GET", "/api/v1/repos/%s/%s/commits/%s/pull", owner.Name, repo.Name, invalidCommitSHA).AddTokenAuth(ctx.Token)
 		ctx.Session.MakeRequest(t, req, http.StatusNotFound)
 	})
-
-	t.Run("HeadRepoHiddenWhenInaccessible", func(t *testing.T) {
-		session := loginUser(t, "user31")
-		forkToken := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-		MakeRequest(t, NewRequestWithJSON(t, "POST", "/api/v1/repos/user2/repo1/forks", &api.CreateForkOption{}).AddTokenAuth(forkToken), http.StatusAccepted)
-		visible := DecodeJSON(t, MakeRequest(t, NewRequestWithJSON(t, "POST", "/api/v1/repos/user2/repo1/pulls", &api.CreatePullRequestOption{
-			Head: "user31:branch2", Base: "master", Title: "pull from a private user's fork",
-		}).AddTokenAuth(forkToken), http.StatusCreated), &api.PullRequest{})
-		require.NotNil(t, visible.Head.Repository)
-		require.NotEmpty(t, visible.Head.Sha)
-
-		prURL := fmt.Sprintf("/api/v1/repos/user2/repo1/pulls/%d", visible.Index)
-		var listed []*api.PullRequest
-		DecodeJSON(t, MakeRequest(t, NewRequest(t, "GET", "/api/v1/repos/user2/repo1/pulls?poster=user31"), http.StatusOK), &listed)
-		require.Len(t, listed, 1)
-		for _, hidden := range []*api.PullRequest{
-			DecodeJSON(t, MakeRequest(t, NewRequest(t, "GET", prURL), http.StatusOK), &api.PullRequest{}),
-			listed[0],
-		} {
-			assert.Nil(t, hidden.Head.Repository)
-			assert.EqualValues(t, -1, hidden.Head.RepoID)
-			assert.Equal(t, visible.Head.Name, hidden.Head.Name)
-			assert.Equal(t, visible.Head.Sha, hidden.Head.Sha)
-		}
-
-		pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{BaseRepoID: 1, Index: visible.Index})
-		assert.NotNil(t, convert.ToPayloadPullRequest(t.Context(), pr, nil).Head.Repository)
-	})
 }
 
 // TestAPIMergePullWIP ensures that we can't merge a WIP pull request
@@ -316,109 +282,6 @@ func TestAPIMergePull(t *testing.T) {
 	})
 }
 
-func TestAPICreatePullSuccess(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	repo10 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 10})
-	// repo10 have code, pulls units.
-	repo11 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 11})
-	// repo11 only have code unit but should still create pulls
-	owner10 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo10.OwnerID})
-	owner11 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo11.OwnerID})
-
-	session := loginUser(t, owner11.Name)
-	prTitle := "test pull request title " + time.Now().String()
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-	req := NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/pulls", owner10.Name, repo10.Name), &api.CreatePullRequestOption{
-		Head:  owner11.Name + ":master",
-		Base:  "master",
-		Title: prTitle,
-	}).AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusCreated)
-
-	// Also test that AllowMaintainerEdit is true by default, the "false" case is covered by TestAPICreatePullBasePermission
-	prIssue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{Title: prTitle})
-	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{IssueID: prIssue.ID})
-	assert.True(t, pr.AllowMaintainerEdit)
-
-	MakeRequest(t, req, http.StatusUnprocessableEntity) // second request should fail
-}
-
-func TestAPICreatePullBasePermission(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	repo10 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 10})
-	// repo10 have code, pulls units.
-	repo11 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 11})
-	// repo11 only have code unit but should still create pulls
-	owner10 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo10.OwnerID})
-	user4 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
-
-	session := loginUser(t, user4.Name)
-	prTitle := "test pull request title " + time.Now().String()
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-	opts := &api.CreatePullRequestOption{
-		Head:  repo11.OwnerName + ":master",
-		Base:  "master",
-		Title: prTitle,
-
-		AllowMaintainerEdit: new(false),
-	}
-	ctx := NewAPITestContext(t, repo10.OwnerName, repo10.Name, auth_model.AccessTokenScopeWriteRepository)
-	t.Run("Base non-collaborator without head write access is forbidden", func(t *testing.T) {
-		req := NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/pulls", owner10.Name, repo10.Name), &opts).AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusForbidden)
-	})
-
-	t.Run("Base read collaborator without head write access is forbidden", func(t *testing.T) {
-		doAPIAddCollaborator(ctx, user4.Name, perm.AccessModeRead)(t)
-		req := NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/pulls", owner10.Name, repo10.Name), &opts).AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusForbidden)
-	})
-
-	t.Run("Base read collaborator with head write access can create pull request", func(t *testing.T) {
-		doAPIAddCollaborator(ctx, user4.Name, perm.AccessModeRead)(t)
-		headCtx := NewAPITestContext(t, repo11.OwnerName, repo11.Name, auth_model.AccessTokenScopeWriteRepository)
-		doAPIAddCollaborator(headCtx, user4.Name, perm.AccessModeWrite)(t)
-		req := NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/pulls", owner10.Name, repo10.Name), &opts).AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusCreated)
-
-		// Also test that AllowMaintainerEdit is set to false, the default "true" case is covered by TestAPICreatePullSuccess
-		prIssue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{Title: prTitle})
-		pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{IssueID: prIssue.ID})
-		assert.False(t, pr.AllowMaintainerEdit)
-	})
-}
-
-func TestAPICreatePullHeadPermission(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	repo10 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 10})
-	// repo10 have code, pulls units.
-	repo11 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 11})
-	// repo11 only have code unit but should still create pulls
-	owner10 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo10.OwnerID})
-	user4 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
-
-	session := loginUser(t, user4.Name)
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-	opts := &api.CreatePullRequestOption{
-		Head:  repo11.OwnerName + ":master",
-		Base:  "master",
-		Title: "create a failure pr",
-	}
-	req := NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/pulls", owner10.Name, repo10.Name), &opts).AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusForbidden)
-
-	// add user4 to be a collaborator to head repo with read permission
-	ctx := NewAPITestContext(t, repo11.OwnerName, repo11.Name, auth_model.AccessTokenScopeWriteRepository)
-	t.Run("AddUser4AsCollaboratorWithRead", doAPIAddCollaborator(ctx, user4.Name, perm.AccessModeRead))
-	req = NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/pulls", owner10.Name, repo10.Name), &opts).AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusForbidden)
-
-	// add user4 to be a collaborator to head repo with write permission
-	t.Run("AddUser4AsCollaboratorWithWrite", doAPIAddCollaborator(ctx, user4.Name, perm.AccessModeWrite))
-	req = NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/pulls", owner10.Name, repo10.Name), &opts).AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusCreated)
-}
-
 func TestAPICreatePullSameRepoSuccess(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
@@ -434,42 +297,6 @@ func TestAPICreatePullSameRepoSuccess(t *testing.T) {
 	}).AddTokenAuth(token)
 	MakeRequest(t, req, http.StatusCreated)
 	MakeRequest(t, req, http.StatusUnprocessableEntity) // second request should fail
-}
-
-func TestAPICreatePullWithFieldsSuccess(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	// repo10 have code, pulls units.
-	repo10 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 10})
-	owner10 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo10.OwnerID})
-	// repo11 only have code unit but should still create pulls
-	repo11 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 11})
-	owner11 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo11.OwnerID})
-
-	session := loginUser(t, owner11.Name)
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-
-	opts := &api.CreatePullRequestOption{
-		Head:      owner11.Name + ":master",
-		Base:      "master",
-		Title:     "create a failure pr",
-		Body:      "foobaaar",
-		Milestone: 5,
-		Assignees: []string{owner10.Name},
-		Labels:    []int64{5},
-	}
-
-	req := NewRequestWithJSON(t, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/pulls", owner10.Name, repo10.Name), opts).
-		AddTokenAuth(token)
-	resp := MakeRequest(t, req, http.StatusCreated)
-	pull := DecodeJSON(t, resp, &api.PullRequest{})
-
-	assert.NotNil(t, pull.Milestone)
-	assert.Equal(t, opts.Milestone, pull.Milestone.ID)
-	if assert.Len(t, pull.Assignees, 1) {
-		assert.Equal(t, opts.Assignees[0], owner10.Name)
-	}
-	assert.NotNil(t, pull.Labels)
-	assert.Equal(t, opts.Labels[0], pull.Labels[0].ID)
 }
 
 func TestAPICreatePullWithFieldsFailure(t *testing.T) {
@@ -493,10 +320,6 @@ func TestAPICreatePullWithFieldsFailure(t *testing.T) {
 		AddTokenAuth(token)
 	MakeRequest(t, req, http.StatusUnprocessableEntity)
 	opts.Title = "is required"
-
-	opts.Milestone = 666
-	MakeRequest(t, req, http.StatusUnprocessableEntity)
-	opts.Milestone = 5
 
 	opts.Assignees = []string{"qweruqweroiuyqweoiruywqer"}
 	MakeRequest(t, req, http.StatusUnprocessableEntity)
@@ -636,97 +459,4 @@ func doAPIGetPullFiles(ctx APITestContext, pr *api.PullRequest, callback func(*t
 			callback(t, files)
 		}
 	}
-}
-
-func TestAPIViewPullFilesWithHeadRepoDeleted(t *testing.T) {
-	onGiteaRun(t, func(t *testing.T, u *url.URL) {
-		baseRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
-		user1 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
-
-		ctx := NewAPITestContext(t, "user1", baseRepo.Name, auth_model.AccessTokenScopeAll)
-
-		doAPIForkRepository(ctx, "user2")(t)
-
-		forkedRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ForkID: baseRepo.ID, OwnerName: "user1"})
-
-		// add a new file to the forked repo
-		addFileToForkedResp, err := files_service.ChangeRepoFiles(t.Context(), forkedRepo, user1, &files_service.ChangeRepoFilesOptions{
-			Files: []*files_service.ChangeRepoFile{
-				{
-					Operation:     "create",
-					TreePath:      "file_1.txt",
-					ContentReader: strings.NewReader("file1"),
-				},
-			},
-			Message:   "add file1",
-			OldBranch: "master",
-			NewBranch: "fork-branch-1",
-			Author: &files_service.IdentityOptions{
-				GitUserName:  user1.Name,
-				GitUserEmail: user1.Email,
-			},
-			Committer: &files_service.IdentityOptions{
-				GitUserName:  user1.Name,
-				GitUserEmail: user1.Email,
-			},
-			Dates: &files_service.CommitDateOptions{
-				Author:    time.Now(),
-				Committer: time.Now(),
-			},
-		})
-		assert.NoError(t, err)
-		assert.NotEmpty(t, addFileToForkedResp)
-
-		// create Pull
-		pullIssue := &issues_model.Issue{
-			RepoID:   baseRepo.ID,
-			Title:    "Test pull-request-target-event",
-			PosterID: user1.ID,
-			Poster:   user1,
-			IsPull:   true,
-		}
-		pullRequest := &issues_model.PullRequest{
-			HeadRepoID: forkedRepo.ID,
-			BaseRepoID: baseRepo.ID,
-			HeadBranch: "fork-branch-1",
-			BaseBranch: "master",
-			HeadRepo:   forkedRepo,
-			BaseRepo:   baseRepo,
-			Type:       issues_model.PullRequestGitea,
-		}
-
-		prOpts := &pull_service.NewPullRequestOptions{Repo: baseRepo, Issue: pullIssue, PullRequest: pullRequest}
-		basePerm, err := access_model.GetDoerRepoPermission(t.Context(), prOpts.Repo, prOpts.Issue.Poster)
-		require.NoError(t, err)
-		err = pull_service.NewPullRequest(t.Context(), basePerm, prOpts)
-		assert.NoError(t, err)
-		pr := convert.ToAPIPullRequest(t.Context(), pullRequest, user1)
-
-		ctx = NewAPITestContext(t, "user2", baseRepo.Name, auth_model.AccessTokenScopeAll)
-		doAPIGetPullFiles(ctx, pr, func(t *testing.T, files []*api.ChangedFile) {
-			if assert.Len(t, files, 1) {
-				assert.Equal(t, "file_1.txt", files[0].Filename)
-				assert.Empty(t, files[0].PreviousFilename)
-				assert.Equal(t, 1, files[0].Additions)
-				assert.Equal(t, 1, files[0].Changes)
-				assert.Equal(t, 0, files[0].Deletions)
-				assert.Equal(t, "added", files[0].Status)
-			}
-		})(t)
-
-		// delete the head repository of the pull request
-		forkCtx := NewAPITestContext(t, "user1", forkedRepo.Name, auth_model.AccessTokenScopeAll)
-		doAPIDeleteRepository(forkCtx)(t)
-
-		doAPIGetPullFiles(ctx, pr, func(t *testing.T, files []*api.ChangedFile) {
-			if assert.Len(t, files, 1) {
-				assert.Equal(t, "file_1.txt", files[0].Filename)
-				assert.Empty(t, files[0].PreviousFilename)
-				assert.Equal(t, 1, files[0].Additions)
-				assert.Equal(t, 1, files[0].Changes)
-				assert.Equal(t, 0, files[0].Deletions)
-				assert.Equal(t, "added", files[0].Status)
-			}
-		})(t)
-	})
 }

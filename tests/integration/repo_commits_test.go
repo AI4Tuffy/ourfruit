@@ -53,7 +53,7 @@ func TestRepoCommits(t *testing.T) {
 	})
 
 	t.Run("LastCommit", func(t *testing.T) {
-		req := NewRequest(t, "GET", "/user2/repo16")
+		req := NewRequest(t, "GET", "/user2/repo16/src/branch/master")
 		resp := session.MakeRequest(t, req, http.StatusOK)
 		doc := NewHTMLParser(t, resp.Body)
 		commitHref := doc.doc.Find(".latest-commit .commit-id-short").AttrOr("href", "")

@@ -92,11 +92,6 @@ func getIssueIndexerData(ctx context.Context, issueID int64) (*internal.IndexerD
 		assigneeIDs = append(assigneeIDs, a.ID)
 	}
 
-	projectIDs := make([]int64, 0, len(issue.Projects))
-	for _, project := range issue.Projects {
-		projectIDs = append(projectIDs, project.ID)
-	}
-
 	if err := issue.Repo.LoadOwner(ctx); err != nil {
 		return nil, false, fmt.Errorf("issue.Repo.LoadOwner: %w", err)
 	}
@@ -113,9 +108,6 @@ func getIssueIndexerData(ctx context.Context, issueID int64) (*internal.IndexerD
 		IsArchived:         issue.Repo.IsArchived,
 		LabelIDs:           labels,
 		NoLabel:            len(labels) == 0,
-		MilestoneID:        issue.MilestoneID,
-		ProjectIDs:         projectIDs,
-		NoProject:          len(projectIDs) == 0,
 		PosterID:           issue.PosterID,
 		AssigneeIDs:        assigneeIDs,
 		NoAssignee:         len(assigneeIDs) == 0,
