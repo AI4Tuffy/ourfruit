@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -35,7 +36,7 @@ func RevisionByVersion(ctx context.Context, repoID int64, version string) (*repo
 	if err != nil || n <= 0 {
 		return nil, util.ErrNotExist
 	}
-	rev, err := repo_model.GetPaperRevisionByVersion(ctx, repoID, n)
+	rev, err := paper_model.GetPaperRevisionByVersion(ctx, repoID, n)
 	if err != nil {
 		return nil, fmt.Errorf("RevisionByVersion: %w", err)
 	}
@@ -74,16 +75,16 @@ func IndexRevisionCitations(ctx context.Context, repo *repo_model.Repository, gi
 	}
 	m, err := ReadManuscript(ctx, gitRepo, commit, setting.UI.MaxDisplayFileSize)
 	if errors.Is(err, util.ErrNotExist) {
-		return repo_model.ReplacePaperCitations(ctx, rel.ID, nil)
+		return paper_model.ReplacePaperCitations(ctx, rel.ID, nil)
 	}
 	if err != nil {
 		return fmt.Errorf("IndexRevisionCitations: %w", err)
 	}
 
-	citations := make([]*repo_model.PaperCitation, 0, len(m.Metadata.References))
+	citations := make([]*paper_model.Citation, 0, len(m.Metadata.References))
 	seen := make(map[int64]bool)
 	for _, ref := range m.Metadata.References {
-		relation := repo_model.PaperCitationRelation(util.IfZero(strings.ToLower(strings.TrimSpace(ref.Relation)), string(repo_model.PaperCitationCites)))
+		relation := paper_model.CitationRelation(util.IfZero(strings.ToLower(strings.TrimSpace(ref.Relation)), string(paper_model.PaperCitationCites)))
 		if ref.Paper == "" || !relation.IsValid() {
 			continue
 		}
@@ -98,9 +99,9 @@ func IndexRevisionCitations(ctx context.Context, repo *repo_model.Repository, gi
 			continue
 		}
 		seen[citedRel.ID] = true
-		citations = append(citations, &repo_model.PaperCitation{
+		citations = append(citations, &paper_model.Citation{
 			RepoID: repo.ID, ReleaseID: rel.ID, CitedRepoID: citedRepo.ID, CitedReleaseID: citedRel.ID, Relation: relation,
 		})
 	}
-	return repo_model.ReplacePaperCitations(ctx, rel.ID, citations)
+	return paper_model.ReplacePaperCitations(ctx, rel.ID, citations)
 }

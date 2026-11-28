@@ -17,7 +17,7 @@
 			<header class="paper-heading">
 				<div class="flex-text-block tw-flex-wrap muted">
 					{{if .PaperVersionMenu}}
-						{{template "shared/paper/version_selector" dict "RepoLink" .RepoLink "Current" .PaperRevision "CurrentVersion" .PaperVersion "Commit" .PaperCommit "Draft" .PaperDraft "Items" .PaperVersionMenu "HasMore" .PaperVersionMenuMore}}
+						{{template "paper/shared/version_selector" dict "RepoLink" .RepoLink "Current" .PaperRevision "CurrentVersion" .PaperVersion "Commit" .PaperCommit "Draft" .PaperDraft "Items" .PaperVersionMenu "HasMore" .PaperVersionMenuMore}}
 					{{else if .PaperSnapshot}}
 						<span>{{ctx.Locale.Tr "repo.paper.snapshot"}}</span>
 						<a href="{{.RepoLink}}?draft=true">{{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
@@ -29,7 +29,7 @@
 						{{if ne .PaperRevision.Title .PaperRevision.TagName}}<span>{{.PaperRevision.Title}}</span>{{end}}
 					{{end}}
 				</div>
-				{{template "shared/paper/manuscript_meta" .PaperMeta}}
+				{{template "paper/shared/manuscript_meta" .PaperMeta}}
 				{{if .PaperCommit}}
 					{{$canDiscuss := .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}
 					{{$discussURL := printf "%s/discussions?commit=%s#new-discussion" .RepoLink .PaperCommit}}
@@ -74,7 +74,7 @@
 			{{else if .IsFileTooLarge}}
 				{{template "shared/filetoolarge" dict "RawFileLink" (printf "%s/raw/commit/%s/paper.md" .RepoLink .PaperCommit)}}
 			{{else if .PaperPDFView}}
-				{{template "shared/paper/pdf_viewer" dict "PDFURL" .PaperPDFURL}}
+				{{template "paper/shared/pdf_viewer" dict "PDFURL" .PaperPDFURL}}
 			{{else}}
 				<article class="markup markdown paper-manuscript">{{.PaperBody}}</article>
 				{{if and .PaperCommit (.Permission.CanRead ctx.Consts.RepoUnitTypeIssues)}}

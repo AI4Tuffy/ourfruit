@@ -53,17 +53,17 @@
 
 			{{if eq .ViewMode "compare"}}
 				<div class="paper-pull-compare">
-					{{template "repo/paper/pull_preview_pane" dict "Doc" .Base "AnchorScope" "base"}}
-					{{template "repo/paper/pull_preview_pane" dict "Doc" .Head "AnchorScope" "head"}}
+					{{template "paper/pull_preview_pane" dict "Doc" .Base "AnchorScope" "base"}}
+					{{template "paper/pull_preview_pane" dict "Doc" .Head "AnchorScope" "head"}}
 				</div>
 			{{else if and (eq .ViewMode "pdf") .HasPDF}}
 				<section class="ui segment paper-pull-pane">
-					{{template "shared/paper/pdf_viewer" dict "PDFURL" .PDFURL}}
+					{{template "paper/shared/pdf_viewer" dict "PDFURL" .PDFURL}}
 				</section>
 			{{else}}
 				{{$doc := .Head}}
 				{{if eq .ViewMode "base"}}{{$doc = .Base}}{{end}}
-				{{template "repo/paper/pull_preview_pane" dict "Doc" $doc}}
+				{{template "paper/pull_preview_pane" dict "Doc" $doc}}
 			{{end}}
 		{{end}}
 	</div>

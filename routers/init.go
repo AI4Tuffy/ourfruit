@@ -41,6 +41,7 @@ import (
 	mailer_incoming "github.com/AI4Tuffy/ourfruit/services/mailer/incoming"
 	markup_service "github.com/AI4Tuffy/ourfruit/services/markup"
 	"github.com/AI4Tuffy/ourfruit/services/oauth2_provider"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
@@ -134,6 +135,7 @@ func InitWebInstalled(ctx context.Context) {
 	mustInitCtx(ctx, oauth2.Init)
 	mustInitCtx(ctx, oauth2_provider.Init)
 	mustInit(release_service.Init)
+	mustInit(paper.Init)
 
 	mustInitCtx(ctx, models.Init)
 	mustInitCtx(ctx, authmodel.Init)

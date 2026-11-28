@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package repo
+package paper
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
@@ -16,41 +17,43 @@ import (
 	"xorm.io/builder"
 )
 
-type PaperCitationRelation string
+type CitationRelation string
 
 const (
-	PaperCitationCites      PaperCitationRelation = "cites"
-	PaperCitationExtends    PaperCitationRelation = "extends"
-	PaperCitationReplicates PaperCitationRelation = "replicates"
-	PaperCitationChallenges PaperCitationRelation = "challenges"
+	PaperCitationCites      CitationRelation = "cites"
+	PaperCitationExtends    CitationRelation = "extends"
+	PaperCitationReplicates CitationRelation = "replicates"
+	PaperCitationChallenges CitationRelation = "challenges"
 )
 
 // PaperCitationRelations lists the relations in display order.
-var PaperCitationRelations = []PaperCitationRelation{PaperCitationExtends, PaperCitationReplicates, PaperCitationChallenges, PaperCitationCites}
+var PaperCitationRelations = []CitationRelation{PaperCitationExtends, PaperCitationReplicates, PaperCitationChallenges, PaperCitationCites}
 
-func (r PaperCitationRelation) IsValid() bool {
+func (r CitationRelation) IsValid() bool {
 	return slices.Contains(PaperCitationRelations, r)
 }
 
-// PaperCitation links a published paper revision to a published revision of another paper on this instance.
-type PaperCitation struct {
-	ID             int64                 `xorm:"pk autoincr"`
-	RepoID         int64                 `xorm:"INDEX NOT NULL"`
-	ReleaseID      int64                 `xorm:"UNIQUE(s) NOT NULL"`
-	CitedRepoID    int64                 `xorm:"INDEX NOT NULL"`
-	CitedReleaseID int64                 `xorm:"UNIQUE(s) INDEX NOT NULL"`
-	Relation       PaperCitationRelation `xorm:"VARCHAR(20) NOT NULL"`
-	CreatedUnix    timeutil.TimeStamp    `xorm:"created"`
+// Citation links a published paper revision to a published revision of another paper on this instance.
+type Citation struct {
+	ID             int64              `xorm:"pk autoincr"`
+	RepoID         int64              `xorm:"INDEX NOT NULL"`
+	ReleaseID      int64              `xorm:"UNIQUE(s) NOT NULL"`
+	CitedRepoID    int64              `xorm:"INDEX NOT NULL"`
+	CitedReleaseID int64              `xorm:"UNIQUE(s) INDEX NOT NULL"`
+	Relation       CitationRelation   `xorm:"VARCHAR(20) NOT NULL"`
+	CreatedUnix    timeutil.TimeStamp `xorm:"created"`
 }
 
+func (Citation) TableName() string { return "paper_citation" }
+
 func init() {
-	db.RegisterModel(new(PaperCitation))
+	db.RegisterModel(new(Citation))
 }
 
 // ReplacePaperCitations stores the citations of one published revision.
-func ReplacePaperCitations(ctx context.Context, releaseID int64, citations []*PaperCitation) error {
+func ReplacePaperCitations(ctx context.Context, releaseID int64, citations []*Citation) error {
 	return db.WithTx(ctx, func(ctx context.Context) error {
-		if _, err := db.GetEngine(ctx).Where("release_id = ?", releaseID).Delete(new(PaperCitation)); err != nil {
+		if _, err := db.GetEngine(ctx).Where("release_id = ?", releaseID).Delete(new(Citation)); err != nil {
 			return fmt.Errorf("ReplacePaperCitations: %w", err)
 		}
 		if len(citations) == 0 {
@@ -65,7 +68,7 @@ func ReplacePaperCitations(ctx context.Context, releaseID int64, citations []*Pa
 
 // DeletePaperCitationsByReleaseID removes the citations made by or pointing to a revision.
 func DeletePaperCitationsByReleaseID(ctx context.Context, releaseID int64) error {
-	_, err := db.GetEngine(ctx).Where(builder.Eq{"release_id": releaseID}.Or(builder.Eq{"cited_release_id": releaseID})).Delete(new(PaperCitation))
+	_, err := db.GetEngine(ctx).Where(builder.Eq{"release_id": releaseID}.Or(builder.Eq{"cited_release_id": releaseID})).Delete(new(Citation))
 	if err != nil {
 		return fmt.Errorf("DeletePaperCitationsByReleaseID: %w", err)
 	}
@@ -73,13 +76,13 @@ func DeletePaperCitationsByReleaseID(ctx context.Context, releaseID int64) error
 }
 
 func accessibleRepoIDs(doer *user_model.User) *builder.Builder {
-	return builder.Select("id").From("repository").Where(AccessibleRepositoryCondition(doer, unit.TypeCode))
+	return builder.Select("id").From("repository").Where(repo_model.AccessibleRepositoryCondition(doer, unit.TypeCode))
 }
 
 // CountPaperCitedBy counts the distinct papers visible to doer that cite repoID.
 func CountPaperCitedBy(ctx context.Context, doer *user_model.User, repoID int64) (int64, error) {
 	count, err := db.GetEngine(ctx).Where(builder.Eq{"cited_repo_id": repoID}.And(builder.In("repo_id", accessibleRepoIDs(doer)))).
-		Distinct("repo_id").Count(new(PaperCitation))
+		Distinct("repo_id").Count(new(Citation))
 	if err != nil {
 		return 0, fmt.Errorf("CountPaperCitedBy: %w", err)
 	}
@@ -87,8 +90,8 @@ func CountPaperCitedBy(ctx context.Context, doer *user_model.User, repoID int64)
 }
 
 // FindPaperCitedBy lists citations of repoID made by papers visible to doer, newest first.
-func FindPaperCitedBy(ctx context.Context, doer *user_model.User, repoID int64) ([]*PaperCitation, error) {
-	var rows []*PaperCitation
+func FindPaperCitedBy(ctx context.Context, doer *user_model.User, repoID int64) ([]*Citation, error) {
+	var rows []*Citation
 	err := db.GetEngine(ctx).Where(builder.Eq{"cited_repo_id": repoID}.And(builder.In("repo_id", accessibleRepoIDs(doer)))).
 		Desc("id").Find(&rows)
 	if err != nil {
@@ -98,8 +101,8 @@ func FindPaperCitedBy(ctx context.Context, doer *user_model.User, repoID int64) 
 }
 
 // FindPaperReferences lists the citations made by one revision to papers visible to doer.
-func FindPaperReferences(ctx context.Context, doer *user_model.User, releaseID int64) ([]*PaperCitation, error) {
-	var rows []*PaperCitation
+func FindPaperReferences(ctx context.Context, doer *user_model.User, releaseID int64) ([]*Citation, error) {
+	var rows []*Citation
 	err := db.GetEngine(ctx).Where(builder.Eq{"release_id": releaseID}.And(builder.In("cited_repo_id", accessibleRepoIDs(doer)))).
 		Asc("id").Find(&rows)
 	if err != nil {
@@ -108,16 +111,16 @@ func FindPaperReferences(ctx context.Context, doer *user_model.User, releaseID i
 	return rows, nil
 }
 
-// PaperCitedCount is the number of distinct papers citing a paper.
-type PaperCitedCount struct {
+// CitedCount is the number of distinct papers citing a paper.
+type CitedCount struct {
 	CitedRepoID int64
 	Count       int64
 }
 
 // FindMostCitedPapers ranks papers visible to doer by how many visible papers cite them.
-func FindMostCitedPapers(ctx context.Context, doer *user_model.User, limit int) ([]*PaperCitedCount, error) {
+func FindMostCitedPapers(ctx context.Context, doer *user_model.User, limit int) ([]*CitedCount, error) {
 	visible := accessibleRepoIDs(doer)
-	var rows []*PaperCitedCount
+	var rows []*CitedCount
 	err := db.GetEngine(ctx).Table("paper_citation").Select("cited_repo_id, COUNT(DISTINCT repo_id) AS count").
 		Where(builder.In("repo_id", visible).And(builder.In("cited_repo_id", visible))).
 		GroupBy("cited_repo_id").OrderBy("count DESC, cited_repo_id DESC").Limit(limit).Find(&rows)

@@ -6,6 +6,7 @@ package paper
 import (
 	"testing"
 
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
@@ -29,7 +30,7 @@ func TestSyncPaperMetadata(t *testing.T) {
 
 	require.NoError(t, SyncPaperMetadata(t.Context(), repo, gitRepo))
 
-	gotMap, err := repo_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1})
+	gotMap, err := paper_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1})
 	require.NoError(t, err)
 	require.Contains(t, gotMap, int64(1))
 	assert.Equal(t, "Indexed Draft Paper", gotMap[1].Title)
@@ -40,7 +41,7 @@ func TestSyncPaperMetadata(t *testing.T) {
 
 	// Empty repo clears metadata row.
 	require.NoError(t, SyncPaperMetadata(t.Context(), &repo_model.Repository{ID: 1, IsEmpty: true}, gitRepo))
-	gotMap, err = repo_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1})
+	gotMap, err = paper_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1})
 	require.NoError(t, err)
 	assert.Empty(t, gotMap)
 }

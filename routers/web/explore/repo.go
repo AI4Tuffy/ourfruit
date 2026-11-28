@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -132,7 +133,7 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 	ctx.Data["IncludePaperMetadata"] = opts.IncludePaperMetadata
 	ctx.Data["PaperPublishedOnly"] = opts.PublishedOnly
 	if opts.IncludePaperMetadata && len(repos) > 0 {
-		paperMetaMap, err := repo_model.GetPaperMetadataByRepoIDs(ctx, repo_model.RepositoryList(repos).IDs())
+		paperMetaMap, err := paper_model.GetPaperMetadataByRepoIDs(ctx, repo_model.RepositoryList(repos).IDs())
 		if err != nil {
 			ctx.ServerErrorAuto(err)
 			return

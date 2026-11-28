@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package release
+package paper
 
 import (
 	"context"
@@ -9,11 +9,12 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/paper"
+	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 )
 
 // PublishPaper publishes the reviewed default-branch commit or returns its existing revision.
@@ -22,11 +23,11 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 	if title == "" || utf8.RuneCountInString(title) > 255 || !git.IsStringValidObjectID(git.ObjectFormatFromName(repo.ObjectFormatName), expected) {
 		return nil, util.ErrInvalidArgument
 	}
-	tag := paper.RevisionTagPrefix + expected
+	tag := RevisionTagPrefix + expected
 	// A revision release whose registration was interrupted gets registered on retry instead of failing on its existing tag.
 	findPublished := func() (*repo_model.Release, bool, error) {
 		rel, err := repo_model.GetRelease(ctx, repo.ID, tag)
-		if repo_model.IsErrReleaseNotExist(err) || err == nil && !paper.IsPaperRevision(rel) {
+		if repo_model.IsErrReleaseNotExist(err) || err == nil && !IsPaperRevision(rel) {
 			return nil, false, nil
 		}
 		if err != nil {
@@ -35,7 +36,7 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 		if rel.Sha1 != expected {
 			return nil, false, util.ErrAlreadyExist
 		}
-		_, err = repo_model.GetPaperRevisionByReleaseID(ctx, rel.ID)
+		_, err = paper_model.GetPaperRevisionByReleaseID(ctx, rel.ID)
 		if !errors.Is(err, util.ErrNotExist) {
 			return rel, err == nil, err
 		}
@@ -55,7 +56,7 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 	if head.ID.String() != expected {
 		return nil, util.ErrorWrapTranslatable(util.ErrAlreadyExist, "repo.paper.publish_stale")
 	}
-	_, err = paper.ManuscriptEntry(ctx, gitRepo, head)
+	_, err = ManuscriptEntry(ctx, gitRepo, head)
 	if errors.Is(err, util.ErrNotExist) {
 		return nil, util.ErrorWrapTranslatable(util.ErrUnprocessableContent, "repo.paper.publish_missing")
 	}
@@ -72,7 +73,7 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 		}
 	}
 	rel := &repo_model.Release{Repo: repo, RepoID: repo.ID, Publisher: author, PublisherID: author.ID, TagName: tag, Target: expected, Title: title}
-	if err := CreateRelease(ctx, gitRepo, rel, nil, "", ""); err != nil {
+	if err := release_service.CreateRelease(ctx, gitRepo, rel, nil, "", ""); err != nil {
 		if published, found, lookupErr := findPublished(); lookupErr == nil && found {
 			return published, nil
 		}
@@ -82,11 +83,11 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 }
 
 func registerPaperRevision(ctx context.Context, gitRepo *git.Repository, rel *repo_model.Release) error {
-	if _, err := repo_model.AddPaperRevision(ctx, rel); err != nil {
+	if _, err := paper_model.AddPaperRevision(ctx, rel); err != nil {
 		return err
 	}
-	if err := paper.IndexRevisionCitations(ctx, rel.Repo, gitRepo, rel); err != nil {
+	if err := IndexRevisionCitations(ctx, rel.Repo, gitRepo, rel); err != nil {
 		return err
 	}
-	return paper.SyncPaperMetadata(ctx, rel.Repo, gitRepo)
+	return SyncPaperMetadata(ctx, rel.Repo, gitRepo)
 }

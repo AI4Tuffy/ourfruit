@@ -10,7 +10,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/AI4Tuffy/ourfruit/cmd/papercli"
+	"github.com/AI4Tuffy/ourfruit/cmd/paper/cli"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 

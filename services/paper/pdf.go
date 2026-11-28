@@ -11,6 +11,7 @@ import (
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/lfs"
@@ -81,7 +82,7 @@ func ResolvePaperPDF(ctx context.Context, repo *repo_model.Repository, gitRepo *
 }
 
 func archivedRevisionPDF(ctx context.Context, repoID int64, commitID string) (*repo_model.Attachment, error) {
-	rev, err := repo_model.GetPaperRevisionByCommit(ctx, repoID, commitID)
+	rev, err := paper_model.GetPaperRevisionByCommit(ctx, repoID, commitID)
 	if err != nil {
 		return nil, err
 	}

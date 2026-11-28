@@ -94,10 +94,10 @@ func prepareClonePanel(ctx *context.Context) {
 }
 
 func prepareHomeSidebarCitationFile(ctx *context.Context) {
-	prepareCitationFile(ctx, ctx.Repo.Commit)
+	PrepareCitationFile(ctx, ctx.Repo.Commit)
 }
 
-func prepareCitationFile(ctx *context.Context, commit *git.Commit) {
+func PrepareCitationFile(ctx *context.Context, commit *git.Commit) {
 	allEntries, err := commit.Tree().ListEntries(ctx, ctx.Repo.GitRepo)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
@@ -226,7 +226,7 @@ func updateContextRepoEmptyAndStatus(ctx *context.Context, empty bool, status re
 	}
 }
 
-func handleRepoEmptyOrBroken(ctx *context.Context) {
+func HandleRepoEmptyOrBroken(ctx *context.Context) {
 	showEmpty := true
 	if ctx.Repo.GitRepo == nil {
 		// in case the repo really exists and works, but the status was incorrectly marked as "broken", we need to open and check it again
@@ -261,7 +261,7 @@ func handleRepoEmptyOrBroken(ctx *context.Context) {
 			}
 			ctx.Data["PaperMissing"] = true
 			ctx.Data["PaperAtBranchHead"] = true
-			ctx.HTML(http.StatusOK, "repo/paper/read")
+			ctx.HTML(http.StatusOK, "paper/read")
 		} else {
 			ctx.HTML(http.StatusOK, tplRepoEMPTY)
 		}
@@ -327,7 +327,7 @@ func prepareToRenderDirOrFile(entry *git.TreeEntry) func(ctx *context.Context) {
 	}
 }
 
-func handleRepoHomeFeed(ctx *context.Context) bool {
+func HandleRepoHomeFeed(ctx *context.Context) bool {
 	if !setting.Other.EnableFeed {
 		return false
 	}
@@ -414,7 +414,7 @@ func prepareRepoViewContent(ctx *context.Context, refTypeNameSubURL string) {
 
 // Home render repository home page
 func Home(ctx *context.Context) {
-	if handleRepoHomeFeed(ctx) {
+	if HandleRepoHomeFeed(ctx) {
 		return
 	}
 	if redirectSrcToRaw(ctx) {
@@ -430,7 +430,7 @@ func Home(ctx *context.Context) {
 
 	// Check whether the repo is viewable: not in migration, and the code unit should be enabled
 	// Ideally the "feed" logic should be after this, but old code did so, so keep it as-is.
-	checkHomeCodeViewable(ctx)
+	CheckHomeCodeViewable(ctx)
 	if ctx.Written() {
 		return
 	}
@@ -444,7 +444,7 @@ func Home(ctx *context.Context) {
 
 	if ctx.Repo.Commit == nil || ctx.Repo.Repository.IsEmpty || ctx.Repo.Repository.IsBroken() {
 		// empty or broken repositories need to be handled differently
-		handleRepoEmptyOrBroken(ctx)
+		HandleRepoEmptyOrBroken(ctx)
 		return
 	}
 

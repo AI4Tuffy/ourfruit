@@ -15,6 +15,7 @@ import (
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	system_model "github.com/AI4Tuffy/ourfruit/models/system"
@@ -135,10 +136,10 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		&activities_model.Notification{RepoID: repoID},
 		&git_model.ProtectedBranch{RepoID: repoID},
 		&git_model.ProtectedTag{RepoID: repoID},
-		&repo_model.PaperMetadata{RepoID: repoID},
-		&repo_model.PaperCitation{RepoID: repoID},
-		&repo_model.PaperCitation{CitedRepoID: repoID},
-		&repo_model.PaperRevision{RepoID: repoID},
+		&paper_model.Metadata{RepoID: repoID},
+		&paper_model.Citation{RepoID: repoID},
+		&paper_model.Citation{CitedRepoID: repoID},
+		&paper_model.Revision{RepoID: repoID},
 		&repo_model.Release{RepoID: repoID},
 		&repo_model.RepoIndexerStatus{RepoID: repoID},
 		&repo_model.Redirect{RedirectRepoID: repoID},

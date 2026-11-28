@@ -8,12 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/container"
@@ -31,7 +31,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context/upload"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
-	"github.com/AI4Tuffy/ourfruit/services/paper"
 )
 
 var ErrPaperRevisionImmutable = util.ErrorWrapTranslatable(util.ErrPermissionDenied, "repo.paper.revision_immutable")
@@ -305,7 +304,7 @@ func UpdateRelease(ctx context.Context, doer *user_model.User, gitRepo *git.Repo
 	if err != nil {
 		return err
 	}
-	if paper.IsPaperRevision(oldRelease) {
+	if paper_model.IsPaperRevision(oldRelease) {
 		return ErrPaperRevisionImmutable
 	}
 	if err := createTag(ctx, gitRepo, rel, ""); err != nil {
@@ -400,7 +399,7 @@ func UpdateRelease(ctx context.Context, doer *user_model.User, gitRepo *git.Repo
 
 // DeleteReleaseByID deletes a release and corresponding Git tag by given ID.
 func DeleteReleaseByID(ctx context.Context, repo *repo_model.Repository, rel *repo_model.Release, doer *user_model.User, delTag bool) error {
-	if paper.IsPaperRevision(rel) || (delTag && paper.IsPaperRevisionTag(rel.TagName)) {
+	if paper_model.IsPaperRevision(rel) || (delTag && paper_model.IsPaperRevisionTag(rel.TagName)) {
 		return ErrPaperRevisionImmutable
 	}
 	isRelease := !rel.IsTag
@@ -480,12 +479,7 @@ func DeleteReleaseByID(ctx context.Context, repo *repo_model.Repository, rel *re
 	return nil
 }
 
-var registerPaperNotifierOnce sync.Once
-
 // Init start release service
 func Init() error {
-	registerPaperNotifierOnce.Do(func() {
-		notify_service.RegisterNotifier(newPaperNotifier())
-	})
 	return initTagSyncQueue(graceful.GetManager().ShutdownContext())
 }

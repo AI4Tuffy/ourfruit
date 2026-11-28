@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
@@ -69,7 +70,7 @@ func prepareHomePapers(ctx *context.Context) error {
 	if err != nil {
 		return err
 	}
-	mostCited, err := repo_model.FindMostCitedPapers(ctx, nil, 5)
+	mostCited, err := paper_model.FindMostCitedPapers(ctx, nil, 5)
 	if err != nil {
 		return err
 	}
@@ -78,7 +79,7 @@ func prepareHomePapers(ctx *context.Context) error {
 		citedIDs = append(citedIDs, row.CitedRepoID)
 	}
 	paperIDs := append(repos.IDs(), citedIDs...)
-	metas, err := repo_model.GetPaperMetadataByRepoIDs(ctx, paperIDs)
+	metas, err := paper_model.GetPaperMetadataByRepoIDs(ctx, paperIDs)
 	if err != nil {
 		return err
 	}
@@ -97,7 +98,7 @@ func prepareHomePapers(ctx *context.Context) error {
 		}
 	}
 
-	topics, err := repo_model.FindPublishedPaperTopics(ctx, nil, 12)
+	topics, err := paper_model.FindPublishedPaperTopics(ctx, nil, 12)
 	if err != nil {
 		return err
 	}

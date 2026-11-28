@@ -63,6 +63,12 @@ func (fi *fileInfo) isLFSFile() bool {
 	return fi.lfsMeta != nil && fi.lfsMeta.Oid != ""
 }
 
+// OpenBlobReader opens a git or LFS blob and returns the prefetched header and stream.
+func OpenBlobReader(ctx gocontext.Context, repoID int64, blob *git.Blob) ([]byte, io.ReadCloser, error) {
+	buf, dataRc, _, err := getFileReader(ctx, repoID, blob)
+	return buf, dataRc, err
+}
+
 func getFileReader(ctx gocontext.Context, repoID int64, blob *git.Blob) (buf []byte, dataRc io.ReadCloser, fi *fileInfo, err error) {
 	dataRc, err = blob.DataAsync(ctx)
 	if err != nil {
@@ -158,7 +164,7 @@ func markupRenderToHTML(ctx *context.Context, renderCtx *markup.RenderContext, r
 	return escaped, output, nil
 }
 
-func checkHomeCodeViewable(ctx *context.Context) {
+func CheckHomeCodeViewable(ctx *context.Context) {
 	if ctx.Repo.Permission.HasUnits() {
 		if ctx.IsSigned {
 			// Set repo notification-status read if unread
@@ -192,7 +198,7 @@ func checkHomeCodeViewable(ctx *context.Context) {
 
 // LastCommit returns lastCommit data for the provided branch/tag/commit and directory (in url) and filenames in body
 func LastCommit(ctx *context.Context) {
-	checkHomeCodeViewable(ctx)
+	CheckHomeCodeViewable(ctx)
 	if ctx.Written() {
 		return
 	}

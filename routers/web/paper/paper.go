@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package repo
+package paper
 
 import (
 	"errors"
@@ -27,11 +27,11 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
+	repo_router "github.com/AI4Tuffy/ourfruit/routers/web/repo"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
-	"github.com/AI4Tuffy/ourfruit/services/paper"
-	release_service "github.com/AI4Tuffy/ourfruit/services/release"
+	paper_service "github.com/AI4Tuffy/ourfruit/services/paper"
 )
 
 func CheckPaperRead(ctx *context.Context) {
@@ -42,16 +42,16 @@ func CheckPaperWrite(ctx *context.Context) {
 	context.CheckRepoScopedToken(ctx, auth_model.Write)
 }
 
-func selectedPaper(ctx *context.Context) *paper.Snapshot {
-	selection, err := paper.Select(ctx.Req.URL.Query())
+func selectedPaper(ctx *context.Context) *paper_service.Snapshot {
+	selection, err := paper_service.Select(ctx.Req.URL.Query())
 	if err != nil {
 		ctx.NotFound()
 		return nil
 	}
 	repo := ctx.Repo
-	snapshot, err := paper.Resolve(ctx, repo.GitRepo, repo.Repository.ID, repo.Commit, repo.Permission.CanRead(unit.TypeReleases), selection)
+	snapshot, err := paper_service.Resolve(ctx, repo.GitRepo, repo.Repository.ID, repo.Commit, repo.Permission.CanRead(unit.TypeReleases), selection)
 	if err != nil {
-		HandleGitError(ctx, err)
+		repo_router.HandleGitError(ctx, err)
 		return nil
 	}
 	ctx.Data["PaperDraft"] = snapshot.Draft
@@ -62,12 +62,12 @@ func selectedPaper(ctx *context.Context) *paper.Snapshot {
 	ctx.Data["PaperAtBranchHead"] = snapshot.Commit == nil || (repo.Commit != nil && snapshot.Commit.ID.String() == repo.Commit.ID.String())
 	if snapshot.Revision != nil {
 		ctx.Data["PaperRevision"] = snapshot.Revision
-		ctx.Data["FirstEditionID"], err = paper.FirstRevisionID(ctx, repo.Repository.ID)
+		ctx.Data["FirstEditionID"], err = paper_service.FirstRevisionID(ctx, repo.Repository.ID)
 		if err != nil {
 			ctx.ServerErrorAuto(err)
 			return nil
 		}
-		ctx.Data["PaperVersion"], err = paper.RevisionVersion(ctx, snapshot.Revision)
+		ctx.Data["PaperVersion"], err = paper_service.RevisionVersion(ctx, snapshot.Revision)
 		if err != nil {
 			ctx.ServerErrorAuto(err)
 			return nil
@@ -76,28 +76,28 @@ func selectedPaper(ctx *context.Context) *paper.Snapshot {
 	return snapshot
 }
 
-func PaperHome(ctx *context.Context) {
-	if handleRepoHomeFeed(ctx) {
+func Home(ctx *context.Context) {
+	if repo_router.HandleRepoHomeFeed(ctx) {
 		return
 	}
 	CheckPaperRead(ctx)
 	if ctx.Written() {
 		return
 	}
-	checkHomeCodeViewable(ctx)
+	repo_router.CheckHomeCodeViewable(ctx)
 	if ctx.Written() {
 		return
 	}
 	ctx.Data["Title"] = ctx.Repo.Repository.Name
 	ctx.Data["PageIsPaper"] = true
 	if ctx.Repo.Repository.IsBroken() || ctx.Repo.Repository.IsEmpty || ctx.Repo.Commit == nil {
-		handleRepoEmptyOrBroken(ctx)
+		repo_router.HandleRepoEmptyOrBroken(ctx)
 		return
 	}
 	renderPaper(ctx)
 }
 
-func PaperPDF(ctx *context.Context) {
+func PDF(ctx *context.Context) {
 	sha := ctx.PathParam("sha")
 	if !git.IsStringValidObjectID(ctx.Repo.GetObjectFormat(), sha) {
 		ctx.NotFound()
@@ -105,10 +105,10 @@ func PaperPDF(ctx *context.Context) {
 	}
 	commit, err := ctx.Repo.GitRepo.GetCommit(ctx, sha)
 	if err != nil {
-		HandleGitError(ctx, err)
+		repo_router.HandleGitError(ctx, err)
 		return
 	}
-	src, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit)
+	src, err := paper_service.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit)
 	if errors.Is(err, util.ErrNotExist) {
 		ctx.NotFound()
 		return
@@ -117,9 +117,9 @@ func PaperPDF(ctx *context.Context) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-	rc, size, err := paper.OpenPaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, src)
+	rc, size, err := paper_service.OpenPaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, src)
 	if err != nil {
-		HandleGitError(ctx, err)
+		repo_router.HandleGitError(ctx, err)
 		return
 	}
 	defer rc.Close()
@@ -134,7 +134,7 @@ func PaperPDF(ctx *context.Context) {
 	ctx.SetServeHeaders(httplib.ServeHeaderOptions{
 		ContentType:        "application/pdf",
 		ContentLength:      &size,
-		Filename:           paper.ManuscriptPDFPath,
+		Filename:           paper_service.ManuscriptPDFPath,
 		ContentDisposition: disp,
 		CacheIsPublic:      cachePublic,
 		CacheDuration:      setting.StaticCacheTime,
@@ -155,11 +155,11 @@ func renderPaper(ctx *context.Context) {
 	if ctx.Written() {
 		return
 	}
-	prepareCitationFile(ctx, commit)
+	repo_router.PrepareCitationFile(ctx, commit)
 	if ctx.Written() {
 		return
 	}
-	pdfSrc, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit)
+	pdfSrc, err := paper_service.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.ServerErrorAuto(err)
 		return
@@ -186,7 +186,7 @@ func renderPaper(ctx *context.Context) {
 		ctx.Data["PaperViewToggleURL"] = toggleURL
 		ctx.Data["PaperPDFSource"] = pdfSrc.Kind
 	}
-	manuscript, err := paper.ReadManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
+	manuscript, err := paper_service.ReadManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
 	if errors.Is(err, util.ErrNotExist) {
 		ctx.Data["PaperMissing"] = true
 	} else if err != nil {
@@ -201,7 +201,7 @@ func renderPaper(ctx *context.Context) {
 		}
 		rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
 			CurrentRefSubURL: "commit/" + commit.ID.String(),
-		}).WithRelativePath(paper.ManuscriptPath)
+		}).WithRelativePath(paper_service.ManuscriptPath)
 		ctx.Data["PaperBody"], err = markdown.RenderString(rctx, string(manuscript.Body))
 		if err != nil {
 			ctx.ServerErrorAuto(err)
@@ -209,7 +209,7 @@ func renderPaper(ctx *context.Context) {
 		}
 		ctx.Data["PaperTOC"] = newPaperTOC(rctx.TocHeadingItems)
 	}
-	ctx.HTML(http.StatusOK, "repo/paper/read")
+	ctx.HTML(http.StatusOK, "paper/read")
 }
 
 type paperTOCItem struct {
@@ -249,13 +249,13 @@ func newPaperRevisionItems(ctx *context.Context, releases []*repo_model.Release,
 	for i, release := range releases {
 		ids[i] = release.ID
 	}
-	versions, err := paper.RevisionVersions(ctx, ids)
+	versions, err := paper_service.RevisionVersions(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
 	items := make([]paperRevisionItem, len(releases))
 	for i, release := range releases {
-		items[i] = paperRevisionItem{Release: release, Version: versions[release.ID], Latest: versions[release.ID] == paper.FormatVersion(int(total))}
+		items[i] = paperRevisionItem{Release: release, Version: versions[release.ID], Latest: versions[release.ID] == paper_service.FormatVersion(int(total))}
 	}
 	return items, nil
 }
@@ -267,7 +267,7 @@ func preparePaperVersionMenu(ctx *context.Context) {
 	if !ctx.Repo.Permission.CanRead(unit.TypeReleases) {
 		return
 	}
-	opts := paper.Revisions(ctx.Repo.Repository.ID)
+	opts := paper_service.Revisions(ctx.Repo.Repository.ID)
 	opts.Page, opts.PageSize = 1, paperVersionMenuSize
 	releases, total, err := db.FindAndCount[repo_model.Release](ctx, &opts)
 	if err != nil {
@@ -281,17 +281,17 @@ func preparePaperVersionMenu(ctx *context.Context) {
 	ctx.Data["PaperVersionMenuMore"] = total > int64(len(releases))
 }
 
-func PaperRevisions(ctx *context.Context) {
+func Revisions(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("repo.paper.revisions")
 	ctx.Data["PageIsPaperRevisions"] = true
-	opts := paper.Revisions(ctx.Repo.Repository.ID)
+	opts := paper_service.Revisions(ctx.Repo.Repository.ID)
 	opts.Page, opts.PageSize = max(1, ctx.FormInt("page")), setting.UI.IssuePagingNum
 	releases, total, err := db.FindAndCount[repo_model.Release](ctx, &opts)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-	ctx.Data["FirstEditionID"], err = paper.FirstRevisionID(ctx, ctx.Repo.Repository.ID)
+	ctx.Data["FirstEditionID"], err = paper_service.FirstRevisionID(ctx, ctx.Repo.Repository.ID)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
@@ -315,11 +315,11 @@ func PaperRevisions(ctx *context.Context) {
 		return
 	}
 	ctx.Data["Page"] = context.NewPagerBuilder(ctx).TotalCount(total).PerPageLimit(opts.PageSize).CurPage(opts.Page).Build()
-	ctx.HTML(http.StatusOK, "repo/paper/revisions")
+	ctx.HTML(http.StatusOK, "paper/revisions")
 }
 
 func PublishPaperRevision(ctx *context.Context) {
-	rel, err := release_service.PublishPaper(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, ctx.FormString("commit"), ctx.FormString("title"))
+	rel, err := paper_service.PublishPaper(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, ctx.FormString("commit"), ctx.FormString("title"))
 	if err != nil {
 		ctx.JSONErrorAuto(err)
 		return
@@ -327,11 +327,11 @@ func PublishPaperRevision(ctx *context.Context) {
 	ctx.JSONRedirect(ctx.Repo.RepoLink + "?revision=" + strconv.FormatInt(rel.ID, 10))
 }
 
-func PaperDiscussions(ctx *context.Context) {
+func Discussions(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("repo.paper.discussions")
 	ctx.Data["PageIsPaperDiscussions"] = true
 	ctx.Data["SignInLink"] = middleware.RedirectLinkUserLogin(ctx.Req)
-	opts := issue_service.DiscussionOptions{ListOptions: db.ListOptions{Page: max(1, ctx.FormInt("page")), PageSize: setting.UI.IssuePagingNum}, RepoID: ctx.Repo.Repository.ID}
+	opts := paper_service.DiscussionOptions{ListOptions: db.ListOptions{Page: max(1, ctx.FormInt("page")), PageSize: setting.UI.IssuePagingNum}, RepoID: ctx.Repo.Repository.ID}
 	topics, total, err := db.FindAndCount[issues_model.Issue](ctx, &opts)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
@@ -347,11 +347,11 @@ func PaperDiscussions(ctx *context.Context) {
 		section := ctx.FormString("section")
 		ctx.Data["DiscussionCommit"] = sha
 		ctx.Data["DiscussionSection"] = section
-		ctx.Data["DiscussionPassageURL"] = paper.PassageURL(ctx.Repo.RepoLink, sha, section)
+		ctx.Data["DiscussionPassageURL"] = paper_service.PassageURL(ctx.Repo.RepoLink, sha, section)
 	}
 	restriction := ctx.Repo.Repository.MustGetUnit(ctx, unit.TypeIssues).IssuesConfig().CreationRestriction
 	ctx.Data["CanDiscuss"] = ctx.IsSigned && !ctx.Repo.Repository.IsArchived && issue_service.CheckCreationRestriction(ctx.Repo.Permission, unit.TypeIssues, restriction) == nil
-	ctx.HTML(http.StatusOK, "repo/paper/discussions")
+	ctx.HTML(http.StatusOK, "paper/discussions")
 }
 
 func CreatePaperDiscussion(ctx *context.Context) {
@@ -360,7 +360,7 @@ func CreatePaperDiscussion(ctx *context.Context) {
 		ctx.JSONError(ctx.GetErrMsg())
 		return
 	}
-	topic, err := issue_service.NewDiscussion(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Repo.Permission, ctx.Doer, api.CreateDiscussionOption{
+	topic, err := paper_service.NewDiscussion(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Repo.Permission, ctx.Doer, api.CreateDiscussionOption{
 		Title: form.Title, Body: form.Content, Commit: ctx.FormString("commit"), Section: ctx.FormString("section"),
 	})
 	if err != nil {

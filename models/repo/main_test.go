@@ -10,6 +10,7 @@ import (
 
 	_ "github.com/AI4Tuffy/ourfruit/models" // register table model
 	_ "github.com/AI4Tuffy/ourfruit/models/activities"
+	_ "github.com/AI4Tuffy/ourfruit/models/paper"       // register table model
 	_ "github.com/AI4Tuffy/ourfruit/models/perm/access" // register table model
 	_ "github.com/AI4Tuffy/ourfruit/models/repo"        // register table model
 	_ "github.com/AI4Tuffy/ourfruit/models/user"        // register table model

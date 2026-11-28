@@ -87,6 +87,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/misc"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/notify"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/org"
+	paper_api "github.com/AI4Tuffy/ourfruit/routers/api/v1/paper"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/repo"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/settings"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/token"
@@ -1201,12 +1202,12 @@ func Routes() *web.Router {
 					})
 				}, mustEnableUnit(unit.TypeReleases), mustNotBeArchived)
 
-				m.Get("/paper", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaper)
-				m.Get("/paper/revisions", reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypeReleases), repo.ListPaperRevisions)
-				m.Get("/paper/citation", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaperCitation)
-				m.Get("/paper/pdf", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaperPDF)
-				m.Get("/paper/builds", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPaperBuildStatus)
-				m.Post("/paper/revisions", reqToken(), mustNotBeArchived, reqRepoReader(unit.TypeCode), reqRepoWriter(unit.TypeReleases), context.ReferencesGitRepo(), bind(api.PublishPaperRevisionOption{}), repo.PublishPaperRevision)
+				m.Get("/paper", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaper)
+				m.Get("/paper/revisions", reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypeReleases), paper_api.ListPaperRevisions)
+				m.Get("/paper/citation", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperCitation)
+				m.Get("/paper/pdf", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperPDF)
+				m.Get("/paper/builds", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperBuildStatus)
+				m.Post("/paper/revisions", reqToken(), mustNotBeArchived, reqRepoReader(unit.TypeCode), reqRepoWriter(unit.TypeReleases), context.ReferencesGitRepo(), bind(api.PublishPaperRevisionOption{}), paper_api.PublishPaperRevision)
 				m.Get("/editorconfig/{filename}", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetEditorconfig)
 				m.Group("/pulls", func() {
 					m.Combo("").Get(repo.ListPullRequests).
@@ -1221,7 +1222,7 @@ func Routes() *web.Router {
 						m.Post("/update", reqToken(), repo.UpdatePullRequest)
 						m.Get("/commits", repo.GetPullRequestCommits)
 						m.Get("/files", repo.GetPullRequestFiles)
-						m.Get("/paper-preview", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetPullPaperPreview)
+						m.Get("/paper-preview", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPullPaperPreview)
 						m.Combo("/merge").Get(repo.IsPullRequestMerged).
 							Post(reqToken(), mustNotBeArchived, bind(forms.MergePullRequestForm{}), repo.MergePullRequest).
 							Delete(reqToken(), mustNotBeArchived, repo.CancelScheduledAutoMerge)
@@ -1346,8 +1347,8 @@ func Routes() *web.Router {
 
 			m.Group("/{username}/{reponame}", func() {
 				m.Combo("/discussions", reqRepoReader(unit.TypeIssues)).
-					Get(repo.ListPaperDiscussions).
-					Post(reqToken(), mustNotBeArchived, context.ReferencesGitRepo(), bind(api.CreateDiscussionOption{}), repo.CreatePaperDiscussion)
+					Get(paper_api.ListPaperDiscussions).
+					Post(reqToken(), mustNotBeArchived, context.ReferencesGitRepo(), bind(api.CreateDiscussionOption{}), paper_api.CreatePaperDiscussion)
 				m.Group("/issues", func() {
 					m.Combo("").Get(repo.ListIssues).
 						Post(reqToken(), bind(api.CreateIssueOption{}), reqRepoReader(unit.TypeIssues), repo.CreateIssue)

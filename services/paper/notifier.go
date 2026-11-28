@@ -1,13 +1,14 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package release
+package paper
 
 import (
 	"context"
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
@@ -22,16 +23,21 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
-	"github.com/AI4Tuffy/ourfruit/services/paper"
 	commitstatus_service "github.com/AI4Tuffy/ourfruit/services/repository/commitstatus"
 )
 
-type paperNotifier struct {
-	notify_service.NullNotifier
+var initNotifierOnce sync.Once
+
+// Init registers the paper lifecycle notifier once.
+func Init() error {
+	initNotifierOnce.Do(func() {
+		notify_service.RegisterNotifier(&paperNotifier{})
+	})
+	return nil
 }
 
-func newPaperNotifier() notify_service.Notifier {
-	return &paperNotifier{}
+type paperNotifier struct {
+	notify_service.NullNotifier
 }
 
 func (n *paperNotifier) NewPullRequest(ctx context.Context, pr *issues_model.PullRequest, _ []*user_model.User) {
@@ -73,7 +79,7 @@ func syncRepoPaperMetadata(ctx context.Context, repo *repo_model.Repository) {
 	if repo == nil {
 		return
 	}
-	if err := paper.SyncPaperMetadata(ctx, repo, nil); err != nil {
+	if err := SyncPaperMetadata(ctx, repo, nil); err != nil {
 		log.Error("syncRepoPaperMetadata[%s]: %v", repo.FullName(), err)
 	}
 }
@@ -110,7 +116,7 @@ func autoPublishMergedPull(ctx context.Context, doer *user_model.User, pr *issue
 		log.Error("autoPublishMergedPull GetCommit[%s]: %v", pr.MergedCommitID, err)
 		return
 	}
-	res, err := paper.ValidateManuscript(ctx, gitRepo, mergedCommit, setting.UI.MaxDisplayFileSize)
+	res, err := ValidateManuscript(ctx, gitRepo, mergedCommit, setting.UI.MaxDisplayFileSize)
 	if err != nil {
 		log.Error("autoPublishMergedPull ValidateManuscript[%s]: %v", pr.BaseRepo.FullName(), err)
 		return
@@ -201,7 +207,7 @@ func validatePullManuscriptStatus(ctx context.Context, doer *user_model.User, pr
 		return
 	}
 
-	res, err := paper.ValidateManuscript(ctx, gitRepo, headCommit, setting.UI.MaxDisplayFileSize)
+	res, err := ValidateManuscript(ctx, gitRepo, headCommit, setting.UI.MaxDisplayFileSize)
 	if err != nil {
 		log.Error("validatePullManuscriptStatus ValidateManuscript[%s]: %v", pr.BaseRepo.FullName(), err)
 		return
@@ -211,7 +217,7 @@ func validatePullManuscriptStatus(ctx context.Context, doer *user_model.User, pr
 	desc := "Manuscript preview passed"
 	var warnings int
 	for _, issue := range res.Issues {
-		if issue.Severity == paper.ValidationSeverityWarning {
+		if issue.Severity == ValidationSeverityWarning {
 			warnings++
 		}
 	}
@@ -222,7 +228,7 @@ func validatePullManuscriptStatus(ctx context.Context, doer *user_model.User, pr
 		state = commitstatus.CommitStatusFailure
 		desc = "Manuscript validation failed"
 		for _, issue := range res.Issues {
-			if issue.Severity == paper.ValidationSeverityError {
+			if issue.Severity == ValidationSeverityError {
 				desc = util.EllipsisDisplayString(issue.Message, 140)
 				break
 			}
@@ -239,7 +245,7 @@ func validatePullManuscriptStatus(ctx context.Context, doer *user_model.User, pr
 	}
 
 	status := &git_model.CommitStatus{
-		Context:     paper.ManuscriptCheckContext,
+		Context:     ManuscriptCheckContext,
 		State:       state,
 		TargetURL:   fmt.Sprintf("%s/pulls/%d/preview", pr.BaseRepo.HTMLURL(ctx), pr.Index),
 		Description: desc,
@@ -253,6 +259,6 @@ func commitHasManuscript(ctx context.Context, gitRepo *git.Repository, commit *g
 	if commit == nil {
 		return false
 	}
-	_, err := paper.ManuscriptEntry(ctx, gitRepo, commit)
+	_, err := ManuscriptEntry(ctx, gitRepo, commit)
 	return err == nil
 }

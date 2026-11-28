@@ -14,6 +14,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
@@ -163,8 +164,8 @@ func prepareCreateCitation(ctx *context.Context, cite, version, relation string)
 	if cite == "" {
 		return nil
 	}
-	ref := paper.Reference{Paper: cite, Version: version, Relation: util.IfZero(relation, string(repo_model.PaperCitationExtends))}
-	if !repo_model.PaperCitationRelation(ref.Relation).IsValid() {
+	ref := paper.Reference{Paper: cite, Version: version, Relation: util.IfZero(relation, string(paper_model.PaperCitationExtends))}
+	if !paper_model.CitationRelation(ref.Relation).IsValid() {
 		return nil
 	}
 	citedRepo, citedRel, err := paper.ResolveReference(ctx, ref)

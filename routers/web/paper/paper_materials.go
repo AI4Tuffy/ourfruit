@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package repo
+package paper
 
 import (
 	"archive/zip"
@@ -17,8 +17,9 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	repo_router "github.com/AI4Tuffy/ourfruit/routers/web/repo"
 	"github.com/AI4Tuffy/ourfruit/services/context"
-	"github.com/AI4Tuffy/ourfruit/services/paper"
+	paper_service "github.com/AI4Tuffy/ourfruit/services/paper"
 )
 
 var (
@@ -41,47 +42,47 @@ func materialByteSize(ctx gocontext.Context, blob *git.Blob) int64 {
 	return size
 }
 
-func PaperMaterials(ctx *context.Context) {
+func Materials(ctx *context.Context) {
 	ctx.Data["PageIsPaperMaterials"] = true
 	ctx.Data["Title"] = ctx.Tr("repo.paper.supplementary_materials")
 	snapshot := selectedPaper(ctx)
 	if snapshot == nil {
 		return
 	}
-	files, err := paper.Materials(ctx, ctx.Repo.GitRepo, snapshot.Commit)
+	files, err := paper_service.Materials(ctx, ctx.Repo.GitRepo, snapshot.Commit)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
 	ctx.Data["MaterialFiles"] = files
-	ctx.Data["MaterialsDir"] = paper.MaterialsDir
+	ctx.Data["MaterialsDir"] = paper_service.MaterialsDir
 	ctx.Data["RepositoryUploadEnabled"] = setting.Repository.Upload.Enabled
 	ctx.Data["DownloadMaterialsEnabled"] = !setting.Repository.DisableDownloadSourceArchives
-	ctx.HTML(http.StatusOK, "repo/paper/materials")
+	ctx.HTML(http.StatusOK, "paper/materials")
 }
 
-func PaperMaterialFile(ctx *context.Context) {
+func MaterialFile(ctx *context.Context) {
 	name := ctx.Repo.TreePath
-	if ctx.Repo.Commit == nil || !paper.IsMaterialPath(name) {
+	if ctx.Repo.Commit == nil || !paper_service.IsMaterialPath(name) {
 		ctx.NotFound()
 		return
 	}
-	entry, err := ctx.Repo.Commit.GetTreeEntryByPath(ctx, ctx.Repo.GitRepo, path.Join(paper.MaterialsDir, name))
+	entry, err := ctx.Repo.Commit.GetTreeEntryByPath(ctx, ctx.Repo.GitRepo, path.Join(paper_service.MaterialsDir, name))
 	if err != nil {
-		HandleGitError(ctx, err)
+		repo_router.HandleGitError(ctx, err)
 		return
 	}
 	if !entry.IsRegular() && !entry.IsExecutable() {
 		ctx.NotFound()
 		return
 	}
-	if err := ServeBlobOrLFS(ctx, entry.Blob(ctx.Repo.GitRepo), &ctx.Repo.Commit.Committer.When); err != nil {
+	if err := repo_router.ServeBlobOrLFS(ctx, entry.Blob(ctx.Repo.GitRepo), &ctx.Repo.Commit.Committer.When); err != nil {
 		ctx.ServerErrorAuto(err)
 	}
 }
 
 func addMaterialToArchive(ctx *context.Context, archive *zip.Writer, file *git.TreeEntry) error {
-	prefix, content, _, err := getFileReader(ctx, ctx.Repo.Repository.ID, file.Blob(ctx.Repo.GitRepo))
+	prefix, content, err := repo_router.OpenBlobReader(ctx, ctx.Repo.Repository.ID, file.Blob(ctx.Repo.GitRepo))
 	if err != nil {
 		return err
 	}
@@ -105,7 +106,7 @@ func DownloadPaperMaterials(ctx *context.Context) {
 		ctx.NotFound()
 		return
 	}
-	files, err := paper.Materials(ctx, ctx.Repo.GitRepo, ctx.Repo.Commit)
+	files, err := paper_service.Materials(ctx, ctx.Repo.GitRepo, ctx.Repo.Commit)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return

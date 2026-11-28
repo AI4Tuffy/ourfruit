@@ -12,7 +12,7 @@
 		{{template "shared/filetoolarge" dict "RawFileLink" .RawLink}}
 	{{else}}
 		<header class="paper-heading">
-			{{template "shared/paper/manuscript_meta" .Metadata}}
+			{{template "paper/shared/manuscript_meta" .Metadata}}
 		</header>
 		<article class="markup markdown paper-manuscript tw-pt-4"{{if $scope}} data-anchor-scope="{{$scope}}"{{end}}>{{.BodyHTML}}</article>
 	{{end}}

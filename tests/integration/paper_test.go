@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AI4Tuffy/ourfruit/cmd/papercli"
+	"github.com/AI4Tuffy/ourfruit/cmd/paper/cli"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -25,7 +25,7 @@ import (
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
-	repo_web "github.com/AI4Tuffy/ourfruit/routers/web/repo"
+	paper_web "github.com/AI4Tuffy/ourfruit/routers/web/paper"
 	"github.com/AI4Tuffy/ourfruit/services/paper"
 
 	"github.com/stretchr/testify/assert"
@@ -106,7 +106,7 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		require.NoError(t, rc.Close())
 		assert.Equal(t, csv, string(got))
 		t.Run("MaterialsArchiveLimit", func(t *testing.T) {
-			defer test.MockVariableValue(&repo_web.MaxMaterialArchiveBytes, int64(len(csv)-1))()
+			defer test.MockVariableValue(&paper_web.MaxMaterialArchiveBytes, int64(len(csv)-1))()
 			ctx.Session.MakeRequest(t, NewRequest(t, "GET", download), http.StatusRequestEntityTooLarge)
 		})
 		assert.NotContains(t, get(materialsPath), "data/counts.csv")

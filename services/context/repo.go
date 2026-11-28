@@ -18,6 +18,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
@@ -597,7 +598,7 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 		ctx.Data["IsStaringRepo"] = repo_model.IsStaring(ctx, ctx.Doer.ID, repo.ID)
 	}
 
-	citedBy, err := repo_model.CountPaperCitedBy(ctx, ctx.Doer, repo.ID)
+	citedBy, err := paper_model.CountPaperCitedBy(ctx, ctx.Doer, repo.ID)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return

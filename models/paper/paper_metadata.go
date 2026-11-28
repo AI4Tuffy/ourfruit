@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package repo
+package paper
 
 import (
 	"context"
@@ -14,8 +14,8 @@ import (
 	"xorm.io/builder"
 )
 
-// PaperMetadata indexes manuscript metadata and latest published revision state for explore search.
-type PaperMetadata struct {
+// Metadata indexes manuscript metadata and latest published revision state for explore search.
+type Metadata struct {
 	ID                  int64              `xorm:"pk autoincr"`
 	RepoID              int64              `xorm:"UNIQUE NOT NULL"`
 	Title               string             `xorm:"VARCHAR(255) NOT NULL DEFAULT ''"`
@@ -28,11 +28,13 @@ type PaperMetadata struct {
 	UpdatedUnix         timeutil.TimeStamp `xorm:"updated"`
 }
 
+func (Metadata) TableName() string { return "paper_metadata" }
+
 func init() {
-	db.RegisterModel(new(PaperMetadata))
+	db.RegisterModel(new(Metadata))
 }
 
-func UpsertPaperMetadata(ctx context.Context, meta *PaperMetadata) error {
+func UpsertPaperMetadata(ctx context.Context, meta *Metadata) error {
 	if meta == nil || meta.RepoID <= 0 {
 		return nil
 	}
@@ -41,7 +43,7 @@ func UpsertPaperMetadata(ctx context.Context, meta *PaperMetadata) error {
 	}
 	return db.WithTx(ctx, func(ctx context.Context) error {
 		sess := db.GetEngine(ctx)
-		var existing PaperMetadata
+		var existing Metadata
 		has, err := sess.Where(builder.Eq{"repo_id": meta.RepoID}).Get(&existing)
 		if err != nil {
 			return fmt.Errorf("UpsertPaperMetadata: %w", err)
@@ -61,12 +63,12 @@ func UpsertPaperMetadata(ctx context.Context, meta *PaperMetadata) error {
 	})
 }
 
-func GetPaperMetadataByRepoIDs(ctx context.Context, repoIDs []int64) (map[int64]*PaperMetadata, error) {
-	result := make(map[int64]*PaperMetadata, len(repoIDs))
+func GetPaperMetadataByRepoIDs(ctx context.Context, repoIDs []int64) (map[int64]*Metadata, error) {
+	result := make(map[int64]*Metadata, len(repoIDs))
 	if len(repoIDs) == 0 {
 		return result, nil
 	}
-	var rows []*PaperMetadata
+	var rows []*Metadata
 	if err := db.GetEngine(ctx).In("repo_id", repoIDs).Find(&rows); err != nil {
 		return nil, fmt.Errorf("GetPaperMetadataByRepoIDs: %w", err)
 	}
@@ -80,7 +82,7 @@ func DeletePaperMetadataByRepoID(ctx context.Context, repoID int64) error {
 	if repoID <= 0 {
 		return nil
 	}
-	if _, err := db.GetEngine(ctx).Where(builder.Eq{"repo_id": repoID}).Delete(new(PaperMetadata)); err != nil {
+	if _, err := db.GetEngine(ctx).Where(builder.Eq{"repo_id": repoID}).Delete(new(Metadata)); err != nil {
 		return fmt.Errorf("DeletePaperMetadataByRepoID: %w", err)
 	}
 	return nil

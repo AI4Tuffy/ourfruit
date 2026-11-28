@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
@@ -26,7 +27,7 @@ import (
 const (
 	ManuscriptPath    = "paper.md"
 	MaterialsDir      = "materials"
-	RevisionTagPrefix = "paper-"
+	RevisionTagPrefix = paper_model.RevisionTagPrefix
 )
 
 type Metadata struct {
@@ -49,7 +50,7 @@ type RevisionOptions struct {
 }
 
 func (opts RevisionOptions) ToConds() builder.Cond {
-	return opts.FindReleasesOptions.ToConds().And(builder.In("id", repo_model.PaperRevisionReleaseIDs(opts.RepoID)))
+	return opts.FindReleasesOptions.ToConds().And(builder.In("id", paper_model.RevisionReleaseIDs(opts.RepoID)))
 }
 
 func (RevisionOptions) ToOrders() string { return "published_unix DESC, id DESC" }
@@ -60,7 +61,7 @@ func Revisions(repoID int64) RevisionOptions {
 }
 
 func FirstRevisionID(ctx context.Context, repoID int64) (int64, error) {
-	first, err := repo_model.GetPaperRevisionByVersion(ctx, repoID, 1)
+	first, err := paper_model.GetPaperRevisionByVersion(ctx, repoID, 1)
 	if errors.Is(err, util.ErrNotExist) {
 		return 0, nil
 	}
@@ -71,12 +72,11 @@ func FirstRevisionID(ctx context.Context, repoID int64) (int64, error) {
 }
 
 func IsPaperRevisionTag(tagName string) bool {
-	sha, ok := strings.CutPrefix(tagName, RevisionTagPrefix)
-	return ok && (git.IsStringValidObjectID(git.Sha1ObjectFormat, sha) || git.IsStringValidObjectID(git.Sha256ObjectFormat, sha))
+	return paper_model.IsPaperRevisionTag(tagName)
 }
 
 func IsPaperRevision(rel *repo_model.Release) bool {
-	return rel != nil && !rel.IsTag && !rel.IsDraft && IsPaperRevisionTag(rel.TagName)
+	return paper_model.IsPaperRevision(rel)
 }
 
 func FormatVersion(version int) string {
@@ -84,7 +84,7 @@ func FormatVersion(version int) string {
 }
 
 func RevisionVersion(ctx context.Context, rel *repo_model.Release) (string, error) {
-	rev, err := repo_model.GetPaperRevisionByReleaseID(ctx, rel.ID)
+	rev, err := paper_model.GetPaperRevisionByReleaseID(ctx, rel.ID)
 	if err != nil {
 		return "", fmt.Errorf("RevisionVersion: %w", err)
 	}
@@ -93,7 +93,7 @@ func RevisionVersion(ctx context.Context, rel *repo_model.Release) (string, erro
 
 // RevisionVersions maps release IDs to version names like "v2".
 func RevisionVersions(ctx context.Context, releaseIDs []int64) (map[int64]string, error) {
-	numbers, err := repo_model.GetPaperRevisionVersions(ctx, releaseIDs)
+	numbers, err := paper_model.GetPaperRevisionVersions(ctx, releaseIDs)
 	if err != nil {
 		return nil, fmt.Errorf("RevisionVersions: %w", err)
 	}

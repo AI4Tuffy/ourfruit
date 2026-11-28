@@ -34,6 +34,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/web/misc"
 	"github.com/AI4Tuffy/ourfruit/routers/web/org"
 	org_setting "github.com/AI4Tuffy/ourfruit/routers/web/org/setting"
+	paper_router "github.com/AI4Tuffy/ourfruit/routers/web/paper"
 	"github.com/AI4Tuffy/ourfruit/routers/web/repo"
 	repo_setting "github.com/AI4Tuffy/ourfruit/routers/web/repo/setting"
 	"github.com/AI4Tuffy/ourfruit/routers/web/user"
@@ -956,21 +957,21 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	// end "/{username}/{reponame}/settings"
 
 	// user/org home, including rss feeds like "/{username}/{reponame}.rss"
-	m.Get("/{username}/{reponame}", optSignIn, webAuth.AllowBasic, context.RepoAssignment, context.RepoRefByType(git.RefTypeBranch), repo.PaperHome)
+	m.Get("/{username}/{reponame}", optSignIn, webAuth.AllowBasic, context.RepoAssignment, context.RepoRefByType(git.RefTypeBranch), paper_router.Home)
 	m.Group("/{username}/{reponame}", func() {
-		m.Get("/materials", context.RepoRefByType(git.RefTypeBranch), repo.PaperMaterials)
-		m.Get("/citations", repo.PaperCitations)
-		m.Get("/materials/file/*", repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), repo.PaperMaterialFile)
-		m.Get("/paper/pdf/{sha}/paper.pdf", repo.MustBeNotEmpty, repo.PaperPDF)
-		m.Get("/revisions", context.RequireUnitReader(unit.TypeReleases), context.RepoRefByType(git.RefTypeBranch), repo.PaperRevisions)
-		m.Post("/revisions", reqSignIn, repo.CheckPaperWrite, context.RepoMustNotBeArchived(), context.RequireUnitWriter(unit.TypeReleases), repo.PublishPaperRevision)
-		m.Get("/materials/zip/*", dlSourceEnabled, repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), repo.DownloadPaperMaterials)
-	}, optSignIn, context.RepoAssignment, reqUnitCodeReader, repo.CheckPaperRead)
+		m.Get("/materials", context.RepoRefByType(git.RefTypeBranch), paper_router.Materials)
+		m.Get("/citations", paper_router.Citations)
+		m.Get("/materials/file/*", repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), paper_router.MaterialFile)
+		m.Get("/paper/pdf/{sha}/paper.pdf", repo.MustBeNotEmpty, paper_router.PDF)
+		m.Get("/revisions", context.RequireUnitReader(unit.TypeReleases), context.RepoRefByType(git.RefTypeBranch), paper_router.Revisions)
+		m.Post("/revisions", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), context.RequireUnitWriter(unit.TypeReleases), paper_router.PublishPaperRevision)
+		m.Get("/materials/zip/*", dlSourceEnabled, repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), paper_router.DownloadPaperMaterials)
+	}, optSignIn, context.RepoAssignment, reqUnitCodeReader, paper_router.CheckPaperRead)
 	m.Group("/{username}/{reponame}/{type:discussions}", func() {
-		m.Get("", repo.PaperDiscussions)
+		m.Get("", paper_router.Discussions)
 		m.Get("/{index}", repo.ViewIssue)
-		m.Post("", reqSignIn, repo.CheckPaperWrite, context.RepoMustNotBeArchived(), web.Bind[*forms.CreateIssueForm](), repo.CreatePaperDiscussion)
-	}, optSignIn, context.RepoAssignment, reqUnitIssuesReader, repo.CheckPaperRead)
+		m.Post("", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), web.Bind[*forms.CreateIssueForm](), paper_router.CreatePaperDiscussion)
+	}, optSignIn, context.RepoAssignment, reqUnitIssuesReader, paper_router.CheckPaperRead)
 
 	m.Post("/{username}/{reponame}/markup", optSignIn, context.RepoAssignment, reqUnitsWithMarkdown, web.Bind[*structs.MarkupOption](), misc.Markup)
 
@@ -1214,7 +1215,7 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Get("", repo.SetEditorconfigIfExists, repo.SetWhitespaceBehavior, repo.GetPullDiffStats, repo.ViewIssue)
 			m.Get(".diff", repo.DownloadPullDiff)
 			m.Get(".patch", repo.DownloadPullPatch)
-			m.Get("/preview", repo.SetWhitespaceBehavior, repo.GetPullDiffStats, repo.ViewPullPaperPreview)
+			m.Get("/preview", repo.SetWhitespaceBehavior, repo.GetPullDiffStats, paper_router.ViewPullPaperPreview)
 			m.Get("/merge_box", repo.ViewPullMergeBox)
 			m.Group("/commits", func() {
 				m.Get("", repo.SetWhitespaceBehavior, repo.GetPullDiffStats, repo.ViewPullCommits)

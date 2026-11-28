@@ -17,6 +17,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -193,7 +194,7 @@ func prepareDashboardPapers(ctx *context.Context, ctxUser *user_model.User) erro
 	if err != nil {
 		return err
 	}
-	metas, err := repo_model.GetPaperMetadataByRepoIDs(ctx, repos.IDs())
+	metas, err := paper_model.GetPaperMetadataByRepoIDs(ctx, repos.IDs())
 	if err != nil {
 		return err
 	}

@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package issue
+package paper
 
 import (
 	"context"
@@ -16,7 +16,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/paper"
+	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 
 	"xorm.io/builder"
 )
@@ -47,13 +47,13 @@ func NewDiscussion(ctx context.Context, repo *repo_model.Repository, gitRepo *gi
 		if _, err := gitRepo.GetCommit(ctx, opt.Commit); err != nil {
 			return nil, err
 		}
-		source := paper.PassageURL(repo.HTMLURL(ctx), opt.Commit, opt.Section)
+		source := PassageURL(repo.HTMLURL(ctx), opt.Commit, opt.Section)
 		content = strings.TrimSpace(content + "\n\n<" + source + ">")
 	} else if opt.Section != "" {
 		return nil, util.ErrInvalidArgument
 	}
 	topic := &issues_model.Issue{RepoID: repo.ID, Repo: repo, PosterID: author.ID, Poster: author, Title: opt.Title, Content: content}
-	if err := NewIssue(ctx, repo, permission, topic, nil, nil, nil); err != nil {
+	if err := issue_service.NewIssue(ctx, repo, permission, topic, nil, nil, nil); err != nil {
 		return nil, err
 	}
 	return topic, nil

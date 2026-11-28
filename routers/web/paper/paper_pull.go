@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package repo
+package paper
 
 import (
 	"errors"
@@ -16,11 +16,12 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
+	repo_router "github.com/AI4Tuffy/ourfruit/routers/web/repo"
 	"github.com/AI4Tuffy/ourfruit/services/context"
-	"github.com/AI4Tuffy/ourfruit/services/paper"
+	paper_service "github.com/AI4Tuffy/ourfruit/services/paper"
 )
 
-const tplPullPreview templates.TplName = "repo/paper/pull_preview"
+const tplPullPreview templates.TplName = "paper/pull_preview"
 
 type paperPullPreviewDocument struct {
 	Label      string
@@ -28,11 +29,11 @@ type paperPullPreviewDocument struct {
 	ShortSHA   string
 	Missing    bool
 	TooLarge   bool
-	Metadata   paper.Metadata
+	Metadata   paper_service.Metadata
 	BodyHTML   template.HTML
 	RawLink    string
 	Valid      bool
-	Issues     []paper.ValidationIssue
+	Issues     []paper_service.ValidationIssue
 	HasErrors  bool
 	ErrorCount int
 }
@@ -57,11 +58,11 @@ func buildPullPreviewDoc(ctx *context.Context, commit *git.Commit, label string,
 		Label:    label,
 		CommitID: sha,
 		ShortSHA: base.ShortSha(sha),
-		RawLink:  ctx.Repo.RepoLink + "/raw/commit/" + sha + "/" + paper.ManuscriptPath,
+		RawLink:  ctx.Repo.RepoLink + "/raw/commit/" + sha + "/" + paper_service.ManuscriptPath,
 	}
 
 	if validate {
-		res, err := paper.ValidateManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
+		res, err := paper_service.ValidateManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
 		if err != nil {
 			return nil, err
 		}
@@ -71,7 +72,7 @@ func buildPullPreviewDoc(ctx *context.Context, commit *git.Commit, label string,
 		doc.TooLarge = res.TooLarge
 		doc.Metadata = res.Metadata
 		for _, issue := range res.Issues {
-			if issue.Severity == paper.ValidationSeverityError {
+			if issue.Severity == paper_service.ValidationSeverityError {
 				doc.HasErrors = true
 				doc.ErrorCount++
 			}
@@ -79,7 +80,7 @@ func buildPullPreviewDoc(ctx *context.Context, commit *git.Commit, label string,
 		if !res.Missing && !res.TooLarge {
 			rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
 				CurrentRefSubURL: "commit/" + sha,
-			}).WithRelativePath(paper.ManuscriptPath)
+			}).WithRelativePath(paper_service.ManuscriptPath)
 			doc.BodyHTML, err = markdown.RenderString(rctx, string(res.Body))
 			if err != nil {
 				return nil, err
@@ -88,7 +89,7 @@ func buildPullPreviewDoc(ctx *context.Context, commit *git.Commit, label string,
 		return doc, nil
 	}
 
-	m, err := paper.ReadManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
+	m, err := paper_service.ReadManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
 	if errors.Is(err, util.ErrNotExist) {
 		doc.Missing = true
 		return doc, nil
@@ -101,7 +102,7 @@ func buildPullPreviewDoc(ctx *context.Context, commit *git.Commit, label string,
 	if !m.TooLarge {
 		rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
 			CurrentRefSubURL: "commit/" + sha,
-		}).WithRelativePath(paper.ManuscriptPath)
+		}).WithRelativePath(paper_service.ManuscriptPath)
 		doc.BodyHTML, err = markdown.RenderString(rctx, string(m.Body))
 		if err != nil {
 			return nil, err
@@ -120,19 +121,9 @@ func ViewPullPaperPreview(ctx *context.Context) {
 	ctx.Data["PageIsPullList"] = true
 	ctx.Data["PageIsPullPreview"] = true
 
-	issue, ok := getPullInfo(ctx)
+	issue, headCommitID, baseCommitID, ok := repo_router.PreparePullPreviewInfo(ctx)
 	if !ok {
 		return
-	}
-	prViewInfo := newPullRequestViewInfo()
-	prViewInfo.prepareViewInfo(ctx, issue)
-	if ctx.Written() {
-		return
-	}
-
-	headCommitID := prViewInfo.CompareInfo.HeadCommitID
-	if headCommitID == "" && issue.PullRequest.HasMerged {
-		headCommitID = issue.PullRequest.MergedCommitID
 	}
 	if headCommitID == "" {
 		ctx.NotFound()
@@ -141,11 +132,10 @@ func ViewPullPaperPreview(ctx *context.Context) {
 
 	headCommit, err := ctx.Repo.GitRepo.GetCommit(ctx, headCommitID)
 	if err != nil {
-		HandleGitError(ctx, err)
+		repo_router.HandleGitError(ctx, err)
 		return
 	}
 
-	baseCommitID := util.IfZero(prViewInfo.CompareInfo.CompareBase, GetMergedBaseCommitID(ctx, issue))
 	var baseCommit *git.Commit
 	if baseCommitID != "" {
 		if c, err := ctx.Repo.GitRepo.GetCommit(ctx, baseCommitID); err == nil {
@@ -153,7 +143,7 @@ func ViewPullPaperPreview(ctx *context.Context) {
 		}
 	}
 
-	headPDF, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, headCommit)
+	headPDF, err := paper_service.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, headCommit)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.ServerErrorAuto(err)
 		return
@@ -187,7 +177,7 @@ func ViewPullPaperPreview(ctx *context.Context) {
 
 	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
 	ctx.Data["IsIssuePoster"] = ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
-	PrepareBranchList(ctx)
+	repo_router.PrepareBranchList(ctx)
 	if ctx.Written() {
 		return
 	}

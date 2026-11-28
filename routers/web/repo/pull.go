@@ -308,6 +308,25 @@ func (prInfo *pullRequestViewInfo) prepareViewInfo(ctx *context.Context, issue *
 	}
 }
 
+// PreparePullPreviewInfo loads a pull request's head and base commit IDs for manuscript preview.
+func PreparePullPreviewInfo(ctx *context.Context) (*issues_model.Issue, string, string, bool) {
+	issue, ok := getPullInfo(ctx)
+	if !ok {
+		return nil, "", "", false
+	}
+	prViewInfo := newPullRequestViewInfo()
+	prViewInfo.prepareViewInfo(ctx, issue)
+	if ctx.Written() {
+		return nil, "", "", false
+	}
+	headCommitID := prViewInfo.CompareInfo.HeadCommitID
+	if headCommitID == "" && issue.PullRequest.HasMerged {
+		headCommitID = issue.PullRequest.MergedCommitID
+	}
+	baseCommitID := util.IfZero(prViewInfo.CompareInfo.CompareBase, GetMergedBaseCommitID(ctx, issue))
+	return issue, headCommitID, baseCommitID, true
+}
+
 func (prInfo *pullRequestViewInfo) prepareViewFillInfo(ctx *context.Context, baseRef git.RefName) {
 	prInfo.prepareViewFillCompareInfo(ctx, baseRef)
 	if ctx.Written() {

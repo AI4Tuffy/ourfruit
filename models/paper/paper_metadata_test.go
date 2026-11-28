@@ -1,12 +1,13 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package repo_test
+package paper_test
 
 import (
 	"testing"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
@@ -17,7 +18,7 @@ import (
 func TestPaperMetadataCRUD(t *testing.T) {
 	require.NoError(t, unittest.PrepareTestDatabase())
 
-	meta := &repo_model.PaperMetadata{
+	meta := &paper_model.Metadata{
 		RepoID:              1,
 		Title:               "Sample Title",
 		LowerTitle:          "sample title",
@@ -27,9 +28,9 @@ func TestPaperMetadataCRUD(t *testing.T) {
 		LatestRevisionID:    12,
 		LatestPublishedUnix: 1700000000,
 	}
-	require.NoError(t, repo_model.UpsertPaperMetadata(t.Context(), meta))
+	require.NoError(t, paper_model.UpsertPaperMetadata(t.Context(), meta))
 
-	gotMap, err := repo_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1, 99999})
+	gotMap, err := paper_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1, 99999})
 	require.NoError(t, err)
 	require.Contains(t, gotMap, int64(1))
 	assert.Equal(t, "Sample Title", gotMap[1].Title)
@@ -37,7 +38,7 @@ func TestPaperMetadataCRUD(t *testing.T) {
 	assert.Equal(t, int64(12), gotMap[1].LatestRevisionID)
 
 	// Update existing record to draft.
-	require.NoError(t, repo_model.UpsertPaperMetadata(t.Context(), &repo_model.PaperMetadata{
+	require.NoError(t, paper_model.UpsertPaperMetadata(t.Context(), &paper_model.Metadata{
 		RepoID:              1,
 		Title:               "Updated Draft",
 		LowerTitle:          "updated draft",
@@ -47,7 +48,7 @@ func TestPaperMetadataCRUD(t *testing.T) {
 		LatestRevisionID:    0,
 		LatestPublishedUnix: 0,
 	}))
-	gotMap, err = repo_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1})
+	gotMap, err = paper_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1})
 	require.NoError(t, err)
 	assert.Equal(t, "Updated Draft", gotMap[1].Title)
 	assert.Zero(t, gotMap[1].LatestRevisionID)
@@ -71,8 +72,8 @@ func TestPaperMetadataCRUD(t *testing.T) {
 	require.NoError(t, err)
 	assert.Zero(t, pubCount)
 
-	require.NoError(t, repo_model.DeletePaperMetadataByRepoID(t.Context(), 1))
-	gotMap, err = repo_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1})
+	require.NoError(t, paper_model.DeletePaperMetadataByRepoID(t.Context(), 1))
+	gotMap, err = paper_model.GetPaperMetadataByRepoIDs(t.Context(), []int64{1})
 	require.NoError(t, err)
 	assert.Empty(t, gotMap)
 }

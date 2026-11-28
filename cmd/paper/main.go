@@ -11,7 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/AI4Tuffy/ourfruit/cmd/papercli"
+	"github.com/AI4Tuffy/ourfruit/cmd/paper/cli"
 
 	"github.com/urfave/cli/v3"
 )

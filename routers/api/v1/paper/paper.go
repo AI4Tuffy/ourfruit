@@ -1,7 +1,7 @@
 // Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-package repo
+package paper
 
 import (
 	"errors"
@@ -26,9 +26,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
-	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
-	"github.com/AI4Tuffy/ourfruit/services/paper"
-	release_service "github.com/AI4Tuffy/ourfruit/services/release"
+	paper_service "github.com/AI4Tuffy/ourfruit/services/paper"
 )
 
 func GetPaper(ctx *context.APIContext) {
@@ -48,7 +46,7 @@ func GetPaper(ctx *context.APIContext) {
 	//     "$ref": "#/responses/PaperSnapshot"
 	//   "default":
 	//     "$ref": "#/responses/error"
-	sel, err := paper.Select(ctx.Req.URL.Query())
+	sel, err := paper_service.Select(ctx.Req.URL.Query())
 	if err != nil {
 		ctx.APIError(http.StatusBadRequest, "select one revision, paper_commit or draft")
 		return
@@ -62,7 +60,7 @@ func GetPaper(ctx *context.APIContext) {
 			return
 		}
 	}
-	s, err := paper.Resolve(ctx, ctx.Repo.GitRepo, repo.ID, head, ctx.Repo.Permission.CanRead(unit.TypeReleases), sel)
+	s, err := paper_service.Resolve(ctx, ctx.Repo.GitRepo, repo.ID, head, ctx.Repo.Permission.CanRead(unit.TypeReleases), sel)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
@@ -73,13 +71,13 @@ func GetPaper(ctx *context.APIContext) {
 	}
 	if s.Revision != nil {
 		result.RevisionID = s.Revision.ID
-		result.Version, err = paper.RevisionVersion(ctx, s.Revision)
+		result.Version, err = paper_service.RevisionVersion(ctx, s.Revision)
 		if err != nil {
 			ctx.APIErrorAuto(err)
 			return
 		}
 	}
-	m, err := paper.ReadManuscript(ctx, ctx.Repo.GitRepo, s.Commit, setting.UI.MaxDisplayFileSize)
+	m, err := paper_service.ReadManuscript(ctx, ctx.Repo.GitRepo, s.Commit, setting.UI.MaxDisplayFileSize)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.APIErrorAuto(err)
 		return
@@ -88,20 +86,20 @@ func GetPaper(ctx *context.APIContext) {
 		result.Title = util.IfZero(m.Metadata.Title, repo.Name)
 		result.Authors = append(result.Authors, m.Metadata.Authors...)
 		result.Abstract = m.Metadata.Abstract
-		result.ManuscriptURL = repo.APIURL(ctx) + "/raw/" + paper.ManuscriptPath + "?ref=" + result.Commit
+		result.ManuscriptURL = repo.APIURL(ctx) + "/raw/" + paper_service.ManuscriptPath + "?ref=" + result.Commit
 	}
-	files, err := paper.Materials(ctx, ctx.Repo.GitRepo, s.Commit)
+	files, err := paper_service.Materials(ctx, ctx.Repo.GitRepo, s.Commit)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
 	}
 	for _, file := range files {
 		result.Materials = append(result.Materials, api.PaperMaterial{
-			Path: file.Name(), DownloadURL: repo.APIURL(ctx) + "/media/" + paper.MaterialsDir + "/" + util.PathEscapeSegments(file.Name()) + "?ref=" + result.Commit,
+			Path: file.Name(), DownloadURL: repo.APIURL(ctx) + "/media/" + paper_service.MaterialsDir + "/" + util.PathEscapeSegments(file.Name()) + "?ref=" + result.Commit,
 		})
 	}
 	if s.Commit != nil {
-		pdfSrc, err := paper.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, s.Commit)
+		pdfSrc, err := paper_service.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, s.Commit)
 		if err != nil && !errors.Is(err, util.ErrNotExist) {
 			ctx.APIErrorAuto(err)
 			return
@@ -113,8 +111,8 @@ func GetPaper(ctx *context.APIContext) {
 	ctx.JSON(http.StatusOK, result)
 }
 
-func resolveAPIPaperSnapshot(ctx *context.APIContext) (*paper.Snapshot, error) {
-	sel, err := paper.Select(ctx.Req.URL.Query())
+func resolveAPIPaperSnapshot(ctx *context.APIContext) (*paper_service.Snapshot, error) {
+	sel, err := paper_service.Select(ctx.Req.URL.Query())
 	if err != nil {
 		return nil, util.ErrInvalidArgument
 	}
@@ -126,7 +124,7 @@ func resolveAPIPaperSnapshot(ctx *context.APIContext) (*paper.Snapshot, error) {
 			return nil, err
 		}
 	}
-	return paper.Resolve(ctx, ctx.Repo.GitRepo, repo.ID, head, ctx.Repo.Permission.CanRead(unit.TypeReleases), sel)
+	return paper_service.Resolve(ctx, ctx.Repo.GitRepo, repo.ID, head, ctx.Repo.Permission.CanRead(unit.TypeReleases), sel)
 }
 
 func ListPaperRevisions(ctx *context.APIContext) {
@@ -145,7 +143,7 @@ func ListPaperRevisions(ctx *context.APIContext) {
 	//     "$ref": "#/responses/PaperRevisionList"
 	//   "default":
 	//     "$ref": "#/responses/error"
-	opts := paper.Revisions(ctx.Repo.Repository.ID)
+	opts := paper_service.Revisions(ctx.Repo.Repository.ID)
 	opts.ListOptions = utils.GetListOptions(ctx)
 	releases, total, err := db.FindAndCount[repo_model.Release](ctx, &opts)
 	if err != nil {
@@ -156,7 +154,7 @@ func ListPaperRevisions(ctx *context.APIContext) {
 	for i, rel := range releases {
 		ids[i] = rel.ID
 	}
-	versions, err := paper.RevisionVersions(ctx, ids)
+	versions, err := paper_service.RevisionVersions(ctx, ids)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
@@ -210,14 +208,14 @@ func GetPaperCitation(ctx *context.APIContext) {
 	var version string
 	pageURL := ctx.Repo.Repository.HTMLURL(ctx) + "?paper_commit=" + s.Commit.ID.String()
 	if s.Revision != nil {
-		version, err = paper.RevisionVersion(ctx, s.Revision)
+		version, err = paper_service.RevisionVersion(ctx, s.Revision)
 		if err != nil {
 			ctx.APIErrorAuto(err)
 			return
 		}
 		pageURL = ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(s.Revision.ID, 10)
 	}
-	cite, err := paper.ResolveCitation(ctx, ctx.Repo.GitRepo, ctx.Repo.Repository, s.Commit, version, pageURL)
+	cite, err := paper_service.ResolveCitation(ctx, ctx.Repo.GitRepo, ctx.Repo.Repository, s.Commit, version, pageURL)
 	if errors.Is(err, util.ErrNotExist) {
 		ctx.APIErrorNotFound()
 		return
@@ -269,7 +267,7 @@ func GetPaperPDF(ctx *context.APIContext) {
 		ctx.APIErrorNotFound()
 		return
 	}
-	src, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, s.Commit)
+	src, err := paper_service.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, s.Commit)
 	if errors.Is(err, util.ErrNotExist) {
 		ctx.APIErrorNotFound()
 		return
@@ -278,7 +276,7 @@ func GetPaperPDF(ctx *context.APIContext) {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	rc, size, err := paper.OpenPaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, src)
+	rc, size, err := paper_service.OpenPaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, src)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
@@ -292,7 +290,7 @@ func GetPaperPDF(ctx *context.APIContext) {
 	httplib.ServeSetHeaders(ctx.Resp, httplib.ServeHeaderOptions{
 		ContentType:        "application/pdf",
 		ContentLength:      &size,
-		Filename:           paper.ManuscriptPDFPath,
+		Filename:           paper_service.ManuscriptPDFPath,
 		ContentDisposition: disp,
 		LastModified:       s.Commit.Committer.When,
 	})
@@ -382,14 +380,14 @@ func GetPaperBuildStatus(ctx *context.APIContext) {
 		out.PreviewURL = fmt.Sprintf("%s/pulls/%d/preview", repo.HTMLURL(ctx), pullIndex)
 	}
 	for _, st := range statuses {
-		if st.Context == paper.ManuscriptCheckContext {
+		if st.Context == paper_service.ManuscriptCheckContext {
 			out.ManuscriptState = st.State.String()
 			out.ManuscriptDescription = st.Description
 			break
 		}
 	}
 
-	pdfSrc, err := paper.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, commit)
+	pdfSrc, err := paper_service.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, commit)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.APIErrorAuto(err)
 		return
@@ -435,12 +433,12 @@ func PublishPaperRevision(ctx *context.APIContext) {
 	//   "default":
 	//     "$ref": "#/responses/error"
 	opt := web.GetForm[*api.PublishPaperRevisionOption](ctx)
-	rel, err := release_service.PublishPaper(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, opt.Commit, opt.Title)
+	rel, err := paper_service.PublishPaper(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, opt.Commit, opt.Title)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	version, err := paper.RevisionVersion(ctx, rel)
+	version, err := paper_service.RevisionVersion(ctx, rel)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
@@ -499,7 +497,7 @@ func GetPullPaperPreview(ctx *context.APIContext) {
 		}
 	}
 
-	res, err := paper.ValidateManuscript(ctx, ctx.Repo.GitRepo, headCommit, setting.UI.MaxDisplayFileSize)
+	res, err := paper_service.ValidateManuscript(ctx, ctx.Repo.GitRepo, headCommit, setting.UI.MaxDisplayFileSize)
 	if err != nil {
 		ctx.APIErrorInternal(err)
 		return
@@ -527,7 +525,7 @@ func GetPullPaperPreview(ctx *context.APIContext) {
 	if !res.Missing && !res.TooLarge {
 		rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
 			CurrentRefSubURL: "commit/" + headCommitID,
-		}).WithRelativePath(paper.ManuscriptPath)
+		}).WithRelativePath(paper_service.ManuscriptPath)
 		htmlBody, err := markdown.RenderString(rctx, string(res.Body))
 		if err != nil {
 			ctx.APIErrorInternal(err)
@@ -535,7 +533,7 @@ func GetPullPaperPreview(ctx *context.APIContext) {
 		}
 		preview.RenderedHTML = string(htmlBody)
 	}
-	if pdfSrc, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, headCommit); err == nil && pdfSrc != nil {
+	if pdfSrc, err := paper_service.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, headCommit); err == nil && pdfSrc != nil {
 		preview.PDFURL = ctx.Repo.Repository.APIURL(ctx) + "/paper/pdf?paper_commit=" + headCommitID
 	}
 	ctx.JSON(http.StatusOK, preview)
@@ -555,7 +553,7 @@ func ListPaperDiscussions(ctx *context.APIContext) {
 	//     "$ref": "#/responses/IssueList"
 	//   "default":
 	//     "$ref": "#/responses/error"
-	opts := issue_service.DiscussionOptions{ListOptions: utils.GetListOptions(ctx), RepoID: ctx.Repo.Repository.ID}
+	opts := paper_service.DiscussionOptions{ListOptions: utils.GetListOptions(ctx), RepoID: ctx.Repo.Repository.ID}
 	topics, total, err := db.FindAndCount[issues_model.Issue](ctx, &opts)
 	if err != nil {
 		ctx.APIErrorAuto(err)
@@ -589,7 +587,7 @@ func CreatePaperDiscussion(ctx *context.APIContext) {
 	//   "default":
 	//     "$ref": "#/responses/error"
 	opt := web.GetForm[*api.CreateDiscussionOption](ctx)
-	topic, err := issue_service.NewDiscussion(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Repo.Permission, ctx.Doer, *opt)
+	topic, err := paper_service.NewDiscussion(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Repo.Permission, ctx.Doer, *opt)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return

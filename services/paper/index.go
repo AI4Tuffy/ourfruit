@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -24,7 +25,7 @@ func SyncPaperMetadata(ctx context.Context, repo *repo_model.Repository, gitRepo
 		return nil
 	}
 	if repo.IsEmpty {
-		return repo_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
+		return paper_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
 	}
 
 	if gitRepo == nil {
@@ -64,14 +65,14 @@ func SyncPaperMetadata(ctx context.Context, repo *repo_model.Repository, gitRepo
 	if manuscript == nil {
 		commit, err := gitRepo.GetBranchCommit(ctx, repo.DefaultBranch)
 		if errors.Is(err, util.ErrNotExist) {
-			return repo_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
+			return paper_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
 		}
 		if err != nil {
 			return fmt.Errorf("SyncPaperMetadata: %w", err)
 		}
 		m, err := ReadManuscript(ctx, gitRepo, commit, setting.UI.MaxDisplayFileSize)
 		if errors.Is(err, util.ErrNotExist) {
-			return repo_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
+			return paper_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
 		}
 		if err != nil {
 			return fmt.Errorf("SyncPaperMetadata: %w", err)
@@ -95,7 +96,7 @@ func SyncPaperMetadata(ctx context.Context, repo *repo_model.Repository, gitRepo
 		}
 	}
 
-	return repo_model.UpsertPaperMetadata(ctx, &repo_model.PaperMetadata{
+	return paper_model.UpsertPaperMetadata(ctx, &paper_model.Metadata{
 		RepoID:              repo.ID,
 		Title:               title,
 		LowerTitle:          strings.ToLower(title),
