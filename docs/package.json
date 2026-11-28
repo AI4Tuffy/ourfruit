@@ -1,0 +1,14 @@
+{
+  "name": "ourfruit-docs",
+  "private": true,
+  "type": "module",
+  "description": "ourfruit documentation engineering scripts and checks",
+  "scripts": {
+    "lint": "pnpm --dir .. exec markdownlint --config .markdownlint.yaml '*.md' 'docs/**/*.md'",
+    "lint:fix": "pnpm --dir .. exec markdownlint --config .markdownlint.yaml --fix '*.md' 'docs/**/*.md'",
+    "check:links": "node scripts/check-links.ts",
+    "index:generate": "node scripts/generate-index.ts --write",
+    "index:check": "node scripts/generate-index.ts --check",
+    "check": "pnpm run lint && pnpm run check:links && pnpm run index:check"
+  }
+}

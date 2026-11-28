@@ -1,5 +1,7 @@
 # 开发环境准备
 
+<!-- doc-summary: Go、Node.js/pnpm、Make、Python/uv、Git LFS 安装与依赖获取 -->
+
 本文列出从源码构建 ourfruit 所需的工具与源码获取方式。环境就绪后，请继续阅读 [日常开发工作流](workflow.md) 与 [测试指南](testing.md)，协作与提交规范见 [贡献指南](../../CONTRIBUTING.md)。
 
 ## 基础依赖

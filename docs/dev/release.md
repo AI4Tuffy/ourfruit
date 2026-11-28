@@ -1,5 +1,7 @@
 # 版本发布与分支管理
 
+<!-- doc-summary: main 与 release/vX.Y 分支模型、Backport / Frontport 规范与发版检查清单 -->
+
 本文记录 ourfruit 的分支模型、补丁回溯（Backport / Frontport）与发版核对清单。日常 PR 提交流程见 [贡献指南](../../CONTRIBUTING.md)。
 
 ## 分支与版本约定

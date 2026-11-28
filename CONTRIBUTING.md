@@ -118,4 +118,4 @@ PR 描述应简洁说明**改了什么与为什么这样改**：
 
 ## 开发者原创声明（DCO）
 
-向本仓库提交 Pull Request 即表示你同意遵守 [DCO](DCO) 与 [MIT 许可证](LICENSE) 条款。如希望显式签名，可在提交时使用 `git commit -s` 添加 `Signed-off-by:` 行。
+向本仓库提交 Pull Request 即表示你同意遵守 [DCO](https://developercertificate.org/) 与 [MIT 许可证](LICENSE) 条款。如希望显式签名，可在提交时使用 `git commit -s` 添加 `Signed-off-by:` 行。

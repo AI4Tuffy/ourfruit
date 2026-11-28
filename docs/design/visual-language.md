@@ -1,5 +1,7 @@
 # ourfruit 视觉设计语言：石墨（Graphite）
 
+<!-- doc-summary: 新视觉语言「石墨」：色彩与字体令牌、组件规范、现有组件盘点与落地路径 -->
+
 **设计草案 · 2026-11-25** · 关联文档：[页面架构与层级设计](pages.md)
 
 ourfruit 不再沿用 Gitea 的视觉语言。新的语言叫「石墨」：信息组织参考 GitHub，视觉克制参考 ChatGPT。界面以黑白灰为主，控件圆润，列表紧凑，阅读区宽松，颜色只用来表达论文当前版本的状态。页面的信息层级（L1 / L2 / L3）、动作落点与各页职责仍以 [页面架构与层级设计](pages.md) 为准，本文只规定它们长什么样。
@@ -101,7 +103,7 @@ ourfruit 既有大量列表、记录和版本信息，也有需要沉浸阅读�
 - **Fomantic-UI 类名**：模板直接书写 `class="ui small basic button"` 这类组合。600 个模板中，按钮 593 处（212 个文件）、分段盒子 375 处、表单 215 处、标签 194 处、下拉 168 处、表格 96 处、提示 87 处、弹窗 34 处。样式集中在 `web_src/css/modules/`。
 - **模板片段**：只有提示条 `base/alert`、确认弹窗按钮 `base/modal_actions_confirm`、分页 `base/paginate`、用户头像链接 `shared/user/avatarlink`、搜索框 `shared/search/*`、Markdown 编辑器 `shared/combomarkdowneditor` 等少数几种。图标统一经 `{{svg "octicon-..."}}` 输出。
 - **Vue 组件**：`web_src/js/components/` 中主要是 Diff 文件树与分支选择器等复杂交互部件，不是基础组件库。
-- **论文页面**：`templates/repo/paper/` 的模板同样手写类名，另有 `paper-*` 自定义类；论文专属部件放在 `templates/shared/paper/`。
+- **论文页面**：`templates/paper/` 的模板同样使用共享基础类与 `paper-*` 自定义类；论文专属部件放在 `templates/paper/shared/`。
 
 因此，颜色、圆角和按钮外观改 CSS 即可全站生效；页面结构与论文专属部件需要新建可复用片段。
 
@@ -113,7 +115,7 @@ ourfruit 既有大量列表、记录和版本信息，也有需要沉浸阅读�
 
 - **主题机制**：主题样式在 `index.css` 之后加载，可以覆盖任意变量；构建会自动收集 `web_src/css/themes/` 下的主题文件，色盲与自动切换变体靠 `@import` 组合。
 - **颜色**：样式几乎都引用 `--color-*` 变量。主题文件之外极少写死颜色，Tailwind 颜色类、CodeMirror、EasyMDE 与 tippy 也都引用变量。
-- **组件外观**：Fomantic-UI 的样式已全部由 `web_src/css/modules/` 接管，只剩下拉、弹窗等交互行为仍由其 JS 提供。
+- **组件外观与交互**：基础样式由 `web_src/css/modules/` 统一提供，下拉、弹窗等交互已移除 jQuery 与 Fomantic-UI JS，改由原生 TypeScript 模块（`web_src/js/modules/dropdown.ts`、`modal.ts` 等）实现。
 - **防错**：stylelint 会对照所有主题文件检查未定义的变量。
 
 缺口集中在字体、写死的圆角、抽屉组件与视觉回归，已编入下列步骤。

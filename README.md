@@ -15,7 +15,7 @@ Install the [build prerequisites](docs/dev/setup.md), then run:
 
 ```sh
 make build
-./ourfruit web
+./bin/ourfruit web
 ```
 
 A source build keeps its working files beside the binary by default. The supplied

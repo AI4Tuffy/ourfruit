@@ -1,5 +1,7 @@
 # 后端开发规范
 
+<!-- doc-summary: Go 包分层与单向依赖、paper 领域包、事务与 XORM 注意事项、Git 调用、模板与 API v1 规范 -->
+
 本文说明 ourfruit 后端的包结构、数据访问、模板与 API 设计规范。常规协作流程见 [贡献指南](../../CONTRIBUTING.md)，构建与测试见 [日常开发工作流](workflow.md) 和 [测试指南](testing.md)。
 
 ## 技术栈概览
@@ -24,6 +26,8 @@
 - `templates`：Go HTML 模板
 - `public`：编译产出的前端静态资源
 - `tests`：集成测试与 E2E 测试辅助代码
+
+`paper` 论文协作领域包已纵向收口在对应层级下：`cmd/paper/`、`models/paper/`、`services/paper/`、`routers/web/paper/`、`routers/api/v1/paper/` 与 `templates/paper/`。
 
 ### 单向依赖原则
 

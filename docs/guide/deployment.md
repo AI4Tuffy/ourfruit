@@ -1,5 +1,7 @@
 # 源码部署与迁移指南
 
+<!-- doc-summary: 源码编译参数（bindata / LDFLAGS）、已有 Gitea 实例迁移、交叉编译与 Shell 补全 -->
+
 在开始构建之前，请先按 [开发环境准备](../dev/setup.md) 完成基础工具安装。
 
 ## 选择代码分支
@@ -18,12 +20,12 @@ git fetch origin pull/123456/head:pr-123456
 构建脚本位于 [Makefile](../../Makefile)，常用 Go build tags 如下：
 
 - `bindata`：将所有前端与内置静态资源打包进单个二进制文件（生产分发必须开启）。
-- `pam`：启用 Linux PAM 认证支持，用于本地系统用户或 PAM 扩展认证。
 
-构建单文件生产二进制：
+构建单文件生产二进制（产物位于 `bin/ourfruit`）：
 
 ```bash
 TAGS="bindata" make build
+./bin/ourfruit web
 ```
 
 ## 修改编译期默认路径
@@ -61,7 +63,6 @@ LDFLAGS='-X "github.com/AI4Tuffy/ourfruit/modules/setting.CustomConf=/etc/ourfru
 - **Git Hooks 与 SSH 密钥**：迁移后请在管理后台重新生成仓库 Git Hooks 与 `authorized_keys`，并保留原 SSH 主机密钥以维持指纹一致。
 - **备份导出文件名**：新版 `dump` 归档中的数据库导出文件名为 `ourfruit-db.sql`，请更新依赖 `gitea-db.sql` 的恢复脚本。
 - **登录 Cookie 兼容**：如需保留现有用户登录态，请显式配置 `[session] COOKIE_NAME` 与 `[security] COOKIE_REMEMBER_NAME` 为旧值。
-- **版本更新检查**：更新检查任务需要在 `[cron.update_checker] HTTP_ENDPOINT` 中配置发布元数据 URL；若该项为空，即使 `ENABLED = true` 也会跳过检查。
 
 ## 交叉编译
 

@@ -127,7 +127,7 @@ TAR_EXCLUDES := .git .local bin data indexers queues log node_modules $(EXECUTAB
 
 GO_DIRS := build cmd modelmigration models modules routers services tests tools
 
-ESLINT_FILES := web_src/js tools *.ts tests/e2e
+ESLINT_FILES := web_src/js tools *.ts tests/e2e docs/scripts
 STYLELINT_FILES := web_src/css web_src/js/components/*.vue
 EDITORCONFIG_FILES := templates options/locale/locale_en-US.json
 
@@ -306,11 +306,20 @@ lint-swagger: node_modules ## lint swagger files
 
 .PHONY: lint-md
 lint-md: node_modules ## lint markdown files
-	pnpm exec markdownlint *.md
+	pnpm exec markdownlint --config .markdownlint.yaml '*.md' 'docs/**/*.md'
 
 .PHONY: lint-md-fix
 lint-md-fix: node_modules ## lint markdown files and fix issues
-	pnpm exec markdownlint --fix *.md
+	pnpm exec markdownlint --config .markdownlint.yaml --fix '*.md' 'docs/**/*.md'
+
+.PHONY: docs-index
+docs-index: ## regenerate docs/README.md navigation index
+	node docs/scripts/generate-index.ts --write
+
+.PHONY: docs-check
+docs-check: lint-md ## validate docs markdown, links, and index
+	node docs/scripts/check-links.ts
+	node docs/scripts/generate-index.ts --check
 
 .PHONY: lint-go
 lint-go: ## lint go files

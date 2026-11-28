@@ -6,6 +6,8 @@
     "${configDir}/tests/e2e/**/.*",
     "${configDir}/tools/**/*",
     "${configDir}/tools/**/.*",
+    "${configDir}/docs/scripts/**/*",
+    "${configDir}/docs/scripts/**/.*",
     "${configDir}/web_src/js/**/*",
     "${configDir}/web_src/js/**/.*",
   ],

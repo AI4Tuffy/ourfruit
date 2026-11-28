@@ -1,5 +1,7 @@
 # 日常开发工作流
 
+<!-- doc-summary: 构建、热监听、代码与文档检查、SVG/Swagger 生成、配置项、数据库迁移与 IDE 配置 -->
+
 本文说明如何从源码构建 ourfruit 以及日常开发中的常用流程。前置工具安装见 [开发环境准备](setup.md)，测试说明见 [测试指南](testing.md)，提交流程见 [贡献指南](../../CONTRIBUTING.md)。
 
 各方向专项规范：
@@ -57,6 +59,19 @@ make lint-frontend
 ```
 
 部分检查支持自动修复，可执行 `make lint-fix`（或 `make lint-backend-fix` / `make lint-frontend-fix`）。运行综合一致性检查请使用 `make checks`。
+
+修改或新增 `docs/` 与根目录 Markdown 文档后，请运行文档工程校验与索引更新（约定见 [文档工程规范](../CONVENTIONS.md)）：
+
+```bash
+# 重新生成 docs/README.md 导航索引
+make docs-index
+
+# 检查全部 Markdown 格式、内部相对路径与标题锚点、以及索引同步状态
+make docs-check
+
+# 仅执行 Markdown 格式检查
+make lint-md
+```
 
 ## 构建与新增 SVG 图标
 

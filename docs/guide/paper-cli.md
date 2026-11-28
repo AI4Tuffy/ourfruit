@@ -1,5 +1,7 @@
 # Paper CLI 使用说明
 
+<!-- doc-summary: 命令行工具 ourfruit paper / paper 的鉴权、常用工作流与退出码 -->
+
 Paper CLI 为研究者与 AI Agent 提供无需浏览器的论文仓库脚本化访问能力。既可以直接通过 `ourfruit paper ...` 调用，也可以单独编译轻量客户端：
 
 ```sh

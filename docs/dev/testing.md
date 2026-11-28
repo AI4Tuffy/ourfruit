@@ -1,5 +1,7 @@
 # 测试指南
 
+<!-- doc-summary: 后端/前端单元测试、集成测试（SQLite/MySQL/PostgreSQL/MSSQL）、E2E 与迁移测试 -->
+
 ourfruit 包含四类自动化测试：单元测试（后端/前端）、集成测试、端到端（E2E）测试和迁移测试。本地运行默认使用 SQLite，无需启动外部数据库即可开始。
 
 环境准备见 [开发环境准备](setup.md)，构建流程见 [日常开发工作流](workflow.md)。
@@ -41,7 +43,7 @@ make test-integration
 make test-integration#TestName
 ```
 
-每次运行都会在 `tests/integration/` 下创建独立工作目录并分配随机端口，因此 SQLite 测试支持并发执行；运行其他数据库时仍会共享数据库实例与对象存储。测试通过后工作目录会自动清理，失败时会保留以便排查。
+每次运行都会在系统临时目录（`os.TempDir()`）下创建独立工作目录并分配随机端口，静态 Git 测试夹具从归档 `tests/gitea-repositories-meta.tar.gz` 按需解压到该临时目录，因此 SQLite 测试支持并发执行；运行其他数据库时仍会共享数据库实例与对象存储。测试结束后工作目录默认自动清理，如需保留现场可设置 `OURFRUIT_TEST_KEEP_WORKDIR=1`。
 
 若遇到数据库版本不匹配或 SSH 推送失败等问题，可先尝试清理并重新构建：
 
@@ -114,7 +116,7 @@ OURFRUIT_TEST_E2E_FLAGS='<filepath>' make test-e2e
 
 ## 迁移测试
 
-修改 `models/` 中的数据库持久化结构体后，通常需要在 `modelmigration/` 新增迁移脚本。运行迁移测试：
+修改 `models/` 中的数据库持久化结构体后，若需变更表结构请在 `modelmigration/` 中补充迁移逻辑（历史 Gitea 迁移已合并收敛至 `modelmigration/v1/`）。运行迁移测试：
 
 ```bash
 make test-migration

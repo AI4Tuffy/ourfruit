@@ -1,5 +1,7 @@
 # PDF 预览与提交
 
+<!-- doc-summary: 论文 PDF 渲染来源与本地编译排版引擎（Typst / Pandoc / WeasyPrint）说明 -->
+
 ourfruit 会在论文阅读页与 Pull Request 成稿预览页自动渲染 `paper.pdf`，支持以下来源：
 
 1. 对应提交或发布版本根目录中直接提交的 `paper.pdf` 文件。

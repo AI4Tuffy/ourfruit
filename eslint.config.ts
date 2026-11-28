@@ -1144,7 +1144,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['*', 'tools/**/*', 'tests/**/*'],
+    files: ['*', 'tools/**/*', 'tests/**/*', 'docs/scripts/**/*'],
     languageOptions: {globals: globals.nodeBuiltin},
     rules: {
       'gitea/unescaped-html-literal': [0],

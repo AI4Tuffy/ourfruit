@@ -10,7 +10,7 @@ ourfruit 是以 Gitea 為基礎的自架論文協作平台。每個儲存庫承�
 
 ```sh
 make build
-./ourfruit web
+./bin/ourfruit web
 ```
 
 從原始碼建置時，預設工作目錄是執行檔所在目錄。專案提供的 Linux 服務使用 `/var/lib/ourfruit`，設定檔為 `/etc/ourfruit/app.ini`。可透過 `OURFRUIT_WORK_DIR` 或 `--work-path` 指定其他工作目錄。已有 Gitea 執行個體請先閱讀[部署與遷移說明](docs/guide/deployment.md#从已有实例迁移)。

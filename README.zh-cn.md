@@ -10,7 +10,7 @@ ourfruit 是基于 Gitea 的自托管论文协作平台。每个仓库承载论�
 
 ```sh
 make build
-./ourfruit web
+./bin/ourfruit web
 ```
 
 从源码构建时，默认工作目录是二进制文件所在目录。项目提供的 Linux 服务使用 `/var/lib/ourfruit`，配置文件为 `/etc/ourfruit/app.ini`。可通过 `OURFRUIT_WORK_DIR` 或 `--work-path` 指定其他工作目录。已有 Gitea 实例请先阅读[部署和迁移说明](docs/guide/deployment.md#从已有实例迁移)。
