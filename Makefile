@@ -51,9 +51,9 @@ else ifeq ($(patsubst Windows%,Windows,$(OS)),Windows)
 endif
 
 ifeq ($(IS_WINDOWS),yes)
-	EXECUTABLE ?= ourfruit.exe
+	EXECUTABLE ?= bin/ourfruit.exe
 else
-	EXECUTABLE ?= ourfruit
+	EXECUTABLE ?= bin/ourfruit
 endif
 
 # EXTRA_GOFLAGS is for the 'go build' command only
@@ -119,11 +119,11 @@ GENERATED_GO_DEST := modules/charset/invisible_gen.go modules/charset/ambiguous_
 SVG_DEST_DIR := public/assets/img/svg
 SVG_DEST_DIRS := $(SVG_DEST_DIR) options/fileicon
 
-AIR_TMP_DIR := .air
+AIR_TMP_DIR := .local/air
 
 GO_LICENSE_FILE := assets/go-licenses.json
 
-TAR_EXCLUDES := .git data indexers queues log node_modules $(EXECUTABLE) $(DIST) $(MAKE_EVIDENCE_DIR) $(AIR_TMP_DIR)
+TAR_EXCLUDES := .git .local bin data indexers queues log node_modules $(EXECUTABLE) $(DIST) $(MAKE_EVIDENCE_DIR) $(AIR_TMP_DIR)
 
 GO_DIRS := build cmd modelmigration models modules routers services tests tools
 
@@ -185,7 +185,7 @@ clean-all: clean ## delete backend, frontend and integration files
 .PHONY: clean
 clean: ## delete backend and integration files
 	rm -f $(EXECUTABLE) test-*.test tests/*.ini
-	rm -rf  $(DIST) $(BINDATA_DEST_WILDCARD) man tests/integration/ourfruit-integration-*
+	rm -rf  bin $(DIST) $(BINDATA_DEST_WILDCARD) man tests/integration/ourfruit-integration-*
 
 .PHONY: fmt
 fmt: ## format the Go and template code
@@ -356,7 +356,7 @@ watch-frontend: node_modules ## start vite dev server for frontend
 
 .PHONY: watch-backend
 watch-backend: ## watch backend files and continuously rebuild
-	OURFRUIT_RUN_MODE=dev $(GO) run $(AIR_PACKAGE) -c .air.toml
+	OURFRUIT_WORK_DIR=$(CURDIR)/.local OURFRUIT_RUN_MODE=dev $(GO) run $(AIR_PACKAGE) -c .air.toml
 
 .PHONY: test-backend
 test-backend: ## test backend files
@@ -493,6 +493,7 @@ security-check:
 	go run $(GOVULNCHECK_PACKAGE) -show color ./... || true
 
 $(EXECUTABLE): $(GO_SOURCES) $(TAGS_PREREQ)
+	@mkdir -p $(dir $@)
 	CGO_ENABLED="$(CGO_ENABLED)" CGO_CFLAGS="$(CGO_CFLAGS)" $(GO) build -v $(EXTRA_GOFLAGS) -tags '$(TAGS)' -ldflags '-s -w $(LDFLAGS)' -o $@
 
 $(DIST_DIRS):
@@ -630,9 +631,9 @@ generate-codemirror-languages: | node_modules ## generate codemirror languages
 
 .PHONY: generate-manpage
 generate-manpage: ## generate manpage
-	@[ -f ourfruit ] || make backend
+	@[ -f $(EXECUTABLE) ] || make backend
 	@mkdir -p man/man1/ man/man5
-	@./ourfruit docs --man > man/man1/ourfruit.1
+	@./$(EXECUTABLE) docs --man > man/man1/ourfruit.1
 	@gzip -9 man/man1/ourfruit.1 && echo man/man1/ourfruit.1.gz created
 	@#TODO A small script that formats config-cheat-sheet.en-us.md nicely for use as a config man page
 

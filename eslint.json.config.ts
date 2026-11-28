@@ -3,6 +3,8 @@ import json from '@eslint/json';
 
 export default defineConfig([
   globalIgnores([
+    '.local',
+    'bin',
     'public',
     'custom/public',
     'data',

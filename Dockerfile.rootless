@@ -35,13 +35,13 @@ ARG TARGETVARIANT
 # Build ourfruit, .git mount is required for version data
 RUN --mount=type=cache,target="/root/.cache/go-build" \
     --mount=type=bind,source=".git/",target=".git/" \
-    GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} make ourfruit
+    GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} make backend
 
 COPY docker/rootless /tmp/local
 
 # Set permissions for builds that made under windows which strips the executable bit from file
 RUN chmod 755 /tmp/local/usr/local/bin/* \
-              /src/ourfruit
+              /src/bin/ourfruit
 
 FROM docker.io/library/alpine:3.24 AS ourfruit-rootless
 
@@ -72,7 +72,7 @@ RUN mkdir -p /var/lib/ourfruit /etc/ourfruit
 RUN chown git:git /var/lib/ourfruit /etc/ourfruit
 
 COPY --from=build-env /tmp/local /
-COPY --from=build-env --chown=root:root /src/ourfruit /app/ourfruit/ourfruit
+COPY --from=build-env --chown=root:root /src/bin/ourfruit /app/ourfruit/ourfruit
 
 # git:git
 USER 1000:1000

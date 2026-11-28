@@ -36,7 +36,7 @@ ARG TARGETVARIANT
 # Build ourfruit, .git mount is required for version data
 RUN --mount=type=cache,target="/root/.cache/go-build" \
     --mount=type=bind,source=".git/",target=".git/" \
-    GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} make ourfruit
+    GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} make backend
 
 COPY docker/root /tmp/local
 
@@ -46,7 +46,7 @@ RUN chmod 755 /tmp/local/usr/bin/entrypoint \
               /tmp/local/etc/s6/ourfruit/* \
               /tmp/local/etc/s6/openssh/* \
               /tmp/local/etc/s6/.s6-svscan/* \
-              /src/ourfruit
+              /src/bin/ourfruit
 
 FROM docker.io/library/alpine:3.24 AS ourfruit
 
@@ -78,7 +78,7 @@ RUN addgroup \
   echo "git:*" | chpasswd -e
 
 COPY --from=build-env /tmp/local /
-COPY --from=build-env /src/ourfruit /app/ourfruit/ourfruit
+COPY --from=build-env /src/bin/ourfruit /app/ourfruit/ourfruit
 
 ENV USER=git
 ENV OURFRUIT_CUSTOM=/var/lib/ourfruit/app

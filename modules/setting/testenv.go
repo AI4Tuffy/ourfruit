@@ -66,9 +66,9 @@ func SetupGiteaTestEnv() {
 	initGiteaPaths := func() {
 		// need to load assets (options, public) from the source code directory for testing
 		StaticRootPath = giteaRoot
-		// during testing, the AppPath must point to the pre-built Gitea binary in the source root
+		// during testing, the AppPath must point to the pre-built Gitea binary in bin/
 		// it needs to be called by git hooks
-		AppPath = filepath.Join(giteaRoot, "ourfruit") + util.Iif(consts.IsWindows, ".exe", "")
+		AppPath = filepath.Join(giteaRoot, "bin", "ourfruit") + util.Iif(consts.IsWindows, ".exe", "")
 	}
 
 	initGiteaConf := func() string {
@@ -144,7 +144,7 @@ func PrepareIntegrationTestConfig() (workPath string, err error) {
 		_, _ = fmt.Fprintf(os.Stderr, "Environment variable OURFRUIT_TEST_DATABASE not set - defaulting to %s\n", testDatabase)
 	}
 
-	workPath, err = os.MkdirTemp(filepath.Join(giteaTestRoot, "tests/integration"), "ourfruit-integration-"+testDatabase+"-")
+	workPath, err = os.MkdirTemp("", "ourfruit-integration-"+testDatabase+"-")
 	if err != nil {
 		return "", err
 	}

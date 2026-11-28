@@ -62,9 +62,9 @@ func testMain(m *testing.M) int {
 	// Instead, "No tests were found",  last nonsense log is "According to the configuration, subsequent logs will not be printed to the console"
 	exitCode := m.Run()
 
-	if exitCode == 0 {
-		graceful.GetManager().DoGracefulShutdown() // let background tasks finish writing
-		<-graceful.GetManager().Done()
+	graceful.GetManager().DoGracefulShutdown() // let background tasks finish writing
+	<-graceful.GetManager().Done()
+	if exitCode == 0 || os.Getenv("OURFRUIT_TEST_KEEP_WORKDIR") == "" {
 		if err = os.RemoveAll(workPath); err != nil {
 			log.Error("Failed to remove work path: %v", err)
 		}

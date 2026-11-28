@@ -57,7 +57,7 @@ func PrepareAttachmentsStorage(t testing.TB) {
 	assert.NoError(t, storage.Clean(storage.Attachments))
 
 	s, err := storage.NewStorage(setting.LocalStorageType, &setting.Storage{
-		Path: filepath.Join(filepath.Dir(setting.AppPath), "tests", "testdata", "data", "attachments"),
+		Path: filepath.Join(setting.GetGiteaTestSourceRoot(), "tests", "testdata", "data", "attachments"),
 	})
 	assert.NoError(t, err)
 	assert.NoError(t, s.IterateObjects("", func(p string, obj storage.Object) error {
@@ -77,7 +77,7 @@ func PrepareLFSStorage(t testing.TB) {
 	// load LFS object fixtures
 	// (LFS storage can be on any of several backends, including remote servers, so init it with the storage API)
 	lfsFixtures, err := storage.NewStorage(setting.LocalStorageType, &setting.Storage{
-		Path: filepath.Join(filepath.Dir(setting.AppPath), "tests/gitea-lfs-meta"),
+		Path: filepath.Join(setting.GetGiteaTestSourceRoot(), "tests/gitea-lfs-meta"),
 	})
 	assert.NoError(t, err)
 	assert.NoError(t, storage.Clean(storage.LFS))

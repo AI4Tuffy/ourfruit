@@ -1,9 +1,9 @@
 root = "."
-tmp_dir = ".air"
+tmp_dir = ".local/air"
 
 [build]
 cmd = "make --no-print-directory backend"
-entrypoint = ["./ourfruit"]
+entrypoint = ["./bin/ourfruit"]
 delay = 2000
 include_ext = ["go", "tmpl"]
 include_file = ["main.go"]

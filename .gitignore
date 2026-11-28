@@ -57,6 +57,7 @@ cpu.out
 /ourfruit
 /debug
 
+/.local
 /bin
 /dist
 /custom/*
