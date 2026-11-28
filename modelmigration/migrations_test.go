@@ -14,15 +14,15 @@ import (
 func TestMigrations(t *testing.T) {
 	defer test.MockVariableValue(&preparedMigrations)()
 	preparedMigrations = []*migration{
-		{idNumber: 70},
-		{idNumber: 71},
+		{idNumber: 373},
+		{idNumber: 374},
 	}
-	assert.EqualValues(t, 72, calcDBVersion(preparedMigrations))
-	assert.EqualValues(t, 72, ExpectedDBVersion())
+	assert.EqualValues(t, 375, calcDBVersion(preparedMigrations))
+	assert.EqualValues(t, 375, ExpectedDBVersion())
 
-	assert.EqualValues(t, 71, migrationIDNumberToDBVersion(70))
+	assert.EqualValues(t, 374, migrationIDNumberToDBVersion(373))
 
-	assert.Equal(t, []*migration{{idNumber: 70}, {idNumber: 71}}, getPendingMigrations(70, preparedMigrations))
-	assert.Equal(t, []*migration{{idNumber: 71}}, getPendingMigrations(71, preparedMigrations))
-	assert.Equal(t, []*migration{}, getPendingMigrations(72, preparedMigrations))
+	assert.Equal(t, []*migration{{idNumber: 373}, {idNumber: 374}}, getPendingMigrations(373, preparedMigrations))
+	assert.Equal(t, []*migration{{idNumber: 374}}, getPendingMigrations(374, preparedMigrations))
+	assert.Equal(t, []*migration{}, getPendingMigrations(375, preparedMigrations))
 }

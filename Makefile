@@ -103,7 +103,7 @@ endif
 LDFLAGS := $(LDFLAGS) -X "main.Version=$(OURFRUIT_VERSION)" -X "main.Tags=$(TAGS)"
 RELEASE_ENV = GO="$(GO)" TAGS="$(TAGS)" LDFLAGS="$(LDFLAGS)" DIST="$(DIST)" VERSION="$(VERSION)"
 
-GO_TEST_PACKAGES ?= $(filter-out $(shell $(GO) list github.com/AI4Tuffy/ourfruit/modelmigration/...) github.com/AI4Tuffy/ourfruit/tests/integration/migration-test github.com/AI4Tuffy/ourfruit/tests github.com/AI4Tuffy/ourfruit/tests/integration,$(shell $(GO) list ./... | grep -v /vendor/))
+GO_TEST_PACKAGES ?= $(filter-out $(shell $(GO) list github.com/AI4Tuffy/ourfruit/modelmigration/...) github.com/AI4Tuffy/ourfruit/tests github.com/AI4Tuffy/ourfruit/tests/integration,$(shell $(GO) list ./... | grep -v /vendor/))
 MIGRATE_TEST_PACKAGES ?= $(shell $(GO) list github.com/AI4Tuffy/ourfruit/modelmigration/...)
 
 FRONTEND_SOURCES := $(shell find web_src/js web_src/css -type f)
@@ -444,11 +444,7 @@ $(TEST_INTEGRATION_GOALS): test-integration$(HASH)%: $(EXECUTABLE)
 	$(GO) test $(GOTEST_FLAGS) -tags '$(TAGS)' -run '$*' github.com/AI4Tuffy/ourfruit/tests/integration
 
 .PHONY: test-migration
-test-migration: migrations.integration.test migrations.individual.test
-
-.PHONY: migrations.integration.test
-migrations.integration.test:
-	$(GO) test $(GOTEST_FLAGS) -tags '$(TAGS)' github.com/AI4Tuffy/ourfruit/tests/integration/migration-test
+test-migration: migrations.individual.test
 
 .PHONY: migrations.individual.test
 migrations.individual.test:
