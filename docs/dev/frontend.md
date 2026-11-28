@@ -4,7 +4,7 @@
 
 ## 技术栈与目录
 
-前端采用 [Vue 3](https://vuejs.org/)、深度定制分支的 Fomantic-UI（基于 jQuery）以及 [Tailwind CSS](https://tailwindcss.com/)，页面由 Go HTML 模板渲染。主要源码目录：
+前端采用 [Vue 3](https://vuejs.org/)、原生 TypeScript 与 [Tailwind CSS](https://tailwindcss.com/)，页面由 Go HTML 模板渲染（样式中保留少量历史 `.ui.*` 语义类）。主要源码目录：
 
 - `web_src/css/`：CSS 样式文件
 - `web_src/js/`：JavaScript 与 TypeScript 源码
@@ -22,12 +22,12 @@
 
 - 纯 Vue 3
 - 原生 JavaScript / TypeScript
-- 历史遗留的 Fomantic-UI（已废弃趋势，仅保留定制版兼容既有页面）
+- Go HTML 模板 + Tailwind 工具类
 
-禁止将 Vue 与 Fomantic-UI JS 混用（Vue 组件可以复用 Fomantic-UI 的 CSS 类以保持视觉一致）。简单展示型或需要 SEO 的页面优先使用 Go 模板，复杂高交互组件使用 Vue 3。ourfruit 使用不带 JSX 的 Vue 3 以保持 HTML 与逻辑分离。
+简单展示型或需要 SEO 的页面优先使用 Go 模板，复杂高交互组件使用 Vue 3。ourfruit 使用不带 JSX 的 Vue 3 以保持 HTML 与逻辑分离。
 
 > [!NOTE]
-> Fomantic-UI 的无障碍支持较弱。项目对部分 ARIA 行为做了修补，但在新代码中仍应优先使用语义化 HTML，并注意键盘导航与屏幕阅读器体验。
+> 在新代码中优先使用语义化 HTML（例如 `<button>`、`<dialog>`），并注意键盘导航与屏幕阅读器体验。
 
 ## 页面与组件约定
 

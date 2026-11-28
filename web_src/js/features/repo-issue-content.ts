@@ -3,11 +3,10 @@ import {showErrorToast} from '../modules/toast.ts';
 import {GET, POST} from '../modules/fetch.ts';
 import {createElementFromHTML, showElem} from '../utils/dom.ts';
 import {parseIssuePageInfo} from '../utils.ts';
-import {fomanticQuery} from '../modules/fomantic/base.ts';
+import {initDropdown} from '../modules/dropdown.ts';
 import {hideModal, showModal} from '../modules/modal.ts';
 import {confirmModal} from './comp/ConfirmModal.ts';
 import {html, htmlRaw} from '../utils/html.ts';
-import type {JQueryElem} from '../types.ts';
 
 let i18nTextEdited: string;
 let i18nTextOptions: string;
@@ -32,12 +31,11 @@ function showContentHistoryDetail(issueBaseUrl: string, commentId: string, histo
     </dialog>
   `);
   const elOptionsDropdown = elDetailDialog.querySelector('.ui.dropdown.dialog-header-options')!;
-  const $fomanticDropdownOptions = fomanticQuery(elOptionsDropdown);
-  $fomanticDropdownOptions.dropdown({
+  const optionsDropdown = initDropdown(elOptionsDropdown, {
     showOnFocus: false,
     allowReselection: true,
-    async onChange(_value: string, _text: string, $item: JQueryElem) {
-      const optionItem = $item.data('option-item');
+    async onChange(_value: string, _text: string, elItem: HTMLElement | null) {
+      const optionItem = elItem?.getAttribute('data-option-item');
       if (optionItem === 'delete') {
         if (await confirmModal({content: i18nTextDeleteFromHistoryConfirm, confirmButtonColor: 'red'})) {
           try {
@@ -63,7 +61,7 @@ function showContentHistoryDetail(issueBaseUrl: string, commentId: string, histo
       }
     },
     onHide() {
-      $fomanticDropdownOptions.dropdown('clear', true);
+      optionsDropdown.clear(true);
     },
   });
   showModal(elDetailDialog, {
@@ -108,17 +106,16 @@ function showContentHistoryMenu(issueBaseUrl: string, elCommentItem: Element, co
   elHeaderLeft.append(createElementFromHTML(menuHtml));
 
   const elDropdown = elHeaderLeft.querySelector('.ui.dropdown.content-history-menu')!;
-  const $fomanticDropdown = fomanticQuery(elDropdown);
-  $fomanticDropdown.dropdown({
+  const historyDropdown = initDropdown(elDropdown, {
     action: 'hide',
-    apiSettings: {
+    fetch: {
       url: `${issueBaseUrl}/content-history/list?comment_id=${commentId}`,
     },
     onHide() {
-      $fomanticDropdown.dropdown('change values', null);
+      historyDropdown.changeValues(null);
     },
-    onChange(value: string, itemHtml: string, $item: JQueryElem) {
-      if (value && !$item.find('[data-history-is-deleted=1]').length) {
+    onChange(value: string, itemHtml: string, elItem: HTMLElement | null) {
+      if (value && elItem && !elItem.querySelector('[data-history-is-deleted="1"]')) {
         showContentHistoryDetail(issueBaseUrl, commentId, value, itemHtml);
       }
     },

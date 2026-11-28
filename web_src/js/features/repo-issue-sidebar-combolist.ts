@@ -1,4 +1,4 @@
-import {fomanticQuery} from '../modules/fomantic/base.ts';
+import {getDropdown, initDropdown} from '../modules/dropdown.ts';
 import {GET, POST} from '../modules/fetch.ts';
 import {showErrorToast} from '../modules/toast.ts';
 import {addDelegatedEventListener, queryElemChildren, queryElems, toggleElem} from '../utils/dom.ts';
@@ -147,7 +147,7 @@ export class IssueSidebarComboList {
   async onChange() {
     if (this.selectionMode === 'single') {
       await this.doUpdate();
-      fomanticQuery(this.elDropdown).dropdown('hide');
+      getDropdown(this.elDropdown)!.hide();
     }
   }
 
@@ -204,7 +204,7 @@ export class IssueSidebarComboList {
 
     addDelegatedEventListener(this.elDropdown, 'click', '.item', (el, e) => this.onItemClick(el, e));
 
-    fomanticQuery(this.elDropdown).dropdown('setting', {
+    initDropdown(this.elDropdown, {
       action: 'nothing', // do not hide the menu if user presses Enter
       fullTextSearch: 'exact',
       hideDividers: 'empty',

@@ -25,7 +25,7 @@ import {
 } from '../utils/time.ts';
 import {errorMessage} from '../modules/errors.ts';
 import {sleep} from '../utils.ts';
-import {fomanticQuery} from '../modules/fomantic/base.ts';
+import {initDropdown} from '../modules/dropdown.ts';
 import {pathEscapeSegments} from '../utils/url.ts';
 
 type ContributionType = 'commits' | 'additions' | 'deletions';
@@ -114,11 +114,11 @@ const xAxisMax = shallowRef<number | null>(null);
 onMounted(() => {
   fetchGraphData();
 
-  fomanticQuery('#repo-contributors').dropdown({
-    onChange: (val: ContributionType) => {
+  initDropdown(document.querySelector('#repo-contributors')!, {
+    onChange: (val: string) => {
       xAxisMin.value = xAxisStart;
       xAxisMax.value = xAxisEnd;
-      type.value = val;
+      type.value = val as ContributionType;
       sortContributors();
     },
   });

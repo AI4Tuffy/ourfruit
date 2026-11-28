@@ -1,4 +1,4 @@
-import {generateElemId, queryElems} from '../../utils/dom.ts';
+import {generateElemId, queryElems} from '../utils/dom.ts';
 
 function linkLabelAndInput(label: Element, input: Element) {
   const labelFor = label.getAttribute('for');
@@ -14,15 +14,6 @@ function linkLabelAndInput(label: Element, input: Element) {
 }
 
 function patchLabels(parent: ParentNode, containerSelector: string, labelSelector: string, inputSelector: string, marker: string) {
-  // Sample layout for this function:
-  // <div parent>
-  //   <div container><label/><input/></div>
-  //   <div container><label/><input/></div>
-  // </div>
-  //
-  // OR the parent is also the container:
-  // <div parent container><label/><input/></div>
-
   const patchLabelContainer = (container: Element) => {
     if (container.hasAttribute(marker)) return;
     const label = container.querySelector(labelSelector);
@@ -39,9 +30,4 @@ function patchLabels(parent: ParentNode, containerSelector: string, labelSelecto
 export function initAriaLabels(container: ParentNode) {
   patchLabels(container, '.ui.checkbox', 'label', 'input', 'data-checkbox-patched');
   patchLabels(container, '.ui.form .field', ':scope > label', ':scope > input, :scope > select, :scope > textarea', 'data-field-patched');
-}
-
-export function fomanticQuery(s: string | Element | NodeListOf<Element>): ReturnType<typeof $> {
-  // intentionally make it only work for query selector, it isn't used for creating HTML elements (for safety)
-  return typeof s === 'string' ? $(document).find(s) : $(s);
 }

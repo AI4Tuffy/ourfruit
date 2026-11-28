@@ -1,5 +1,3 @@
-import './globals.ts';
-import '../fomantic/build/fomantic.js';
 import '../css/index.css';
 
 import {initGlobalCopyToClipboardListener} from './modules/clipboard.ts';
@@ -37,7 +35,6 @@ import {initRepoBranchButton} from './features/repo-branch.ts';
 import {initRepository, initBranchSelectorTabs} from './features/repo-legacy.ts';
 import {initCaptcha} from './features/captcha.ts';
 import {initGlobalTooltips} from './modules/tippy.ts';
-import {initGiteaFomantic} from './modules/fomantic.ts';
 import {initRepoIssueList} from './features/repo-issue-list.ts';
 import {initCommonIssueListQuickGoto} from './features/common-issue-list.ts';
 import {initRepoContributors} from './features/contributors.ts';
@@ -65,8 +62,6 @@ import {initGlobalModal} from './modules/modal.ts';
 
 const initStartTime = performance.now();
 const initPerformanceTracer = callInitFunctions([
-  initGiteaFomantic,
-
   initGlobalModal,
   initGlobalComponent,
   initGlobalDropdown,

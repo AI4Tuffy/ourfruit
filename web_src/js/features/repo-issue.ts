@@ -13,11 +13,10 @@ import {setFileFolding} from './file-fold.ts';
 import {ComboMarkdownEditor, getComboMarkdownEditor, initComboMarkdownEditor} from './comp/ComboMarkdownEditor.ts';
 import {GET, POST} from '../modules/fetch.ts';
 import {showErrorToast} from '../modules/toast.ts';
-import {fomanticQuery} from '../modules/fomantic/base.ts';
+import {initDropdown, type DropdownItemData} from '../modules/dropdown.ts';
 import {showModal} from '../modules/modal.ts';
 import {ignoreAreYouSure} from '../modules/are-you-sure.ts';
 import {registerGlobalEventFunc, registerGlobalInitFunc} from '../modules/observer.ts';
-import type {FomanticApiResponse} from '../types.ts';
 import {performFetchActionRequest} from '../modules/fetch-action.ts';
 import {confirmModal} from './comp/ConfirmModal.ts';
 
@@ -297,23 +296,17 @@ export function initRepoIssueReferenceIssue() {
   const elDropdown = document.querySelector('.issue_reference_repository_search');
   if (!elDropdown) return;
   const form = elDropdown.closest('form')!;
-  fomanticQuery(elDropdown).dropdown({
+  initDropdown(elDropdown, {
     fullTextSearch: true,
-    apiSettings: {
+    fetch: {
       url: `${appSubUrl}/repo/search?q={query}&limit=20`,
-      onResponse(response: {data: Array<{repository: {full_name: string}}>}) {
-        const filteredResponse: FomanticApiResponse<{name: string, value: string}> = {success: true, results: []};
-        for (const repo of response.data) {
-          filteredResponse.results.push({
-            name: htmlEscape(repo.repository.full_name),
-            value: repo.repository.full_name,
-          });
-        }
-        return filteredResponse;
-      },
+      onResponse: (response: {data: Array<{repository: {full_name: string}}>}) => response.data.map((repo): DropdownItemData => ({
+        name: htmlEscape(repo.repository.full_name),
+        value: repo.repository.full_name,
+      })),
     },
-    onChange(_value: string, _text: string, _$choice: any) {
-      form.setAttribute('action', `${appSubUrl}/${_text}/issues/new`);
+    onChange(_value: string, text: string) {
+      form.setAttribute('action', `${appSubUrl}/${text}/issues/new`);
     },
   });
 

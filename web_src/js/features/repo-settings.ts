@@ -2,7 +2,7 @@ import {createCodeEditor} from '../modules/codeeditor/main.ts';
 import {onInputDebounce, queryElems, toggleElem} from '../utils/dom.ts';
 import {POST} from '../modules/fetch.ts';
 import {initRepoSettingsBranchesDrag} from './repo-settings-branches.ts';
-import {fomanticQuery} from '../modules/fomantic/base.ts';
+import {initDropdown} from '../modules/dropdown.ts';
 import {attachSearchBox} from '../modules/search.ts';
 import {globMatch} from '../utils/glob.ts';
 import {registerGlobalInitFunc} from '../modules/observer.ts';
@@ -13,12 +13,11 @@ function initRepoSettingsCollaboration() {
   // Change collaborator access mode
   for (const dropdownEl of queryElems(document, '.page-content.repository .ui.dropdown.access-mode')) {
     const textEl = dropdownEl.querySelector(':scope > .text')!;
-    const $dropdown = fomanticQuery(dropdownEl);
-    $dropdown.dropdown({
+    const dropdown = initDropdown(dropdownEl, {
       async action(text: string, value: string) {
         dropdownEl.classList.add('is-loading', 'loading-icon-2px');
         const lastValue = dropdownEl.getAttribute('data-last-value')!;
-        $dropdown.dropdown('hide');
+        dropdown.hide();
         let respOk = false;
         try {
           const uid = dropdownEl.getAttribute('data-uid')!;
@@ -40,9 +39,9 @@ function initRepoSettingsCollaboration() {
         // set to the really selected value, defer to next tick to make sure `action` has finished
         // its work because the calling order might be onHide -> action
         setTimeout(() => {
-          const $item = $dropdown.dropdown('get item', dropdownEl.getAttribute('data-last-value'));
-          if ($item) {
-            $dropdown.dropdown('set selected', dropdownEl.getAttribute('data-last-value'));
+          const lastValue = dropdownEl.getAttribute('data-last-value')!;
+          if (dropdown.getItem(lastValue)) {
+            dropdown.setSelected(lastValue, true);
           } else {
             textEl.textContent = '(none)'; // prevent from misleading users when the access mode is undefined
           }

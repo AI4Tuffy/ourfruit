@@ -2,7 +2,7 @@ import {POST} from '../modules/fetch.ts';
 import {hideToastsAll, showErrorToast} from '../modules/toast.ts';
 import {getComboMarkdownEditor} from './comp/ComboMarkdownEditor.ts';
 import {hideElem} from '../utils/dom.ts';
-import {fomanticQuery} from '../modules/fomantic/base.ts';
+import {initDropdown} from '../modules/dropdown.ts';
 import {hideModal, showModal} from '../modules/modal.ts';
 import {registerGlobalEventFunc, registerGlobalInitFunc} from '../modules/observer.ts';
 import {htmlEscape} from '../utils/html.ts';
@@ -129,13 +129,13 @@ function initGenerateReleaseNotes(elForm: HTMLFormElement) {
     }
 
     const existingTags = getReleaseFormExistingTags(elForm);
-    const $dropdown = fomanticQuery(elModal.querySelector('[name=previous_tag]')!);
+    const dropdown = initDropdown(elModal.querySelector('[name=previous_tag]')!);
     if (!inited) {
       inited = true;
       const values = existingTags.map((tagName) => ({name: htmlEscape(tagName), value: tagName})); // ATTENTION: dropdown takes the "name" input as raw HTML
-      $dropdown.dropdown('change values', values);
+      dropdown.changeValues(values);
     }
-    $dropdown.dropdown('set selected', guessPreviousReleaseTag(tagName, existingTags));
+    dropdown.setSelected(guessPreviousReleaseTag(tagName, existingTags), true);
 
     showModal(elModal, {
       onApprove: () => {

@@ -1,7 +1,7 @@
 import {isDocumentFragmentOrElementNode} from '../utils/dom.ts';
 import type {Promisable} from '../types.ts';
 import type {InitPerformanceTracer} from './init.ts';
-import {initAriaLabels} from './fomantic/base.ts';
+import {initAriaLabels} from './aria.ts';
 
 let globalSelectorObserverInited = false;
 

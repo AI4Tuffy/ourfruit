@@ -1,4 +1,4 @@
-import {fomanticQuery} from '../modules/fomantic/base.ts';
+import {initDropdown} from '../modules/dropdown.ts';
 import {html, htmlRaw} from '../utils/html.ts';
 import {svg} from '../svg.ts';
 
@@ -15,16 +15,15 @@ function repoIcon(repo: RepoItem): string {
 // listing the owner's repositories, and navigates to the selected one
 export function initRepoSwitcher(el: HTMLElement) {
   const currentFullName = el.getAttribute('data-current-full-name');
-  const $dropdown = fomanticQuery(el);
-  $dropdown.dropdown({
+  initDropdown(el, {
     showOnFocus: false, // don't auto popup the dropdown menu, avoid interrupting users keyboard navigation on the page
-    apiSettings: {
+    fetch: {
       url: el.getAttribute('data-query-url')!,
-      onResponse: (response: RepoSearchResponse) => ({results: response.data.map(({repository: repo}) => {
+      onResponse: (response: RepoSearchResponse) => response.data.map(({repository: repo}) => {
         const svgCheck = repo.full_name === currentFullName ? svg('octicon-check', 16) : '';
         const svgRepoIcon = repoIcon(repo);
         return {
-          type: 'html',
+          type: 'html' as const,
           html: html`
             <a class="item" href="${repo.html_url}">
               <span class="tw-w-[16px]">${htmlRaw(svgCheck)}</span>
@@ -33,7 +32,7 @@ export function initRepoSwitcher(el: HTMLElement) {
             </a>
           `,
         };
-      })}),
+      }),
     },
   });
 }

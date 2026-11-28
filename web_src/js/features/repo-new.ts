@@ -1,26 +1,25 @@
 import {hideElem, querySingleVisibleElem, showElem, toggleElem} from '../utils/dom.ts';
-import {fomanticQuery} from '../modules/fomantic/base.ts';
+import {initDropdown} from '../modules/dropdown.ts';
 import {sanitizeRepoName} from './repo-common.ts';
 
 function initRepoNewOwnerCheck(form: HTMLFormElement) {
   const elSubmitButton = querySingleVisibleElem<HTMLInputElement>(form, '.ui.primary.button')!;
   const elCreateRepoErrorMessage = form.querySelector('#create-repo-error-message')!;
   const elRepoOwnerDropdown = form.querySelector('#repo_owner_dropdown')!;
-  const $repoOwnerDropdown = fomanticQuery(elRepoOwnerDropdown);
+  const dropdown = initDropdown(elRepoOwnerDropdown);
   const onChangeOwner = function () {
-    const ownerId = $repoOwnerDropdown.dropdown('get value');
-    const $ownerItem = $repoOwnerDropdown.dropdown('get item', ownerId);
+    const ownerId = dropdown.getValue();
+    const elOwnerItem = dropdown.getItem(ownerId);
     hideElem(elCreateRepoErrorMessage);
     elSubmitButton.disabled = false;
-    if ($ownerItem?.length) {
-      const elOwnerItem = $ownerItem[0];
+    if (elOwnerItem) {
       elCreateRepoErrorMessage.textContent = elOwnerItem.getAttribute('data-create-repo-disallowed-prompt') ?? '';
       const hasError = Boolean(elCreateRepoErrorMessage.textContent);
       toggleElem(elCreateRepoErrorMessage, hasError);
       elSubmitButton.disabled = hasError;
     }
   };
-  $repoOwnerDropdown.dropdown('setting', 'onChange', onChangeOwner);
+  dropdown.setOptions({onChange: onChangeOwner});
   onChangeOwner();
 }
 

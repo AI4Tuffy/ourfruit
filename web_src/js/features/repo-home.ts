@@ -2,13 +2,13 @@ import {stripTags} from '../utils.ts';
 import {hideElem, queryElemChildren, showElem} from '../utils/dom.ts';
 import {POST} from '../modules/fetch.ts';
 import {showErrorToast, type Toast} from '../modules/toast.ts';
-import {fomanticQuery} from '../modules/fomantic/base.ts';
-import type {FomanticApiResponse, JQueryElem} from '../types.ts';
+import {initDropdown, type DropdownItemData} from '../modules/dropdown.ts';
+import {htmlEscape} from '../utils/html.ts';
 
 const {appSubUrl} = window.config;
 
 type TopicSearchResponse = {topics: Array<{topic_name: string}>};
-type TopicSearchResult = {description: string, 'data-value': string};
+type TopicResult = {name: string, value: string, text: string};
 
 export function initRepoTopicBar() {
   const mgrBtn = document.querySelector<HTMLButtonElement>('#manage_topic');
@@ -78,70 +78,49 @@ export function initRepoTopicBar() {
     }
   });
 
-  fomanticQuery(topicDropdown).dropdown({
+  initDropdown(topicDropdown, {
     allowAdditions: true,
     forceSelection: false,
     fullTextSearch: 'exact',
-    fields: {name: 'description', value: 'data-value'},
-    label: {
-      transition: 'horizontal flip',
-      duration: 200,
-      variation: false,
-    },
-    apiSettings: {
+    fetch: {
       url: `${appSubUrl}/explore/topics/search?q={query}`,
       throttle: 500,
-      onResponse(this: {urlData: {query: string}}, res: TopicSearchResponse) {
-        const formattedResponse: FomanticApiResponse<TopicSearchResult> = {
-          success: false,
-          results: [],
-        };
-        const query = stripTags(this.urlData.query.trim());
-        let found_query = false;
-        const current_topics = Array.from(queryElemChildren(topicDropdown, '.ui.label.visible'), (el) => el.getAttribute('data-value'));
+      onResponse(res: TopicSearchResponse, rawQuery: string): DropdownItemData[] {
+        const query = stripTags(rawQuery.trim());
+        let foundQuery = false;
+        const currentTopics = Array.from(queryElemChildren(topicDropdown, '.ui.label.visible'), (el) => el.getAttribute('data-value'));
+        const results: TopicResult[] = [];
 
-        if (res.topics) {
-          let found = false;
-          for (const {topic_name} of res.topics) {
-            // skip currently added tags
-            if (current_topics.includes(topic_name)) {
-              continue;
-            }
-
-            if (topic_name.toLowerCase() === query.toLowerCase()) {
-              found_query = true;
-            }
-            formattedResponse.results.push({description: topic_name, 'data-value': topic_name});
-            found = true;
-          }
-          formattedResponse.success = found;
+        for (const {topic_name} of res.topics || []) {
+          if (currentTopics.includes(topic_name)) continue;
+          if (topic_name.toLowerCase() === query.toLowerCase()) foundQuery = true;
+          results.push({name: htmlEscape(topic_name), value: topic_name, text: topic_name});
         }
 
-        if (query.length > 0 && !found_query) {
-          formattedResponse.success = true;
-          formattedResponse.results.unshift({description: query, 'data-value': query});
-        } else if (query.length > 0 && found_query) {
-          formattedResponse.results.sort((a, b) => {
-            if (a.description.toLowerCase() === query.toLowerCase()) return -1;
-            if (b.description.toLowerCase() === query.toLowerCase()) return 1;
-            if (a.description > b.description) return -1;
-            if (a.description < b.description) return 1;
+        if (query.length > 0 && !foundQuery) {
+          results.unshift({name: htmlEscape(query), value: query, text: query});
+        } else if (query.length > 0 && foundQuery) {
+          results.sort((a, b) => {
+            if (a.text.toLowerCase() === query.toLowerCase()) return -1;
+            if (b.text.toLowerCase() === query.toLowerCase()) return 1;
+            if (a.text > b.text) return -1;
+            if (a.text < b.text) return 1;
             return 0;
           });
         }
 
-        return formattedResponse;
+        return results;
       },
     },
-    onLabelCreate(value: string) {
-      value = value.toLowerCase().trim();
-      this.attr('data-value', value).contents().first().replaceWith(value);
-      return fomanticQuery(this);
+    onLabelCreate(elLabel: HTMLElement, value: string) {
+      const normalized = value.toLowerCase().trim();
+      elLabel.setAttribute('data-value', normalized);
+      elLabel.firstChild!.textContent = normalized;
     },
-    onAdd(addedValue: string, _addedText: any, $addedChoice: JQueryElem) {
-      addedValue = addedValue.toLowerCase().trim();
-      $addedChoice[0].setAttribute('data-value', addedValue);
-      $addedChoice[0].setAttribute('data-text', addedValue);
+    onAdd(addedValue: string, _addedText: string, elChoice: HTMLElement) {
+      const normalized = addedValue.toLowerCase().trim();
+      elChoice.setAttribute('data-value', normalized);
+      elChoice.setAttribute('data-text', normalized);
     },
   });
 }
