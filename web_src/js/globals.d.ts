@@ -63,9 +63,7 @@ interface Window {
   localUserSettings: typeof import('./modules/user-settings.ts').localUserSettings,
 
   // various captcha plugins
-  grecaptcha: any,
   turnstile: any,
-  hcaptcha: any,
 
   // Make IIFE private functions can be managed by us in our scope, without exposing the IIFE module to global scope.
   // Otherwise, when using "export" in IIFE code, the compiled JS will inject global "var externalRenderHelper = ..."

@@ -16,9 +16,6 @@ import (
 // enumerates all the types of captchas
 const (
 	ImageCaptcha = "image"
-	ReCaptcha    = "recaptcha"
-	HCaptcha     = "hcaptcha"
-	MCaptcha     = "mcaptcha"
 	CfTurnstile  = "cfturnstile"
 )
 
@@ -54,16 +51,8 @@ var Service = struct {
 	RequireExternalRegistrationCaptcha  bool
 	RequireExternalRegistrationPassword bool
 	CaptchaType                         string
-	RecaptchaSecret                     string
-	RecaptchaSitekey                    string
-	RecaptchaURL                        string
 	CfTurnstileSecret                   string
 	CfTurnstileSitekey                  string
-	HcaptchaSecret                      string
-	HcaptchaSitekey                     string
-	McaptchaSecret                      string
-	McaptchaSitekey                     string
-	McaptchaURL                         string
 	DefaultKeepEmailPrivate             bool
 	ForceUserActivityVisibility         string
 	DefaultAllowCreateOrganization      bool
@@ -179,16 +168,8 @@ func loadServiceFrom(rootCfg ConfigProvider) {
 	Service.RequireExternalRegistrationCaptcha = sec.Key("REQUIRE_EXTERNAL_REGISTRATION_CAPTCHA").MustBool(Service.EnableCaptcha)
 	Service.RequireExternalRegistrationPassword = sec.Key("REQUIRE_EXTERNAL_REGISTRATION_PASSWORD").MustBool()
 	Service.CaptchaType = sec.Key("CAPTCHA_TYPE").MustString(ImageCaptcha)
-	Service.RecaptchaSecret = sec.Key("RECAPTCHA_SECRET").MustString("")
-	Service.RecaptchaSitekey = sec.Key("RECAPTCHA_SITEKEY").MustString("")
-	Service.RecaptchaURL = sec.Key("RECAPTCHA_URL").MustString("https://www.google.com/recaptcha/")
 	Service.CfTurnstileSecret = sec.Key("CF_TURNSTILE_SECRET").MustString("")
 	Service.CfTurnstileSitekey = sec.Key("CF_TURNSTILE_SITEKEY").MustString("")
-	Service.HcaptchaSecret = sec.Key("HCAPTCHA_SECRET").MustString("")
-	Service.HcaptchaSitekey = sec.Key("HCAPTCHA_SITEKEY").MustString("")
-	Service.McaptchaURL = sec.Key("MCAPTCHA_URL").MustString("https://demo.mcaptcha.org/")
-	Service.McaptchaSecret = sec.Key("MCAPTCHA_SECRET").MustString("")
-	Service.McaptchaSitekey = sec.Key("MCAPTCHA_SITEKEY").MustString("")
 	Service.DefaultKeepEmailPrivate = sec.Key("DEFAULT_KEEP_EMAIL_PRIVATE").MustBool()
 	Service.ForceUserActivityVisibility = sec.Key("FORCE_USER_ACTIVITY_VISIBILITY").In("", []string{"public", "private"})
 	Service.DefaultAllowCreateOrganization = sec.Key("DEFAULT_ALLOW_CREATE_ORGANIZATION").MustBool(true)

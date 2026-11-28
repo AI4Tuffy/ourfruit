@@ -4,9 +4,4 @@
 			{{$provider.IconHTML 24}} {{ctx.Locale.Tr "sign_in_with_provider" $provider.DisplayName}}
 		</a>
 	{{end}}
-	{{if .EnableSSPI}}
-		<a class="ui button external-login-link tw-gap-3" rel="nofollow" href="{{AppSubUrl}}/user/login?auth_with_sspi=1">
-			{{svg "fontawesome-windows" 24}} Windows SSPI
-		</a>
-	{{end}}
 </div>

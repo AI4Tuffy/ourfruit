@@ -58,7 +58,6 @@ RUN apk --no-cache upgrade && apk --no-cache add \
     curl \
     gettext \
     git \
-    linux-pam \
     openssh \
     s6 \
     sqlite \

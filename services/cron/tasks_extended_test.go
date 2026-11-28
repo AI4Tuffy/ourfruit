@@ -49,11 +49,3 @@ PROPORTION_TO_CHECK_PER_REPO = 0.1
 	assert.Equal(t, int64(10), config.NumberToCheckPerRepo)
 	assert.InDelta(t, 0.1, config.ProportionToCheckPerRepo, 0.001)
 }
-
-func TestUpdateCheckerRequiresEndpoint(t *testing.T) {
-	cfg, err := setting.NewConfigProviderFromData("[cron.update_checker]\nENABLED=true\nRUN_AT_START=true")
-	assert.NoError(t, err)
-	defer test.MockVariableValue(&setting.CfgProvider, cfg)()
-	registerUpdateGiteaChecker()
-	assert.NotContains(t, tasksMap, "update_checker")
-}

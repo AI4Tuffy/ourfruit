@@ -24,7 +24,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/auth"
 	"github.com/AI4Tuffy/ourfruit/services/auth/source/db"
-	"github.com/AI4Tuffy/ourfruit/services/auth/source/smtp"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 	"github.com/AI4Tuffy/ourfruit/services/mailer"
@@ -251,7 +250,7 @@ func DeleteAccount(ctx *context.Context) {
 		switch {
 		case user_model.IsErrUserNotExist(err):
 			ctx.JSONError(ctx.Tr("form.user_not_exist"))
-		case errors.Is(err, smtp.ErrUnsupportedLoginType):
+		case errors.Is(err, auth.ErrUnsupportedLoginType):
 			ctx.JSONError(ctx.Tr("form.unsupported_login_type"))
 		case errors.As(err, &db.ErrUserPasswordNotSet{}):
 			ctx.JSONError(ctx.Tr("form.unset_password"))

@@ -15,9 +15,8 @@ import (
 type AccessTokenScopeCategory int
 
 const (
-	AccessTokenScopeCategoryActivityPub AccessTokenScopeCategory = iota
-	AccessTokenScopeCategoryAdmin
-	AccessTokenScopeCategoryMisc // WARN: this is now just a placeholder, don't remove it which will change the following values
+	AccessTokenScopeCategoryAdmin AccessTokenScopeCategory = iota
+	AccessTokenScopeCategoryMisc                           // WARN: this is now just a placeholder, don't remove it which will change the following values
 	AccessTokenScopeCategoryNotification
 	AccessTokenScopeCategoryOrganization
 	AccessTokenScopeCategoryIssue
@@ -28,7 +27,6 @@ const (
 
 // AllAccessTokenScopeCategories contains all access token scope categories
 var AllAccessTokenScopeCategories = []AccessTokenScopeCategory{
-	AccessTokenScopeCategoryActivityPub,
 	AccessTokenScopeCategoryAdmin,
 	AccessTokenScopeCategoryMisc,
 	AccessTokenScopeCategoryNotification,
@@ -56,9 +54,6 @@ const (
 	AccessTokenScopeAll        AccessTokenScope = "all"
 	AccessTokenScopeNone       AccessTokenScope = "no-token-scope" // no token permission scopes, so no API permissions
 	AccessTokenScopePublicOnly AccessTokenScope = "public-only"    // limited to public orgs/repos
-
-	AccessTokenScopeReadActivityPub  AccessTokenScope = "read:activitypub"
-	AccessTokenScopeWriteActivityPub AccessTokenScope = "write:activitypub"
 
 	AccessTokenScopeReadAdmin  AccessTokenScope = "read:admin"
 	AccessTokenScopeWriteAdmin AccessTokenScope = "write:admin"
@@ -91,15 +86,12 @@ type accessTokenScopeBitmap uint64
 // Bitmap of each scope, including the child scopes.
 const (
 	// AccessTokenScopeAllBits is the bitmap of all access token scopes
-	accessTokenScopeAllBits accessTokenScopeBitmap = accessTokenScopeWriteActivityPubBits |
-		accessTokenScopeWriteAdminBits | accessTokenScopeWriteMiscBits | accessTokenScopeWriteNotificationBits |
+	accessTokenScopeAllBits accessTokenScopeBitmap = accessTokenScopeWriteAdminBits |
+		accessTokenScopeWriteMiscBits | accessTokenScopeWriteNotificationBits |
 		accessTokenScopeWriteOrganizationBits | accessTokenScopeWriteIssueBits |
 		accessTokenScopeWriteRepositoryBits | accessTokenScopeWriteUserBits
 
 	accessTokenScopePublicOnlyBits accessTokenScopeBitmap = 1 << iota
-
-	accessTokenScopeReadActivityPubBits  accessTokenScopeBitmap = 1 << iota
-	accessTokenScopeWriteActivityPubBits accessTokenScopeBitmap = 1<<iota | accessTokenScopeReadActivityPubBits
 
 	accessTokenScopeReadAdminBits  accessTokenScopeBitmap = 1 << iota
 	accessTokenScopeWriteAdminBits accessTokenScopeBitmap = 1<<iota | accessTokenScopeReadAdminBits
@@ -134,7 +126,6 @@ const (
 // The order is important: parent scope must precede child scopes.
 var allAccessTokenScopes = []AccessTokenScope{
 	AccessTokenScopePublicOnly,
-	AccessTokenScopeWriteActivityPub, AccessTokenScopeReadActivityPub,
 	AccessTokenScopeWriteAdmin, AccessTokenScopeReadAdmin,
 	AccessTokenScopeWriteMisc, AccessTokenScopeReadMisc,
 	AccessTokenScopeWriteNotification, AccessTokenScopeReadNotification,
@@ -150,8 +141,6 @@ var allAccessTokenScopeBits = map[AccessTokenScope]accessTokenScopeBitmap{
 	AccessTokenScopeAll:               accessTokenScopeAllBits,
 	AccessTokenScopeNone:              0,
 	AccessTokenScopePublicOnly:        accessTokenScopePublicOnlyBits,
-	AccessTokenScopeReadActivityPub:   accessTokenScopeReadActivityPubBits,
-	AccessTokenScopeWriteActivityPub:  accessTokenScopeWriteActivityPubBits,
 	AccessTokenScopeReadAdmin:         accessTokenScopeReadAdminBits,
 	AccessTokenScopeWriteAdmin:        accessTokenScopeWriteAdminBits,
 	AccessTokenScopeReadMisc:          accessTokenScopeReadMiscBits,
@@ -173,7 +162,6 @@ var allAccessTokenScopeBits = map[AccessTokenScope]accessTokenScopeBitmap{
 // readAccessTokenScopes maps a scope category to the read permission scope
 var accessTokenScopes = map[AccessTokenScopeLevel]map[AccessTokenScopeCategory]AccessTokenScope{
 	Read: {
-		AccessTokenScopeCategoryActivityPub:  AccessTokenScopeReadActivityPub,
 		AccessTokenScopeCategoryAdmin:        AccessTokenScopeReadAdmin,
 		AccessTokenScopeCategoryMisc:         AccessTokenScopeReadMisc,
 		AccessTokenScopeCategoryNotification: AccessTokenScopeReadNotification,
@@ -184,7 +172,6 @@ var accessTokenScopes = map[AccessTokenScopeLevel]map[AccessTokenScopeCategory]A
 		AccessTokenScopeCategoryCommitStatus: AccessTokenScopeReadCommitStatus,
 	},
 	Write: {
-		AccessTokenScopeCategoryActivityPub:  AccessTokenScopeWriteActivityPub,
 		AccessTokenScopeCategoryAdmin:        AccessTokenScopeWriteAdmin,
 		AccessTokenScopeCategoryMisc:         AccessTokenScopeWriteMisc,
 		AccessTokenScopeCategoryNotification: AccessTokenScopeWriteNotification,
@@ -389,7 +376,7 @@ func (bitmap accessTokenScopeBitmap) toScope() AccessTokenScope {
 	scope := AccessTokenScope(strings.Join(scopes, ","))
 	scope = AccessTokenScope(strings.ReplaceAll(
 		string(scope),
-		"write:activitypub,write:admin,write:misc,write:notification,write:organization,write:issue,write:repository,write:user",
+		"write:admin,write:misc,write:notification,write:organization,write:issue,write:repository,write:user",
 		"all",
 	))
 	return scope

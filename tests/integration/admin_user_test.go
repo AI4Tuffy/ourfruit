@@ -16,7 +16,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
-	"github.com/AI4Tuffy/ourfruit/services/auth/source/ldap"
+	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/PuerkitoBio/goquery"
@@ -48,10 +48,10 @@ func TestAdminViewUsers(t *testing.T) {
 	})
 
 	t.Run("FilterAuthSource", func(t *testing.T) {
-		source := &auth_model.Source{Type: auth_model.LDAP, Name: "test-user-list-filter", IsActive: false, Cfg: &ldap.Source{}} // users stay attached to a deactivated source
+		source := &auth_model.Source{Type: auth_model.OAuth2, Name: "test-user-list-filter", IsActive: false, Cfg: &oauth2.Source{}} // users stay attached to a deactivated source
 		require.NoError(t, auth_model.CreateSource(t.Context(), source))
 
-		user2 := &user_model.User{ID: 2, LoginType: auth_model.LDAP, LoginSource: source.ID}
+		user2 := &user_model.User{ID: 2, LoginType: auth_model.OAuth2, LoginSource: source.ID}
 		require.NoError(t, user_model.UpdateUserCols(t.Context(), user2, "login_type", "login_source"))
 
 		session := loginUser(t, "user1")
@@ -68,7 +68,7 @@ func TestAdminViewUsers(t *testing.T) {
 		AssertHTMLElement(t, doc, `input[name="source_id"][value=""][checked]`, true)
 		assert.Subset(t, users, []string{"user1", "user2"})
 
-		doc, users = listUsers(fmt.Sprintf("source_id=%d", source.ID)) // the "test-user-list-filter" LDAP source
+		doc, users = listUsers(fmt.Sprintf("source_id=%d", source.ID)) // the "test-user-list-filter" OAuth2 source
 		AssertHTMLElement(t, doc, fmt.Sprintf(`input[name="source_id"][value="%d"][checked]`, source.ID), true)
 		assert.Equal(t, []string{"user2"}, users)
 		assert.Equal(t, source.Name, doc.Find("table tbody tr td:nth-child(4)").Text())

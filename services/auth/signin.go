@@ -13,12 +13,8 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
-	"github.com/AI4Tuffy/ourfruit/services/auth/source/smtp"
 
-	_ "github.com/AI4Tuffy/ourfruit/services/auth/source/db"   // register the sources (and below)
-	_ "github.com/AI4Tuffy/ourfruit/services/auth/source/ldap" // register the ldap source
-	_ "github.com/AI4Tuffy/ourfruit/services/auth/source/pam"  // register the pam source
-	_ "github.com/AI4Tuffy/ourfruit/services/auth/source/sspi" // register the sspi source
+	_ "github.com/AI4Tuffy/ourfruit/services/auth/source/db" // register local db auth source
 
 	"xorm.io/builder"
 )
@@ -83,7 +79,7 @@ func UserSignIn(ctx context.Context, username, password string) (*user_model.Use
 
 			authenticator, ok := source.Cfg.(PasswordAuthenticator)
 			if !ok {
-				return nil, nil, smtp.ErrUnsupportedLoginType
+				return nil, nil, ErrUnsupportedLoginType
 			}
 
 			user, err := authenticator.Authenticate(ctx, user, user.LoginName, password)

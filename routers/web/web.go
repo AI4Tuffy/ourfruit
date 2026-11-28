@@ -8,12 +8,9 @@ import (
 	"strings"
 
 	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
-	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
-	"github.com/AI4Tuffy/ourfruit/modules/consts"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/graceful"
 	"github.com/AI4Tuffy/ourfruit/modules/imagecaptcha"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/metrics"
@@ -113,7 +110,6 @@ func newWebAuthMiddleware() *AuthMiddleware {
 	webAuth.AllowBasic = middlewareSetContextValue(keyAllowBasic{}, true)
 	webAuth.AllowOAuth2 = middlewareSetContextValue(keyAllowOAuth2{}, true)
 
-	enableSSPI := consts.IsWindows && auth_model.IsSSPIEnabled(graceful.GetManager().ShutdownContext())
 	webAuth.MiddlewareHandler = func(ctx *context.Context) {
 		allowBasic := ctx.GetContextValue(keyAllowBasic{}) == true
 		allowOAuth2 := ctx.GetContextValue(keyAllowOAuth2{}) == true
@@ -140,11 +136,6 @@ func newWebAuthMiddleware() *AuthMiddleware {
 
 		// The Session plugin will skip authentication for users that have already signed in.
 		group.Add(&auth_service.Session{})
-
-		if enableSSPI {
-			// it MUST be the last, see the comment of SSPI
-			group.Add(&auth_service.SSPI{CreateSession: !isSessionless})
-		}
 
 		ar, err := common.AuthShared(ctx.Base, ctx.Session, group)
 		if err != nil {
@@ -356,13 +347,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		}
 	}
 
-	federationEnabled := func(ctx *context.Context) {
-		if !setting.Federation.Enabled {
-			ctx.HTTPError(http.StatusNotFound)
-			return
-		}
-	}
-
 	dlSourceEnabled := func(ctx *context.Context) {
 		if setting.Repository.DisableDownloadSourceArchives {
 			ctx.HTTPError(http.StatusNotFound)
@@ -419,10 +403,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	m.Get("/sitemap.xml", sitemapEnabled, optExploreSignIn, HomeSitemap)
 	m.Group("/.well-known", func() {
 		m.Get("/openid-configuration", auth.OIDCWellKnown)
-		m.Group("", func() {
-			m.Get("/nodeinfo", NodeInfoLinks)
-			m.Get("/webfinger", WebfingerQuery)
-		}, federationEnabled)
 		m.Get("/change-password", func(ctx *context.Context) {
 			ctx.Redirect(setting.AppSubURL + "/user/settings/account")
 		})

@@ -129,7 +129,7 @@ func TestWebhook_UpdateEvent(t *testing.T) {
 
 func TestWebhook_EventsArray(t *testing.T) {
 	assert.Equal(t, []string{
-		"create", "delete", "fork", "push",
+		"create", "delete", "push",
 		"issues", "issue_assign", "issue_label", "issue_comment",
 		"pull_request", "pull_request_assign", "pull_request_label",
 		"pull_request_comment", "pull_request_review_approved", "pull_request_review_rejected",

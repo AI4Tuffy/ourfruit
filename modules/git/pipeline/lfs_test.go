@@ -31,7 +31,7 @@ func TestFindLFSFile(t *testing.T) {
 	assert.Equal(t, "CONTRIBUTING.md", stats[0].Name)
 	assert.Equal(t, "73cf03db6ece34e12bf91e8853dc58f678f2f82d", stats[0].SHA)
 	assert.Equal(t, "Initial commit", stats[0].Summary)
-	assert.Equal(t, tm, stats[0].When)
+	assert.True(t, tm.Equal(stats[0].When))
 	assert.Empty(t, stats[0].ParentHashes)
 	assert.Equal(t, "master", stats[0].BranchName)
 	assert.Equal(t, "master", stats[0].FullCommitName)

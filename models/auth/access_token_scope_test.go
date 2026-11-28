@@ -17,7 +17,7 @@ type scopeTestNormalize struct {
 }
 
 func TestAccessTokenScope_Normalize(t *testing.T) {
-	assert.Equal(t, []string{"activitypub", "admin", "commitstatus", "issue", "misc", "notification", "organization", "repository", "user"}, GetAccessTokenCategories())
+	assert.Equal(t, []string{"admin", "commitstatus", "issue", "misc", "notification", "organization", "repository", "user"}, GetAccessTokenCategories())
 	assert.False(t, AccessTokenScopeNone.HasPermissionScope())
 	tests := []scopeTestNormalize{
 		{"", "", nil},
@@ -28,8 +28,8 @@ func TestAccessTokenScope_Normalize(t *testing.T) {
 		{"no-token-scope,all", "all", nil},
 		{"write:misc,write:notification,read:issue,write:notification,public-only", "public-only,write:misc,write:notification,read:issue", nil},
 		{"all", "all", nil},
-		{"write:activitypub,write:admin,write:misc,write:notification,write:organization,write:issue,write:repository,write:user", "all", nil},
-		{"write:activitypub,write:admin,write:misc,write:notification,write:organization,write:issue,write:repository,write:user,public-only", "public-only,all", nil},
+		{"write:admin,write:misc,write:notification,write:organization,write:issue,write:repository,write:user", "all", nil},
+		{"write:admin,write:misc,write:notification,write:organization,write:issue,write:repository,write:user,public-only", "public-only,all", nil},
 		{"write:repository,write:commitstatus", "write:repository", nil},
 		{"read:repository,write:commitstatus", "read:repository,write:commitstatus", nil},
 	}

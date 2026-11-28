@@ -6,11 +6,8 @@ package context
 import (
 	"fmt"
 
-	"github.com/AI4Tuffy/ourfruit/modules/hcaptcha"
 	"github.com/AI4Tuffy/ourfruit/modules/imagecaptcha"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/mcaptcha"
-	"github.com/AI4Tuffy/ourfruit/modules/recaptcha"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/turnstile"
@@ -19,9 +16,6 @@ import (
 const (
 	imageCaptchaIDField      = "captcha_id"
 	imageCaptchaAnswerField  = "captcha"
-	gRecaptchaResponseField  = "g-recaptcha-response"
-	hCaptchaResponseField    = "h-captcha-response"
-	mCaptchaResponseField    = "mcaptcha__token" // this form key is hard-coded in the mcaptcha frontend library
 	cfTurnstileResponseField = "cf-turnstile-response"
 )
 
@@ -36,12 +30,6 @@ func VerifyCaptcha(ctx *Context, tpl templates.TplName, form any) bool {
 	switch setting.Service.CaptchaType {
 	case setting.ImageCaptcha:
 		valid = imagecaptcha.Verify(ctx.FormString(imageCaptchaIDField), ctx.FormString(imageCaptchaAnswerField))
-	case setting.ReCaptcha:
-		valid, err = recaptcha.Verify(ctx, ctx.Req.Form.Get(gRecaptchaResponseField))
-	case setting.HCaptcha:
-		valid, err = hcaptcha.Verify(ctx, ctx.Req.Form.Get(hCaptchaResponseField))
-	case setting.MCaptcha:
-		valid, err = mcaptcha.Verify(ctx, ctx.Req.Form.Get(mCaptchaResponseField))
 	case setting.CfTurnstile:
 		valid, err = turnstile.Verify(ctx, ctx.Req.Form.Get(cfTurnstileResponseField))
 	default:

@@ -21,7 +21,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
-	"github.com/AI4Tuffy/ourfruit/modules/updatechecker"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -136,10 +135,6 @@ func prepareStartupProblemsAlert(ctx *context.Context) {
 func Dashboard(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("admin.dashboard")
 	ctx.Data["PageIsAdminDashboard"] = true
-	if setting.UpdateCheckerEndpoint() != "" {
-		ctx.Data["NeedUpdate"] = updatechecker.GetNeedUpdate(ctx)
-		ctx.Data["RemoteVersion"] = updatechecker.GetRemoteVersion(ctx)
-	}
 	updateSystemStatus()
 	ctx.Data["SysStatus"] = sysStatus
 	ctx.Data["SSH"] = setting.SSH

@@ -1,4 +1,5 @@
 // Copyright 2014 The Gogs Authors. All rights reserved.
+// Copyright 2019 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
 package admin
@@ -8,24 +9,17 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strconv"
-	"sync"
 
 	"github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	"github.com/AI4Tuffy/ourfruit/modules/auth/pam"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	auth_service "github.com/AI4Tuffy/ourfruit/services/auth"
-	"github.com/AI4Tuffy/ourfruit/services/auth/source/ldap"
 	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
-	pam_service "github.com/AI4Tuffy/ourfruit/services/auth/source/pam"
-	"github.com/AI4Tuffy/ourfruit/services/auth/source/smtp"
-	"github.com/AI4Tuffy/ourfruit/services/auth/source/sspi"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
@@ -35,16 +29,6 @@ const (
 	tplAuthNew  templates.TplName = "admin/auth/new"
 	tplAuthEdit templates.TplName = "admin/auth/edit"
 )
-
-var globalVars = sync.OnceValue(func() (ret struct {
-	separatorAntiPattern *regexp.Regexp
-	langCodePattern      *regexp.Regexp
-},
-) {
-	ret.separatorAntiPattern = regexp.MustCompile(`[^\w-\.]`)
-	ret.langCodePattern = regexp.MustCompile(`^[a-z]{2}-[A-Z]{2}$`)
-	return ret
-})
 
 // Authentications show authentication config page
 func Authentications(ctx *context.Context) {
@@ -66,50 +50,22 @@ type dropdownItem struct {
 	Type any
 }
 
-var (
-	authSources = func() []dropdownItem {
-		items := []dropdownItem{
-			{auth.LDAP.String(), auth.LDAP},
-			{auth.DLDAP.String(), auth.DLDAP},
-			{auth.SMTP.String(), auth.SMTP},
-			{auth.OAuth2.String(), auth.OAuth2},
-			{auth.SSPI.String(), auth.SSPI},
-		}
-		if pam.Supported {
-			items = append(items, dropdownItem{auth.Names[auth.PAM], auth.PAM})
-		}
-		return items
-	}()
-
-	securityProtocols = []dropdownItem{
-		{ldap.SecurityProtocolNames[ldap.SecurityProtocolUnencrypted], ldap.SecurityProtocolUnencrypted},
-		{ldap.SecurityProtocolNames[ldap.SecurityProtocolLDAPS], ldap.SecurityProtocolLDAPS},
-		{ldap.SecurityProtocolNames[ldap.SecurityProtocolStartTLS], ldap.SecurityProtocolStartTLS},
-	}
-)
+var authSources = []dropdownItem{
+	{auth.OAuth2.String(), auth.OAuth2},
+}
 
 // NewAuthSource render adding a new auth source page
 func NewAuthSource(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("admin.auths.new")
 	ctx.Data["PageIsAdminAuthentications"] = true
 
-	ctx.Data["type"] = auth.LDAP.Int()
-	ctx.Data["CurrentTypeName"] = auth.Names[auth.LDAP]
-	ctx.Data["CurrentSecurityProtocol"] = ldap.SecurityProtocolNames[ldap.SecurityProtocolUnencrypted]
-	ctx.Data["smtp_auth"] = "PLAIN"
+	ctx.Data["type"] = auth.OAuth2.Int()
+	ctx.Data["CurrentTypeName"] = auth.Names[auth.OAuth2]
 	ctx.Data["is_active"] = true
 	ctx.Data["is_sync_enabled"] = true
 	ctx.Data["AuthSources"] = authSources
-	ctx.Data["SecurityProtocols"] = securityProtocols
-	ctx.Data["SMTPAuths"] = smtp.Authenticators
 	oauth2providers := oauth2.GetSupportedOAuth2Providers(ctx)
 	ctx.Data["OAuth2Providers"] = oauth2providers
-
-	ctx.Data["SSPIAutoCreateUsers"] = true
-	ctx.Data["SSPIAutoActivateUsers"] = true
-	ctx.Data["SSPIStripDomainNames"] = true
-	ctx.Data["SSPISeparatorReplacement"] = "_"
-	ctx.Data["SSPIDefaultLanguage"] = ""
 
 	// only the first as default
 	if len(oauth2providers) > 0 {
@@ -117,58 +73,6 @@ func NewAuthSource(ctx *context.Context) {
 	}
 
 	ctx.HTML(http.StatusOK, tplAuthNew)
-}
-
-func parseLDAPConfig(form forms.AuthenticationForm) *ldap.Source {
-	var pageSize uint32
-	if form.UsePagedSearch {
-		pageSize = uint32(form.SearchPageSize)
-	}
-	return &ldap.Source{
-		Name:                  form.Name,
-		Host:                  form.Host,
-		Port:                  form.Port,
-		SecurityProtocol:      ldap.SecurityProtocol(form.SecurityProtocol),
-		SkipVerify:            form.SkipVerify,
-		BindDN:                form.BindDN,
-		UserDN:                form.UserDN,
-		BindPassword:          form.BindPassword,
-		UserBase:              form.UserBase,
-		AttributeUsername:     form.AttributeUsername,
-		AttributeName:         form.AttributeName,
-		AttributeSurname:      form.AttributeSurname,
-		AttributeMail:         form.AttributeMail,
-		AttributesInBind:      form.AttributesInBind,
-		AttributeSSHPublicKey: form.AttributeSSHPublicKey,
-		AttributeAvatar:       form.AttributeAvatar,
-		SSHKeysAreVerified:    form.SSHKeysAreVerified,
-		SearchPageSize:        pageSize,
-		Filter:                form.Filter,
-		GroupsEnabled:         form.GroupsEnabled,
-		GroupDN:               form.GroupDN,
-		GroupFilter:           form.GroupFilter,
-		GroupMemberUID:        form.GroupMemberUID,
-		GroupTeamMap:          form.GroupTeamMap,
-		GroupTeamMapRemoval:   form.GroupTeamMapRemoval,
-		UserUID:               form.UserUID,
-		AdminFilter:           form.AdminFilter,
-		RestrictedFilter:      form.RestrictedFilter,
-		AllowDeactivateAll:    form.AllowDeactivateAll,
-		Enabled:               true,
-	}
-}
-
-func parseSMTPConfig(form forms.AuthenticationForm) *smtp.Source {
-	return &smtp.Source{
-		Auth:           form.SMTPAuth,
-		Host:           form.SMTPHost,
-		Port:           form.SMTPPort,
-		AllowedDomains: form.AllowedDomains,
-		ForceSMTPS:     form.ForceSMTPS,
-		SkipVerify:     form.SkipVerify,
-		HeloHostname:   form.HeloHostname,
-		DisableHelo:    form.DisableHelo,
-	}
 }
 
 func parseOAuth2Config(form forms.AuthenticationForm) *oauth2.Source {
@@ -205,30 +109,6 @@ func parseOAuth2Config(form forms.AuthenticationForm) *oauth2.Source {
 	}
 }
 
-func parseSSPIConfig(ctx *context.Context, form forms.AuthenticationForm) (*sspi.Source, error) {
-	if form.SSPISeparatorReplacement == "" {
-		ctx.Data["Err_SSPISeparatorReplacement"] = true
-		return nil, errors.New(ctx.Locale.TrString("form.require_error", ctx.Locale.TrString("form.SSPISeparatorReplacement")))
-	}
-	if globalVars().separatorAntiPattern.MatchString(form.SSPISeparatorReplacement) {
-		ctx.Data["Err_SSPISeparatorReplacement"] = true
-		return nil, errors.New(ctx.Locale.TrString("form.alpha_dash_dot_error", ctx.Locale.TrString("form.SSPISeparatorReplacement")))
-	}
-
-	if form.SSPIDefaultLanguage != "" && !globalVars().langCodePattern.MatchString(form.SSPIDefaultLanguage) {
-		ctx.Data["Err_SSPIDefaultLanguage"] = true
-		return nil, errors.New(ctx.Locale.TrString("form.lang_select_error"))
-	}
-
-	return &sspi.Source{
-		AutoCreateUsers:      form.SSPIAutoCreateUsers,
-		AutoActivateUsers:    form.SSPIAutoActivateUsers,
-		StripDomainNames:     form.SSPIStripDomainNames,
-		SeparatorReplacement: form.SSPISeparatorReplacement,
-		DefaultLanguage:      form.SSPIDefaultLanguage,
-	}, nil
-}
-
 // NewAuthSourcePost response for adding an auth source
 func NewAuthSourcePost(ctx *context.Context) {
 	form := *web.GetForm[*forms.AuthenticationForm](ctx)
@@ -236,62 +116,24 @@ func NewAuthSourcePost(ctx *context.Context) {
 	ctx.Data["PageIsAdminAuthentications"] = true
 
 	ctx.Data["CurrentTypeName"] = auth.Type(form.Type).String()
-	ctx.Data["CurrentSecurityProtocol"] = ldap.SecurityProtocolNames[ldap.SecurityProtocol(form.SecurityProtocol)]
 	ctx.Data["AuthSources"] = authSources
-	ctx.Data["SecurityProtocols"] = securityProtocols
-	ctx.Data["SMTPAuths"] = smtp.Authenticators
 	oauth2providers := oauth2.GetSupportedOAuth2Providers(ctx)
 	ctx.Data["OAuth2Providers"] = oauth2providers
 
-	ctx.Data["SSPIAutoCreateUsers"] = true
-	ctx.Data["SSPIAutoActivateUsers"] = true
-	ctx.Data["SSPIStripDomainNames"] = true
-	ctx.Data["SSPISeparatorReplacement"] = "_"
-	ctx.Data["SSPIDefaultLanguage"] = ""
-
-	hasTLS := false
-	var config auth.Config
-	switch auth.Type(form.Type) {
-	case auth.LDAP, auth.DLDAP:
-		config = parseLDAPConfig(form)
-		hasTLS = ldap.SecurityProtocol(form.SecurityProtocol) > ldap.SecurityProtocolUnencrypted
-	case auth.SMTP:
-		config = parseSMTPConfig(form)
-		hasTLS = true
-	case auth.PAM:
-		config = &pam_service.Source{
-			ServiceName: form.PAMServiceName,
-			EmailDomain: form.PAMEmailDomain,
-		}
-	case auth.OAuth2:
-		oauth2Config := parseOAuth2Config(form)
-		config = oauth2Config
-		if oauth2Config.Provider == "openidConnect" {
-			discoveryURL, err := url.Parse(oauth2Config.OpenIDConnectAutoDiscoveryURL)
-			if err != nil || (discoveryURL.Scheme != "http" && discoveryURL.Scheme != "https") {
-				ctx.Data["Err_DiscoveryURL"] = true
-				ctx.RenderWithErrDeprecated(ctx.Tr("admin.auths.invalid_openIdConnectAutoDiscoveryURL"), tplAuthNew, form)
-				return
-			}
-		}
-	case auth.SSPI:
-		var err error
-		config, err = parseSSPIConfig(ctx, form)
-		if err != nil {
-			ctx.RenderWithErrDeprecated(err.Error(), tplAuthNew, form)
-			return
-		}
-		existing, err := db.Find[auth.Source](ctx, auth.FindSourcesOptions{LoginType: auth.SSPI})
-		if err != nil || len(existing) > 0 {
-			ctx.Data["Err_Type"] = true
-			ctx.RenderWithErrDeprecated(ctx.Tr("admin.auths.login_source_of_type_exist"), tplAuthNew, form)
-			return
-		}
-	default:
+	if auth.Type(form.Type) != auth.OAuth2 {
 		ctx.HTTPError(http.StatusBadRequest)
 		return
 	}
-	ctx.Data["HasTLS"] = hasTLS
+	oauth2Config := parseOAuth2Config(form)
+	if oauth2Config.Provider == "openidConnect" {
+		discoveryURL, err := url.Parse(oauth2Config.OpenIDConnectAutoDiscoveryURL)
+		if err != nil || (discoveryURL.Scheme != "http" && discoveryURL.Scheme != "https") {
+			ctx.Data["Err_DiscoveryURL"] = true
+			ctx.RenderWithErrDeprecated(ctx.Tr("admin.auths.invalid_openIdConnectAutoDiscoveryURL"), tplAuthNew, form)
+			return
+		}
+	}
+	ctx.Data["HasTLS"] = false
 
 	if ctx.HasError() {
 		ctx.HTML(http.StatusOK, tplAuthNew)
@@ -304,7 +146,7 @@ func NewAuthSourcePost(ctx *context.Context) {
 		IsActive:        form.IsActive,
 		IsSyncEnabled:   form.IsSyncEnabled,
 		TwoFactorPolicy: form.TwoFactorPolicy,
-		Cfg:             config,
+		Cfg:             oauth2Config,
 	}); err != nil {
 		if errExist, ok := errors.AsType[auth.ErrSourceAlreadyExist](err); ok {
 			ctx.Data["Err_Name"] = true
@@ -329,8 +171,6 @@ func EditAuthSource(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("admin.auths.edit")
 	ctx.Data["PageIsAdminAuthentications"] = true
 
-	ctx.Data["SecurityProtocols"] = securityProtocols
-	ctx.Data["SMTPAuths"] = smtp.Authenticators
 	oauth2providers := oauth2.GetSupportedOAuth2Providers(ctx)
 	ctx.Data["OAuth2Providers"] = oauth2providers
 
@@ -361,7 +201,6 @@ func EditAuthSourcePost(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("admin.auths.edit")
 	ctx.Data["PageIsAdminAuthentications"] = true
 
-	ctx.Data["SMTPAuths"] = smtp.Authenticators
 	oauth2providers := oauth2.GetSupportedOAuth2Providers(ctx)
 	ctx.Data["OAuth2Providers"] = oauth2providers
 
@@ -378,43 +217,24 @@ func EditAuthSourcePost(ctx *context.Context) {
 		return
 	}
 
-	var config auth.Config
-	switch auth.Type(form.Type) {
-	case auth.LDAP, auth.DLDAP:
-		config = parseLDAPConfig(form)
-	case auth.SMTP:
-		config = parseSMTPConfig(form)
-	case auth.PAM:
-		config = &pam_service.Source{
-			ServiceName: form.PAMServiceName,
-			EmailDomain: form.PAMEmailDomain,
-		}
-	case auth.OAuth2:
-		oauth2Config := parseOAuth2Config(form)
-		config = oauth2Config
-		if oauth2Config.Provider == "openidConnect" {
-			discoveryURL, err := url.Parse(oauth2Config.OpenIDConnectAutoDiscoveryURL)
-			if err != nil || (discoveryURL.Scheme != "http" && discoveryURL.Scheme != "https") {
-				ctx.Data["Err_DiscoveryURL"] = true
-				ctx.RenderWithErrDeprecated(ctx.Tr("admin.auths.invalid_openIdConnectAutoDiscoveryURL"), tplAuthEdit, form)
-				return
-			}
-		}
-	case auth.SSPI:
-		config, err = parseSSPIConfig(ctx, form)
-		if err != nil {
-			ctx.RenderWithErrDeprecated(err.Error(), tplAuthEdit, form)
-			return
-		}
-	default:
+	if auth.Type(form.Type) != auth.OAuth2 {
 		ctx.HTTPError(http.StatusBadRequest)
 		return
+	}
+	oauth2Config := parseOAuth2Config(form)
+	if oauth2Config.Provider == "openidConnect" {
+		discoveryURL, err := url.Parse(oauth2Config.OpenIDConnectAutoDiscoveryURL)
+		if err != nil || (discoveryURL.Scheme != "http" && discoveryURL.Scheme != "https") {
+			ctx.Data["Err_DiscoveryURL"] = true
+			ctx.RenderWithErrDeprecated(ctx.Tr("admin.auths.invalid_openIdConnectAutoDiscoveryURL"), tplAuthEdit, form)
+			return
+		}
 	}
 
 	source.Name = form.Name
 	source.IsActive = form.IsActive
 	source.IsSyncEnabled = form.IsSyncEnabled
-	source.Cfg = config
+	source.Cfg = oauth2Config
 	source.TwoFactorPolicy = form.TwoFactorPolicy
 	if err := auth_service.UpdateSource(ctx, source); err != nil {
 		if errExist, ok := errors.AsType[auth.ErrSourceAlreadyExist](err); ok {

@@ -83,7 +83,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/validation"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
-	"github.com/AI4Tuffy/ourfruit/routers/api/v1/activitypub"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/admin"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/misc"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/notify"
@@ -887,11 +886,6 @@ func Routes() *web.Router {
 			m.Get("/swagger", func(ctx *context.APIContext) {
 				ctx.Redirect(setting.AppSubURL + "/api/swagger")
 			})
-		}
-
-		if setting.Federation.Enabled {
-			m.Get("/nodeinfo", activitypub.NotImplemented)
-			m.Any("/activitypub/*", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryActivityPub), activitypub.NotImplemented)
 		}
 
 		// Misc (public accessible)

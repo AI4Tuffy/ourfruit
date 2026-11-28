@@ -25,16 +25,11 @@ import (
 // Type represents an login type.
 type Type int
 
-// Note: new type must append to the end of list to maintain compatibility.
+// Note: preserve numeric values for existing database rows.
 const (
-	NoType Type = iota
-	Plain       // 1
-	LDAP        // 2
-	SMTP        // 3
-	PAM         // 4
-	DLDAP       // 5
-	OAuth2      // 6
-	SSPI        // 7
+	NoType Type = 0
+	Plain  Type = 1
+	OAuth2 Type = 6
 )
 
 // String returns the string name of the LoginType
@@ -49,12 +44,7 @@ func (typ Type) Int() int {
 
 // Names contains the name of LoginType values.
 var Names = map[Type]string{
-	LDAP:   "LDAP (via BindDN)",
-	DLDAP:  "LDAP (simple auth)", // Via direct bind
-	SMTP:   "SMTP",
-	PAM:    "PAM",
 	OAuth2: "OAuth2",
-	SSPI:   "SPNEGO with SSPI",
 }
 
 // Config represents login config as far as the db is concerned
@@ -177,34 +167,9 @@ func (source *Source) TypeName() string {
 	return Names[source.Type]
 }
 
-// IsLDAP returns true of this source is of the LDAP type.
-func (source *Source) IsLDAP() bool {
-	return source.Type == LDAP
-}
-
-// IsDLDAP returns true of this source is of the DLDAP type.
-func (source *Source) IsDLDAP() bool {
-	return source.Type == DLDAP
-}
-
-// IsSMTP returns true of this source is of the SMTP type.
-func (source *Source) IsSMTP() bool {
-	return source.Type == SMTP
-}
-
-// IsPAM returns true of this source is of the PAM type.
-func (source *Source) IsPAM() bool {
-	return source.Type == PAM
-}
-
 // IsOAuth2 returns true of this source is of the OAuth2 type.
 func (source *Source) IsOAuth2() bool {
 	return source.Type == OAuth2
-}
-
-// IsSSPI returns true of this source is of the SSPI type.
-func (source *Source) IsSSPI() bool {
-	return source.Type == SSPI
 }
 
 // MustSourceCfg returns the source's config as T. The registry populates Cfg from the
@@ -249,8 +214,7 @@ func CreateSource(ctx context.Context, source *Source) error {
 	} else if has {
 		return ErrSourceAlreadyExist{source.Name}
 	}
-	// Synchronization is only available with LDAP for now
-	if !source.IsLDAP() && !source.IsOAuth2() {
+	if !source.IsOAuth2() {
 		source.IsSyncEnabled = false
 	}
 
@@ -299,20 +263,6 @@ func (opts FindSourcesOptions) ToConds() builder.Cond {
 		conds = conds.And(builder.Eq{"`type`": opts.LoginType})
 	}
 	return conds
-}
-
-// IsSSPIEnabled returns true if there is at least one activated login
-// source of type LoginSSPI
-func IsSSPIEnabled(ctx context.Context) bool {
-	exist, err := db.Exist[Source](ctx, FindSourcesOptions{
-		IsActive:  optional.Some(true),
-		LoginType: SSPI,
-	}.ToConds())
-	if err != nil {
-		log.Error("IsSSPIEnabled: failed to query active SSPI sources: %v", err)
-		return false
-	}
-	return exist
 }
 
 // GetSourceByID returns login source by given ID.

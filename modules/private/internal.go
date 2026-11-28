@@ -17,7 +17,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/proxyprotocol"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
@@ -44,12 +43,6 @@ func dialContextInternalAPI(ctx context.Context, network, address string) (conn 
 	}
 	if err != nil {
 		return nil, err
-	}
-	if setting.LocalUseProxyProtocol {
-		if err = proxyprotocol.WriteLocalHeader(conn); err != nil {
-			_ = conn.Close()
-			return nil, err
-		}
 	}
 	return conn, nil
 }

@@ -14,7 +14,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/updatechecker"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/audit"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
@@ -155,20 +154,6 @@ func registerDeleteOldAuditEvents() {
 	})
 }
 
-func registerUpdateGiteaChecker() {
-	endpoint := setting.UpdateCheckerEndpoint()
-	if endpoint == "" {
-		return
-	}
-	RegisterTaskFatal("update_checker", &BaseConfig{
-		Enabled:    true,
-		RunAtStart: false,
-		Schedule:   "@every 168h",
-	}, func(ctx context.Context, _ *user_model.User, _ *BaseConfig) error {
-		return updatechecker.GiteaUpdateChecker(endpoint)
-	})
-}
-
 func registerDeleteOldSystemNotices() {
 	RegisterTaskFatal("delete_old_system_notices", &OlderThanConfig{
 		BaseConfig: BaseConfig{
@@ -246,7 +231,6 @@ func initExtendedTasks() {
 	registerRemoveRandomAvatars()
 	registerDeleteOldActions()
 	registerDeleteOldAuditEvents()
-	registerUpdateGiteaChecker()
 	registerDeleteOldSystemNotices()
 	registerGCLFS()
 	registerRebuildIssueIndexer()

@@ -50,7 +50,7 @@ func listen(srv *sshServer) {
 	gracefulServer.PerWriteTimeout = setting.SSH.PerWriteTimeout
 	gracefulServer.PerWritePerKbTimeout = setting.SSH.PerWritePerKbTimeout
 
-	err := gracefulServer.ListenAndServe(srv.serve, setting.SSH.UseProxyProtocol)
+	err := gracefulServer.ListenAndServe(srv.serve)
 	if err != nil {
 		select {
 		case <-graceful.GetManager().IsShutdown():

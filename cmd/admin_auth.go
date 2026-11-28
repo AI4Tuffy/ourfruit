@@ -17,6 +17,33 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
+type authService struct {
+	initDB            func(ctx context.Context) error
+	createAuthSource  func(context.Context, *auth_model.Source) error
+	updateAuthSource  func(context.Context, *auth_model.Source) error
+	getAuthSourceByID func(ctx context.Context, id int64) (*auth_model.Source, error)
+}
+
+func newAuthService() *authService {
+	return &authService{
+		initDB:            initDB,
+		createAuthSource:  auth_service.CreateSource,
+		updateAuthSource:  auth_service.UpdateSource,
+		getAuthSourceByID: auth_model.GetSourceByID,
+	}
+}
+
+func (a *authService) getAuthSourceOfType(ctx context.Context, id int64, authType auth_model.Type) (*auth_model.Source, error) {
+	authSource, err := a.getAuthSourceByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if authSource.Type != authType {
+		return nil, fmt.Errorf("invalid authentication type. expected: %s, actual: %s", authType.String(), authSource.Type.String())
+	}
+	return authSource, nil
+}
+
 func newAuthDeleteCommand() *cli.Command {
 	return &cli.Command{
 		Name:   "delete",

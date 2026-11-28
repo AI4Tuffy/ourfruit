@@ -20,7 +20,6 @@ import (
 	_ "github.com/AI4Tuffy/ourfruit/modules/markup/csv"
 	_ "github.com/AI4Tuffy/ourfruit/modules/markup/jupyter"
 	_ "github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
-	_ "github.com/AI4Tuffy/ourfruit/modules/markup/orgmode"
 
 	"github.com/urfave/cli/v3"
 )

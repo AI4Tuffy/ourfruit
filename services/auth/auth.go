@@ -20,6 +20,8 @@ import (
 
 type ErrUserAuthMessage string
 
+var ErrUnsupportedLoginType = errors.New("Login source is unknown")
+
 func (e ErrUserAuthMessage) Error() string {
 	return string(e)
 }

@@ -20,7 +20,6 @@ var SSH = struct {
 	Disabled                              bool               `ini:"DISABLE_SSH"`
 	StartBuiltinServer                    bool               `ini:"START_SSH_SERVER"`
 	BuiltinServerUser                     string             `ini:"BUILTIN_SSH_SERVER_USER"`
-	UseProxyProtocol                      bool               `ini:"SSH_SERVER_USE_PROXY_PROTOCOL"`
 	Domain                                string             `ini:"SSH_DOMAIN"`
 	Port                                  int                `ini:"SSH_PORT"`
 	User                                  string             `ini:"SSH_USER"`
@@ -123,7 +122,6 @@ func loadSSHFrom(rootCfg ConfigProvider) {
 
 	SSH.Port = sec.Key("SSH_PORT").MustInt(22)
 	SSH.ListenPort = sec.Key("SSH_LISTEN_PORT").MustInt(SSH.Port)
-	SSH.UseProxyProtocol = sec.Key("SSH_SERVER_USE_PROXY_PROTOCOL").MustBool(false)
 
 	// When disable SSH, start builtin server value is ignored.
 	if SSH.Disabled {

@@ -228,7 +228,6 @@ func LoadSettings() {
 	loadTaskFrom(CfgProvider)
 	LoadQueueSettings()
 	loadMimeTypeMapFrom(CfgProvider)
-	loadFederationFrom(CfgProvider)
 }
 
 // LoadSettingsForInstall initializes the settings for install

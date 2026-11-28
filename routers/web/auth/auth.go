@@ -60,12 +60,7 @@ func prepareCommonAuthPageData(ctx *context.Context, opt CommonAuthOptions) {
 
 	if opt.EnableCaptcha {
 		ctx.Data["EnableCaptcha"] = true
-		ctx.Data["RecaptchaAPIScriptURL"] = strings.TrimSuffix(setting.Service.RecaptchaURL, "/") + "/api.js"
 		ctx.Data["CaptchaType"] = setting.Service.CaptchaType
-		ctx.Data["RecaptchaSitekey"] = setting.Service.RecaptchaSitekey
-		ctx.Data["HcaptchaSitekey"] = setting.Service.HcaptchaSitekey
-		ctx.Data["McaptchaSitekey"] = setting.Service.McaptchaSitekey
-		ctx.Data["McaptchaURL"] = strings.TrimSuffix(setting.Service.McaptchaURL, "/")
 		ctx.Data["CfTurnstileSitekey"] = setting.Service.CfTurnstileSitekey
 		if setting.Service.CaptchaType == setting.ImageCaptcha {
 			ctx.Data["CreateImageCaptcha"] = imagecaptcha.CreateNew
@@ -227,8 +222,7 @@ func performAutoLoginOAuth2(ctx *context.Context, data *preparedSignInData) bool
 	// If only 1 OAuth provider is present and other login methods are disabled, redirect to the OAuth provider.
 	onlySingleOAuth2 := len(data.oauth2Providers) == 1 &&
 		!setting.Service.EnablePasswordSignInForm &&
-		!setting.Service.EnablePasskeyAuth &&
-		!data.enableSSPI
+		!setting.Service.EnablePasskeyAuth
 
 	if !onlySingleOAuth2 {
 		return false
@@ -244,12 +238,10 @@ func performAutoLoginOAuth2(ctx *context.Context, data *preparedSignInData) bool
 
 type preparedSignInData struct {
 	oauth2Providers []oauth2.Provider
-	enableSSPI      bool
 }
 
 func prepareSignInPageData(ctx *context.Context) (ret preparedSignInData) {
 	var err error
-	ret.enableSSPI = auth.IsSSPIEnabled(ctx)
 	ret.oauth2Providers, err = oauth2.GetOAuth2Providers(ctx, optional.Some(true))
 	if err != nil {
 		log.Error("Failed to get OAuth2 providers: %v", err)
@@ -260,7 +252,6 @@ func prepareSignInPageData(ctx *context.Context) (ret preparedSignInData) {
 	ctx.Data["SignInLink"] = setting.AppSubURL + "/user/login"
 	ctx.Data["PageIsSignIn"] = true
 	ctx.Data["PageIsLogin"] = true
-	ctx.Data["EnableSSPI"] = ret.enableSSPI
 
 	prepareCommonAuthPageData(ctx, CommonAuthOptions{
 		EnableCaptcha: setting.Service.EnableCaptcha && setting.Service.RequireCaptchaForLogin,
@@ -513,7 +504,6 @@ func prepareSignUpPageData(ctx *context.Context) bool {
 	ctx.Data["Title"] = ctx.Tr("sign_up")
 	ctx.Data["SignUpLink"] = setting.AppSubURL + "/user/sign_up"
 	ctx.Data["PageIsSignUp"] = true
-	ctx.Data["EnableSSPI"] = auth.IsSSPIEnabled(ctx)
 
 	hasUsers, err := user_model.HasUsers(ctx)
 	if err != nil {

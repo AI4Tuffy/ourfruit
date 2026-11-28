@@ -35,7 +35,7 @@ endif
 
 TAGS ?=
 TAGS_EVIDENCE := $(MAKE_EVIDENCE_DIR)/tags
-CGO_TAGS := sqlite_mattn pam
+CGO_TAGS := sqlite_mattn
 
 CGO_ENABLED ?= 0
 ifneq ($(strip $(filter $(CGO_TAGS),$(TAGS))),)
