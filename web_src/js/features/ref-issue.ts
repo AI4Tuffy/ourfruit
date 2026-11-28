@@ -1,6 +1,5 @@
 import {parseIssueHref} from '../utils.ts';
 import {GET} from '../modules/fetch.ts';
-import {createApp} from 'vue';
 import {createTippy, getAttachedTippyInstance} from '../modules/tippy.ts';
 import {addDelegatedEventListener} from '../utils/dom.ts';
 import type {Issue, IssuePathInfo, TimeoutId} from '../types.ts';
@@ -23,8 +22,9 @@ async function getIssueInfo(url: string): Promise<IssueInfo | null> {
 }
 
 async function showRefIssuePopup(link: HTMLAnchorElement, info: IssuePathInfo) {
-  const [data, {default: ContextPopup}] = await Promise.all([
+  const [data, {createApp}, {default: ContextPopup}] = await Promise.all([
     getIssueInfo(`${window.config.appSubUrl}/${info.ownerName}/${info.repoName}/${info.pathType}/${info.indexString}/info`),
+    import('vue'),
     import('../components/ContextPopup.vue'),
   ]);
   if (!data) return;

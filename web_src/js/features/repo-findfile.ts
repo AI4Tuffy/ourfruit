@@ -1,4 +1,3 @@
-import {createApp} from 'vue';
 import {registerGlobalInitFunc} from '../modules/observer.ts';
 
 const threshold = 50;
@@ -71,7 +70,10 @@ export type RepoFilesFilter = typeof filterRepoFilesWeighted;
 
 export function initRepoFileSearch() {
   registerGlobalInitFunc('initRepoFileSearch', async (el) => {
-    const {default: RepoFileSearch} = await import('../components/RepoFileSearch.vue');
+    const [{createApp}, {default: RepoFileSearch}] = await Promise.all([
+      import('vue'),
+      import('../components/RepoFileSearch.vue'),
+    ]);
     createApp(RepoFileSearch, {
       repoLink: el.getAttribute('data-repo-link'),
       currentRefNameSubURL: el.getAttribute('data-current-ref-name-sub-url'),

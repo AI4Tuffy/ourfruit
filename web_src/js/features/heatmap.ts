@@ -1,4 +1,3 @@
-import {createApp} from 'vue';
 import {translateMonth, translateDay} from '../utils.ts';
 import {GET} from '../modules/fetch.ts';
 import {trString} from '../modules/i18n.ts';
@@ -46,7 +45,10 @@ export async function initHeatmap() {
       noDataText: el.getAttribute('data-locale-no-contributions'),
     };
 
-    const {default: ActivityHeatmap} = await import('../components/ActivityHeatmap.vue');
+    const [{createApp}, {default: ActivityHeatmap}] = await Promise.all([
+      import('vue'),
+      import('../components/ActivityHeatmap.vue'),
+    ]);
     const View = createApp(ActivityHeatmap, {values, locale});
     View.mount(el);
     el.classList.remove('is-loading');

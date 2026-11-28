@@ -1,10 +1,11 @@
-import {createApp} from 'vue';
-
 export async function initRepoRecentCommits() {
   const el = document.querySelector('#repo-recent-commits-chart');
   if (!el) return;
 
-  const {default: RepoRecentCommits} = await import('../components/RepoRecentCommits.vue');
+  const [{createApp}, {default: RepoRecentCommits}] = await Promise.all([
+    import('vue'),
+    import('../components/RepoRecentCommits.vue'),
+  ]);
   try {
     const View = createApp(RepoRecentCommits, {
       locale: {

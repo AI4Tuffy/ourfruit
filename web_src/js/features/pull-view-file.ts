@@ -1,4 +1,3 @@
-import {diffTreeStore, diffTreeStoreSetViewed} from '../modules/diff-file.ts';
 import {setFileFolding} from './file-fold.ts';
 import {POST} from '../modules/fetch.ts';
 import {trString} from '../modules/i18n.ts';
@@ -21,6 +20,11 @@ function refreshViewedFilesSummary() {
 }
 
 // Initializes a listener for viewed-file checkboxes
+async function updateDiffTreeViewed(fileName: string, checked: boolean) {
+  const {diffTreeStore, diffTreeStoreSetViewed} = await import('../modules/diff-file.ts');
+  diffTreeStoreSetViewed(diffTreeStore(), fileName, checked);
+}
+
 export function initDiffFileViewedForm(el: Element) {
   // The checkbox consists of a div containing the real checkbox with its label,
   // hence the actual checkbox first has to be found
@@ -45,7 +49,7 @@ export function initDiffFileViewedForm(el: Element) {
     const fileName = checkbox.getAttribute('name')!;
 
     // check if the file is in our diffTreeStore and if we find it -> change the IsViewed status
-    diffTreeStoreSetViewed(diffTreeStore(), fileName, this.checked);
+    updateDiffTreeViewed(fileName, this.checked);
 
     // Unfortunately, actual forms cause too many problems, hence another approach is needed
     const files: Record<string, boolean> = {};

@@ -1,4 +1,4 @@
-import {createApp, type App, type Component} from 'vue';
+import type {App, Component} from 'vue';
 import {GET} from '../modules/fetch.ts';
 import {createTippy, getAttachedTippyInstance} from '../modules/tippy.ts';
 import {addDelegatedEventListener, createElementFromHTML, activePageTimerRefresh} from '../utils/dom.ts';
@@ -36,6 +36,7 @@ class PullMergeBox {
     const data = JSON.parse(elForm.getAttribute('data-merge-form-props')!);
     if (data.mergeStyles.some((style: {name: string}) => style.name === this.chosenMergeStyle)) data.defaultMergeStyle = this.chosenMergeStyle;
     this.mergeFormComponent ??= (await import('../components/PullRequestMergeForm.vue')).default; // cached so a refresh remounts the form before the next paint
+    const {createApp} = await import('vue');
     if (!elForm.isConnected) return;
     this.mergeFormApp = createApp(this.mergeFormComponent, {mergeFormProps: data, onMergeStyleChange: (style: string) => { this.chosenMergeStyle = style }});
     this.mergeFormApp.mount(elForm);

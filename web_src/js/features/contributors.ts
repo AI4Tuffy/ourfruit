@@ -1,10 +1,11 @@
-import {createApp} from 'vue';
-
 export async function initRepoContributors() {
   const el = document.querySelector('#repo-contributors-chart');
   if (!el) return;
 
-  const {default: RepoContributors} = await import('../components/RepoContributors.vue');
+  const [{createApp}, {default: RepoContributors}] = await Promise.all([
+    import('vue'),
+    import('../components/RepoContributors.vue'),
+  ]);
   try {
     const View = createApp(RepoContributors, {
       repoLink: el.getAttribute('data-repo-link'),

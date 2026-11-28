@@ -1,5 +1,3 @@
-import {createApp} from 'vue';
-import DiffFileTree from '../components/DiffFileTree.vue';
 import {initRepoIssueContentHistory} from './repo-issue-content.ts';
 import {validateTextareaNonEmpty} from './comp/ComboMarkdownEditor.ts';
 import {initExpandAndCollapseFilesButton, initDiffFileViewedForm} from './pull-view-file.ts';
@@ -12,9 +10,8 @@ import {invertFileFolding} from './file-fold.ts';
 import {parseDom} from '../utils.ts';
 import {registerGlobalEventFunc, registerGlobalInitFunc} from '../modules/observer.ts';
 import {performFetchActionRequest, performFetchActionTrigger} from '../modules/fetch-action.ts';
-import {applyFiltersToFileBoxes, type DiffFileTreeLocale, diffTreeStore} from '../modules/diff-file.ts';
+import type {DiffFileTreeLocale} from '../modules/diff-file.ts';
 import {initImageDiff} from './imagediff.ts';
-import DiffCommitSelector from '../components/DiffCommitSelector.vue';
 import {registerAsyncHashChangeListener} from '../modules/hashchange.ts';
 
 function initDiffFileViewToggle(el: HTMLElement) {
@@ -166,6 +163,7 @@ async function diffLoadMoreFiles(btn: Element): Promise<boolean> {
     const respFileBoxes = respDoc.querySelector('#diff-file-boxes')!;
     const respFileBoxesChildren = Array.from(respFileBoxes.children); // "children:HTMLCollection" will be empty after replaceWith
     document.querySelector('#diff-incomplete')!.replaceWith(...respFileBoxesChildren);
+    const {applyFiltersToFileBoxes, diffTreeStore} = await import('../modules/diff-file.ts');
     applyFiltersToFileBoxes(diffTreeStore());
     onDiffFileBodyChange();
     return true;
@@ -248,12 +246,20 @@ async function onLocationHashChange() {
   }
 }
 
-function initDiffFileTree(el: HTMLElement) {
+async function initDiffFileTree(el: HTMLElement) {
   const locale = JSON.parse(el.getAttribute('data-locale')!) as DiffFileTreeLocale;
+  const [{createApp}, {default: DiffFileTree}] = await Promise.all([
+    import('vue'),
+    import('../components/DiffFileTree.vue'),
+  ]);
   createApp(DiffFileTree, {locale}).mount(el);
 }
 
-function initDiffCommitSelect(el: HTMLElement) {
+async function initDiffCommitSelect(el: HTMLElement) {
+  const [{createApp}, {default: DiffCommitSelector}] = await Promise.all([
+    import('vue'),
+    import('../components/DiffCommitSelector.vue'),
+  ]);
   createApp(DiffCommitSelector).mount(el);
 }
 

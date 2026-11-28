@@ -1,7 +1,5 @@
-import {createApp} from 'vue';
 import {toggleElem} from '../utils/dom.ts';
 import {POST} from '../modules/fetch.ts';
-import ViewFileTree from '../components/ViewFileTree.vue';
 import {registerGlobalEventFunc} from '../modules/observer.ts';
 
 const {appSubUrl} = window.config;
@@ -25,7 +23,7 @@ async function toggleSidebar(btn: HTMLElement) {
   });
 }
 
-export function initRepoViewFileTree() {
+export async function initRepoViewFileTree() {
   const sidebar = document.querySelector<HTMLElement>('.repo-view-file-tree-container');
   const repoViewContent = document.querySelector('.repo-view-content');
   if (!sidebar || !repoViewContent) return;
@@ -33,6 +31,10 @@ export function initRepoViewFileTree() {
   registerGlobalEventFunc('click', 'onRepoViewFileTreeToggle', toggleSidebar);
 
   const fileTree = sidebar.querySelector('#view-file-tree')!;
+  const [{createApp}, {default: ViewFileTree}] = await Promise.all([
+    import('vue'),
+    import('../components/ViewFileTree.vue'),
+  ]);
   createApp(ViewFileTree, {
     repoLink: fileTree.getAttribute('data-repo-link'),
     treePath: fileTree.getAttribute('data-tree-path'),

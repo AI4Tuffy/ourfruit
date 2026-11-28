@@ -3,8 +3,6 @@ import {errorMessage} from '../modules/errors.ts';
 import {POST} from '../modules/fetch.ts';
 import {showErrorToast} from '../modules/toast.ts';
 import {sleep} from '../utils.ts';
-import RepoActivityTopAuthors from '../components/RepoActivityTopAuthors.vue';
-import {createApp} from 'vue';
 import {createTippy} from '../modules/tippy.ts';
 import {localUserSettings} from '../modules/user-settings.ts';
 import {registerGlobalInitFunc} from '../modules/observer.ts';
@@ -37,11 +35,14 @@ export function initRepoArchiveLinks() {
   queryElems(document, 'a.archive-link[href]', (el) => el.addEventListener('click', onDownloadArchive));
 }
 
-export function initRepoActivityTopAuthorsChart() {
+export async function initRepoActivityTopAuthorsChart() {
   const el = document.querySelector('#repo-activity-top-authors-chart');
-  if (el) {
-    createApp(RepoActivityTopAuthors).mount(el);
-  }
+  if (!el) return;
+  const [{createApp}, {default: RepoActivityTopAuthors}] = await Promise.all([
+    import('vue'),
+    import('../components/RepoActivityTopAuthors.vue'),
+  ]);
+  createApp(RepoActivityTopAuthors).mount(el);
 }
 
 export function substituteRepoOpenWithUrl(tmpl: string, url: string): string {
