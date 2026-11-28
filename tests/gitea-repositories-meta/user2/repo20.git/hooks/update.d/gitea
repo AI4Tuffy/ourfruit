@@ -1,2 +1,0 @@
-#!/usr/bin/env bash
-"$OURFRUIT_ROOT/bin/ourfruit" hook --config="$OURFRUIT_ROOT/$OURFRUIT_CONF" update $1 $2 $3

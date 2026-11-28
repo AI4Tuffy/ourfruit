@@ -21,6 +21,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting/config"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	"github.com/AI4Tuffy/ourfruit/modules/tempdir"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/modules/testlogger"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 
@@ -81,7 +82,11 @@ func mainTest(m *testing.M, testOptsArg ...*TestOptions) int {
 		return testlogger.MainErrorf("storage.Init: %v", err)
 	}
 	if !testOpts.SkipRepoFixtures {
-		if err = SyncDirs(filepath.Join(giteaRoot, "tests", "gitea-repositories-meta"), setting.RepoRootPath); err != nil {
+		metaPath, err := test.EnsureTestRepoFixturesDir(giteaRoot)
+		if err != nil {
+			return testlogger.MainErrorf("test.EnsureTestRepoFixturesDir: %v", err)
+		}
+		if err = SyncDirs(metaPath, setting.RepoRootPath); err != nil {
 			return testlogger.MainErrorf("util.SyncDirs: %v", err)
 		}
 	}
@@ -240,6 +245,7 @@ func PrepareTestDatabase() error {
 // by tests that use the above MainTest(..) function.
 func PrepareTestEnv(t testing.TB) {
 	assert.NoError(t, PrepareTestDatabase())
-	metaPath := filepath.Join(setting.GetGiteaTestSourceRoot(), "tests", "gitea-repositories-meta")
+	metaPath, err := test.EnsureTestRepoFixturesDir(setting.GetGiteaTestSourceRoot())
+	assert.NoError(t, err)
 	assert.NoError(t, SyncDirs(metaPath, setting.RepoRootPath))
 }

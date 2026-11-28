@@ -12,6 +12,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/modules/testlogger"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/routers"
@@ -70,7 +71,9 @@ func PrepareGitRepoDirectory(t testing.TB) {
 	if !assert.NotEmpty(t, setting.RepoRootPath) {
 		return
 	}
-	assert.NoError(t, unittest.SyncDirs(filepath.Join(setting.GetGiteaTestSourceRoot(), "tests/gitea-repositories-meta"), setting.RepoRootPath))
+	metaPath, err := test.EnsureTestRepoFixturesDir(setting.GetGiteaTestSourceRoot())
+	assert.NoError(t, err)
+	assert.NoError(t, unittest.SyncDirs(metaPath, setting.RepoRootPath))
 }
 
 func PrepareLFSStorage(t testing.TB) {

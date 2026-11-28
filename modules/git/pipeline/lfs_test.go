@@ -4,17 +4,23 @@
 package pipeline
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestFindLFSFile(t *testing.T) {
-	repoPath := "../../../tests/gitea-repositories-meta/user2/lfs.git"
+	rootDir, err := filepath.Abs("../../..")
+	require.NoError(t, err)
+	metaPath, err := test.EnsureTestRepoFixturesDir(rootDir)
+	require.NoError(t, err)
+	repoPath := filepath.Join(metaPath, "user2", "lfs.git")
 	gitRepo, err := git.OpenRepositoryLocal(t.Context(), repoPath)
 	require.NoError(t, err)
 	defer gitRepo.Close()

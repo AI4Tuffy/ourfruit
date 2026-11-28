@@ -58,7 +58,7 @@ func doAPICreateRepository(ctx APITestContext, empty bool, callback ...func(*tes
 			Name:        ctx.Reponame,
 			Private:     true,
 			Gitignores:  "",
-			License:     "WTFPL",
+			License:     "MIT",
 			Readme:      "Default",
 		}
 		req := NewRequestWithJSON(t, "POST", "/api/v1/user/repos", createRepoOption).
