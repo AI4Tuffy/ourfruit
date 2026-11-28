@@ -18,7 +18,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/routers/web/feed"
-	"github.com/AI4Tuffy/ourfruit/routers/web/user"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
@@ -29,24 +28,86 @@ func Home(ctx *context.Context) {
 		ctx.Resp.WriteHeader(http.StatusUnsupportedMediaType)
 		return
 	}
-	if ctx.IsSigned {
-		user.Dashboard(ctx)
-		return
-	} else if setting.LandingPageURL != setting.LandingPageHome {
-		// Check non-logged users landing page
-		ctx.Redirect(setting.AppSubURL + string(setting.LandingPageURL))
-		return
-	}
-
-	// Check auto-login.
-	if ctx.GetSiteCookie(setting.CookieRememberName) != "" {
-		ctx.Redirect(setting.AppSubURL + "/user/login")
-		return
+	if !ctx.IsSigned {
+		if setting.LandingPageURL != setting.LandingPageHome {
+			ctx.Redirect(setting.AppSubURL + string(setting.LandingPageURL))
+			return
+		}
+		// Check auto-login.
+		if ctx.GetSiteCookie(setting.CookieRememberName) != "" {
+			ctx.Redirect(setting.AppSubURL + "/user/login")
+			return
+		}
 	}
 
 	ctx.Data["PageIsHome"] = true
-	ctx.Data["IsRepoIndexerEnabled"] = setting.Indexer.RepoIndexerEnabled
+	ctx.Data["ShowRepoOwnerOnList"] = true
+	if err := prepareHomePapers(ctx); err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
 	ctx.HTML(http.StatusOK, tplHome)
+}
+
+const homeListSize = 8
+
+type homeCitedPaper struct {
+	Repo  *repo_model.Repository
+	Title string
+	Count int64
+}
+
+// prepareHomePapers loads the public papers shown on the home page, which is the same for every visitor.
+func prepareHomePapers(ctx *context.Context) error {
+	repos, _, err := repo_model.SearchRepository(ctx, repo_model.SearchRepoOptions{
+		ListOptions:          db.ListOptions{PageSize: homeListSize},
+		OrderBy:              repo_model.OrderByFlatMap["latestpublished"],
+		AllPublic:            true,
+		IncludePaperMetadata: true,
+		PublishedOnly:        true,
+	})
+	if err != nil {
+		return err
+	}
+	mostCited, err := repo_model.FindMostCitedPapers(ctx, nil, 5)
+	if err != nil {
+		return err
+	}
+	citedIDs := make([]int64, 0, len(mostCited))
+	for _, row := range mostCited {
+		citedIDs = append(citedIDs, row.CitedRepoID)
+	}
+	paperIDs := append(repos.IDs(), citedIDs...)
+	metas, err := repo_model.GetPaperMetadataByRepoIDs(ctx, paperIDs)
+	if err != nil {
+		return err
+	}
+	citedRepos, err := repo_model.GetRepositoriesMapByIDs(ctx, citedIDs)
+	if err != nil {
+		return err
+	}
+	cited := make([]*homeCitedPaper, 0, len(mostCited))
+	for _, row := range mostCited {
+		if repo := citedRepos[row.CitedRepoID]; repo != nil {
+			item := &homeCitedPaper{Repo: repo, Title: repo.Name, Count: row.Count}
+			if meta := metas[repo.ID]; meta != nil {
+				item.Title = meta.Title
+			}
+			cited = append(cited, item)
+		}
+	}
+
+	topics, err := repo_model.FindPublishedPaperTopics(ctx, nil, 12)
+	if err != nil {
+		return err
+	}
+
+	ctx.Data["Repos"] = repos
+	ctx.Data["IncludePaperMetadata"] = true
+	ctx.Data["PaperMetadataMap"] = metas
+	ctx.Data["MostCitedPapers"] = cited
+	ctx.Data["PaperTopics"] = topics
+	return nil
 }
 
 // HomeSitemap renders the main sitemap

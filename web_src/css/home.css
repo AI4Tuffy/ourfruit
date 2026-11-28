@@ -1,106 +1,114 @@
-.home .logo {
-  max-width: 220px;
+.home-hero {
+  text-align: center;
+  padding: 3.5rem 1rem 2.5rem;
+}
+
+.home-hero h1 {
+  font-size: 32px;
+  font-weight: var(--font-weight-semibold);
+  margin: 0 0 0.5rem;
+}
+
+.home-hero-desc {
+  color: var(--color-text-light);
+  font-size: 16px;
+  margin: 0 auto 1.5rem;
+  max-width: 36rem;
+}
+
+.home-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  height: 48px;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--border-radius-composer);
+  background: var(--color-input-background);
+  color: var(--color-text-light-2);
+}
+
+.home-search:focus-within {
+  border-color: var(--color-primary);
+}
+
+.home-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.ui.container.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 2rem;
+  align-items: start;
+  padding-bottom: 3rem;
+}
+
+.home-section-header {
+  margin-bottom: 0.75rem;
+}
+
+.home-section-header h2,
+.home-card h3 {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+}
+
+.home-paper-list .flex-divided-list {
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--border-radius-box);
+  overflow: hidden;
+}
+
+.home-paper-list .flex-divided-list > .item {
+  padding: 1rem 1.25rem;
+}
+
+.home-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.home-card {
+  padding: 1rem 1.25rem;
+  border-radius: var(--border-radius-box);
+  background: var(--color-box-body-highlight);
+}
+
+.home-card h3 {
+  margin-bottom: 0.5rem;
+}
+
+.home-card p {
+  margin: 0 0 0.75rem;
+}
+
+.home-ranked {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.home-ranked li a:first-child {
+  display: block;
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
 }
 
 @media (max-width: 767.98px) {
-  .home .hero h1 {
-    font-size: 3.5em;
-  }
-  .home .hero h2 {
-    font-size: 2em;
-  }
-}
-
-@media (min-width: 768px) {
-  .home .hero h1 {
-    font-size: 5.5em;
-  }
-  .home .hero h2 {
-    font-size: 3em;
-  }
-}
-
-.home .hero .svg {
-  color: var(--color-logo);
-  height: 40px;
-  width: 50px;
-  vertical-align: bottom;
-}
-
-.home .hero.header {
-  font-size: 20px;
-}
-
-.home p.large {
-  font-size: 16px;
-}
-
-.home .stackable {
-  padding-top: 30px;
-}
-
-.home a {
-  color: var(--color-logo);
-}
-
-.page-footer {
-  display: flex;
-  justify-content: space-between;
-  background-color: var(--color-footer);
-  border-top: 1px solid var(--color-secondary);
-  padding: 8px 20px;
-}
-
-.page-footer .left-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5em;
-}
-
-.page-footer .right-links {
-  min-width: 180px; /* make sure the menu dropdown doesn't overflow horizontally when language name is short */
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 1em;
-}
-
-.page-footer .right-links > a {
-  border-left: 1px solid var(--color-secondary-dark-1);
-  padding-left: 1em;
-}
-
-/* the theme item is also used for the menu's "default text" display */
-.page-footer .ui.dropdown .theme-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-}
-
-/* Fomantic UI dropdown "remote items by API" can't change parent "item" element,
-so we use "theme-menu-item" in the "item" and add tooltip to the inner one.
-Then the inner one needs to get padding and parent "item" padding needs to be removed */
-.page-footer .menu.theme-menu > .item {
-  padding: 0 !important;
-}
-
-.page-footer .menu.theme-menu > .item > .theme-menu-item {
-  padding: 11px 16px;
-}
-
-.page-footer .ui.dropdown .menu.language-menu,
-.page-footer .ui.dropdown .menu.theme-menu {
-  max-height: min(500px, calc(100vh - 60px));
-  overflow-y: auto;
-  margin-bottom: 10px;
-}
-
-@media (max-width: 880px) {
-  .page-footer {
-    flex-direction: column;
-    gap: 0.5em;
+  .ui.container.home-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

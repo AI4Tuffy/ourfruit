@@ -1,0 +1,20 @@
+{{if or ShowFooterPoweredBy .ShowFooterVersion .PageIsAdmin $.ViteModeIsDev (and .TemplateLoadTimes ShowFooterTemplateLoadTime)}}
+<div class="divider"></div>
+<div class="navbar-about-meta">
+	{{if ShowFooterPoweredBy}}
+		<a target="_blank" rel="noopener noreferrer" href="https://github.com/AI4Tuffy/ourfruit">{{ctx.Locale.Tr "powered_by" "ourfruit"}}</a>
+	{{end}}
+	{{if or .ShowFooterVersion .PageIsAdmin}}
+		<span>
+			{{ctx.Locale.Tr "version"}}:
+			{{if .IsAdmin}}<a href="{{AppSubUrl}}/-/admin/config">{{AppVer}}</a>{{else}}{{AppVer}}{{end}}
+		</span>
+	{{end}}
+	{{if and .TemplateLoadTimes ShowFooterTemplateLoadTime}}
+		<span>
+			{{ctx.Locale.Tr "page"}}: {{LoadTimes .PageStartTime}} · {{ctx.Locale.Tr "template"}}{{if .TemplateName}} {{.TemplateName}}{{end}}: {{call .TemplateLoadTimes}}
+		</span>
+	{{end}}
+	{{if $.ViteModeIsDev}}<span><span class="ui basic mini label primary">ViteDevMode</span></span>{{end}}
+</div>
+{{end}}

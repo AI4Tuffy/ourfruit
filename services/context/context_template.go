@@ -118,8 +118,12 @@ func (c TemplateContext) SiteManifestURL() template.URL {
 
 func (c TemplateContext) ScriptImport(path string, typ ...string) template.HTML {
 	if len(typ) > 0 {
-		if typ[0] == "module" {
+		switch typ[0] {
+		case "module":
 			return template.HTML(`<script nonce="` + c.CspScriptNonce() + `" type="module" src="` + html.EscapeString(public.AssetURI(path)) + `"></script>`)
+		case "module-render-blocking":
+			// only effective in <head>: the page is not painted before the module has run, so its DOM changes never flash
+			return template.HTML(`<script nonce="` + c.CspScriptNonce() + `" type="module" blocking="render" src="` + html.EscapeString(public.AssetURI(path)) + `"></script>`)
 		}
 		panic("unsupported script type: " + typ[0])
 	}

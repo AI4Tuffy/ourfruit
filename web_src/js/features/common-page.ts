@@ -23,7 +23,7 @@ function initHeadNavbarContentToggle() {
   });
 }
 
-function initFooterLanguageMenu() {
+function initNavbarLanguageMenu() {
   document.querySelector('.ui.dropdown .menu.language-menu')?.addEventListener('click', async (e) => {
     const item = (e.target as HTMLElement).closest('.item');
     if (!item) return;
@@ -33,13 +33,20 @@ function initFooterLanguageMenu() {
   });
 }
 
-function initFooterThemeSelector() {
-  const elDropdown = document.querySelector('#footer-theme-selector');
-  if (!elDropdown) return; // some pages don't have footer, for example: 500.tmpl
+function initNavbarThemeSelector() {
+  const elDropdown = document.querySelector<HTMLElement>('#navbar-theme-selector');
+  if (!elDropdown) return; // some pages don't have navbar, for example: 500.tmpl
   const $dropdown = fomanticQuery(elDropdown);
   $dropdown.dropdown({
-    direction: 'upward',
+    direction: 'downward',
     apiSettings: {url: `${appSubUrl}/-/web-theme/list`},
+    onShow() {
+      elDropdown._tippy?.hide();
+      elDropdown._tippy?.disable();
+    },
+    onHide() {
+      elDropdown._tippy?.enable();
+    },
   });
   addDelegatedEventListener(elDropdown, 'click', '.menu > .item', async (el) => {
     const themeName = el.getAttribute('data-value')!;
@@ -50,8 +57,8 @@ function initFooterThemeSelector() {
 
 export function initCommmPageComponents() {
   initHeadNavbarContentToggle();
-  initFooterLanguageMenu();
-  initFooterThemeSelector();
+  initNavbarLanguageMenu();
+  initNavbarThemeSelector();
 }
 
 export function initGlobalDropdown() {

@@ -1,5 +1,5 @@
 <nav id="navbar" aria-label="{{ctx.Locale.Tr "aria.navbar"}}">
-	<a class="item" id="navbar-logo" href="{{AppSubUrl}}/" aria-label="{{if .IsSigned}}{{ctx.Locale.Tr "dashboard"}}{{else}}{{ctx.Locale.Tr "home_title"}}{{end}}">
+	<a class="item" id="navbar-logo" href="{{AppSubUrl}}/" aria-label="{{ctx.Locale.Tr "home_title"}}">
 		<img width="30" height="30" src="{{AssetUrlPrefix}}/img/logo.svg" alt="{{ctx.Locale.Tr "logo"}}" aria-hidden="true">
 	</a>
 
@@ -9,6 +9,7 @@
 		{{if and .IsSigned .MustChangePassword}}
 			{{/* No links */}}
 		{{else if .IsSigned}}
+			<a class="item{{if .PageIsDashboard}} active{{end}}" href="{{AppSubUrl}}/dashboard">{{ctx.Locale.Tr "dashboard"}}</a>
 			{{if not ctx.Consts.RepoUnitTypeIssues.UnitGlobalDisabled}}
 				<a class="item{{if .PageIsIssues}} active{{end}}" href="{{AppSubUrl}}/issues">{{ctx.Locale.Tr "issues"}}</a>
 			{{end}}
@@ -16,9 +17,6 @@
 				<a class="item{{if .PageIsPulls}} active{{end}}" href="{{AppSubUrl}}/pulls">{{ctx.Locale.Tr "pull_requests"}}</a>
 			{{end}}
 			{{if not (and ctx.Consts.RepoUnitTypeIssues.UnitGlobalDisabled ctx.Consts.RepoUnitTypePullRequests.UnitGlobalDisabled)}}
-				{{if .ShowMilestonesDashboardPage}}
-					<a class="item{{if .PageIsMilestonesDashboard}} active{{end}}" href="{{AppSubUrl}}/milestones">{{ctx.Locale.Tr "milestones"}}</a>
-				{{end}}
 			{{end}}
 			<a class="item{{if .PageIsExplore}} active{{end}}" href="{{AppSubUrl}}/explore/repos">{{ctx.Locale.Tr "explore_title"}}</a>
 		{{else if .IsLandingPageOrganizations}}
@@ -30,13 +28,55 @@
 		{{template "custom/extra_links" .}}
 
 		{{if not .IsSigned}}
-			<a class="item" target="_blank" href="https://docs.gitea.com">{{ctx.Locale.Tr "help"}}</a>
+			<div class="ui dropdown jump downward item">
+				<span class="flex-text-block">
+					{{ctx.Locale.Tr "help"}}
+					<span class="not-mobile flex-text-block">{{svg "octicon-triangle-down"}}</span>
+				</span>
+				<div class="menu">
+					<a class="item" target="_blank" rel="noopener noreferrer" href="https://github.com/AI4Tuffy/ourfruit/tree/main/docs">
+						{{svg "octicon-question"}} {{ctx.Locale.Tr "help"}}
+					</a>
+					{{if .EnableSwagger}}
+						<a class="item" href="{{AppSubUrl}}/api/swagger">
+							{{svg "octicon-code"}} API
+						</a>
+					{{end}}
+					<a class="item" href="{{AssetUrlPrefix}}/licenses.txt">
+						{{svg "octicon-law"}} {{ctx.Locale.Tr "licenses"}}
+					</a>
+					{{template "custom/extra_links_footer" .}}
+					{{template "base/navbar_about_meta" .}}
+				</div>
+			</div>
 		{{end}}
 	</div>
 
 	{{template "base/head_navbar_icons"}}
 
 	<div class="navbar-list navbar-right">
+		<div class="ui dropdown custom item navbar-icon-dropdown" id="navbar-theme-selector" data-tooltip-content="{{ctx.CurrentWebTheme.DisplayName}}" aria-label="{{ctx.Locale.Tr "settings.manage_themes"}}">
+			<span class="flex-text-block">
+				{{$themeIcon := "octicon-paintbrush"}}
+				{{if eq ctx.CurrentWebTheme.ColorScheme "dark"}}{{$themeIcon = "octicon-moon"}}
+				{{else if eq ctx.CurrentWebTheme.ColorScheme "light"}}{{$themeIcon = "octicon-sun"}}
+				{{else if eq ctx.CurrentWebTheme.ColorScheme "auto"}}{{$themeIcon = "gitea-eclipse"}}{{end}}
+				{{svg $themeIcon 16}}
+				<span class="only-mobile">{{ctx.CurrentWebTheme.DisplayName}}</span>
+			</span>
+			<div class="menu theme-menu left"></div>
+		</div>
+		<div class="ui dropdown jump downward item navbar-icon-dropdown" id="navbar-language-selector" data-tooltip-content="{{ctx.Locale.LangName}}" aria-label="{{ctx.Locale.Tr "settings.language"}}">
+			<span class="flex-text-block">
+				{{svg "octicon-globe" 16}}
+				<span class="only-mobile">{{ctx.Locale.LangName}}</span>
+			</span>
+			<div class="menu language-menu left">
+				{{range .AllLangs -}}
+				<a lang="{{.Lang}}" data-url="{{AppSubUrl}}/?lang={{.Lang}}" class="item {{if eq ctx.Locale.Lang .Lang}}selected{{end}}">{{.Name}}</a>
+				{{end -}}
+			</div>
+		</div>
 		{{if and .IsSigned .MustChangePassword}}
 			<div class="ui dropdown jump item" data-tooltip-content="{{ctx.Locale.Tr "user_profile_and_more"}}">
 				<span class="flex-text-block">
@@ -67,11 +107,6 @@
 					<a class="item" href="{{AppSubUrl}}/repo/create">
 						{{svg "octicon-plus"}} {{ctx.Locale.Tr "new_repo"}}
 					</a>
-					{{if not .DisableMigrations}}
-						<a class="item" href="{{AppSubUrl}}/repo/migrate">
-							{{svg "octicon-repo-push"}} {{ctx.Locale.Tr "new_migrate"}}
-						</a>
-					{{end}}
 					{{if .SignedUser.CanCreateOrganization}}
 					<a class="item" href="{{AppSubUrl}}/org/create">
 						{{svg "octicon-organization"}} {{ctx.Locale.Tr "new_org"}}
@@ -113,10 +148,21 @@
 						{{svg "octicon-tools"}}
 						{{ctx.Locale.Tr "your_settings"}}
 					</a>
-					<a class="item" target="_blank" href="https://docs.gitea.com">
+					<a class="item" target="_blank" rel="noopener noreferrer" href="https://github.com/AI4Tuffy/ourfruit/tree/main/docs">
 						{{svg "octicon-question"}}
 						{{ctx.Locale.Tr "help"}}
 					</a>
+					{{if .EnableSwagger}}
+						<a class="item" href="{{AppSubUrl}}/api/swagger">
+							{{svg "octicon-code"}}
+							API
+						</a>
+					{{end}}
+					<a class="item" href="{{AssetUrlPrefix}}/licenses.txt">
+						{{svg "octicon-law"}}
+						{{ctx.Locale.Tr "licenses"}}
+					</a>
+					{{template "custom/extra_links_footer" .}}
 					{{if .IsAdmin}}
 					<div class="divider"></div>
 					<a class="{{if .PageIsAdmin}}active {{end}}item" href="{{AppSubUrl}}/-/admin">
@@ -129,6 +175,7 @@
 						{{svg "octicon-sign-out"}}
 						{{ctx.Locale.Tr "sign_out"}}
 					</a>
+					{{template "base/navbar_about_meta" .}}
 				</div><!-- end content avatar menu -->
 			</div><!-- end dropdown avatar menu -->
 		{{else}}

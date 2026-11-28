@@ -1,51 +1,62 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{if .IsSigned}}{{ctx.Locale.Tr "dashboard"}}{{else}}{{ctx.Locale.Tr "home_title"}}{{end}}" class="page-content home">
-	<div class="tw-mb-8 tw-px-8">
-		<div class="center">
-			<img class="logo" width="220" height="220" src="{{AssetUrlPrefix}}/img/logo.svg" alt="{{ctx.Locale.Tr "logo"}}">
-			<div class="hero">
-				<h1 class="ui icon header title tw-text-balance">
-					{{AppName}}
-				</h1>
-				<h2 class="tw-text-balance">{{ctx.Locale.Tr "startpage.app_desc"}}</h2>
+<main aria-label="{{ctx.Locale.Tr "home_title"}}" class="page-content home">
+	<section class="home-hero">
+		<h1>{{AppName}}</h1>
+		<p class="home-hero-desc tw-text-balance">{{ctx.Locale.Tr "startpage.app_desc"}}</p>
+		<form class="home-search" action="{{AppSubUrl}}/explore/repos" method="get" role="search">
+			{{svg "octicon-search" 18}}
+			<input name="q" type="search" placeholder="{{ctx.Locale.Tr "home.search_papers"}}" aria-label="{{ctx.Locale.Tr "home.search_papers"}}">
+		</form>
+	</section>
+	<div class="ui container home-layout">
+		<section class="home-main">
+			{{template "base/alert" .}}
+			<div class="flex-left-right home-section-header">
+				<h2>{{ctx.Locale.Tr "home.latest_papers"}}</h2>
+				<a class="muted" href="{{AppSubUrl}}/explore/repos">{{ctx.Locale.Tr "home.view_all"}} {{svg "octicon-arrow-right" 14}}</a>
 			</div>
-		</div>
+			{{if .Repos}}
+				<div class="home-paper-list">{{template "shared/repo/list" .}}</div>
+			{{else}}
+				<p class="home-card muted">{{ctx.Locale.Tr "home.no_papers"}}</p>
+			{{end}}
+		</section>
+		<aside class="home-side">
+			<div class="home-card">
+				<h3>{{ctx.Locale.Tr "home.publish_title"}}</h3>
+				<p class="muted">{{ctx.Locale.Tr "home.publish_desc"}}</p>
+				{{if .IsSigned}}
+					<a class="ui primary small button" href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus"}} {{ctx.Locale.Tr "home.new_paper"}}</a>
+				{{else if .ShowRegistrationButton}}
+					<a class="ui primary small button" href="{{AppSubUrl}}/user/sign_up">{{ctx.Locale.Tr "register"}}</a>
+				{{else}}
+					<a class="ui small button" href="{{AppSubUrl}}/user/login">{{ctx.Locale.Tr "sign_in"}}</a>
+				{{end}}
+			</div>
+			{{if .MostCitedPapers}}
+				<div class="home-card">
+					<h3>{{ctx.Locale.Tr "home.most_cited"}}</h3>
+					<ol class="home-ranked">
+						{{range $paper := .MostCitedPapers}}
+							<li>
+								<a href="{{$paper.Repo.Link}}">{{$paper.Title}}</a>
+								<a class="muted tw-text-sm" href="{{$paper.Repo.Link}}/citations">{{ctx.Locale.Tr "home.cited_count" $paper.Count}}</a>
+							</li>
+						{{end}}
+					</ol>
+				</div>
+			{{end}}
+			{{if .PaperTopics}}
+				<div class="home-card">
+					<h3>{{ctx.Locale.Tr "home.popular_topics"}}</h3>
+					<div class="label-list">
+						{{range $topic := .PaperTopics}}
+							<a class="ui label" href="{{AppSubUrl}}/explore/repos?q={{QueryEscape $topic}}&topic=1">{{$topic}}</a>
+						{{end}}
+					</div>
+				</div>
+			{{end}}
+		</aside>
 	</div>
-	<div class="ui stackable middle very relaxed page grid">
-		<div class="eight wide center column">
-			<h1 class="hero ui icon header">
-				{{svg "octicon-flame"}} {{ctx.Locale.Tr "startpage.install"}}
-			</h1>
-			<p class="large tw-text-balance">
-				{{ctx.Locale.Tr "startpage.install_desc" "https://github.com/AI4Tuffy/ourfruit/blob/main/docs/build-source.md" "https://github.com/AI4Tuffy/ourfruit/tree/main/docker" "https://github.com/AI4Tuffy/ourfruit/tree/main/snap"}}
-			</p>
-		</div>
-		<div class="eight wide center column">
-			<h1 class="hero ui icon header">
-				{{svg "octicon-device-desktop"}} {{ctx.Locale.Tr "startpage.platform"}}
-			</h1>
-			<p class="large tw-text-balance">
-				{{ctx.Locale.Tr "startpage.platform_desc" "https://go.dev/"}}
-			</p>
-		</div>
-	</div>
-	<div class="ui stackable middle very relaxed page grid">
-		<div class="eight wide center column">
-			<h1 class="hero ui icon header">
-				{{svg "octicon-rocket"}} {{ctx.Locale.Tr "startpage.lightweight"}}
-			</h1>
-			<p class="large tw-text-balance">
-				{{ctx.Locale.Tr "startpage.lightweight_desc"}}
-			</p>
-		</div>
-		<div class="eight wide center column">
-			<h1 class="hero ui icon header">
-				{{svg "octicon-code"}} {{ctx.Locale.Tr "startpage.license"}}
-			</h1>
-			<p class="large tw-text-balance">
-				{{ctx.Locale.Tr "startpage.license_desc" "https://github.com/AI4Tuffy/ourfruit" "ourfruit" "https://github.com/AI4Tuffy/ourfruit"}}
-			</p>
-		</div>
-	</div>
-</div>
+</main>
 {{template "base/footer" .}}
