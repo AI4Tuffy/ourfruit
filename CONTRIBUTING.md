@@ -1,294 +1,121 @@
-# Contribution Guidelines
+# 贡献指南
 
-This document explains how to contribute changes to the Gitea project. Topic-specific guides live in separate files so the essentials are easier to find.
+欢迎参与 **ourfruit** 的开发与完善！各项专题文档已拆分在 `docs/` 目录下，方便快速查阅：
 
-| Topic                  | Document                                                         |
-|:-----------------------|:-----------------------------------------------------------------|
-| Setup and requirements | [docs/build-setup.md](docs/build-setup.md)                       |
-| Development workflow   | [docs/development.md](docs/development.md)                       |
-| Build from source      | [docs/build-source.md](docs/build-source.md)                     |
-| Running the tests      | [docs/testing.md](docs/testing.md)                               |
-| Frontend guidelines    | [docs/guidelines-frontend.md](docs/guidelines-frontend.md)       |
-| Backend guidelines     | [docs/guidelines-backend.md](docs/guidelines-backend.md)         |
-| Refactoring            | [docs/guidelines-refactoring.md](docs/guidelines-refactoring.md) |
-| Community Governance   | [docs/community-governance.md](docs/community-governance.md)     |
-| Release management     | [docs/release-management.md](docs/release-management.md)         |
+| 主题 | 文档 |
+| --- | --- |
+| 文档总览 | [docs/README.md](docs/README.md) |
+| 开发环境准备 | [docs/dev/setup.md](docs/dev/setup.md) |
+| 日常开发工作流 | [docs/dev/workflow.md](docs/dev/workflow.md) |
+| 源码部署与迁移 | [docs/guide/deployment.md](docs/guide/deployment.md) |
+| 运行测试 | [docs/dev/testing.md](docs/dev/testing.md) |
+| 后端开发规范 | [docs/dev/backend.md](docs/dev/backend.md) |
+| 前端开发规范 | [docs/dev/frontend.md](docs/dev/frontend.md) |
+| 代码重构规范 | [docs/dev/refactoring.md](docs/dev/refactoring.md) |
+| 版本发布与分支管理 | [docs/dev/release.md](docs/dev/release.md) |
+| 论文平台设计 | [docs/design/paper-platform.md](docs/design/paper-platform.md) |
 
-<details><summary>Table of Contents</summary>
+## 安全漏洞报告
 
-- [Contribution Guidelines](#contribution-guidelines)
-  - [Introduction](#introduction)
-  - [AI Contribution Policy](#ai-contribution-policy)
-  - [Issues](#issues)
-    - [How to report issues](#how-to-report-issues)
-    - [Types of issues](#types-of-issues)
-    - [Discuss your design before the implementation](#discuss-your-design-before-the-implementation)
-    - [Issue locking](#issue-locking)
-  - [Building Gitea](#building-gitea)
-  - [Styleguide](#styleguide)
-  - [Copyright](#copyright)
-  - [Testing](#testing)
-  - [Translation](#translation)
-  - [Code review](#code-review)
-    - [Pull request format](#pull-request-format)
-    - [PR title and summary](#pr-title-and-summary)
-    - [Breaking PRs](#breaking-prs)
-      - [What is a breaking PR?](#what-is-a-breaking-pr)
-      - [How to handle breaking PRs?](#how-to-handle-breaking-prs)
-    - [Maintaining open PRs](#maintaining-open-prs)
-    - [Reviewing PRs](#reviewing-prs)
-      - [For PR authors](#for-pr-authors)
-  - [Documentation](#documentation)
-  - [Developer Certificate of Origin (DCO)](#developer-certificate-of-origin-dco)
+如发现安全漏洞或敏感数据泄露风险，请勿在公开 Issue 中披露，请按照 [安全说明](SECURITY.md) 私下报告。
 
-</details>
+## AI 辅助贡献规范
 
-## Introduction
+我们欢迎借助 AI 工具参与贡献，但提交者必须对提交内容负全责并如实披露：
 
-It assumes you have followed the [installation instructions](https://docs.gitea.com/category/installation). \
-To report security issues, follow the [private reporting guidelines](SECURITY.md).
+1. 在提交评审前仔细审查 AI 生成的代码，确保完全理解并能解释、修改其中的设计。
+2. 手动验证改动效果，并按要求补充自动化测试。
+3. 在提交信息或 PR 描述中清楚注明 AI 辅助信息（使用 `Assisted-by: AGENT_NAME:MODEL_VERSION` 尾注，参见 [AGENTS.md](AGENTS.md)）。
+4. 讨论和回复评审意见时保持简洁准确，不要直接用未经人工校验的 AI 模板回复敷衍评审。
 
-For configuring IDEs for Gitea development, see the [IDE setup notes](docs/development.md#ide-configuration) and the [contributed configurations](contrib/development/).
+## 提交 Issue 与设计讨论
 
-## AI Contribution Policy
+### 报告问题
 
-Contributions made with the assistance of AI tools are welcome, but contributors must use them responsibly and disclose that use clearly.
+提交前请先在 Issue 列表搜索确认没有重复问题；如未找到，请 [新建 Issue](https://github.com/AI4Tuffy/ourfruit/issues/new)，尽量提供清晰、可复现的最小步骤和运行环境信息。
 
-1. Review AI-generated code closely before marking a pull request ready for review.
-2. Manually test the changes and add appropriate automated tests where feasible.
-3. Only use AI to assist in contributions that you understand well enough to explain, defend, and revise yourself during review.
-4. Disclose AI-assisted content clearly.
-5. Do not rely solely on AI to generate replies or engage in discussions.
-   Ensure your responses are concise, accurate, and thoughtful, avoiding generic or low-quality AI-generated content.
-6. AI may be used to help draft issues and pull requests, but contributors remain responsible for the accuracy, completeness, and intent of what they submit.
+### 常见 Issue 类型
 
-Collaborators and maintainers reserve the right to close pull requests and issues that do not disclose AI assistance, that appear to be low-quality AI-generated content, or where the contributor cannot explain or defend the proposed changes themselves.
+- `bug`：前端或后端出现非预期行为
+- `feature`：全新功能（需先说清楚使用场景与交互预期）
+- `enhancement`：现有功能或体验优化
+- `refactoring`：结构整理与可维护性重构
 
-We welcome new contributors, but cannot sustain the effort of supporting contributors who primarily defer to AI rather than engaging substantively with the review process.
+### 大型改动先讨论设计
 
-## Issues
+如果你准备开发较大的新功能或调整核心流程，请先在 Issue 中讨论方案，避免实现后因方向冲突而返工。Pull Request 应聚焦具体改动本身，而非从零开始的架构争论。
 
-### How to report issues
+### 已关闭的 Issue / PR
 
-Please search the issues on the issue tracker with a variety of related keywords to ensure that your issue has not already been reported.
+不建议在已关闭或已合并的 Issue/PR 下继续展开新话题；如有新需求或后续问题，请新建 Issue 并引用原链接。
 
-If your issue has not been reported yet, [open an issue](https://github.com/AI4Tuffy/ourfruit/issues/new)
-and answer the questions so we can understand and reproduce the problematic behavior. \
-Please write clear and concise instructions so that we can reproduce the behavior — even if it seems obvious. \
-The more detailed and specific you are, the faster we can fix the issue. \
-It is really helpful if you can reproduce your problem on a site running on the latest commits, i.e. <https://demo.gitea.com>, as perhaps your problem has already been fixed on a current version. \
-Please follow the guidelines described in [How to Report Bugs Effectively](http://www.chiark.greenend.org.uk/~sgtatham/bugs.html) for your report.
+## 构建、格式化与测试
 
-Please be kind—remember that Gitea comes at no cost to you, and you're getting free help.
+- 开发环境准备见 [docs/dev/setup.md](docs/dev/setup.md)，日常构建与 IDE 配置见 [docs/dev/workflow.md](docs/dev/workflow.md)。
+- 提交前务必执行 `make fmt` 格式化代码，并运行相关 lint（`make lint` 或 `make lint-backend` / `make lint-frontend`）及测试（详见 [docs/dev/testing.md](docs/dev/testing.md)）。
 
-### Types of issues
+## 版权声明
 
-Typically, issues fall in one of the following categories:
+新增的 `.go` 源文件需在文件头包含合规的版权与开源协议声明（年份请写当前年份）：
 
-- `bug`: Something in the frontend or backend behaves unexpectedly
-- `security issue`: bug that has serious implications such as leaking another users data. Please do not file such issues on the public tracker and send a mail to security@gitea.io instead
-- `feature`: Completely new functionality. You should describe this feature in enough detail that anyone who reads the issue can understand how it is supposed to be implemented
-- `enhancement`: An existing feature should get an upgrade
-- `refactoring`: Parts of the code base don't conform with other parts and should be changed to improve Gitea's maintainability
-
-### Discuss your design before the implementation
-
-We welcome submissions. \
-If you want to change or add something, please let everyone know what you're working on — [file an issue](https://github.com/AI4Tuffy/ourfruit/issues/new) or comment on an existing one before starting your work!
-
-Significant changes such as new features must go through the change proposal process before they can be accepted. \
-This is mainly to save yourself the trouble of implementing it, only to find out that your proposed implementation has some potential problems. \
-Furthermore, this process gives everyone a chance to validate the design, helps prevent duplication of effort, and ensures that the idea fits inside
-the goals for the project and tools.
-
-Pull requests should not be the place for architecture discussions.
-
-### Issue locking
-
-Commenting on closed or merged issues/PRs is strongly discouraged.
-Such comments will likely be overlooked as some collaborators and maintainers may not view notifications on closed issues, thinking that the item is resolved.
-As such, commenting on closed/merged issues/PRs may be disabled prior to the scheduled auto-locking if a discussion starts or if unrelated comments are posted.
-If further discussion is needed, we encourage you to open a new issue instead and we recommend linking to the issue/PR in question for context.
-
-## Building Gitea
-
-See [docs/build-setup.md](docs/build-setup.md) for prerequisites and [docs/development.md](docs/development.md)
-for building Gitea and the development workflow.
-
-## Styleguide
-
-You should always run `make fmt` before committing to conform to Gitea's styleguide.
-
-## Copyright
-
-New code files that you contribute should use the standard copyright header:
-
-```
-// Copyright <current year> The Gitea Authors. All rights reserved.
+```go
+// Copyright <当前年份> The ourfruit Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 ```
 
-Afterwards, copyright should only be modified when the copyright author changes.
+已有文件的版权头在非作者变更时无需修改。
 
-## Testing
+## 多语言文案
 
-Before submitting a pull request, run the linters (`make lint`, or the scoped `make lint-backend` / `make lint-frontend`) and the tests to make sure your changes don't cause a regression elsewhere. See [docs/testing.md](docs/testing.md) for how to run the unit, integration, end-to-end, and migration tests.
+仓库内仅维护英文源文案文件 [`options/locale/locale_en-US.json`](options/locale/locale_en-US.json)，其他语言文案由同步流程更新，请勿在常规功能 PR 中手工批量修改其他语言文件（除非明确要求同步翻译）。
 
-## Translation
+## Pull Request 规范
 
-All translation work happens on [Crowdin](https://translate.gitea.com).
-The only translation that is maintained in this repository is [the English translation](https://github.com/AI4Tuffy/ourfruit/blob/main/options/locale/locale_en-US.json).
-It is synced regularly with Crowdin. \
-Other locales on main branch **should not** be updated manually as they will be overwritten with each sync. \
-Once a language has reached a **satisfactory percentage** of translated keys (~25%), it will be synced back into this repo and included in the next released version.
+### 保持 PR 聚焦与小粒度
 
-The tool `go run build/backport-locale.go` can be used to backport locales from the main branch to release branches that were missed.
+- **小步提交**：一次只解决一个明确问题，避免把无关的顺手重构或格式清理混入功能 PR。
+- **允许维护者编辑**：开启允许维护者向 PR 分支推送修改的选项，方便协助收尾合并。
 
-## Code review
+### 标题格式与描述
 
-How labels, milestones, and the merge queue work is documented in [docs/community-governance.md](docs/community-governance.md).
-
-### Pull request format
-
-Please try to make your pull request easy to review for us. \
-For that, please read the [*Best Practices for Faster Reviews*](https://github.com/kubernetes/community/blob/261cb0fd089b64002c91e8eddceebf032462ccd6/contributors/guide/pull-requests.md#best-practices-for-faster-reviews) guide. \
-It has lots of useful tips for any project you may want to contribute to. \
-Some of the key points:
-
-- Make small pull requests. \
-  The smaller, the faster to review and the more likely it will be merged soon.
-- Don't make changes unrelated to your PR. \
-  Maybe there are typos on some comments, maybe refactoring would be welcome on a function... \
-  but if that is not related to your PR, please make *another* PR for that.
-- Split big pull requests into multiple small ones. \
-  An incremental change will be faster to review than a huge PR.
-- Allow edits by maintainers. This way, the maintainers will take care of merging the PR later on instead of you.
-
-### PR title and summary
-
-In the PR title, describe the problem you are fixing, not how you are fixing it. \
-Use the first comment as a summary of your PR. \
-In the PR summary, you can describe exactly how you are fixing this problem.
-
-PR titles must follow the [Conventional Commits](https://www.conventionalcommits.org/) format, because PRs are squash-merged and the PR title becomes the resulting commit message and release notes entry:
+PR 标题须遵循 [Conventional Commits](https://www.conventionalcommits.org/)（同时支持 ourfruit/Gitea 的 `enhance` 类型），格式为：
 
 ```text
 type(scope)!: subject
 ```
 
-The scope in parentheses is optional. A `!` immediately before the colon marks a [breaking change](https://www.conventionalcommits.org/en/v1.0.0/#summary): either `type!:` or `type(scope)!:` (not `type!(scope):`). Do not mark `build`, `chore`, `ci`, `docs`, `style`, or `test` as breaking.
+常用 `type` 包括：
 
-Use one of these types:
+- `feat`：重要的用户可见新功能
+- `enhance`：小幅用户可见优化（文案、样式微调、交互改进等）
+- `fix`：缺陷修复、安全修复或体验修正
+- `docs`：仅文档更新
+- `refactor`：不改变外部行为的代码重构
+- `perf`：性能优化
+- `test`：补充或修正测试
+- `build` / `ci` / `chore` / `style` / `revert`：构建、CI、杂项、格式或回滚（勿与 `!` 破坏性标记连用）
 
-- `build`: Changes affecting the build system, packaging, or external dependencies
-- `ci`: Changes to CI/CD configuration files and scripts
-- `chore`: Maintenance changes that do not affect production code or should not appear in the changelog
-- `docs`: Documentation-only changes
-- `feat`: A larger user-facing feature, improvement, or new functionality
-- `enhance`: Small or trivial user-facing improvements or UX polish (for example wording changes, color adjustments, spacing or padding tweaks, placeholders, small UI behavior improvements)
-- `fix`: A bug fix, UX correction, or security-related dependency update
-- `perf`: Performance improvements (speed, memory, scalability)
-- `refactor`: A code change that neither fixes a bug nor adds a feature
-- `revert`: Reverts a previous change
-- `style`: Formatting or style-only changes that do not affect code behavior (for example lint-driven edits)
-- `test`: Adding or correcting tests
+PR 描述应简洁说明**改了什么与为什么这样改**：
 
-Examples:
+- 涉及界面改动时，需提供深色主题下的改前/改后对比截图。
+- 如关联关闭 Issue，在描述末尾使用完整链接或标准关键字（如 `Fixes https://github.com/AI4Tuffy/ourfruit/issues/123`）。
 
-```text
-fix(web): prevent avatar upload crash on empty file
-feat(api): add pagination to repo hooks list
-enhance(repo): improve diff toolbar spacing
-ci(workflows): lint PR titles in CI
-```
+### 破坏性变更（Breaking PRs）
 
-Keep this summary up-to-date as the PR evolves. \
-If your PR changes the UI, you must add **after** screenshots in the PR summary. \
-If you are not implementing a new feature, you should also post **before** screenshots for comparison.
-
-If you are implementing a new feature, your PR will only be merged if your screenshots are up to date.\
-Furthermore, feature PRs will only be merged if their summary contains a clear usage description (understandable for users) and testing description (understandable for reviewers).
-You should strive to combine both into a single description.
-
-Another requirement for merging PRs is that the PR is labeled correctly.\
-However, this is not your job as a contributor, but the job of the person merging your PR.\
-If you think that your PR was labeled incorrectly, or notice that it was merged without labels, please let us know.
-
-For pull requests that use a valid Conventional Commits title, CI automatically applies a matching `type/…` label when the title prefix is `feat`, `enhance`, `fix`, `docs`, or `test` (for example `enhance(web): …` receives `type/enhancement`).\
-That label is kept in sync with the PR title when the title is edited.\
-Other title prefixes do not get an automatic `type/…` label; the maintainer who merges still assigns the correct labels (including `type/…` when needed) for changelog and backport decisions.
-
-If your PR closes some issues, you must note that in a way that both GitHub and Gitea understand, i.e. by appending a paragraph like
-
-```text
-Fixes/Closes/Resolves #<ISSUE_NR_X>.
-Fixes/Closes/Resolves #<ISSUE_NR_Y>.
-```
-
-to your summary. \
-Each issue that will be closed must stand on a separate line.
-
-### Breaking PRs
-
-#### What is a breaking PR?
-
-A PR is breaking if it meets one of the following criteria:
-
-- It changes API output in an incompatible way for existing users
-- It removes a setting that an admin could previously set (i.e. via `app.ini`)
-- An admin must do something manually to restore the old behavior
-
-In particular, this means that adding new settings is not breaking.\
-Changing the default value of a setting or replacing the setting with another one is breaking, however.
-
-#### How to handle breaking PRs?
-
-If your PR has a breaking change, you must add two things to the summary of your PR:
-
-1. A reasoning why this breaking change is necessary
-2. A `BREAKING` section explaining in simple terms (understandable for a typical user) how this PR affects users and how to mitigate these changes. This section can look for example like
+若改动会导致不兼容的 API 输出变更、移除现有配置项或改变既有默认值导致需要人工干预，必须在 PR 描述中说明原因，并增加醒目章节说明影响与迁移方式：
 
 ```md
 ## :warning: BREAKING :warning:
 ```
 
-Breaking PRs will not be merged as long as not both of these requirements are met.
+### 维护已开启的 PR
 
-### Maintaining open PRs
+进入评审后请通过**追加新 commit** 来响应评审意见，不要强行 rebase 或 squash 改写评审过程中的历史，以免评审人难以查看增量 diff。合并时仓库会统一处理提交历史。
 
-Code review starts when you open a non-draft PR or move a draft out of draft state. After that, do not rebase or squash your branch; it makes new changes harder to review.
+## 文档更新
 
-Merge the base branch into yours only when you need to, for example because of conflicting changes elsewhere. That limits unnecessary CI runs.
+若改动影响了用户使用方式、CLI、API 或配置项，请在同一 PR 或配套 PR 中同步更新 [`docs/`](docs/README.md) 下的对应中文文档。
 
-Every PR is squash-merged, so merge commits on your branch do not matter for final history. The squash produces a single commit; maintainers follow the [commit message format](docs/community-governance.md#commit-messages) in the governance guide.
+## 开发者原创声明（DCO）
 
-### Reviewing PRs
-
-Collaborators and maintainers are encouraged to review pull requests in areas where they have expertise or particular interest.
-
-#### For PR authors
-
-- **Response**: When answering reviewer questions, use real-world cases or examples and avoid speculation.
-- **Discussion**: A discussion is always welcome and should be used to clarify the changes and the intent of the PR.
-- **Help**: If you need help with the PR or comments are unclear, ask for clarification.
-
-Guidance for reviewers, the merge queue, and the squash commit message format is in [docs/community-governance.md](docs/community-governance.md).
-
-## Documentation
-
-If you add a new feature or change an existing aspect of Gitea, the documentation for that feature must be created or updated in another PR at [https://gitea.com/gitea/docs](https://gitea.com/gitea/docs).
-**The docs directory on main repository will be removed at some time. We will have a yaml file to store configuration file's meta data. After that completed, configuration documentation should be in the main repository.**
-
-## Developer Certificate of Origin (DCO)
-
-We consider the act of contributing to the code by submitting a Pull Request as the "Sign off" or agreement to the certifications and terms of the [DCO](DCO) and [MIT license](LICENSE). \
-No further action is required. \
-You can also decide to sign off your commits by adding the following line at the end of your commit messages:
-
-```
-Signed-off-by: Joe Smith <joe.smith@email.com>
-```
-
-If you set the `user.name` and `user.email` Git config options, you can add the line to the end of your commits automatically with `git commit -s`.
-
-We assume in good faith that the information you provide is legally binding.
+向本仓库提交 Pull Request 即表示你同意遵守 [DCO](DCO) 与 [MIT 许可证](LICENSE) 条款。如希望显式签名，可在提交时使用 `git commit -s` 添加 `Signed-off-by:` 行。
