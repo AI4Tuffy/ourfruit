@@ -50,43 +50,6 @@ func repoNames(repos []api.Repository) []string {
 func TestAPIPublicOnlyReadEndpoints(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 
-	t.Run("RepoByID", func(t *testing.T) {
-		token := getUserToken(t, "user2", auth_model.AccessTokenScopeReadRepository, auth_model.AccessTokenScopePublicOnly)
-		req := NewRequest(t, "GET", "/api/v1/repositories/1").
-			AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusOK)
-
-		req = NewRequest(t, "GET", "/api/v1/repositories/2").
-			AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusNotFound)
-	})
-
-	t.Run("ActivityFeeds", func(t *testing.T) {
-		var activities []api.Activity
-		for _, testCase := range []struct {
-			url         string
-			scope       auth_model.AccessTokenScope
-			tokenOwners []string
-		}{
-			{"/api/v1/users/user2/activities/feeds", auth_model.AccessTokenScopeReadUser, []string{"user2", "user1"}},
-			{"/api/v1/orgs/org3/activities/feeds", auth_model.AccessTokenScopeReadOrganization, []string{"user2"}},
-		} {
-			token := getUserToken(t, "user2", testCase.scope)
-			req := NewRequest(t, "GET", testCase.url).AddTokenAuth(token)
-			resp := MakeRequest(t, req, http.StatusOK)
-			DecodeJSON(t, resp, &activities)
-			assert.NotEmpty(t, activities)
-
-			for _, tokenOwner := range testCase.tokenOwners {
-				publicToken := getUserToken(t, tokenOwner, testCase.scope, auth_model.AccessTokenScopePublicOnly)
-				req = NewRequest(t, "GET", testCase.url).AddTokenAuth(publicToken)
-				resp = MakeRequest(t, req, http.StatusOK)
-				DecodeJSON(t, resp, &activities)
-				assertPublicActivitiesOnly(t, activities)
-			}
-		}
-	})
-
 	t.Run("OrgMembership", func(t *testing.T) {
 		// user2 is a member of the private org private_org35
 		org := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "private_org35"})
@@ -145,17 +108,6 @@ func TestAPITeamReposPublicOnly(t *testing.T) {
 	MakeRequest(t, req, http.StatusOK)
 	req = NewRequestf(t, "GET", "/api/v1/teams/%d/repos/%s", team.ID, privateRepo.FullName()).AddTokenAuth(publicToken)
 	MakeRequest(t, req, http.StatusNotFound)
-}
-
-func assertPublicActivitiesOnly(t *testing.T, activities []api.Activity) {
-	t.Helper()
-
-	for _, activity := range activities {
-		assert.False(t, activity.IsPrivate)
-		if activity.Repo != nil {
-			assert.False(t, activity.Repo.Private)
-		}
-	}
 }
 
 // TestAPIRepoLimitedOwnerPublicOnly ensures a public-only token cannot reach a public repo

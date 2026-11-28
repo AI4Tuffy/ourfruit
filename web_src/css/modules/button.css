@@ -362,7 +362,7 @@ It needs some tricks to tweak the left/right borders with active state */
   border-left-color: transparent;
 }
 
-/* TODO: these "tw-hidden" selectors are only used by "blame.tmpl" buttons: Raw/Normal View/History/Unescape, need to be refactored to a clear solution later */
+/* the "tw-hidden" selectors keep borders right when the file view hides its unescape/escape button */
 .ui.buttons .button:first-child,
 .ui.buttons .button.tw-hidden:first-child + .button {
   border-left: 1px solid var(--color-light-border);

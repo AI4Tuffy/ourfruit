@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -26,7 +25,6 @@ import (
 func TestSignup(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	defer test.MockVariableValue(&setting.Service.EnableCaptcha, false)()
-	defer test.MockVariableValue(&setting.Audit.RecordOutput, setting.AuditRecordOutputDatabase)()
 
 	req := NewRequestWithValues(t, "POST", "/user/sign_up", map[string]string{
 		"user_name": "exampleUser",
@@ -35,7 +33,6 @@ func TestSignup(t *testing.T) {
 		"retype":    "examplePassword!1",
 	})
 	MakeRequest(t, req, http.StatusSeeOther)
-	unittest.AssertExistsAndLoadBean(t, &audit_model.Event{Action: audit_model.UserCreate, ActorName: "exampleUser", ScopeName: "exampleUser"})
 
 	// should be able to view new user's page
 	req = NewRequest(t, "GET", "/exampleUser")
@@ -128,7 +125,6 @@ func TestSignupEmailValidation(t *testing.T) {
 func TestSignupEmailActive(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	defer test.MockVariableValue(&setting.Service.RegisterEmailConfirm, true)()
-	defer test.MockVariableValue(&setting.Audit.RecordOutput, setting.AuditRecordOutputDatabase)()
 
 	// try to sign up and send the activation email
 	req := NewRequestWithValues(t, "POST", "/user/sign_up", map[string]string{
@@ -156,7 +152,6 @@ func TestSignupEmailActive(t *testing.T) {
 	email := unittest.AssertExistsAndLoadBean(t, &user_model.EmailAddress{Email: "email-changed@example.com"})
 	assert.False(t, email.IsActivated)
 	assert.True(t, email.IsPrimary)
-	unittest.AssertExistsAndLoadBean(t, &audit_model.Event{Action: audit_model.UserEmailPrimaryChange, ScopeID: user.ID})
 
 	// generate an activation code from lower-cased email
 	activationCode := user_model.GenerateUserTimeLimitCode(&user_model.TimeLimitCodeOptions{Purpose: user_model.TimeLimitCodeActivateAccount}, user)
@@ -189,5 +184,4 @@ func TestSignupEmailActive(t *testing.T) {
 	assert.Equal(t, "/", test.RedirectURL(resp))
 	user = unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "Test-User-1"})
 	assert.True(t, user.IsActive)
-	unittest.AssertExistsAndLoadBean(t, &audit_model.Event{Action: audit_model.UserActive, ScopeID: user.ID, ActorID: user.ID})
 }

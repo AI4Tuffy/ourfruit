@@ -11,11 +11,6 @@
 				<div class="ui small label">{{.RepoCount}}</div>
 			{{end}}
 		</a>
-		{{if and .IsRepoIndexerEnabled (or .ContextUser.IsIndividual .CanReadCode)}}
-			<a href="{{.ContextUser.HomeLink}}/-/code" class="{{if .IsCodePage}}active {{end}}item">
-				{{svg "octicon-code"}} {{ctx.Locale.Tr "user.code"}}
-			</a>
-		{{end}}
 		{{if .ContextUser.IsIndividual}}
 			<a class="{{if eq .TabName "activity"}}active {{end}}item" href="{{.ContextUser.HomeLink}}?tab=activity">
 				{{svg "octicon-rss"}} {{ctx.Locale.Tr "user.activity"}}

@@ -10,7 +10,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
-func BasicEntryIconName(entry *EntryInfo) string {
+func EntryIconName(entry *EntryInfo) string {
 	svgName := "octicon-file"
 	switch {
 	case entry.EntryMode.IsLink():
@@ -26,6 +26,6 @@ func BasicEntryIconName(entry *EntryInfo) string {
 	return svgName
 }
 
-func BasicEntryIconHTML(entry *EntryInfo) template.HTML {
-	return svg.RenderHTML(BasicEntryIconName(entry))
+func RenderEntryIconHTML(entry *EntryInfo) template.HTML {
+	return svg.RenderHTML(EntryIconName(entry))
 }

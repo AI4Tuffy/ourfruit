@@ -59,25 +59,20 @@ func init() {
 // * url:     the swagger document URL
 
 // APIError is error format response
-// swagger:response error
 type APIError struct {
 	Message string `json:"message"`
-	URL     string `json:"url"`
 }
 
 // APIEmpty is an empty response
-// swagger:response empty
 type APIEmpty struct{}
 
 // APIString is a string response
-// swagger:response string
 type APIString string
 
 // APIErrorNotFound handles 404s for APIContext
 func (ctx *APIContext) APIErrorNotFound(msg ...string) {
 	ctx.JSON(http.StatusNotFound, APIError{
 		Message: util.OptionalArg(msg, "not found"),
-		URL:     setting.API.SwaggerURL,
 	})
 }
 
@@ -99,7 +94,6 @@ func (ctx *APIContext) apiError(skip, status int, msg string) {
 
 	ctx.JSON(status, APIError{
 		Message: message,
-		URL:     setting.API.SwaggerURL,
 	})
 }
 

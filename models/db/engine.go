@@ -11,9 +11,7 @@ import (
 	"reflect"
 	"strings"
 
-	_ "github.com/go-sql-driver/mysql"  // Needed for the MySQL driver
-	_ "github.com/lib/pq"               // Needed for the Postgresql driver
-	_ "github.com/microsoft/go-mssqldb" // Needed for the MSSQL driver
+	_ "github.com/lib/pq" // Needed for the Postgresql driver
 
 	"xorm.io/xorm"
 	"xorm.io/xorm/core"
@@ -169,18 +167,6 @@ func MaxBatchInsertSize(bean any) int {
 // IsTableNotEmpty returns true if table has at least one record
 func IsTableNotEmpty(beanOrTableName any) (bool, error) {
 	return xormEngine.Table(beanOrTableName).Exist()
-}
-
-// DeleteAllRecords will delete all the records of this table
-func DeleteAllRecords(tableName string) error {
-	_, err := xormEngine.Exec("DELETE FROM " + tableName)
-	return err
-}
-
-// GetMaxID will return max id of the table
-func GetMaxID(beanOrTableName any) (maxID int64, err error) {
-	_, err = xormEngine.Select("MAX(id)").Table(beanOrTableName).Get(&maxID)
-	return maxID, err
 }
 
 func SetLogSQL(ctx context.Context, on bool) {

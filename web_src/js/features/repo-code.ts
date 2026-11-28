@@ -18,7 +18,6 @@ function selectRange(range: string): Element | null {
 
   const refInNewIssue = document.querySelector('a.ref-in-new-issue');
   const copyPermalink = document.querySelector('button.copy-line-permalink');
-  const viewGitBlame = document.querySelector('a.view_git_blame');
 
   const updateIssueHref = function (anchor: string) {
     if (!refInNewIssue) return;
@@ -26,16 +25,6 @@ function selectRange(range: string): Element | null {
     const urlParamBodyLink = refInNewIssue.getAttribute('data-url-param-body-link')!;
     const issueContent = `${urlParamBodyLink}#${anchor}`; // the default content for issue body
     refInNewIssue.setAttribute('href', `${urlIssueNew}?body=${encodeURIComponent(issueContent)}`);
-  };
-
-  const updateViewGitBlameFragment = function (anchor: string) {
-    if (!viewGitBlame) return;
-    let href = viewGitBlame.getAttribute('href')!;
-    href = href.replace(/#L\d+$|#L\d+-L\d+$/, '');
-    if (anchor.length !== 0) {
-      href += `#${anchor}`;
-    }
-    viewGitBlame.setAttribute('href', href);
   };
 
   const updateCopyPermalinkUrl = function (anchor: string) {
@@ -67,7 +56,6 @@ function selectRange(range: string): Element | null {
   }
   changeHash(`#${range}`);
   updateIssueHref(range);
-  updateViewGitBlameFragment(range);
   updateCopyPermalinkUrl(range);
   return first;
 }
@@ -110,13 +98,13 @@ function showLineButton() {
 }
 
 export function initRepoCodeView() {
-  // When viewing a file or blame, there is always a ".file-view" element,
+  // When viewing a file, there is always a ".file-view" element,
   // but the ".code-view" class is only present when viewing the "code" of a file; it is not present when viewing a PDF file.
   // Since the ".file-view" will be dynamically reloaded when navigating via the left file tree (eg: view a PDF file, then view a source code file, etc.)
   // the "code-view" related event listeners should always be added when the current page contains ".file-view" element.
   if (!document.querySelector('.repo-view-container .file-view')) return;
 
-  // "file code view" and "blame" pages need this "line number button" feature
+  // the file code view needs this "line number button" feature
   let selRangeStart: string | undefined;
   addDelegatedEventListener(document, 'click', '.code-view .lines-num span', (el: HTMLElement, e: KeyboardEvent) => {
     if (!selRangeStart || !e.shiftKey) {

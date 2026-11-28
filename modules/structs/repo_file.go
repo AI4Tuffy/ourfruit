@@ -129,11 +129,9 @@ type ContentsResponse struct {
 	SHA string `json:"sha"`
 
 	// LastCommitSHA is the SHA of the last commit that affected this file
-	LastCommitSHA *string `json:"last_commit_sha,omitempty"`
-	// swagger:strfmt date-time
+	LastCommitSHA     *string    `json:"last_commit_sha,omitempty"`
 	LastCommitterDate *time.Time `json:"last_committer_date,omitempty"`
-	// swagger:strfmt date-time
-	LastAuthorDate *time.Time `json:"last_author_date,omitempty"`
+	LastAuthorDate    *time.Time `json:"last_author_date,omitempty"`
 	// LastCommitMessage is the message of the last commit that affected this file
 	LastCommitMessage *string `json:"last_commit_message,omitempty"`
 

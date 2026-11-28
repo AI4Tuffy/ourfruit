@@ -10,7 +10,6 @@ import (
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	admin_model "github.com/AI4Tuffy/ourfruit/models/admin"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
@@ -20,13 +19,11 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	system_model "github.com/AI4Tuffy/ourfruit/models/system"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/models/webhook"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
 	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 
 	"xorm.io/builder"
@@ -111,11 +108,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		return err
 	}
 
-	if _, err := db.GetEngine(ctx).In("hook_id", builder.Select("id").From("webhook").Where(builder.Eq{"webhook.repo_id": repo.ID})).
-		Delete(&webhook.HookTask{}); err != nil {
-		return err
-	}
-
 	if _, err := db.GetEngine(ctx).In("release_id", builder.Select("id").From("`release`").Where(builder.Eq{"repo_id": repoID})).
 		Delete(&issues_model.Reaction{}); err != nil {
 		return err
@@ -148,7 +140,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		&repo_model.Star{RepoID: repoID},
 		&admin_model.Task{RepoID: repoID},
 		&repo_model.Watch{RepoID: repoID},
-		&webhook.Webhook{RepoID: repoID},
 		&issues_model.IssuePin{RepoID: repoID},
 	); err != nil {
 		return fmt.Errorf("deleteBeans: %w", err)
@@ -327,7 +318,6 @@ func DeleteOwnerRepositoriesDirectly(ctx context.Context, owner *user_model.User
 			if err := DeleteRepositoryDirectly(ctx, repo.ID); err != nil {
 				return fmt.Errorf("unable to delete repository %s for %s[%d]. Error: %w", repo.Name, owner.Name, owner.ID, err)
 			}
-			audit.Record(ctx, audit_model.RepositoryDelete, repo)
 		}
 	}
 	return nil

@@ -21,10 +21,6 @@ func invertBool(old ConfigKey) string {
 // keep rows, users upgrading from older versions still need them
 var deprecatedKeys = []deprecatedKey{
 	{"server", "LFS_CONTENT_PATH", "lfs", "PATH", nil},
-	{"server", "ENABLE_LETSENCRYPT", "server", "ENABLE_ACME", nil},
-	{"server", "LETSENCRYPT_ACCEPTTOS", "server", "ACME_ACCEPTTOS", nil},
-	{"server", "LETSENCRYPT_DIRECTORY", "server", "ACME_DIRECTORY", nil},
-	{"server", "LETSENCRYPT_EMAIL", "server", "ACME_EMAIL", nil},
 	{"mailer", "MAILER_TYPE", "mailer", "PROTOCOL", func(old ConfigKey) string { return old.In("", []string{"sendmail"}) }},
 	{"mailer", "IS_TLS_ENABLED", "mailer", "PROTOCOL", func(old ConfigKey) string { return util.Iif(old.MustBool(), "smtps", "smtp+starttls") }},
 	{"mailer", "DISABLE_HELO", "mailer", "ENABLE_HELO", invertBool},

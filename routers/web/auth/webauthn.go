@@ -8,14 +8,12 @@ import (
 	"errors"
 	"net/http"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	wa "github.com/AI4Tuffy/ourfruit/modules/auth/webauthn"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 
 	"github.com/go-webauthn/webauthn/protocol"
@@ -228,7 +226,6 @@ func WebAuthnLoginAssertionPost(ctx *context.Context) {
 	if err != nil {
 		// Failed authentication attempt.
 		log.Info("Failed authentication attempt for %s from %s: %v", user.Name, ctx.RemoteAddr(), err)
-		audit.RecordAs(ctx, user, audit_model.UserAuthenticationFailTwoFactor, user)
 		ctx.Status(http.StatusForbidden)
 		return
 	}
@@ -239,7 +236,6 @@ func WebAuthnLoginAssertionPost(ctx *context.Context) {
 	if err != nil {
 		// Failed authentication attempt.
 		log.Info("Failed authentication attempt for %s from %s: %v", user.Name, ctx.RemoteAddr(), err)
-		audit.RecordAs(ctx, user, audit_model.UserAuthenticationFailTwoFactor, user)
 		ctx.Status(http.StatusForbidden)
 		return
 	}
@@ -248,7 +244,6 @@ func WebAuthnLoginAssertionPost(ctx *context.Context) {
 	// (This is set if the sign counter is less than the one we have stored.)
 	if cred.Authenticator.CloneWarning {
 		log.Info("Failed authentication attempt for %s from %s: cloned credential", user.Name, ctx.RemoteAddr())
-		audit.RecordAs(ctx, user, audit_model.UserAuthenticationFailTwoFactor, user)
 		ctx.Status(http.StatusForbidden)
 		return
 	}

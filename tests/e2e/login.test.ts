@@ -5,7 +5,7 @@ import {apiCreateUser, loginUser, logout, randomString, signInWithPassword} from
 
 test('homepage', async ({page}) => {
   await page.goto('/');
-  await expect(page.getByRole('img', {name: 'Logo'})).toHaveAttribute('src', '/assets/img/logo.svg');
+  await expect(page.getByRole('link', {name: 'Home'}).locator('img')).toHaveAttribute('src', '/assets/img/logo.svg');
 });
 
 test('login form in tab order and logout', async ({page, browserName}) => {

@@ -125,8 +125,7 @@ type RepoSettingForm struct {
 	TrustModel string
 
 	// Admin settings
-	EnableHealthCheck  bool
-	RequestReindexType string
+	EnableHealthCheck bool
 }
 
 // ProtectBranchForm form for changing protected branch settings
@@ -165,66 +164,6 @@ type ProtectBranchForm struct {
 	ProtectedFilePatterns         string
 	UnprotectedFilePatterns       string
 	BlockAdminMergeOverride       bool
-}
-
-// WebhookForm form for changing web hook
-type WebhookForm struct {
-	middleware.FormDefaultValidator
-	Name                     string `binding:"MaxSize(255)"`
-	Events                   string
-	Create                   bool
-	Delete                   bool
-	Push                     bool
-	Issues                   bool
-	IssueAssign              bool
-	IssueLabel               bool
-	IssueComment             bool
-	PullRequest              bool
-	PullRequestAssign        bool
-	PullRequestLabel         bool
-	PullRequestComment       bool
-	PullRequestReview        bool
-	PullRequestSync          bool
-	PullRequestReviewRequest bool
-	Repository               bool
-	Release                  bool
-	Status                   bool
-	Active                   bool
-	BranchFilter             string `binding:"GlobPattern"`
-	AuthorizationHeader      string
-	Secret                   string
-}
-
-// PushOnly if the hook will be triggered when push
-func (f WebhookForm) PushOnly() bool {
-	return f.Events == "push_only"
-}
-
-// SendEverything if the hook will be triggered any event
-func (f WebhookForm) SendEverything() bool {
-	return f.Events == "send_everything"
-}
-
-// ChooseEvents if the hook will be triggered choose events
-func (f WebhookForm) ChooseEvents() bool {
-	return f.Events == "choose_events"
-}
-
-// NewWebhookForm form for creating web hook
-type NewWebhookForm struct {
-	middleware.FormDefaultValidator
-	PayloadURL  string `binding:"Required;ValidUrl"`
-	HTTPMethod  string `binding:"Required;In(POST,GET)"`
-	ContentType int    `binding:"Required"`
-	WebhookForm
-}
-
-// NewGogshookForm form for creating gogs hook
-type NewGogshookForm struct {
-	middleware.FormDefaultValidator
-	PayloadURL  string `binding:"Required;ValidUrl"`
-	ContentType int    `binding:"Required"`
-	WebhookForm
 }
 
 // CreateIssueForm form for creating issue
@@ -278,7 +217,6 @@ type InitializeLabelsForm struct {
 }
 
 // MergePullRequestForm form for merging Pull Request
-// swagger:model MergePullRequestOption
 type MergePullRequestForm struct {
 	middleware.FormDefaultValidator
 	// required: true
@@ -289,7 +227,6 @@ type MergePullRequestForm struct {
 	MergeCommitID          string `json:"merge_commit_id,omitempty"` // only used for manually-merged
 	HeadCommitID           string `json:"head_commit_id,omitempty"`
 	ForceMerge             bool   `json:"force_merge,omitempty"`
-	MergeWhenChecksSucceed bool   `json:"merge_when_checks_succeed,omitempty"`
 	DeleteBranchAfterMerge *bool  `json:"delete_branch_after_merge,omitempty"`
 	HasMergeMessageField   bool   `form:"-" json:"-"`
 }
@@ -309,7 +246,6 @@ func (f *MergePullRequestForm) UnmarshalJSON(b []byte) error {
 
 		HeadCommitID           string `json:"head_commit_id"`
 		ForceMerge             bool   `json:"force_merge"`
-		MergeWhenChecksSucceed bool   `json:"merge_when_checks_succeed"`
 		DeleteBranchAfterMerge *bool  `json:"delete_branch_after_merge"`
 	}
 	var a aux
@@ -325,7 +261,6 @@ func (f *MergePullRequestForm) UnmarshalJSON(b []byte) error {
 	f.MergeCommitID = util.IfZero(a.MergeCommitID1, a.MergeCommitID2)
 	f.HeadCommitID = a.HeadCommitID
 	f.ForceMerge = a.ForceMerge
-	f.MergeWhenChecksSucceed = a.MergeWhenChecksSucceed
 	f.DeleteBranchAfterMerge = a.DeleteBranchAfterMerge
 	return nil
 }
@@ -388,45 +323,4 @@ type DismissReviewForm struct {
 type UpdateAllowEditsForm struct {
 	middleware.FormDefaultValidator
 	AllowMaintainerEdit bool
-}
-
-// __________       .__
-// \______   \ ____ |  |   ____ _____    ______ ____
-//  |       _// __ \|  | _/ __ \\__  \  /  ___// __ \
-//  |    |   \  ___/|  |_\  ___/ / __ \_\___ \\  ___/
-//  |____|_  /\___  >____/\___  >____  /____  >\___  >
-//         \/     \/          \/     \/     \/     \/
-
-// NewReleaseForm form for creating release
-type NewReleaseForm struct {
-	middleware.FormDefaultValidator
-	TagName    string `binding:"Required;GitRefName;MaxSize(255)"`
-	Target     string `form:"tag_target" binding:"Required;MaxSize(255)"`
-	Title      string `binding:"MaxSize(255)"`
-	Content    string
-	Draft      bool
-	TagOnly    bool
-	Prerelease bool
-	MakeLatest bool
-	AddTagMsg  bool
-	Files      []string
-}
-
-// GenerateReleaseNotesForm retrieves release notes recommendations.
-type GenerateReleaseNotesForm struct {
-	middleware.FormDefaultValidator
-	TagName     string `form:"tag_name" binding:"Required;GitRefName;MaxSize(255)"`
-	TagTarget   string `form:"tag_target" binding:"MaxSize(255)"`
-	PreviousTag string `form:"previous_tag" binding:"MaxSize(255)"`
-}
-
-// EditReleaseForm form for changing release
-type EditReleaseForm struct {
-	middleware.FormDefaultValidator
-	Title      string `form:"title" binding:"TrimSpace;Required;MaxSize(255)"`
-	Content    string `form:"content"`
-	Draft      string `form:"draft"`
-	Prerelease bool   `form:"prerelease"`
-	MakeLatest bool   `form:"make_latest"`
-	Files      []string
 }

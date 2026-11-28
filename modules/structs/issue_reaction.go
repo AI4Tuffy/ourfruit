@@ -19,7 +19,6 @@ type Reaction struct {
 	User *User `json:"user"`
 	// The reaction content (e.g., emoji or reaction type)
 	Reaction string `json:"content"`
-	// swagger:strfmt date-time
 	// The date and time when the reaction was created
 	Created time.Time `json:"created_at"`
 }

@@ -25,17 +25,6 @@ type PostProcessRenderer interface {
 	NeedPostProcess() bool
 }
 
-type ExternalRendererOptions struct {
-	SanitizerDisabled bool
-	DisplayInIframe   bool
-	ContentSandbox    string
-}
-
-// ExternalRenderer defines an interface for external renderers
-type ExternalRenderer interface {
-	GetExternalRendererOptions() ExternalRendererOptions
-}
-
 // RendererContentDetector detects if the content can be rendered
 // by specified renderer
 type RendererContentDetector interface {

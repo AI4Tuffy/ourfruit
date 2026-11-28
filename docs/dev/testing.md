@@ -1,6 +1,6 @@
 # 测试指南
 
-<!-- doc-summary: 后端/前端单元测试、集成测试（SQLite/MySQL/PostgreSQL/MSSQL）、E2E 与迁移测试 -->
+<!-- doc-summary: 后端/前端单元测试、集成测试（SQLite/PostgreSQL）、E2E 与迁移测试 -->
 
 ourfruit 包含四类自动化测试：单元测试（后端/前端）、集成测试、端到端（E2E）测试和迁移测试。本地运行默认使用 SQLite，无需启动外部数据库即可开始。
 
@@ -51,21 +51,9 @@ make test-integration#TestName
 make clean build
 ```
 
-### 在其他数据库上运行
+### 在 PostgreSQL 上运行
 
-设置 `OURFRUIT_TEST_DATABASE` 及对应的 `TEST_*` 连接环境变量即可。以下示例命令会启动临时容器（按 `Ctrl-C` 停止并自动删除）并执行测试。
-
-#### MySQL
-
-```bash
-docker run -e "MYSQL_DATABASE=test" -e "MYSQL_ALLOW_EMPTY_PASSWORD=yes" -p 3306:3306 --rm --name mysql mysql:latest
-```
-
-```bash
-OURFRUIT_TEST_DATABASE=mysql TEST_MYSQL_HOST=localhost:3306 TEST_MYSQL_DBNAME=test TEST_MYSQL_USERNAME=root TEST_MYSQL_PASSWORD='' make test-integration
-```
-
-#### PostgreSQL
+设置 `OURFRUIT_TEST_DATABASE=pgsql` 及对应的 `TEST_*` 连接环境变量即可。以下示例命令会启动临时容器（按 `Ctrl-C` 停止并自动删除）并执行测试。
 
 PostgreSQL 集成测试同时需要一个 MinIO 容器提供对象存储：
 
@@ -76,16 +64,6 @@ docker run --rm -p 9000:9000 -e MINIO_ROOT_USER=123456 -e MINIO_ROOT_PASSWORD=12
 
 ```bash
 OURFRUIT_TEST_DATABASE=pgsql TEST_MINIO_ENDPOINT=localhost:9000 TEST_PGSQL_HOST=localhost:5432 TEST_PGSQL_DBNAME=postgres TEST_PGSQL_USERNAME=postgres TEST_PGSQL_PASSWORD=postgres make test-integration
-```
-
-#### MSSQL
-
-```bash
-docker run -e "ACCEPT_EULA=Y" -e "MSSQL_PID=Standard" -e "SA_PASSWORD=MwantsaSecurePassword1" -p 1433:1433 --rm --name mssql microsoft/mssql-server-linux:latest
-```
-
-```bash
-OURFRUIT_TEST_DATABASE=mssql TEST_MSSQL_HOST=localhost:1433 TEST_MSSQL_DBNAME=gitea_test TEST_MSSQL_USERNAME=sa TEST_MSSQL_PASSWORD=MwantsaSecurePassword1 make test-integration
 ```
 
 ## 录制的 API 响应数据

@@ -17,7 +17,6 @@ func TestBlockExpensive(t *testing.T) {
 		{false, "/user/xxx"},
 		{false, "/login/xxx"},
 		{true, "/{username}/{reponame}/archive/xxx"},
-		{true, "/{username}/{reponame}/graph"},
 		{true, "/{username}/{reponame}/src/xxx"},
 		{true, "/{username}/{reponame}/activity/xxx"},
 	}

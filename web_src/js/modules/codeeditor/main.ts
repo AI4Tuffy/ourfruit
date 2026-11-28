@@ -46,7 +46,7 @@ type LinguistLanguage = {name: string; extensions: string[]; filenames: string[]
 export type CodemirrorModules = Awaited<ReturnType<typeof importCodemirror>>;
 
 export async function importCodemirror() {
-  const [autocomplete, commands, language, languageData, lint, search, state, view, highlight, indentMarkers, vscodeKeymap, linguist] = await Promise.all([
+  const [autocomplete, commands, language, languageData, lint, search, state, view, highlight, indentMarkers, linguist] = await Promise.all([
     import('@codemirror/autocomplete'),
     import('@codemirror/commands'),
     import('@codemirror/language'),
@@ -57,10 +57,9 @@ export async function importCodemirror() {
     import('@codemirror/view'),
     import('@lezer/highlight'),
     import('@replit/codemirror-indentation-markers'),
-    import('@replit/codemirror-vscode-keymap'),
     import('../../../../assets/codemirror-languages.json'),
   ]);
-  return {autocomplete, commands, language, languageData, lint, search, state, view, highlight, indentMarkers, vscodeKeymap, linguistLanguages: linguist.default as LinguistLanguage[]};
+  return {autocomplete, commands, language, languageData, lint, search, state, view, highlight, indentMarkers, linguistLanguages: linguist.default as LinguistLanguage[]};
 }
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -78,18 +77,6 @@ export function buildLanguageDescriptions(cm: CodemirrorModules): LanguageDescri
       name: 'Dockerfile', extensions: ['dockerfile', 'containerfile'],
       filename: /^(Containerfile|Dockerfile)(\..+)?$/i,
       load: async () => new cm.language.LanguageSupport(cm.language.StreamLanguage.define((await import('@codemirror/legacy-modes/mode/dockerfile')).dockerFile)),
-    }),
-    cm.language.LanguageDescription.of({
-      name: 'Elixir', extensions: ['ex', 'exs'],
-      load: async () => (await import('codemirror-lang-elixir')).elixir(),
-    }),
-    cm.language.LanguageDescription.of({
-      name: 'Nix', extensions: ['nix'],
-      load: async () => (await import('@replit/codemirror-lang-nix')).nix(),
-    }),
-    cm.language.LanguageDescription.of({
-      name: 'Svelte', extensions: ['svelte'],
-      load: async () => (await import('@replit/codemirror-lang-svelte')).svelte(),
     }),
     cm.language.LanguageDescription.of({
       name: 'Makefile', extensions: ['mk', 'mak', 'make'], filename: /^(GNU|BSD)?[Mm]akefile(\..+)?$/,
@@ -217,7 +204,11 @@ export async function createCodeEditor(textarea: HTMLTextAreaElement, filenameIn
       cm.search.search({top: true}),
       cm.search.highlightSelectionMatches(),
       cm.view.keymap.of([
-        ...cm.vscodeKeymap.vscodeKeymap,
+        ...cm.autocomplete.closeBracketsKeymap,
+        ...cm.commands.defaultKeymap,
+        ...cm.commands.historyKeymap,
+        ...cm.language.foldKeymap,
+        ...cm.autocomplete.completionKeymap,
         ...cm.search.searchKeymap,
         ...cm.lint.lintKeymap,
         cm.commands.indentWithTab,

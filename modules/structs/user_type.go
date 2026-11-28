@@ -7,7 +7,6 @@ package structs
 // the resulting GitHub Actions event context, where workflows read it as `github.event.sender.type`.
 // The values are capitalized to stay compatible with GitHub, unlike VisibilityString and the other
 // lowercase API enums. The DB representation is user.UserType (int).
-// swagger:enum UserTypeString
 type UserTypeString string
 
 const (

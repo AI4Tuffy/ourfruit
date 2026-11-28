@@ -12,7 +12,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/models/webhook"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
@@ -23,7 +22,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
 	user_setting "github.com/AI4Tuffy/ourfruit/routers/web/user/setting"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 	org_service "github.com/AI4Tuffy/ourfruit/services/org"
@@ -34,7 +32,6 @@ const (
 	// tplSettingsOptions template path for render settings
 	tplSettingsOptions templates.TplName = "org/settings/options"
 	// tplSettingsHooks template path for render hook settings
-	tplSettingsHooks templates.TplName = "org/settings/hooks"
 	// tplSettingsLabels template path for render labels settings
 	tplSettingsLabels templates.TplName = "org/settings/labels"
 )
@@ -142,46 +139,6 @@ func SettingsDeleteOrgPost(ctx *context.Context) {
 
 	ctx.Flash.Success(ctx.Tr("org.settings.delete_successful", ctx.Org.Organization.Name))
 	ctx.JSONRedirect(setting.AppSubURL + "/")
-}
-
-// Webhooks render webhook list page
-func Webhooks(ctx *context.Context) {
-	ctx.Data["Title"] = ctx.Tr("repo.settings.hooks")
-	ctx.Data["PageIsOrgSettings"] = true
-	ctx.Data["PageIsSettingsHooks"] = true
-	ctx.Data["BaseLink"] = ctx.Org.OrgLink + "/settings/hooks"
-	ctx.Data["BaseLinkNew"] = ctx.Org.OrgLink + "/settings/hooks"
-	ctx.Data["Description"] = ctx.Tr("org.settings.hooks_desc")
-
-	ws, err := db.Find[webhook.Webhook](ctx, webhook.ListWebhookOptions{OwnerID: ctx.Org.Organization.ID})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	if _, err := shared_user.RenderUserOrgHeader(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	ctx.Data["Webhooks"] = ws
-	ctx.HTML(http.StatusOK, tplSettingsHooks)
-}
-
-// DeleteWebhook response for delete webhook
-func DeleteWebhook(ctx *context.Context) {
-	hook, err := webhook.GetWebhookByOwnerID(ctx, ctx.Org.Organization.ID, ctx.FormInt64("id"))
-	if err != nil {
-		ctx.Flash.Error("GetWebhookByOwnerID: " + err.Error())
-	} else if err := webhook.DeleteWebhookByOwnerID(ctx, ctx.Org.Organization.ID, hook.ID); err != nil {
-		ctx.Flash.Error("DeleteWebhookByOwnerID: " + err.Error())
-	} else {
-		audit.RecordScoped(ctx, ctx.Org.Organization.AsUser(), nil, audit.WebhookRemove, "webhook", hook.URL)
-
-		ctx.Flash.Success(ctx.Tr("repo.settings.webhook_deletion_success"))
-	}
-
-	ctx.JSONRedirect(ctx.Org.OrgLink + "/settings/hooks")
 }
 
 // Labels render organization labels page

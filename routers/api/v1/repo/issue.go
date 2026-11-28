@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
@@ -19,7 +18,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/container"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
@@ -30,283 +28,8 @@ import (
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 )
 
-// SearchIssues searches for issues across the repositories that the user has access to
-func SearchIssues(ctx *context.APIContext) {
-	// swagger:operation GET /repos/issues/search issue issueSearchIssues
-	// ---
-	// summary: Search for issues across the repositories that the user has access to
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: state
-	//   in: query
-	//   description: State of the issue
-	//   type: string
-	//   enum: [open, closed, all]
-	//   default: open
-	// - name: labels
-	//   in: query
-	//   description: Comma-separated list of label names. Fetch only issues that have any of these labels. Non existent labels are discarded.
-	//   type: string
-	// - name: milestones
-	//   in: query
-	//   description: Comma-separated list of milestone names. Fetch only issues that have any of these milestones. Non existent milestones are discarded.
-	//   type: string
-	// - name: q
-	//   in: query
-	//   description: Search string
-	//   type: string
-	// - name: type
-	//   in: query
-	//   description: Filter by issue type
-	//   type: string
-	//   enum: [issues, pulls]
-	// - name: since
-	//   in: query
-	//   description: Only show issues updated after the given time (RFC 3339 format)
-	//   type: string
-	//   format: date-time
-	// - name: before
-	//   in: query
-	//   description: Only show issues updated before the given time (RFC 3339 format)
-	//   type: string
-	//   format: date-time
-	// - name: assigned
-	//   in: query
-	//   description: Filter issues or pulls assigned to the authenticated user
-	//   type: boolean
-	//   default: false
-	// - name: created
-	//   in: query
-	//   description: Filter issues or pulls created by the authenticated user
-	//   type: boolean
-	//   default: false
-	// - name: mentioned
-	//   in: query
-	//   description: Filter issues or pulls mentioning the authenticated user
-	//   type: boolean
-	//   default: false
-	// - name: review_requested
-	//   in: query
-	//   description: Filter pull requests where the authenticated user's review was requested
-	//   type: boolean
-	//   default: false
-	// - name: reviewed
-	//   in: query
-	//   description: Filter pull requests reviewed by the authenticated user
-	//   type: boolean
-	//   default: false
-	// - name: owner
-	//   in: query
-	//   description: Filter by repository owner
-	//   type: string
-	// - name: created_by
-	//   in: query
-	//   description: Only show items which were created by the given user
-	//   type: string
-	// - name: team
-	//   in: query
-	//   description: Filter by team (requires organization owner parameter)
-	//   type: string
-	// - name: page
-	//   in: query
-	//   description: Page number of results to return (1-based)
-	//   type: integer
-	//   minimum: 1
-	//   default: 1
-	// - name: limit
-	//   in: query
-	//   description: Number of items per page
-	//   type: integer
-	//   minimum: 0
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/IssueList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	before, since, err := context.GetQueryBeforeSince(ctx.Base)
-	if err != nil {
-		ctx.APIError(http.StatusUnprocessableEntity, err.Error())
-		return
-	}
-
-	isClosed := common.ParseIssueFilterStateIsClosed(ctx.FormString("state"))
-
-	repoIDs, allPublic, err := common.SearchIssuesRepoIDs(ctx, common.SearchIssuesRepoIDsOptions{
-		Doer:      ctx.Doer,
-		OwnerName: ctx.FormString("owner"),
-		TeamName:  ctx.FormString("team"),
-	})
-	if err != nil {
-		if errors.Is(err, util.ErrNotExist) || errors.Is(err, util.ErrInvalidArgument) {
-			ctx.APIError(http.StatusBadRequest, err.Error())
-		} else {
-			ctx.APIErrorInternal(err)
-		}
-		return
-	}
-
-	keyword := ctx.FormTrim("q")
-	isPull := common.ParseIssueFilterTypeIsPull(ctx.FormString("type"))
-
-	var includedAnyLabels []int64
-	{
-		labels := ctx.FormTrim("labels")
-		var includedLabelNames []string
-		if len(labels) > 0 {
-			includedLabelNames = strings.Split(labels, ",")
-		}
-		includedAnyLabels, err = issues_model.GetLabelIDsByNames(ctx, includedLabelNames)
-		if err != nil {
-			ctx.APIErrorInternal(err)
-			return
-		}
-	}
-
-	limit := util.IfZero(ctx.FormInt("limit"), setting.API.DefaultPagingNum)
-
-	searchOpt := &issue_indexer.SearchOptions{
-		Paginator: &db.ListOptions{
-			PageSize: limit,
-			Page:     ctx.FormInt("page"),
-		},
-		Keyword:             keyword,
-		RepoIDs:             repoIDs,
-		AllPublic:           allPublic,
-		IsPull:              isPull,
-		IsClosed:            isClosed,
-		IncludedAnyLabelIDs: includedAnyLabels,
-		SortBy:              issue_indexer.SortByCreatedDesc,
-	}
-
-	if since != 0 {
-		searchOpt.UpdatedAfterUnix = optional.Some(since)
-	}
-	if before != 0 {
-		searchOpt.UpdatedBeforeUnix = optional.Some(before)
-	}
-
-	createdByID := getUserIDForFilter(ctx, "created_by")
-	if ctx.Written() {
-		return
-	}
-	if createdByID > 0 {
-		searchOpt.PosterID = strconv.FormatInt(createdByID, 10)
-	}
-
-	if ctx.IsSigned {
-		ctxUserID := ctx.Doer.ID
-		if ctx.FormBool("created") {
-			searchOpt.PosterID = strconv.FormatInt(ctxUserID, 10)
-		}
-		if ctx.FormBool("assigned") {
-			searchOpt.AssigneeID = strconv.FormatInt(ctxUserID, 10)
-		}
-		if ctx.FormBool("mentioned") {
-			searchOpt.MentionID = optional.Some(ctxUserID)
-		}
-		if ctx.FormBool("review_requested") {
-			searchOpt.ReviewRequestedID = optional.Some(ctxUserID)
-		}
-		if ctx.FormBool("reviewed") {
-			searchOpt.ReviewedID = optional.Some(ctxUserID)
-		}
-	}
-
-	ids, total, err := issue_indexer.SearchIssues(ctx, searchOpt)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	issues, err := issues_model.GetIssuesByIDs(ctx, ids, true)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	ctx.SetLinkHeader(total, limit)
-	ctx.SetTotalCountHeader(total)
-	ctx.JSON(http.StatusOK, convert.ToAPIIssueList(ctx, ctx.Doer, issues))
-}
-
 // ListIssues list the issues of a repository
 func ListIssues(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/issues issue issueListIssues
-	// ---
-	// summary: List a repository's issues
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: state
-	//   in: query
-	//   description: whether issue is open or closed
-	//   type: string
-	//   enum: [closed, open, all]
-	// - name: labels
-	//   in: query
-	//   description: comma separated list of label names. Fetch only issues that have any of this label names. Non existent labels are discarded.
-	//   type: string
-	// - name: q
-	//   in: query
-	//   description: search string
-	//   type: string
-	// - name: type
-	//   in: query
-	//   description: filter by type (issues / pulls) if set
-	//   type: string
-	//   enum: [issues, pulls]
-	// - name: milestones
-	//   in: query
-	//   description: comma separated list of milestone names or ids. It uses names and fall back to ids. Fetch only issues that have any of this milestones. Non existent milestones are discarded
-	//   type: string
-	// - name: since
-	//   in: query
-	//   description: Only show items updated after the given time. This is a timestamp in RFC 3339 format
-	//   type: string
-	//   format: date-time
-	//   required: false
-	// - name: before
-	//   in: query
-	//   description: Only show items updated before the given time. This is a timestamp in RFC 3339 format
-	//   type: string
-	//   format: date-time
-	//   required: false
-	// - name: created_by
-	//   in: query
-	//   description: Only show items which were created by the given user
-	//   type: string
-	// - name: assigned_by
-	//   in: query
-	//   description: Only show items for which the given user is assigned
-	//   type: string
-	// - name: mentioned_by
-	//   in: query
-	//   description: Only show items in which the given user was mentioned
-	//   type: string
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/IssueList"
-	//   default:
-	//     "$ref": "#/responses/error"
 	before, since, err := context.GetQueryBeforeSince(ctx.Base)
 	if err != nil {
 		ctx.APIError(http.StatusUnprocessableEntity, err.Error())
@@ -415,34 +138,6 @@ func getUserIDForFilter(ctx *context.APIContext, queryName string) int64 {
 
 // GetIssue get an issue of a repository
 func GetIssue(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/issues/{index} issue issueGetIssue
-	// ---
-	// summary: Get an issue
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the issue to get
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Issue"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	issue := getRepoIssueByIndexForDoer(ctx, ctx.PathParamInt64("index"))
 	if issue == nil {
 		return
@@ -489,34 +184,6 @@ func loadAssigneeUserIDs(ctx *context.APIContext, oneAssignee string, multipleAs
 
 // CreateIssue create an issue of a repository
 func CreateIssue(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/issues issue issueCreateIssue
-	// ---
-	// summary: Create an issue. If using deadline only the date will be taken into account, and time of day ignored.
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateIssueOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Issue"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.CreateIssueOption](ctx)
 	issue := &issues_model.Issue{
 		RepoID:   ctx.Repo.Repository.ID,
@@ -572,43 +239,6 @@ func CreateIssue(ctx *context.APIContext) {
 
 // EditIssue modify an issue of a repository
 func EditIssue(ctx *context.APIContext) {
-	// swagger:operation PATCH /repos/{owner}/{repo}/issues/{index} issue issueEditIssue
-	// ---
-	// summary: Edit an issue. If using deadline only the date will be taken into account, and time of day ignored.
-	// description: |
-	//   Pass `content_version` to enable optimistic locking on body edits.
-	//   If the version doesn't match the current value, the request fails with 409 Conflict.
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the issue to edit
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/EditIssueOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Issue"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.EditIssueOption](ctx)
 	issue := getRepoIssueByIndexForDoer(ctx, ctx.PathParamInt64("index"))
 	if issue == nil {
@@ -726,31 +356,6 @@ func EditIssue(ctx *context.APIContext) {
 }
 
 func DeleteIssue(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/issues/{index} issue issueDelete
-	// ---
-	// summary: Delete an issue
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of issue to delete
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
 	issue := getRepoIssueByIndexForDoer(ctx, ctx.PathParamInt64("index"))
 	if issue == nil {
 		return
@@ -779,68 +384,6 @@ func editIssueDeadline(ctx *context.APIContext, issue *issues_model.Issue, deadl
 		return false
 	}
 	return true
-}
-
-// UpdateIssueDeadline updates an issue deadline
-func UpdateIssueDeadline(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/issues/{index}/deadline issue issueEditIssueDeadline
-	// ---
-	// summary: Set an issue deadline. If set to null, the deadline is deleted. If using deadline only the date will be taken into account, and time of day ignored.
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the issue to create or update a deadline on
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/EditDeadlineOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/IssueDeadline"
-	//   default:
-	//     "$ref": "#/responses/error"
-	form := web.GetForm[*api.EditDeadlineOption](ctx)
-	issue := getRepoIssueByIndexForDoer(ctx, ctx.PathParamInt64("index"))
-	if issue == nil {
-		return
-	}
-
-	if !ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull) {
-		ctx.APIError(http.StatusForbidden, "Not repo writer")
-		return
-	}
-
-	newDeadlineUnix := issue.DeadlineUnix
-	changed, err := common.ApplyAPIDeadlineTimestamp(&newDeadlineUnix, form.Deadline, nil)
-	if err != nil {
-		ctx.APIErrorAuto(err)
-		return
-	}
-	if changed {
-		if err := issues_model.UpdateIssueDeadline(ctx, issue, newDeadlineUnix, ctx.Doer); err != nil {
-			ctx.APIErrorAuto(err)
-			return
-		}
-	}
-	// StatusCreated is the copied & pasted garbage
-	ctx.JSON(http.StatusCreated, api.IssueDeadline{Deadline: issue.DeadlineUnix.AsTimePtr()})
 }
 
 func closeOrReopenIssue(ctx *context.APIContext, issue *issues_model.Issue, state api.StateType) {

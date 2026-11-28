@@ -16,24 +16,18 @@ async function apiCreateMergeablePR(request: APIRequestContext, prepareRepo?: (r
   return `/${owner}/${repo}/pulls/${await apiCreatePR(request, owner, repo, 'feat', base, 'merge box test')}`;
 }
 
-test('auto-merge can be canceled before a squash bypass merge', async ({page, request}) => {
+test('blocked pull request can be squash merged by bypassing rules', async ({page, request}) => {
   const [prLink] = await Promise.all([
     apiCreateMergeablePR(request, (repo) => apiCreateBranchProtection(request, owner, repo, 'main', {required_approvals: 1})),
     login(page),
   ]);
   await page.goto(prLink, {waitUntil: 'commit'});
 
-  await page.getByRole('button', {name: 'Enable auto-merge (merge commit)'}).click();
-  await page.getByRole('button', {name: 'Confirm auto-merge (merge commit)'}).click();
-  await expect(page.getByText('enabled auto-merge (merge commit)')).toBeVisible();
-  await page.waitForLoadState();
   await page.getByRole('button', {name: 'View command line instructions.'}).press('Enter');
   const commandDialog = page.getByRole('dialog', {name: 'Command line instructions'});
   await expect(commandDialog.getByRole('heading', {name: 'Checkout', exact: true})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(commandDialog).toBeHidden();
-  await page.getByRole('button', {name: 'Disable auto-merge'}).click();
-  await expect(page.getByText('disabled auto-merge')).toBeVisible();
 
   await page.getByRole('button', {name: 'Select merge style'}).click();
   await page.getByRole('menuitemradio', {name: /^Create squash commit/}).click();

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
@@ -21,7 +20,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
@@ -31,33 +29,6 @@ import (
 
 // GetBranch get a branch of a repository
 func GetBranch(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/branches/{branch} repository repoGetBranch
-	// ---
-	// summary: Retrieve a specific branch from a repository, including its effective branch protection
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: branch
-	//   in: path
-	//   description: branch to get
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Branch"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	branchName := ctx.PathParam("*")
 
 	exist, err := git_model.IsBranchExist(ctx, ctx.Repo.Repository.ID, branchName)
@@ -92,32 +63,6 @@ func GetBranch(ctx *context.APIContext) {
 
 // DeleteBranch get a branch of a repository
 func DeleteBranch(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/branches/{branch} repository repoDeleteBranch
-	// ---
-	// summary: Delete a specific branch from a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: branch
-	//   in: path
-	//   description: branch to delete
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
 	if ctx.Repo.Repository.IsEmpty {
 		ctx.APIError(http.StatusNotFound, "Git Repository is empty.")
 		return
@@ -166,34 +111,6 @@ func DeleteBranch(ctx *context.APIContext) {
 
 // CreateBranch creates a branch for a user's repository
 func CreateBranch(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/branches repository repoCreateBranch
-	// ---
-	// summary: Create a branch
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateBranchRepoOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Branch"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if ctx.Repo.Repository.IsEmpty {
 		ctx.APIError(http.StatusNotFound, "Git Repository is empty.")
 		return
@@ -273,38 +190,6 @@ func CreateBranch(ctx *context.APIContext) {
 
 // ListBranches list all the branches of a repository
 func ListBranches(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/branches repository repoListBranches
-	// ---
-	// summary: List a repository's branches
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// - name: q
-	//   in: query
-	//   description: branch name substring to filter by
-	//   type: string
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/BranchList"
-
 	var totalNumOfBranches int64
 	var apiBranches []*api.Branch
 
@@ -374,39 +259,6 @@ func ListBranches(ctx *context.APIContext) {
 
 // UpdateBranch moves a branch reference to a new commit.
 func UpdateBranch(ctx *context.APIContext) {
-	// swagger:operation PUT /repos/{owner}/{repo}/branches/{branch} repository repoUpdateBranch
-	// ---
-	// summary: Update a branch reference to a new commit
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: branch
-	//   in: path
-	//   description: name of the branch
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/UpdateBranchRepoOption"
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	opt := web.GetForm[*api.UpdateBranchRepoOption](ctx)
 
 	branchName := ctx.PathParam("*")
@@ -443,39 +295,6 @@ func UpdateBranch(ctx *context.APIContext) {
 
 // RenameBranch renames a repository's branch.
 func RenameBranch(ctx *context.APIContext) {
-	// swagger:operation PATCH /repos/{owner}/{repo}/branches/{branch} repository repoRenameBranch
-	// ---
-	// summary: Rename a branch
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: branch
-	//   in: path
-	//   description: name of the branch
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/RenameBranchRepoOption"
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	opt := web.GetForm[*api.RenameBranchRepoOption](ctx)
 
 	oldName := ctx.PathParam("*")
@@ -517,33 +336,6 @@ func RenameBranch(ctx *context.APIContext) {
 
 // GetBranchProtection gets a branch protection
 func GetBranchProtection(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/branch_protections/{name} repository repoGetBranchProtection
-	// ---
-	// summary: Get a specific branch protection for the repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: name
-	//   in: path
-	//   description: name of protected branch
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/BranchProtection"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	repo := ctx.Repo.Repository
 	bpName := ctx.PathParam("*")
 	bp, err := git_model.GetProtectedBranchRuleByName(ctx, repo.ID, bpName)
@@ -561,26 +353,6 @@ func GetBranchProtection(ctx *context.APIContext) {
 
 // ListBranchProtections list branch protections for a repo
 func ListBranchProtections(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/branch_protections repository repoListBranchProtection
-	// ---
-	// summary: List branch protections for a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/BranchProtectionList"
-
 	repo := ctx.Repo.Repository
 	bps, err := git_model.FindRepoProtectedBranchRules(ctx, repo.ID)
 	if err != nil {
@@ -615,34 +387,6 @@ func loadBranchProtectionUserIDs(ctx *context.APIContext, names []string, def ..
 
 // CreateBranchProtection creates a branch protection for a repo
 func CreateBranchProtection(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/branch_protections repository repoCreateBranchProtection
-	// ---
-	// summary: Create a branch protections for a repository
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateBranchProtectionOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/BranchProtection"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.CreateBranchProtectionOption](ctx)
 	repo := ctx.Repo.Repository
 
@@ -789,7 +533,6 @@ func CreateBranchProtection(ctx *context.APIContext) {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	audit.Record(ctx, audit_model.RepositoryBranchProtectionAdd, ctx.Repo.Repository, "rule", protectBranch.RuleName)
 
 	// Reload from db to get all whitelists
 	bp, err := git_model.GetProtectedBranchRuleByName(ctx, ctx.Repo.Repository.ID, ruleName)
@@ -806,38 +549,6 @@ func CreateBranchProtection(ctx *context.APIContext) {
 
 // EditBranchProtection edits a branch protection for a repo
 func EditBranchProtection(ctx *context.APIContext) {
-	// swagger:operation PATCH /repos/{owner}/{repo}/branch_protections/{name} repository repoEditBranchProtection
-	// ---
-	// summary: Edit a branch protections for a repository. Only fields that are set will be changed
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: name
-	//   in: path
-	//   description: name of protected branch
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/EditBranchProtectionOption"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/BranchProtection"
-	//   default:
-	//     "$ref": "#/responses/error"
 	form := web.GetForm[*api.EditBranchProtectionOption](ctx)
 	repo := ctx.Repo.Repository
 	bpName := ctx.PathParam("*")
@@ -1063,7 +774,6 @@ func EditBranchProtection(ctx *context.APIContext) {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	audit.Record(ctx, audit_model.RepositoryBranchProtectionUpdate, ctx.Repo.Repository, "rule", protectBranch.RuleName)
 
 	isPlainRule := !git_model.IsRuleNameSpecial(bpName)
 	var isBranchExist bool
@@ -1121,33 +831,6 @@ func EditBranchProtection(ctx *context.APIContext) {
 
 // DeleteBranchProtection deletes a branch protection for a repo
 func DeleteBranchProtection(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/branch_protections/{name} repository repoDeleteBranchProtection
-	// ---
-	// summary: Delete a specific branch protection for the repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: name
-	//   in: path
-	//   description: name of protected branch
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	repo := ctx.Repo.Repository
 	bpName := ctx.PathParam("*")
 	bp, err := git_model.GetProtectedBranchRuleByName(ctx, repo.ID, bpName)
@@ -1164,40 +847,12 @@ func DeleteBranchProtection(ctx *context.APIContext) {
 		ctx.APIErrorInternal(err)
 		return
 	}
-	audit.Record(ctx, audit_model.RepositoryBranchProtectionRemove, ctx.Repo.Repository, "rule", bp.RuleName)
 
 	ctx.Status(http.StatusNoContent)
 }
 
 // UpdateBranchProtectionPriories updates the priorities of branch protections for a repo
 func UpdateBranchProtectionPriories(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/branch_protections/priority repository repoUpdateBranchProtectionPriories
-	// ---
-	// summary: Update the priorities of branch protections for a repository.
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/UpdateBranchProtectionPriories"
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
 	form := web.GetForm[*api.UpdateBranchProtectionPriories](ctx)
 	repo := ctx.Repo.Repository
 

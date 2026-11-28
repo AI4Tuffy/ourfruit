@@ -201,17 +201,6 @@ func Get[T any](ctx context.Context, cond builder.Cond) (object *T, exist bool, 
 	return &bean, true, nil
 }
 
-func GetByID[T any](ctx context.Context, id int64) (object *T, exist bool, err error) {
-	var bean T
-	has, err := GetEngine(ctx).ID(id).NoAutoCondition().Get(&bean)
-	if err != nil {
-		return nil, false, err
-	} else if !has {
-		return nil, false, nil
-	}
-	return &bean, true, nil
-}
-
 func Exist[T any](ctx context.Context, cond builder.Cond) (bool, error) {
 	if !cond.IsValid() {
 		panic("cond is invalid in db.Exist(ctx, cond). This should not be possible.")

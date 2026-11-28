@@ -21,19 +21,14 @@ import (
 	"time"
 
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
-	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	"github.com/AI4Tuffy/ourfruit/models/perm"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
-	"github.com/AI4Tuffy/ourfruit/services/automergequeue"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/kballard/go-shellquote"
@@ -76,10 +71,8 @@ func testGitGeneral(t *testing.T, u *url.URL) {
 		t.Run("Partial Clone", doPartialGitClone(dstPath2, u))
 
 		// LFS pushes run after the branch tests, a clone with LFS installed runs its hooks on every later git command
-		t.Run("CreateAgitFlowPull", doCreateAgitFlowPull(dstPath, &httpContext, "test/head"))
 		t.Run("CreateProtectedBranch", doCreateProtectedBranch(&httpContext, dstPath))
 		t.Run("BranchProtectMerge", doBranchProtectPRMerge(&httpContext, dstPath))
-		t.Run("AutoMerge", doAutoPRMerge(&httpContext, dstPath))
 		t.Run("CreatePRAndSetManuallyMerged", doCreatePRAndSetManuallyMerged(httpContext, httpContext, dstPath, "master", "test-manually-merge"))
 
 		t.Run("CheckoutMaster", doGitCheckoutBranch(dstPath, "master"))
@@ -116,7 +109,6 @@ func testGitGeneral(t *testing.T, u *url.URL) {
 
 			t.Run("Clone", doGitClone(dstPath, sshURL))
 
-			t.Run("CreateAgitFlowPull", doCreateAgitFlowPull(dstPath, &sshContext, "test/head2"))
 			t.Run("CreateProtectedBranch", doCreateProtectedBranch(&sshContext, dstPath))
 			t.Run("BranchProtectMerge", doBranchProtectPRMerge(&sshContext, dstPath))
 
@@ -617,265 +609,5 @@ func doPushCreate(ctx APITestContext, u *url.URL) func(t *testing.T) {
 
 		// Fail to "Push To Create" the invalid
 		t.Run("FailToPushAndCreateInvalidTestRepository", doGitPushTestRepositoryFail(tmpDir, "invalid", "master"))
-	}
-}
-
-func doAutoPRMerge(baseCtx *APITestContext, dstPath string) func(t *testing.T) {
-	return func(t *testing.T) {
-		defer tests.PrintCurrentTest(t)()
-
-		ctx := NewAPITestContext(t, baseCtx.Username, baseCtx.Reponame, auth_model.AccessTokenScopeWriteRepository)
-		collaboratorCtx := NewAPITestContext(t, "user5", baseCtx.Reponame, auth_model.AccessTokenScopeWriteRepository)
-		readOnlyCtx := NewAPITestContext(t, "user4", baseCtx.Reponame, auth_model.AccessTokenScopeWriteRepository)
-
-		t.Run("AddAutoMergeCollaborator", doAPIAddCollaborator(*baseCtx, collaboratorCtx.Username, perm.AccessModeWrite))
-		t.Run("AddReadOnlyAutoMergeCollaborator", doAPIAddCollaborator(*baseCtx, readOnlyCtx.Username, perm.AccessModeRead))
-
-		// automerge will merge immediately if the PR is mergeable and there is no "status check" because no status check also means "all checks passed"
-		// so we must set up a status check to test the auto merge feature
-		doProtectBranchExt(ctx, "protected", doProtectBranchOptions{StatusCheckPatterns: []string{"*"}})(t)
-
-		t.Run("CheckoutProtected", doGitCheckoutBranch(dstPath, "protected"))
-		t.Run("PullProtected", doGitPull(dstPath, "origin", "protected"))
-		t.Run("GenerateCommit", func(t *testing.T) {
-			_, err := generateCommitWithNewData(t.Context(), testFileSizeSmall, dstPath, "user2@example.com", "User Two", "branch-data-file-")
-			assert.NoError(t, err)
-		})
-		t.Run("PushToUnprotectedBranch", doGitPushTestRepository(dstPath, "origin", "protected:unprotected3"))
-		var pr api.PullRequest
-		var err error
-		t.Run("CreatePullRequest", func(t *testing.T) {
-			pr, err = doAPICreatePullRequest(ctx, baseCtx.Username, baseCtx.Reponame, "protected", "unprotected3")(t)
-			assert.NoError(t, err)
-		})
-
-		// Request repository commits page
-		req := NewRequest(t, "GET", fmt.Sprintf("/%s/%s/pulls/%d/commits", baseCtx.Username, baseCtx.Reponame, pr.Index))
-		resp := ctx.Session.MakeRequest(t, req, http.StatusOK)
-		doc := NewHTMLParser(t, resp.Body)
-
-		// Get first commit URL
-		commitURL, exists := doc.doc.Find("#commits-table tbody tr td.sha a").Last().Attr("href")
-		assert.True(t, exists)
-		assert.NotEmpty(t, commitURL)
-
-		commitID := path.Base(commitURL)
-
-		// Call API to add Pending status for commit
-		t.Run("CreateStatus", doAPICreateCommitStatusTest(ctx, commitID, commitstatus.CommitStatusPending, "testci"))
-
-		// Cancel not existing auto merge
-		ctx.ExpectedCode = http.StatusNotFound
-		t.Run("CancelAutoMergePRNotExist", doAPICancelAutoMergePullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-
-		// Add auto merge request
-		ctx.ExpectedCode = http.StatusCreated
-		t.Run("AutoMergePR", doAPIAutoMergePullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-
-		// Cannot create schedule twice
-		ctx.ExpectedCode = http.StatusConflict
-		t.Run("AutoMergePRTwice", doAPIAutoMergePullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-
-		// Read-only collaborator still cannot cancel
-		readOnlyCtx.ExpectedCode = http.StatusForbidden
-		t.Run("CancelAutoMergePRByReadOnlyCollaboratorForbidden", doAPICancelAutoMergePullRequest(readOnlyCtx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-		readOnlyCtx.ExpectedCode = 0
-
-		// Collaborators with merge permissions can cancel a schedule made by someone else
-		collaboratorCtx.ExpectedCode = http.StatusNoContent
-		t.Run("CancelAutoMergePRByCollaborator", doAPICancelAutoMergePullRequest(collaboratorCtx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-		collaboratorCtx.ExpectedCode = 0
-
-		// Re-add auto merge request so the repo owner can cancel it as well
-		ctx.ExpectedCode = http.StatusCreated
-		t.Run("AutoMergePRAfterCollaboratorCancel", doAPIAutoMergePullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-
-		// Cancel auto merge request
-		ctx.ExpectedCode = http.StatusNoContent
-		t.Run("CancelAutoMergePR", doAPICancelAutoMergePullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-
-		// Collaborator can schedule but admins should still be able to cancel their schedule
-		collaboratorCtx.ExpectedCode = http.StatusCreated
-		t.Run("AutoMergePRByCollaborator", doAPIAutoMergePullRequest(collaboratorCtx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-		collaboratorCtx.ExpectedCode = 0
-
-		ctx.ExpectedCode = http.StatusNoContent
-		t.Run("CancelAutoMergePRByAdmin", doAPICancelAutoMergePullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-
-		// Add auto merge request
-		ctx.ExpectedCode = http.StatusCreated
-		t.Run("AutoMergePR", doAPIAutoMergePullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index))
-
-		// Check pr status
-		ctx.ExpectedCode = 0
-		pr, err = doAPIGetPullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index)(t)
-		assert.NoError(t, err)
-		assert.False(t, pr.HasMerged)
-
-		// Call API to add Failure status for commit
-		t.Run("CreateStatus", doAPICreateCommitStatusTest(ctx, commitID, commitstatus.CommitStatusFailure, "testci"))
-
-		// Check pr status
-		pr, err = doAPIGetPullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index)(t)
-		assert.NoError(t, err)
-		assert.False(t, pr.HasMerged)
-
-		// Call API to add Success status for commit
-		t.Run("CreateStatus", doAPICreateCommitStatusTest(ctx, commitID, commitstatus.CommitStatusSuccess, "testci"))
-		require.NoError(t, automergequeue.AutoMergeQueue.FlushWithContext(t.Context(), 5*time.Second))
-
-		// test pr status
-		pr, err = doAPIGetPullRequest(ctx, baseCtx.Username, baseCtx.Reponame, pr.Index)(t)
-		assert.NoError(t, err)
-		assert.True(t, pr.HasMerged)
-	}
-}
-
-func doCreateAgitFlowPull(dstPath string, ctx *APITestContext, headBranch string) func(t *testing.T) {
-	return func(t *testing.T) {
-		defer tests.PrintCurrentTest(t)()
-
-		gitRepo, err := git.OpenRepositoryLocal(t.Context(), dstPath)
-		require.NoError(t, err)
-
-		defer gitRepo.Close()
-
-		var (
-			pr1, pr2 *issues_model.PullRequest
-			commit   string
-		)
-		repo, err := repo_model.GetRepositoryByOwnerAndName(t.Context(), ctx.Username, ctx.Reponame)
-		require.NoError(t, err)
-
-		pullNum := unittest.GetCount(t, &issues_model.PullRequest{})
-
-		t.Run("CreateHeadBranch", doGitCreateBranch(dstPath, headBranch))
-
-		t.Run("AddCommit", func(t *testing.T) {
-			err := os.WriteFile(path.Join(dstPath, "test_file"), []byte("## test content"), 0o666)
-			require.NoError(t, err)
-
-			err = gitAddChangesDeprecated(t.Context(), dstPath, true)
-			assert.NoError(t, err)
-
-			err = gitCommitChangesDeprecated(t.Context(), dstPath, gitCommitChangesOptions{
-				Committer: &git.Signature{
-					Email: "user2@example.com",
-					Name:  "user2",
-					When:  time.Now(),
-				},
-				Author: &git.Signature{
-					Email: "user2@example.com",
-					Name:  "user2",
-					When:  time.Now(),
-				},
-				Message: "Testing commit 1",
-			})
-			assert.NoError(t, err)
-			commit, err = gitRepo.GetRefCommitID(t.Context(), "HEAD")
-			assert.NoError(t, err)
-		})
-
-		t.Run("Push", func(t *testing.T) {
-			runErr := gitcmd.NewCommand("push", "origin", "HEAD:refs/for/master", "-o").
-				AddDynamicArguments("topic=" + headBranch).
-				WithDir(dstPath).
-				RunWithStderr(t.Context())
-			require.NoError(t, runErr)
-
-			unittest.AssertCount(t, &issues_model.PullRequest{}, pullNum+1)
-			pr1 = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{
-				HeadRepoID: repo.ID,
-				Flow:       issues_model.PullRequestFlowAGit,
-			})
-			require.NotEmpty(t, pr1)
-
-			prMsg, err := doAPIGetPullRequest(*ctx, ctx.Username, ctx.Reponame, pr1.Index)(t)
-			require.NoError(t, err)
-
-			assert.Equal(t, "user2/"+headBranch, pr1.HeadBranch)
-			assert.False(t, prMsg.HasMerged)
-			assert.Contains(t, "Testing commit 1", prMsg.Body)
-			assert.Equal(t, commit, prMsg.Head.Sha)
-
-			_, _, err = gitcmd.NewCommand("push", "origin").
-				AddDynamicArguments("HEAD:refs/for/master/test/" + headBranch).
-				WithDir(dstPath).
-				RunStdString(t.Context())
-			require.NoError(t, err)
-
-			unittest.AssertCount(t, &issues_model.PullRequest{}, pullNum+2)
-			pr2 = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{
-				HeadRepoID: repo.ID,
-				Index:      pr1.Index + 1,
-				Flow:       issues_model.PullRequestFlowAGit,
-			})
-			require.NotEmpty(t, pr2)
-
-			prMsg, err = doAPIGetPullRequest(*ctx, ctx.Username, ctx.Reponame, pr2.Index)(t)
-			require.NoError(t, err)
-
-			assert.Equal(t, "user2/test/"+headBranch, pr2.HeadBranch)
-			assert.False(t, prMsg.HasMerged)
-		})
-
-		if pr1 == nil || pr2 == nil {
-			return
-		}
-
-		t.Run("AddCommit2", func(t *testing.T) {
-			err := os.WriteFile(path.Join(dstPath, "test_file"), []byte("## test content \n ## test content 2"), 0o666)
-			require.NoError(t, err)
-
-			err = gitAddChangesDeprecated(t.Context(), dstPath, true)
-			assert.NoError(t, err)
-
-			err = gitCommitChangesDeprecated(t.Context(), dstPath, gitCommitChangesOptions{
-				Committer: &git.Signature{
-					Email: "user2@example.com",
-					Name:  "user2",
-					When:  time.Now(),
-				},
-				Author: &git.Signature{
-					Email: "user2@example.com",
-					Name:  "user2",
-					When:  time.Now(),
-				},
-				Message: "Testing commit 2",
-			})
-			assert.NoError(t, err)
-			commit, err = gitRepo.GetRefCommitID(t.Context(), "HEAD")
-			assert.NoError(t, err)
-		})
-
-		t.Run("Push2", func(t *testing.T) {
-			runErr := gitcmd.NewCommand("push", "origin", "HEAD:refs/for/master", "-o").
-				AddDynamicArguments("topic=" + headBranch).
-				WithDir(dstPath).
-				RunWithStderr(t.Context())
-			require.NoError(t, runErr)
-
-			unittest.AssertCount(t, &issues_model.PullRequest{}, pullNum+2)
-			prMsg, err := doAPIGetPullRequest(*ctx, ctx.Username, ctx.Reponame, pr1.Index)(t)
-			require.NoError(t, err)
-
-			assert.False(t, prMsg.HasMerged)
-			assert.Equal(t, commit, prMsg.Head.Sha)
-
-			_, _, err = gitcmd.NewCommand("push", "origin").
-				AddDynamicArguments("HEAD:refs/for/master/test/" + headBranch).
-				WithDir(dstPath).
-				RunStdString(t.Context())
-			require.NoError(t, err)
-
-			unittest.AssertCount(t, &issues_model.PullRequest{}, pullNum+2)
-			prMsg, err = doAPIGetPullRequest(*ctx, ctx.Username, ctx.Reponame, pr2.Index)(t)
-			require.NoError(t, err)
-
-			assert.False(t, prMsg.HasMerged)
-			assert.Equal(t, commit, prMsg.Head.Sha)
-		})
-		t.Run("Merge", doAPIMergePullRequest(*ctx, ctx.Username, ctx.Reponame, pr1.Index))
-		t.Run("CheckoutMasterAgain", doGitCheckoutBranch(dstPath, "master"))
 	}
 }

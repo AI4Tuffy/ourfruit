@@ -9,11 +9,8 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 
-	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
@@ -32,100 +29,13 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/validation"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
-	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
-	"github.com/AI4Tuffy/ourfruit/services/issue"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 // Search repositories via options
 func Search(ctx *context.APIContext) {
-	// swagger:operation GET /repos/search repository repoSearch
-	// ---
-	// summary: Search for repositories
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: q
-	//   in: query
-	//   description: keyword
-	//   type: string
-	// - name: topic
-	//   in: query
-	//   description: Limit search to repositories with keyword as topic
-	//   type: boolean
-	// - name: includeDesc
-	//   in: query
-	//   description: include search of keyword within repository description
-	//   type: boolean
-	// - name: uid
-	//   in: query
-	//   description: search only for repos that the user with the given id owns or contributes to
-	//   type: integer
-	//   format: int64
-	// - name: priority_owner_id
-	//   in: query
-	//   description: repo owner to prioritize in the results
-	//   type: integer
-	//   format: int64
-	// - name: team_id
-	//   in: query
-	//   description: search only for repos that belong to the given team id
-	//   type: integer
-	//   format: int64
-	// - name: starredBy
-	//   in: query
-	//   description: search only for repos that the user with the given id has starred
-	//   type: integer
-	//   format: int64
-	// - name: private
-	//   in: query
-	//   description: include private repositories this user has access to (defaults to true)
-	//   type: boolean
-	// - name: is_private
-	//   in: query
-	//   description: show only pubic, private or all repositories (defaults to all)
-	//   type: boolean
-	// - name: archived
-	//   in: query
-	//   description: show only archived, non-archived or all repositories (defaults to all)
-	//   type: boolean
-	// - name: mode
-	//   in: query
-	//   description: type of repository to search for. Supported values are
-	//                "source", "mirror" and "collaborative"
-	//   type: string
-	// - name: exclusive
-	//   in: query
-	//   description: if `uid` is given, search only for repos that the user owns
-	//   type: boolean
-	// - name: sort
-	//   in: query
-	//   description: sort repos by attribute. Supported values are
-	//                "alpha", "created", "updated", "size", "git_size", "lfs_size", "stars" and "id".
-	//                Default is "alpha"
-	//   type: string
-	// - name: order
-	//   in: query
-	//   description: sort order, either "asc" (ascending) or "desc" (descending).
-	//                Default is "asc", ignored if "sort" is not specified.
-	//   type: string
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/SearchResults"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	private := ctx.IsSigned && (ctx.FormString("private") == "" || ctx.FormBool("private"))
 
 	opts := repo_model.SearchRepoOptions{
@@ -248,23 +158,6 @@ func CreateUserRepo(ctx *context.APIContext, owner *user_model.User, opt api.Cre
 
 // Create one repository of mine
 func Create(ctx *context.APIContext) {
-	// swagger:operation POST /user/repos user createCurrentUserRepo
-	// ---
-	// summary: Create a repository
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateRepoOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Repository"
-	//   default:
-	//     "$ref": "#/responses/error"
 	opt := web.GetForm[*api.CreateRepoOption](ctx)
 	if ctx.Doer.IsOrganization() {
 		// Shouldn't reach this condition, but just in case.
@@ -274,59 +167,8 @@ func Create(ctx *context.APIContext) {
 	CreateUserRepo(ctx, ctx.Doer, *opt)
 }
 
-// CreateOrgRepoDeprecated create one repository of the organization
-func CreateOrgRepoDeprecated(ctx *context.APIContext) {
-	// swagger:operation POST /org/{org}/repos organization createOrgRepoDeprecated
-	// ---
-	// summary: Create a repository in an organization
-	// deprecated: true
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: name of organization
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateRepoOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Repository"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	CreateOrgRepo(ctx)
-}
-
 // CreateOrgRepo create one repository of the organization
 func CreateOrgRepo(ctx *context.APIContext) {
-	// swagger:operation POST /orgs/{org}/repos organization createOrgRepo
-	// ---
-	// summary: Create a repository in an organization
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: name of organization
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateRepoOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Repository"
-	//   default:
-	//     "$ref": "#/responses/error"
 	opt := web.GetForm[*api.CreateRepoOption](ctx)
 	orgName := ctx.PathParam("org")
 	org := prepareDoerCreateRepoInOrg(ctx, orgName)
@@ -368,28 +210,6 @@ func prepareDoerCreateRepoInOrg(ctx *context.APIContext, orgName string) *organi
 
 // Get one repository
 func Get(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo} repository repoGet
-	// ---
-	// summary: Get a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Repository"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if err := ctx.Repo.Repository.LoadAttributes(ctx); err != nil {
 		ctx.APIErrorInternal(err)
 		return
@@ -398,75 +218,8 @@ func Get(ctx *context.APIContext) {
 	ctx.JSON(http.StatusOK, convert.ToRepo(ctx, ctx.Repo.Repository, ctx.Repo.Permission))
 }
 
-// GetByID returns a single Repository
-func GetByID(ctx *context.APIContext) {
-	// swagger:operation GET /repositories/{id} repository repoGetByID
-	// ---
-	// summary: Get a repository by id
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the repo to get
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Repository"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	repo, err := repo_model.GetRepositoryByID(ctx, ctx.PathParamInt64("id"))
-	if err != nil {
-		if repo_model.IsErrRepoNotExist(err) {
-			ctx.APIErrorNotFound()
-		} else {
-			ctx.APIErrorInternal(err)
-		}
-		return
-	}
-	permission, err := access_model.GetDoerRepoPermission(ctx, repo, ctx.Doer)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	} else if !permission.HasAnyUnitAccess() {
-		ctx.APIErrorNotFound()
-		return
-	}
-	ctx.JSON(http.StatusOK, convert.ToRepo(ctx, repo, permission))
-}
-
 // Edit edit repository properties
 func Edit(ctx *context.APIContext) {
-	// swagger:operation PATCH /repos/{owner}/{repo} repository repoEdit
-	// ---
-	// summary: Edit a repository's properties. Only fields that are set will be changed.
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo to edit
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo to edit
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   description: "Properties of a repo that you can edit"
-	//   schema:
-	//     "$ref": "#/definitions/EditRepoOption"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Repository"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	opts := *web.GetForm[*api.EditRepoOption](ctx)
 
 	if err := updateBasicProperties(ctx, opts); err != nil {
@@ -564,9 +317,7 @@ func updateBasicProperties(ctx *context.APIContext, opts api.EditRepoOption) err
 
 	// Default branch only updated if changed and exist or the repository is empty
 	updateRepoLicense := false
-	oldDefaultBranch := ""
 	if opts.DefaultBranch != nil && repo.DefaultBranch != *opts.DefaultBranch && (repo.IsEmpty || git.IsBranchExist(ctx, ctx.Repo.Repository, *opts.DefaultBranch)) {
-		oldDefaultBranch = repo.DefaultBranch
 		repo.DefaultBranch = *opts.DefaultBranch
 		if !repo.IsEmpty {
 			if err := git.SetDefaultBranch(ctx, repo, repo.DefaultBranch); err != nil {
@@ -580,14 +331,6 @@ func updateBasicProperties(ctx *context.APIContext, opts api.EditRepoOption) err
 	if err := repo_service.UpdateRepository(ctx, repo, visibilityChanged); err != nil {
 		ctx.APIErrorInternal(err)
 		return err
-	}
-
-	if oldDefaultBranch != "" {
-		audit.Record(ctx, audit_model.RepositoryBranchDefault, repo, "default_branch", repo.DefaultBranch)
-	}
-
-	if visibilityChanged {
-		audit.Record(ctx, audit_model.RepositoryVisibility, repo, "visibility", repo.IsPrivate)
 	}
 
 	if updateRepoLicense {
@@ -765,7 +508,6 @@ func updateRepoArchivedState(ctx *context.APIContext, opts api.EditRepoOption) e
 				ctx.APIErrorInternal(err)
 				return err
 			}
-			audit.Record(ctx, audit_model.RepositoryArchive, repo)
 			log.Trace("Repository was archived: %s/%s", ctx.Repo.Owner.Name, repo.Name)
 		} else {
 			if err := repo_model.SetArchiveRepoState(ctx, repo, *opts.Archived); err != nil {
@@ -773,7 +515,6 @@ func updateRepoArchivedState(ctx *context.APIContext, opts api.EditRepoOption) e
 				ctx.APIErrorInternal(err)
 				return err
 			}
-			audit.Record(ctx, audit_model.RepositoryUnarchive, repo)
 			log.Trace("Repository was un-archived: %s/%s", ctx.Repo.Owner.Name, repo.Name)
 		}
 	}
@@ -782,28 +523,6 @@ func updateRepoArchivedState(ctx *context.APIContext, opts api.EditRepoOption) e
 
 // Delete one repository
 func Delete(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo} repository repoDelete
-	// ---
-	// summary: Delete a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo to delete
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo to delete
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	owner := ctx.Repo.Owner
 	repo := ctx.Repo.Repository
 
@@ -818,149 +537,4 @@ func Delete(ctx *context.APIContext) {
 
 	log.Trace("Repository deleted: %s/%s", owner.Name, repo.Name)
 	ctx.Status(http.StatusNoContent)
-}
-
-// GetIssueTemplates returns the issue templates for a repository
-func GetIssueTemplates(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/issue_templates repository repoGetIssueTemplates
-	// ---
-	// summary: Get available issue templates for a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/IssueTemplates"
-	//   default:
-	//     "$ref": "#/responses/error"
-	ret := issue.ParseTemplatesFromDefaultBranch(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo)
-	if cnt := len(ret.TemplateErrors); cnt != 0 {
-		ctx.Resp.Header().Add("X-Gitea-Warning", "error occurs when parsing issue template: count="+strconv.Itoa(cnt))
-	}
-	ctx.JSON(http.StatusOK, ret.IssueTemplates)
-}
-
-// GetIssueConfig returns the issue config for a repo
-func GetIssueConfig(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/issue_config repository repoGetIssueConfig
-	// ---
-	// summary: Returns the issue config for a repo
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/RepoIssueConfig"
-	//   default:
-	//     "$ref": "#/responses/error"
-	issueConfig, _ := issue.GetTemplateConfigFromDefaultBranch(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo)
-	ctx.JSON(http.StatusOK, issueConfig)
-}
-
-// ValidateIssueConfig returns validation errors for the issue config
-func ValidateIssueConfig(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/issue_config/validate repository repoValidateIssueConfig
-	// ---
-	// summary: Returns the validation information for a issue config
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/RepoIssueConfigValidation"
-	//   default:
-	//     "$ref": "#/responses/error"
-	_, err := issue.GetTemplateConfigFromDefaultBranch(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo)
-
-	if err == nil {
-		ctx.JSON(http.StatusOK, api.IssueConfigValidation{Valid: true, Message: ""})
-	} else {
-		ctx.JSON(http.StatusOK, api.IssueConfigValidation{Valid: false, Message: err.Error()})
-	}
-}
-
-func ListRepoActivityFeeds(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/activities/feeds repository repoListActivityFeeds
-	// ---
-	// summary: List a repository's activity feeds
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: date
-	//   in: query
-	//   description: the date of the activities to be found
-	//   type: string
-	//   format: date
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ActivityFeedsList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	listOptions := utils.GetListOptions(ctx)
-
-	opts := activities_model.GetFeedsOptions{
-		RequestedRepo:  ctx.Repo.Repository,
-		Actor:          ctx.Doer,
-		IncludePrivate: true,
-		Date:           ctx.FormString("date"),
-		ListOptions:    listOptions,
-	}
-
-	feeds, count, err := feed_service.GetFeeds(ctx, opts)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	ctx.SetTotalCountHeader(count)
-
-	ctx.JSON(http.StatusOK, convert.ToActivities(ctx, feeds, ctx.Doer))
 }

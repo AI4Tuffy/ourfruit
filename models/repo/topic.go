@@ -328,17 +328,6 @@ func SaveTopics(ctx context.Context, repoID int64, topicNames ...string) error {
 	})
 }
 
-// GenerateTopics generates topics from a template repository
-func GenerateTopics(ctx context.Context, templateRepo, generateRepo *Repository) error {
-	for _, topic := range templateRepo.Topics {
-		if _, err := addTopicByNameToRepo(ctx, generateRepo.ID, topic); err != nil {
-			return err
-		}
-	}
-
-	return syncTopicsInRepository(ctx, generateRepo.ID)
-}
-
 // syncTopicsInRepository makes sure topics in the topics table are copied into the topics field of the repository
 func syncTopicsInRepository(ctx context.Context, repoID int64) error {
 	topicNames := make([]string, 0, 25)

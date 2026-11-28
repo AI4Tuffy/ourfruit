@@ -4,107 +4,23 @@
 package setting
 
 import (
-	"net/url"
-	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 )
 
-// Indexer settings
+// Indexer settings, issues are always indexed by the database
 var Indexer = struct {
-	IssueType        string
-	IssuePath        string
-	IssueConnStr     string
-	IssueConnAuth    string
-	IssueIndexerName string
-	StartupTimeout   time.Duration
-
-	RepoIndexerEnabled   bool
-	RepoIndexerRepoTypes []string
-	RepoType             string
-	RepoPath             string
-	RepoConnStr          string
-	RepoIndexerName      string
-	MaxIndexerFileSize   int64
-	IncludePatterns      []*GlobMatcher
-	ExcludePatterns      []*GlobMatcher
-	ExcludeVendored      bool
-
-	TypeBleveMaxFuzzniess int
-}{
-	IssueType:        "bleve",
-	IssuePath:        "indexers/issues.bleve",
-	IssueConnStr:     "",
-	IssueConnAuth:    "",
-	IssueIndexerName: "ourfruit_issues",
-
-	RepoIndexerEnabled:   false,
-	RepoIndexerRepoTypes: []string{"sources", "forks", "mirrors", "templates"},
-	RepoType:             "bleve",
-	RepoPath:             "indexers/repos.bleve",
-	RepoConnStr:          "",
-	RepoIndexerName:      "ourfruit_codes",
-	MaxIndexerFileSize:   1024 * 1024,
-	ExcludeVendored:      true,
-}
+	StartupTimeout time.Duration
+}{}
 
 func loadIndexerFrom(rootCfg ConfigProvider) {
 	sec := rootCfg.Section("indexer")
-	Indexer.IssueType = sec.Key("ISSUE_INDEXER_TYPE").MustString("bleve")
-	if Indexer.IssueType == "bleve" {
-		Indexer.IssuePath = filepath.ToSlash(sec.Key("ISSUE_INDEXER_PATH").MustString(filepath.ToSlash(filepath.Join(AppDataPath, "indexers/issues.bleve"))))
-		if !filepath.IsAbs(Indexer.IssuePath) {
-			Indexer.IssuePath = filepath.ToSlash(filepath.Join(AppWorkPath, Indexer.IssuePath))
-		}
-		checkOverlappedPath("[indexer].ISSUE_INDEXER_PATH", Indexer.IssuePath)
-	} else {
-		Indexer.IssueConnStr = sec.Key("ISSUE_INDEXER_CONN_STR").MustString(Indexer.IssueConnStr)
-		if Indexer.IssueType == "meilisearch" {
-			u, err := url.Parse(Indexer.IssueConnStr)
-			if err != nil {
-				log.Warn("Failed to parse ISSUE_INDEXER_CONN_STR: %v", err)
-				u = &url.URL{}
-			}
-			Indexer.IssueConnAuth, _ = u.User.Password()
-			u.User = nil
-			Indexer.IssueConnStr = u.String()
-		}
+	if typ := sec.Key("ISSUE_INDEXER_TYPE").String(); typ != "" && typ != "db" {
+		LogStartupProblem(1, log.WARN, "[indexer] ISSUE_INDEXER_TYPE %q is no longer supported, issues are searched in the database", typ)
 	}
-
-	Indexer.IssueIndexerName = sec.Key("ISSUE_INDEXER_NAME").MustString(Indexer.IssueIndexerName)
-
-	Indexer.RepoIndexerEnabled = sec.Key("REPO_INDEXER_ENABLED").MustBool(false)
-	Indexer.RepoIndexerRepoTypes = strings.Split(sec.Key("REPO_INDEXER_REPO_TYPES").MustString("sources,forks,mirrors,templates"), ",")
-	Indexer.RepoType = sec.Key("REPO_INDEXER_TYPE").MustString("bleve")
-	Indexer.RepoPath = filepath.ToSlash(sec.Key("REPO_INDEXER_PATH").MustString(filepath.ToSlash(filepath.Join(AppDataPath, "indexers/repos.bleve"))))
-	if !filepath.IsAbs(Indexer.RepoPath) {
-		Indexer.RepoPath = filepath.ToSlash(filepath.Join(AppWorkPath, Indexer.RepoPath))
+	if sec.Key("REPO_INDEXER_ENABLED").MustBool(false) {
+		LogStartupProblem(1, log.WARN, "[indexer] REPO_INDEXER_ENABLED is no longer supported, code search has been removed")
 	}
-	Indexer.RepoConnStr = sec.Key("REPO_INDEXER_CONN_STR").MustString("")
-	Indexer.RepoIndexerName = sec.Key("REPO_INDEXER_NAME").MustString("ourfruit_codes")
-
-	Indexer.IncludePatterns = IndexerGlobFromString(sec.Key("REPO_INDEXER_INCLUDE").MustString(""))
-	Indexer.ExcludePatterns = IndexerGlobFromString(sec.Key("REPO_INDEXER_EXCLUDE").MustString(""))
-	Indexer.ExcludeVendored = sec.Key("REPO_INDEXER_EXCLUDE_VENDORED").MustBool(true)
-	Indexer.MaxIndexerFileSize = sec.Key("MAX_FILE_SIZE").MustInt64(1024 * 1024)
 	Indexer.StartupTimeout = sec.Key("STARTUP_TIMEOUT").MustDuration(30 * time.Second)
-	Indexer.TypeBleveMaxFuzzniess = sec.Key("TYPE_BLEVE_MAX_FUZZINESS").MustInt(0)
-}
-
-// IndexerGlobFromString parses a comma separated list of patterns and returns a glob.Glob slice suited for repo indexing
-func IndexerGlobFromString(globstr string) []*GlobMatcher {
-	extarr := make([]*GlobMatcher, 0, 10)
-	for expr := range strings.SplitSeq(strings.ToLower(globstr), ",") {
-		expr = strings.TrimSpace(expr)
-		if expr != "" {
-			if g, err := GlobMatcherCompile(expr, '.', '/'); err != nil {
-				log.Warn("Invalid glob expression '%s' (skipped): %v", expr, err)
-			} else {
-				extarr = append(extarr, g)
-			}
-		}
-	}
-	return extarr
 }

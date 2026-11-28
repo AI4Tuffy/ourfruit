@@ -66,15 +66,6 @@ func ReplacePaperCitations(ctx context.Context, releaseID int64, citations []*Ci
 	})
 }
 
-// DeletePaperCitationsByReleaseID removes the citations made by or pointing to a revision.
-func DeletePaperCitationsByReleaseID(ctx context.Context, releaseID int64) error {
-	_, err := db.GetEngine(ctx).Where(builder.Eq{"release_id": releaseID}.Or(builder.Eq{"cited_release_id": releaseID})).Delete(new(Citation))
-	if err != nil {
-		return fmt.Errorf("DeletePaperCitationsByReleaseID: %w", err)
-	}
-	return nil
-}
-
 func accessibleRepoIDs(doer *user_model.User) *builder.Builder {
 	return builder.Select("id").From("repository").Where(repo_model.AccessibleRepositoryCondition(doer, unit.TypeCode))
 }

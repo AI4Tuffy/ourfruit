@@ -12,7 +12,6 @@ import (
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/label"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
@@ -173,27 +172,6 @@ func ToLabelList(labels []*issues_model.Label, repo *repo_model.Repository, org 
 	result := make([]*api.Label, len(labels))
 	for i := range labels {
 		result[i] = ToLabel(labels[i], repo, org)
-	}
-	return result
-}
-
-// ToLabelTemplate converts Label to API format
-func ToLabelTemplate(label *label.Label) *api.LabelTemplate {
-	result := &api.LabelTemplate{
-		Name:        label.Name,
-		Exclusive:   label.Exclusive,
-		Color:       strings.TrimLeft(label.Color, "#"),
-		Description: label.Description,
-	}
-
-	return result
-}
-
-// ToLabelTemplateList converts list of Label to API format
-func ToLabelTemplateList(labels []*label.Label) []*api.LabelTemplate {
-	result := make([]*api.LabelTemplate, len(labels))
-	for i := range labels {
-		result[i] = ToLabelTemplate(labels[i])
 	}
 	return result
 }

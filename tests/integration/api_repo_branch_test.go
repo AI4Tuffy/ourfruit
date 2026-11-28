@@ -16,7 +16,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 
 	"github.com/stretchr/testify/assert"
@@ -118,12 +117,12 @@ func TestAPIRepoBranches(t *testing.T) {
 			resp = MakeRequest(t, req, http.StatusForbidden)
 			bs, err = io.ReadAll(resp.Body)
 			assert.NoError(t, err)
-			assert.JSONEq(t, "{\"message\":\"Git Repository is a mirror.\",\"url\":\""+setting.AppURL+"api/swagger\"}", string(bs))
+			assert.JSONEq(t, `{"message":"Git Repository is a mirror."}`, string(bs))
 
 			resp = MakeRequest(t, NewRequest(t, "DELETE", link2.String()).AddTokenAuth(token), http.StatusForbidden)
 			bs, err = io.ReadAll(resp.Body)
 			assert.NoError(t, err)
-			assert.JSONEq(t, "{\"message\":\"Git Repository is a mirror.\",\"url\":\""+setting.AppURL+"api/swagger\"}", string(bs))
+			assert.JSONEq(t, `{"message":"Git Repository is a mirror."}`, string(bs))
 		})
 
 		t.Run("Search", func(t *testing.T) {

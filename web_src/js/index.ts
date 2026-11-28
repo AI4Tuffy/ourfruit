@@ -2,7 +2,6 @@ import '../css/index.css';
 
 import {initGlobalCopyToClipboardListener} from './modules/clipboard.ts';
 import {initCopyContent} from './features/copycontent.ts';
-import {initRepoGraphGit} from './features/repo-graph.ts';
 import {initHeatmap} from './features/heatmap.ts';
 import {initTableSort} from './features/tablesort.ts';
 import {initAdminUserListSearchForm} from './features/admin/users.ts';
@@ -29,7 +28,6 @@ import {initRepoReleaseNew} from './features/repo-release.ts';
 import {initRepoEditor} from './features/repo-editor.ts';
 import {initCompSearchUserBox} from './features/comp/SearchUserBox.ts';
 import {initInstall} from './features/install.ts';
-import {initCompWebHookEditor} from './features/comp/WebHookEditor.ts';
 import {initCompLabelEdit} from './features/comp/LabelEdit.ts';
 import {initRepoBranchButton} from './features/repo-branch.ts';
 import {initRepository, initBranchSelectorTabs} from './features/repo-legacy.ts';
@@ -37,9 +35,6 @@ import {initCaptcha} from './features/captcha.ts';
 import {initGlobalTooltips} from './modules/tippy.ts';
 import {initRepoIssueList} from './features/repo-issue-list.ts';
 import {initCommonIssueListQuickGoto} from './features/common-issue-list.ts';
-import {initRepoContributors} from './features/contributors.ts';
-import {initRepoCodeFrequency} from './features/code-frequency.ts';
-import {initRepoRecentCommits} from './features/recent-commits.ts';
 import {initRepoDiffCommitBranchesAndTags} from './features/repo-diff-commit.ts';
 import {initGlobalSelectorObserver} from './modules/observer.ts';
 import {initRepositorySearch} from './features/repo-search.ts';
@@ -79,7 +74,6 @@ const initPerformanceTracer = callInitFunctions([
   initCommonIssueListQuickGoto,
 
   initCompSearchUserBox,
-  initCompWebHookEditor,
   initCompLabelEdit,
 
   initInstall,
@@ -113,7 +107,6 @@ const initPerformanceTracer = callInitFunctions([
   initCommitFileHistoryFollowRename,
   initRepoDiffCommitBranchesAndTags,
   initRepoEditor,
-  initRepoGraphGit,
   initRepoIssueContentHistory,
   initRepoIssueList,
   initRepoIssueFilterItemLabel,
@@ -123,9 +116,6 @@ const initPerformanceTracer = callInitFunctions([
   initRepoViewFileTree,
   initRepository,
   initRepositorySearch,
-  initRepoContributors,
-  initRepoCodeFrequency,
-  initRepoRecentCommits,
   initRepoWatch,
 
   initCommitStatuses,

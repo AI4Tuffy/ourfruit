@@ -9,13 +9,11 @@ import (
 	"strings"
 	"uuid"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/session"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 // Ensure the struct implements the interface.
@@ -172,8 +170,6 @@ func (r *ReverseProxy) newUser(req *http.Request) *user_model.User {
 		log.Error("CreateUser: %v", err)
 		return nil
 	}
-
-	audit.RecordAs(req.Context(), user_model.NewAuthSourceUser(), audit_model.UserCreate, user)
 
 	return user
 }

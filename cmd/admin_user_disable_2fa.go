@@ -9,11 +9,9 @@ import (
 	"fmt"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"github.com/urfave/cli/v3"
 )
@@ -67,9 +65,6 @@ func runDisableTwoFactor(ctx context.Context, c *cli.Command) error {
 	totp, webAuthn, err := auth_model.DisableTwoFactor(ctx, user.ID)
 	if err != nil {
 		return err
-	}
-	if totp+webAuthn > 0 {
-		audit.Record(ctx, audit_model.UserTwoFactorDisable, user)
 	}
 
 	cprintf(c, "Disabled 2FA for user %q (removed %d TOTP and %d WebAuthn credential(s))\n", user.Name, totp, webAuthn)

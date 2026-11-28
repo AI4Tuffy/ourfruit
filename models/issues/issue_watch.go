@@ -118,16 +118,6 @@ func GetIssueWatchers(ctx context.Context, issueID int64, listOptions db.ListOpt
 	return watches, sess.Find(&watches)
 }
 
-// CountIssueWatchers count watchers/unwatchers of a given issue
-func CountIssueWatchers(ctx context.Context, issueID int64) (int64, error) {
-	return db.GetEngine(ctx).
-		Where("`issue_watch`.issue_id = ?", issueID).
-		And("`issue_watch`.is_watching = ?", true).
-		And("`user`.is_active = ?", true).
-		And("`user`.prohibit_login = ?", false).
-		Join("INNER", "`user`", "`user`.id = `issue_watch`.user_id").Count(new(IssueWatch))
-}
-
 // RemoveIssueWatchersByRepoID remove issue watchers by repoID
 func RemoveIssueWatchersByRepoID(ctx context.Context, userID, repoID int64) error {
 	_, err := db.GetEngine(ctx).

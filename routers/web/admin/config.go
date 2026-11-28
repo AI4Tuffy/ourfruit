@@ -5,11 +5,8 @@
 package admin
 
 import (
-	"maps"
 	"net/http"
-	"slices"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	system_model "github.com/AI4Tuffy/ourfruit/models/system"
 	"github.com/AI4Tuffy/ourfruit/modules/cache"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -19,7 +16,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting/config"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/mailer"
 )
@@ -83,7 +79,6 @@ func Config(ctx *context.Context) {
 
 	ctx.Data["Service"] = setting.Service
 	ctx.Data["DbCfg"] = setting.Database
-	ctx.Data["Webhook"] = setting.Webhook
 	ctx.Data["MailerEnabled"] = false
 	if setting.MailService != nil {
 		ctx.Data["MailerEnabled"] = true
@@ -156,19 +151,9 @@ loop:
 	if ctx.Written() {
 		return
 	}
-	_, oldSettings, err := system_model.GetAllSettings(ctx)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
 	if err := system_model.SetSettings(ctx, configSettings); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
-	}
-	for _, key := range slices.Sorted(maps.Keys(configSettings)) {
-		if configSettings[key] != oldSettings[key] {
-			audit.Record(ctx, audit_model.SystemConfigUpdate, nil, "key", key)
-		}
 	}
 	config.GetDynGetter().InvalidateCache()
 	ctx.JSONOK()

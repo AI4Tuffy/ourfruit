@@ -105,22 +105,12 @@ func testPullCreateDirectly(t *testing.T, session *TestSession, opts createPullR
 	return resp
 }
 
-/*
-Setup:
-The base repository is: user2/repo1
-Fork repository to: user1/repo1
-Push extra commit to: user2/repo1, which changes README.md
-Create a PR on user1/repo1
-
-Test checks:
-Check if pull request can be created from base to the fork repository.
-*/
-func TestCreateAgitPullWithReadPermission(t *testing.T) {
+func TestAgitPushRejected(t *testing.T) {
 	onGiteaRun(t, func(t *testing.T, u *url.URL) {
 		dstPath := t.TempDir()
 
 		u.Path = "user2/repo1.git"
-		u.User = url.UserPassword("user4", userPassword)
+		u.User = url.UserPassword("user2", userPassword)
 
 		doGitClone(dstPath, u)(t)
 		doGitCheckoutWriteFileCommit(localGitAddCommitOptions{
@@ -130,19 +120,11 @@ func TestCreateAgitPullWithReadPermission(t *testing.T) {
 			TreeFileContent: "temp content",
 		})(t)
 
+		err := gitcmd.NewCommand("push", "origin", "HEAD:refs/for/master").WithDir(dstPath).RunWithStderr(t.Context())
+		assert.ErrorContains(t, err, "is not supported")
+
 		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{OwnerName: "user2", Name: "repo1"})
 		assert.Equal(t, 3, repo.NumPulls)
-		assert.Equal(t, 3, repo.NumOpenPulls)
-
-		err := gitcmd.NewCommand("push", "origin", "HEAD:refs/for/master", "-o").
-			AddDynamicArguments("topic=test-topic").
-			WithDir(dstPath).
-			RunWithStderr(t.Context())
-		assert.NoError(t, err)
-
-		repo = unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{OwnerName: "user2", Name: "repo1"})
-		assert.Equal(t, 4, repo.NumPulls)
-		assert.Equal(t, 4, repo.NumOpenPulls)
 	})
 }
 

@@ -24,10 +24,8 @@ type CommitStatus struct {
 	// Context is the unique context identifier for the status
 	Context string `json:"context"`
 	// Creator is the user who created the status
-	Creator *User `json:"creator"`
-	// swagger:strfmt date-time
+	Creator *User     `json:"creator"`
 	Created time.Time `json:"created_at"`
-	// swagger:strfmt date-time
 	Updated time.Time `json:"updated_at"`
 }
 

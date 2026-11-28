@@ -8,7 +8,6 @@ import (
 )
 
 // Attachment a generic attachment
-// swagger:model
 type Attachment struct {
 	// ID is the unique identifier for the attachment
 	ID int64 `json:"id"`
@@ -20,7 +19,6 @@ type Attachment struct {
 	Digest string `json:"digest,omitempty"`
 	// DownloadCount is the number of times the attachment has been downloaded
 	DownloadCount int64 `json:"download_count"`
-	// swagger:strfmt date-time
 	// Created is the time when the attachment was uploaded
 	Created time.Time `json:"created_at"`
 	// UUID is the unique identifier for the attachment file
@@ -30,7 +28,6 @@ type Attachment struct {
 }
 
 // EditAttachmentOptions options for editing attachments
-// swagger:model
 type EditAttachmentOptions struct {
 	// Name is the new filename for the attachment
 	Name string `json:"name"`

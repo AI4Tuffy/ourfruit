@@ -51,8 +51,6 @@ type pullMergeStyleProps struct {
 	TextDoMerge            template.HTML         `json:"textDoMerge"`
 	TextDescription        template.HTML         `json:"textDescription"`
 	TextConfirmMerge       template.HTML         `json:"textConfirmMerge,omitempty"`
-	TextAutoMerge          template.HTML         `json:"textAutoMerge,omitempty"`
-	TextConfirmAutoMerge   template.HTML         `json:"textConfirmAutoMerge,omitempty"`
 	TextBypassMerge        template.HTML         `json:"textBypassMerge,omitempty"`
 	TextConfirmBypassMerge template.HTML         `json:"textConfirmBypassMerge,omitempty"`
 	MergeTitleFieldText    string                `json:"mergeTitleFieldText,omitempty"`
@@ -87,8 +85,6 @@ func (prInfo *pullRequestViewInfo) prepareMergeBoxFormProps(ctx *context.Context
 			TextDoMerge:            ctx.Locale.Tr(textKey),
 			TextDescription:        ctx.Locale.Tr(mergeStyleTrKeys[style].description),
 			TextConfirmMerge:       ctx.Locale.Tr("repo.pulls.confirm_merge", short),
-			TextAutoMerge:          ctx.Locale.Tr("repo.pulls.enable_auto_merge", short),
-			TextConfirmAutoMerge:   ctx.Locale.Tr("repo.pulls.confirm_auto_merge", short),
 			TextBypassMerge:        ctx.Locale.Tr("repo.pulls.bypass_rules_and_merge", short),
 			TextConfirmBypassMerge: ctx.Locale.Tr("repo.pulls.confirm_bypass_rules_and_merge", short),
 			HideMergeMessageTexts:  style == repo_model.MergeStyleRebase || style == repo_model.MergeStyleFastForwardOnly,
@@ -103,7 +99,6 @@ func (prInfo *pullRequestViewInfo) prepareMergeBoxFormProps(ctx *context.Context
 	mergeable := pull.IsStatusMergeable()
 	canAttemptMerge := data.hasPermToMerge && len(mergeStyles) > 0 && !prInfo.IsPullRequestBroken && prInfo.workInProgressPrefix == "" && !data.hasOpenDependencies
 	canMergeNow := canAttemptMerge && mergeable && (!data.hasOverridableBlockers || data.canBypassProtection)
-	canAutoMerge := canAttemptMerge && (mergeable || pull.IsFilesConflicted() || pull.IsChecking())
 	data.IsMergeStateClean = canMergeNow && !data.hasOverridableBlockers && !pull.IsEmpty() && (data.StatusCheckData == nil || data.StatusCheckData.AllPassed())
 	if len(mergeStyles) == 0 && hasUnsignableStyle {
 		data.mergeBlockers = append(data.mergeBlockers, ctx.Locale.Tr("repo.pulls.require_signed_wont_sign"))
@@ -128,7 +123,7 @@ func (prInfo *pullRequestViewInfo) prepareMergeBoxFormProps(ctx *context.Context
 		})
 	}
 
-	if !data.hasPermToMerge || data.AutoMerge != nil {
+	if !data.hasPermToMerge {
 		return
 	}
 	if len(mergeStyles) == 0 {
@@ -174,7 +169,6 @@ func (prInfo *pullRequestViewInfo) prepareMergeBoxFormProps(ctx *context.Context
 
 		"isMergeStateClean":            data.IsMergeStateClean,
 		"canMergeNow":                  canMergeNow,
-		"showAutoMerge":                canAutoMerge && (!canMergeNow || data.hasOverridableBlockers),
 		"canBypassMerge":               canMergeNow && data.hasOverridableBlockers,
 		"textBypassRules":              ctx.Locale.Tr("repo.pulls.merge_bypass_rules"),
 		"pullHeadCommitID":             prInfo.CompareInfo.HeadCommitID,

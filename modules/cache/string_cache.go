@@ -70,8 +70,6 @@ func newBackend(cacheConfig setting.Cache) (backend, error) {
 		return newTwoQueueCache(cacheConfig.Conn, gcInterval)
 	case "redis":
 		return newRedisCache(cacheConfig.Conn), nil
-	case "memcache":
-		return newMemcacheCache(cacheConfig.Conn)
 	default:
 		return nil, fmt.Errorf("unknown cache adapter %q", adapter)
 	}

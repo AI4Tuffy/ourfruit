@@ -7,10 +7,8 @@ import (
 	"context"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 // DeletePublicKey deletes SSH key information both in database and authorized_keys file.
@@ -33,15 +31,9 @@ func DeletePublicKey(ctx context.Context, doer *user_model.User, id int64) (err 
 		return err
 	}
 
-	owner := audit.ScopeFromUserID(ctx, key.OwnerID)
-
 	if key.Type == asymkey_model.KeyTypePrincipal {
-		audit.Record(ctx, audit_model.UserKeyPrincipalRemove, owner, "key", key.Name)
-
 		return RewriteAllPrincipalKeys(ctx)
 	}
-
-	audit.Record(ctx, audit_model.UserKeySSHRemove, owner, "fingerprint", key.Fingerprint)
 
 	return RewriteAllPublicKeys(ctx)
 }

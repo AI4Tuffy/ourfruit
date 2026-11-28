@@ -102,9 +102,6 @@ func newFuncMapWebPage() template.FuncMap {
 		"MetaKeywords": func() string {
 			return setting.UI.Meta.Keywords
 		},
-		"DisableWebhooks": func() bool {
-			return setting.DisableWebhooks
-		},
 
 		// -----------------------------------------------------------------
 		// render

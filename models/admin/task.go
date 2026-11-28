@@ -114,12 +114,6 @@ type ErrTaskDoesNotExist struct {
 	Type   structs.TaskType
 }
 
-// IsErrTaskDoesNotExist checks if an error is a ErrTaskDoesNotExist.
-func IsErrTaskDoesNotExist(err error) bool {
-	_, ok := err.(ErrTaskDoesNotExist)
-	return ok
-}
-
 func (err ErrTaskDoesNotExist) Error() string {
 	return fmt.Sprintf("task does not exist [id: %d, repo_id: %d, type: %d]",
 		err.ID, err.RepoID, err.Type)
@@ -127,9 +121,4 @@ func (err ErrTaskDoesNotExist) Error() string {
 
 func (err ErrTaskDoesNotExist) Unwrap() error {
 	return util.ErrNotExist
-}
-
-// CreateTask creates a task on database
-func CreateTask(ctx context.Context, task *Task) error {
-	return db.Insert(ctx, task)
 }

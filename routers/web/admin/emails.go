@@ -8,14 +8,12 @@ import (
 	"net/http"
 	"net/url"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/user"
 )
@@ -131,13 +129,6 @@ func ActivateEmail(ctx *context.Context) {
 			ctx.Flash.Error(ctx.Tr("admin.emails.not_updated", err))
 		}
 	} else {
-		// the email already changed, so a failed lookup must not fail the request
-		if u, err := user_model.GetUserByID(ctx, uid); err != nil {
-			log.Error("GetUserByID(%d) for audit: %v", uid, err)
-		} else {
-			audit.Record(ctx, audit_model.UserEmailActivate, u, "email", email, "activated", activate)
-		}
-
 		log.Info("Activation for User ID: %d, email: %s, primary: %v changed to %v", uid, email, primary, activate)
 		ctx.Flash.Info(ctx.Tr("admin.emails.updated"))
 	}

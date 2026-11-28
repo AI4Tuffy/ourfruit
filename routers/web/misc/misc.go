@@ -9,24 +9,11 @@ import (
 	"strconv"
 
 	"github.com/AI4Tuffy/ourfruit/modules/httpcache"
-	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
-	"github.com/AI4Tuffy/ourfruit/services/agit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
-
-func SSHInfo(rw http.ResponseWriter, req *http.Request) {
-	rw.Header().Set("content-type", "text/json;charset=UTF-8")
-	_, err := rw.Write([]byte(agit.SshInfoJson))
-	if err != nil {
-		log.Error("fail to write result: err: %v", err)
-		rw.WriteHeader(http.StatusInternalServerError)
-		return
-	}
-	rw.WriteHeader(http.StatusOK)
-}
 
 func DummyOK(w http.ResponseWriter, req *http.Request) {
 	w.WriteHeader(http.StatusOK)
@@ -44,12 +31,6 @@ func RobotsTxt(w http.ResponseWriter, req *http.Request) {
 func StaticRedirect(target string) func(w http.ResponseWriter, req *http.Request) {
 	return func(w http.ResponseWriter, req *http.Request) {
 		http.Redirect(w, req, path.Join(setting.StaticURLPrefix, target), http.StatusMovedPermanently)
-	}
-}
-
-func LocationRedirect(target string) func(w http.ResponseWriter, req *http.Request) {
-	return func(w http.ResponseWriter, req *http.Request) {
-		http.Redirect(w, req, target, http.StatusSeeOther)
 	}
 }
 

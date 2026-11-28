@@ -71,7 +71,6 @@ func mainTest(m *testing.M, testOptsArg ...*TestOptions) int {
 	setting.Database.Type = "sqlite3"
 	setting.Repository.DefaultBranch = "master" // many test code still assume that default branch is called "master"
 	setting.GravatarSource = "https://secure.gravatar.com/avatar/"
-	setting.IncomingEmail.ReplyToAddress = "incoming+%{token}@localhost"
 
 	config.SetDynGetter(system.NewDatabaseDynKeyGetter())
 
@@ -149,9 +148,6 @@ func ResetTestDatabase() (cleanup func(), err error) {
 	}
 
 	quotedDbName := connOpts.Database
-	if connOpts.Type.IsMSSQL() {
-		quotedDbName = `[` + connOpts.Database + `]`
-	}
 
 	sqlExec := func(sqlDB *sql.DB, sql string) error {
 		_, err := sqlDB.Exec(sql)

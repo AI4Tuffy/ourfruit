@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -16,7 +15,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
@@ -81,7 +79,6 @@ func CreatePost(ctx *context.Context) {
 		}
 		return
 	}
-	audit.Record(ctx, audit_model.OrganizationCreate, org.AsUser())
 
 	log.Trace("Organization created: %s", org.Name)
 

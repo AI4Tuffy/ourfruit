@@ -326,15 +326,6 @@ func TestAPIRepoFixtureReads(t *testing.T) {
 		}
 	})
 
-	t.Run("GetRepoByIDUnauthorized", func(t *testing.T) {
-		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
-		session := loginUser(t, user.Name)
-		token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
-		req := NewRequest(t, "GET", "/api/v1/repositories/2").
-			AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusNotFound)
-	})
-
 	t.Run("RepoGetReviewers", func(t *testing.T) {
 		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
 		session := loginUser(t, user.Name)
@@ -412,7 +403,7 @@ func TestAPIRepoFixtureReads(t *testing.T) {
 func testAPIOrgCreateRepo(t *testing.T, session *TestSession, orgName, repoName string, status int) {
 	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteOrganization, auth_model.AccessTokenScopeWriteRepository)
 
-	req := NewRequestWithJSON(t, "POST", fmt.Sprintf("/api/v1/org/%s/repos", orgName), &api.CreateRepoOption{
+	req := NewRequestWithJSON(t, "POST", fmt.Sprintf("/api/v1/orgs/%s/repos", orgName), &api.CreateRepoOption{
 		Name: repoName,
 	}).AddTokenAuth(token)
 	MakeRequest(t, req, status)
@@ -464,145 +455,4 @@ func testAPIRepoCreateConflict(t *testing.T, u *url.URL) {
 		respJSON := DecodeJSON(t, resp, map[string]string{})
 		assert.Contains(t, respJSON["message"], "already exists")
 	})
-}
-
-func TestAPIRepoTransfer(t *testing.T) {
-	testCases := []struct {
-		ctxUserID      int64
-		newOwner       string
-		teams          *[]int64
-		expectedStatus int
-	}{
-		// Disclaimer for test story: "user1" is an admin, "user2" is normal user and part of in owner team of org "org3"
-		// Transfer to a user with teams in another org should fail
-		{ctxUserID: 1, newOwner: "org3", teams: &[]int64{5}, expectedStatus: http.StatusForbidden},
-		// Transfer to a user with non-existent team IDs should fail
-		{ctxUserID: 1, newOwner: "user2", teams: &[]int64{2}, expectedStatus: http.StatusUnprocessableEntity},
-		// Transfer should go through
-		{ctxUserID: 1, newOwner: "org3", teams: &[]int64{2}, expectedStatus: http.StatusAccepted},
-		// Let user transfer it back to himself
-		{ctxUserID: 2, newOwner: "user2", expectedStatus: http.StatusAccepted},
-		// And revert transfer
-		{ctxUserID: 2, newOwner: "org3", teams: &[]int64{2}, expectedStatus: http.StatusAccepted},
-		// Cannot start transfer to an existing repo
-		{ctxUserID: 2, newOwner: "org3", teams: nil, expectedStatus: http.StatusUnprocessableEntity},
-		// Start transfer, repo is now in pending transfer mode
-		{ctxUserID: 2, newOwner: "org6", teams: nil, expectedStatus: http.StatusCreated},
-	}
-
-	defer tests.PrepareTestEnv(t)()
-
-	// create repo to move
-	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
-	session := loginUser(t, user.Name)
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository, auth_model.AccessTokenScopeWriteUser)
-	repoName := "moveME"
-	req := NewRequestWithJSON(t, "POST", "/api/v1/user/repos", &api.CreateRepoOption{
-		Name:        repoName,
-		Description: "repo move around",
-		Private:     false,
-		Readme:      "Default",
-		AutoInit:    true,
-	}).AddTokenAuth(token)
-	resp := MakeRequest(t, req, http.StatusCreated)
-	apiRepo := DecodeJSON(t, resp, &api.Repository{})
-
-	// start testing
-	for _, testCase := range testCases {
-		user = unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: testCase.ctxUserID})
-		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: apiRepo.ID})
-		session = loginUser(t, user.Name)
-		token = getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-		req = NewRequestWithJSON(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/transfer", repo.OwnerName, repo.Name), &api.TransferRepoOption{
-			NewOwner: testCase.newOwner,
-			TeamIDs:  testCase.teams,
-		}).AddTokenAuth(token)
-		MakeRequest(t, req, testCase.expectedStatus)
-	}
-
-	// cleanup
-	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: apiRepo.ID})
-	_ = repo_service.DeleteRepositoryDirectly(t.Context(), repo.ID)
-}
-
-func transfer(t *testing.T) *repo_model.Repository {
-	// create repo to move
-	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-	session := loginUser(t, user.Name)
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository, auth_model.AccessTokenScopeWriteUser)
-	repoName := "moveME"
-	req := NewRequestWithJSON(t, "POST", "/api/v1/user/repos", &api.CreateRepoOption{
-		Name:        repoName,
-		Description: "repo move around",
-		Private:     false,
-		Readme:      "Default",
-		AutoInit:    true,
-	}).AddTokenAuth(token)
-
-	resp := MakeRequest(t, req, http.StatusCreated)
-	apiRepo := DecodeJSON(t, resp, &api.Repository{})
-
-	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: apiRepo.ID})
-	req = NewRequestWithJSON(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/transfer", repo.OwnerName, repo.Name), &api.TransferRepoOption{
-		NewOwner: "user4",
-	}).AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusCreated)
-
-	return repo
-}
-
-func TestAPIAcceptTransfer(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-
-	repo := transfer(t)
-
-	// try to accept with not authorized user
-	session := loginUser(t, "user2")
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository, auth_model.AccessTokenScopeWriteUser)
-	req := NewRequest(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/transfer/reject", repo.OwnerName, repo.Name)).
-		AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusForbidden)
-
-	// try to accept repo that's not marked as transferred
-	req = NewRequest(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/transfer/accept", "user2", "repo1")).
-		AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusNotFound)
-
-	// accept transfer
-	session = loginUser(t, "user4")
-	token = getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository, auth_model.AccessTokenScopeWriteUser)
-
-	req = NewRequest(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/transfer/accept", repo.OwnerName, repo.Name)).
-		AddTokenAuth(token)
-	resp := MakeRequest(t, req, http.StatusAccepted)
-	apiRepo := DecodeJSON(t, resp, &api.Repository{})
-	assert.Equal(t, "user4", apiRepo.Owner.UserName)
-}
-
-func TestAPIRejectTransfer(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-
-	repo := transfer(t)
-
-	// try to reject with not authorized user
-	session := loginUser(t, "user2")
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-	req := NewRequest(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/transfer/reject", repo.OwnerName, repo.Name)).
-		AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusForbidden)
-
-	// try to reject repo that's not marked as transferred
-	req = NewRequest(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/transfer/reject", "user2", "repo1")).
-		AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusNotFound)
-
-	// reject transfer
-	session = loginUser(t, "user4")
-	token = getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
-
-	req = NewRequest(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/transfer/reject", repo.OwnerName, repo.Name)).
-		AddTokenAuth(token)
-	resp := MakeRequest(t, req, http.StatusOK)
-	apiRepo := DecodeJSON(t, resp, &api.Repository{})
-	assert.Equal(t, "user2", apiRepo.Owner.UserName)
 }

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -18,7 +17,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	gitea_context "github.com/AI4Tuffy/ourfruit/services/context"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
@@ -57,7 +55,7 @@ func hookPostReceiveSyncDatabaseBranches(ctx *gitea_context.PrivateContext, opts
 		}
 		branchNames = append(branchNames, update.RefFullName.BranchName())
 		if !update.IsDelRef() {
-			pull_service.UpdatePullsRefs(ctx, ctx.Doer, repo, update.RefFullName.BranchName(), opts.PullRequestID)
+			pull_service.UpdatePullsRefs(ctx, repo, update.RefFullName.BranchName())
 		}
 	}
 
@@ -117,21 +115,19 @@ func hookPostReceiveUpdateRepoByOptions(ctx *gitea_context.PrivateContext, opts 
 
 	// Only honor these options while the repo is still empty (the push-to-create
 	// case). On a populated repo a bare "git push -o repo.private=..." would
-	// silently flip visibility, bypassing the audit log, webhooks and notifications.
+	// silently flip visibility, bypassing notifications.
 	if !repo.IsEmpty {
 		return
 	}
 
 	// The repo is empty and being initialized by this push, so there is no
-	// dependent state (webhooks, notifications, visibility fan-out) to reconcile
+	// dependent state (notifications, visibility fan-out) to reconcile
 	// yet; setting the flags directly is sufficient in this push-to-create case.
 	if isPrivate.Has() && repo.IsPrivate != isPrivate.Value() &&
 		(isPrivate.Value() || !setting.Repository.ForcePrivate || ctx.Doer.IsAdmin) {
 		repo.IsPrivate = isPrivate.Value()
 		if err := repo_model.UpdateRepositoryColsNoAutoTime(ctx, repo, "is_private"); err != nil {
 			log.Error("failed to update repo is_private: %v", err)
-		} else {
-			audit.RecordAs(ctx, ctx.Doer, audit_model.RepositoryVisibility, repo, "visibility", repo.IsPrivate)
 		}
 	}
 	if isTemplate.Has() && repo.IsTemplate != isTemplate.Value() {

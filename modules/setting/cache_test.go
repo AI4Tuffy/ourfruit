@@ -46,16 +46,6 @@ ADAPTER = redis
 `,
 			wantConn: "",
 		},
-		{
-			name: "memcache adapter is never affected by shared [redis]",
-			iniStr: `
-[redis]
-CONN_STR = redis://127.0.0.1:6379/0
-[cache]
-ADAPTER = memcache
-`,
-			wantConn: "",
-		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

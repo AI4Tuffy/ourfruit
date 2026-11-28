@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
@@ -23,7 +22,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/web/repo"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
@@ -164,10 +162,8 @@ func SettingsProtectedBranchPost(ctx *context.Context) {
 			return
 		}
 	}
-	isNewProtectedBranch := false
 	if protectBranch == nil {
 		// No options found, create defaults.
-		isNewProtectedBranch = true
 		protectBranch = &git_model.ProtectedBranch{
 			RepoID:   ctx.Repo.Repository.ID,
 			RuleName: f.RuleName,
@@ -320,12 +316,6 @@ func SettingsProtectedBranchPost(ctx *context.Context) {
 		return
 	}
 
-	if isNewProtectedBranch {
-		audit.Record(ctx, audit_model.RepositoryBranchProtectionAdd, ctx.Repo.Repository, "rule", protectBranch.RuleName)
-	} else {
-		audit.Record(ctx, audit_model.RepositoryBranchProtectionUpdate, ctx.Repo.Repository, "rule", protectBranch.RuleName)
-	}
-
 	ctx.Flash.Success(ctx.Tr("repo.settings.update_protect_branch_success", protectBranch.RuleName))
 	ctx.JSONRedirect(ctx.Repo.RepoLink + "/settings/branches")
 }
@@ -357,8 +347,6 @@ func DeleteProtectedBranchRulePost(ctx *context.Context) {
 		ctx.JSONRedirect(ctx.Repo.RepoLink + "/settings/branches")
 		return
 	}
-
-	audit.Record(ctx, audit_model.RepositoryBranchProtectionRemove, ctx.Repo.Repository, "rule", rule.RuleName)
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.remove_protected_branch_success", rule.RuleName))
 	ctx.JSONRedirect(ctx.Repo.RepoLink + "/settings/branches")

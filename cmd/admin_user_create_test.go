@@ -8,13 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -141,17 +138,5 @@ func TestAdminUserCreate(t *testing.T) {
 		assert.NoError(t, createUser("u-FullNameEmpty", "--random-password", "--fullname", ""))
 		u := unittest.AssertExistsAndLoadBean(t, &user_model.User{LowerName: "u-fullnameempty"})
 		assert.Empty(t, u.FullName)
-	})
-
-	t.Run("AuditEvents", func(t *testing.T) {
-		defer test.MockVariableValue(&setting.Audit.RecordOutput, setting.AuditRecordOutputDatabase)()
-		reset()
-		require.NoError(t, db.TruncateBeans(t.Context(), &audit_model.Event{}))
-
-		require.NoError(t, createUser("u", "--random-password", "--access-token"))
-		require.NoError(t, newUserGenerateAccessTokenCommand().Run(t.Context(), []string{"generate-access-token", "--username", "u", "--token-name", "cli-token", "--scopes", "read:user", "--raw"}))
-
-		unittest.AssertExistsAndLoadBean(t, &audit_model.Event{Action: audit_model.UserCreate, ScopeName: "u"})
-		unittest.AssertCount(t, &audit_model.Event{Action: audit_model.UserAccessTokenAdd, ScopeName: "u"}, 2)
 	})
 }

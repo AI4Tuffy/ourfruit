@@ -8,14 +8,12 @@ import (
 	"errors"
 	"fmt"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 // TeamAddRepository adds new repository to team of organization.
@@ -26,15 +24,9 @@ func TeamAddRepository(ctx context.Context, t *organization.Team, repo *repo_mod
 		return nil
 	}
 
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		return addRepositoryToTeam(ctx, t, repo)
-	}); err != nil {
-		return err
-	}
-
-	audit.Record(ctx, audit_model.RepositoryCollaboratorTeamAdd, repo, "team", t.Name)
-
-	return nil
+	})
 }
 
 func addRepositoryToTeam(ctx context.Context, t *organization.Team, repo *repo_model.Repository) (err error) {
@@ -70,8 +62,7 @@ func addRepositoryToTeam(ctx context.Context, t *organization.Team, repo *repo_m
 // AddAllRepositoriesToTeam adds all repositories to the team.
 // If the team already has some repositories they will be left unchanged.
 func AddAllRepositoriesToTeam(ctx context.Context, t *organization.Team) error {
-	added := make([]*repo_model.Repository, 0, 5)
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		orgRepos, err := repo_model.GetOrgRepositories(ctx, t.OrgID)
 		if err != nil {
 			return fmt.Errorf("get org repos: %w", err)
@@ -82,20 +73,11 @@ func AddAllRepositoriesToTeam(ctx context.Context, t *organization.Team) error {
 				if err := addRepositoryToTeam(ctx, t, repo); err != nil {
 					return fmt.Errorf("AddRepository: %w", err)
 				}
-				added = append(added, repo)
 			}
 		}
 
 		return nil
-	}); err != nil {
-		return err
-	}
-
-	for _, repo := range added {
-		audit.Record(ctx, audit_model.RepositoryCollaboratorTeamAdd, repo, "team", t.Name)
-	}
-
-	return nil
+	})
 }
 
 // RemoveAllRepositoriesFromTeam removes all repositories from team and recalculates access
@@ -104,23 +86,9 @@ func RemoveAllRepositoriesFromTeam(ctx context.Context, t *organization.Team) (e
 		return nil
 	}
 
-	var removed repo_model.RepositoryList
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
-		var err error
-		removed, err = repo_model.GetTeamRepositories(ctx, &repo_model.SearchTeamRepoOptions{TeamID: t.ID})
-		if err != nil {
-			return fmt.Errorf("GetTeamRepositories: %w", err)
-		}
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		return removeAllRepositoriesFromTeam(ctx, t)
-	}); err != nil {
-		return err
-	}
-
-	for _, repo := range removed {
-		audit.Record(ctx, audit_model.RepositoryCollaboratorTeamRemove, repo, "team", t.Name)
-	}
-
-	return nil
+	})
 }
 
 // removeAllRepositoriesFromTeam removes all repositories from team and recalculates access
@@ -191,15 +159,9 @@ func RemoveRepositoryFromTeam(ctx context.Context, t *organization.Team, repoID 
 		return err
 	}
 
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		return removeRepositoryFromTeam(ctx, t, repo, true)
-	}); err != nil {
-		return err
-	}
-
-	audit.Record(ctx, audit_model.RepositoryCollaboratorTeamRemove, repo, "team", t.Name)
-
-	return nil
+	})
 }
 
 // removeRepositoryFromTeam removes a repository from a team and recalculates access

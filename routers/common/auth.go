@@ -5,7 +5,6 @@ package common
 
 import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/session"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
@@ -33,18 +32,6 @@ func AuthShared(ctx *context.Base, sessionStore auth_service.SessionStore, authM
 		ctx.Data[middleware.ContextDataKeySignedUser] = ar.Doer
 		ctx.Data["SignedUserID"] = ar.Doer.ID
 		ctx.Data["IsAdmin"] = ar.Doer.IsAdmin
-
-		if sessionStore != nil {
-			if uid := auth_service.ImpersonatorUserID(sessionStore); uid != 0 {
-				impersonator, err := user_model.GetUserByID(ctx, uid)
-				if err != nil {
-					// the session stays usable, but audit events must not silently lose the admin behind it
-					log.Error("Unable to resolve impersonator %d: %v", uid, err)
-				} else {
-					ctx.Data[middleware.ContextDataKeyImpersonator] = impersonator
-				}
-			}
-		}
 	} else {
 		ctx.Data["SignedUserID"] = int64(0)
 	}

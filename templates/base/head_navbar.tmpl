@@ -37,11 +37,6 @@
 					<a class="item" target="_blank" rel="noopener noreferrer" href="https://github.com/AI4Tuffy/ourfruit/tree/main/docs">
 						{{svg "octicon-question"}} {{ctx.Locale.Tr "help"}}
 					</a>
-					{{if .EnableSwagger}}
-						<a class="item" href="{{AppSubUrl}}/api/swagger">
-							{{svg "octicon-code"}} API
-						</a>
-					{{end}}
 					<a class="item" href="{{AssetUrlPrefix}}/licenses.txt">
 						{{svg "octicon-law"}} {{ctx.Locale.Tr "licenses"}}
 					</a>
@@ -152,12 +147,6 @@
 						{{svg "octicon-question"}}
 						{{ctx.Locale.Tr "help"}}
 					</a>
-					{{if .EnableSwagger}}
-						<a class="item" href="{{AppSubUrl}}/api/swagger">
-							{{svg "octicon-code"}}
-							API
-						</a>
-					{{end}}
 					<a class="item" href="{{AssetUrlPrefix}}/licenses.txt">
 						{{svg "octicon-law"}}
 						{{ctx.Locale.Tr "licenses"}}

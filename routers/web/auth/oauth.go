@@ -25,7 +25,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/session"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	source_service "github.com/AI4Tuffy/ourfruit/services/auth/source"
 	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -408,7 +407,7 @@ func handleOAuth2SignIn(ctx *context.Context, authSource *auth.Source, u *user_m
 		// Register last login
 		opts.SetLastLogin = true
 
-		if err := user_service.UpdateUser(audit.WithDoer(ctx, user_model.NewAuthSourceUser()), u, opts); err != nil {
+		if err := user_service.UpdateUser(ctx, u, opts); err != nil {
 			ctx.ServerErrorAuto(err)
 			return
 		}
@@ -437,7 +436,7 @@ func handleOAuth2SignIn(ctx *context.Context, authSource *auth.Source, u *user_m
 	}
 
 	if opts.IsActive.Has() || opts.IsAdmin.Has() || opts.IsRestricted.Has() {
-		if err := user_service.UpdateUser(audit.WithDoer(ctx, user_model.NewAuthSourceUser()), u, opts); err != nil {
+		if err := user_service.UpdateUser(ctx, u, opts); err != nil {
 			ctx.ServerErrorAuto(err)
 			return
 		}

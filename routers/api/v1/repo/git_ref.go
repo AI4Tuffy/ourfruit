@@ -16,62 +16,11 @@ import (
 
 // GetGitAllRefs get ref or a list of all the refs of a repository
 func GetGitAllRefs(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/git/refs repository repoListAllGitRefs
-	// ---
-	// summary: Get specified ref or filtered repository's refs
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	// #   "$ref": "#/responses/Reference" TODO: swagger doesn't support different output formats by ref
-	//     "$ref": "#/responses/ReferenceList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	getGitRefsInternal(ctx, "")
 }
 
 // GetGitRefs get ref or an filteresd list of refs of a repository
 func GetGitRefs(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/git/refs/{ref} repository repoListGitRefs
-	// ---
-	// summary: Get specified ref or filtered repository's refs
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: ref
-	//   in: path
-	//   description: part or full name of the ref
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	// #   "$ref": "#/responses/Reference" TODO: swagger doesn't support different output formats by ref
-	//     "$ref": "#/responses/ReferenceList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	getGitRefsInternal(ctx, ctx.PathParam("*"))
 }
 

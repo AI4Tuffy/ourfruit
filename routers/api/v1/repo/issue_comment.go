@@ -23,44 +23,6 @@ import (
 
 // ListIssueComments list all the comments of an issue
 func ListIssueComments(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/issues/{index}/comments issue issueGetComments
-	// ---
-	// summary: List all comments on an issue
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the issue
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: since
-	//   in: query
-	//   description: if provided, only comments updated since the specified time are returned.
-	//   type: string
-	//   format: date-time
-	// - name: before
-	//   in: query
-	//   description: if provided, only comments updated before the provided time are returned.
-	//   type: string
-	//   format: date-time
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/CommentList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	before, since, err := context.GetQueryBeforeSince(ctx.Base)
 	if err != nil {
 		ctx.APIError(http.StatusUnprocessableEntity, err.Error())
@@ -112,52 +74,6 @@ func ListIssueComments(ctx *context.APIContext) {
 
 // ListIssueCommentsAndTimeline list all the comments and events of an issue
 func ListIssueCommentsAndTimeline(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/issues/{index}/timeline issue issueGetCommentsAndTimeline
-	// ---
-	// summary: List all comments and events on an issue
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the issue
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: since
-	//   in: query
-	//   description: if provided, only comments updated since the specified time are returned.
-	//   type: string
-	//   format: date-time
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// - name: before
-	//   in: query
-	//   description: if provided, only comments updated before the provided time are returned.
-	//   type: string
-	//   format: date-time
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/TimelineList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	before, since, err := context.GetQueryBeforeSince(ctx.Base)
 	if err != nil {
 		ctx.APIError(http.StatusUnprocessableEntity, err.Error())
@@ -205,46 +121,6 @@ func ListIssueCommentsAndTimeline(ctx *context.APIContext) {
 
 // ListRepoIssueComments returns all issue-comments for a repo
 func ListRepoIssueComments(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/issues/comments issue issueGetRepoComments
-	// ---
-	// summary: List all comments in a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: since
-	//   in: query
-	//   description: if provided, only comments updated since the provided time are returned.
-	//   type: string
-	//   format: date-time
-	// - name: before
-	//   in: query
-	//   description: if provided, only comments updated before the provided time are returned.
-	//   type: string
-	//   format: date-time
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/CommentList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	before, since, err := context.GetQueryBeforeSince(ctx.Base)
 	if err != nil {
 		ctx.APIError(http.StatusUnprocessableEntity, err.Error())
@@ -314,40 +190,6 @@ func ListRepoIssueComments(ctx *context.APIContext) {
 
 // CreateIssueComment create a comment for an issue
 func CreateIssueComment(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/issues/{index}/comments issue issueCreateComment
-	// ---
-	// summary: Add a comment to an issue
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the issue
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateIssueCommentOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Comment"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.CreateIssueCommentOption](ctx)
 	issue := getRepoIssueByIndexForDoer(ctx, ctx.PathParamInt64("index"))
 	if issue == nil {
@@ -373,38 +215,6 @@ func CreateIssueComment(ctx *context.APIContext) {
 
 // GetIssueComment Get a comment by ID
 func GetIssueComment(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/issues/comments/{id} issue issueGetComment
-	// ---
-	// summary: Get a comment
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the comment
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Comment"
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	comment, err := issues_model.GetCommentWithRepoID(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("id"))
 	if err != nil {
 		ctx.APIErrorAuto(err)
@@ -431,90 +241,12 @@ func GetIssueComment(ctx *context.APIContext) {
 
 // EditIssueComment modify a comment of an issue
 func EditIssueComment(ctx *context.APIContext) {
-	// swagger:operation PATCH /repos/{owner}/{repo}/issues/comments/{id} issue issueEditComment
-	// ---
-	// summary: Edit a comment
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the comment to edit
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/EditIssueCommentOption"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Comment"
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.EditIssueCommentOption](ctx)
 	editIssueComment(ctx, *form)
 }
 
 // EditIssueCommentDeprecated modify a comment of an issue
 func EditIssueCommentDeprecated(ctx *context.APIContext) {
-	// swagger:operation PATCH /repos/{owner}/{repo}/issues/{index}/comments/{id} issue issueEditCommentDeprecated
-	// ---
-	// summary: Edit a comment
-	// deprecated: true
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: this parameter is ignored
-	//   type: integer
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the comment to edit
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/EditIssueCommentOption"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Comment"
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.EditIssueCommentOption](ctx)
 	editIssueComment(ctx, *form)
 }
@@ -553,69 +285,11 @@ func editIssueComment(ctx *context.APIContext, form api.EditIssueCommentOption) 
 
 // DeleteIssueComment delete a comment from an issue
 func DeleteIssueComment(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/issues/comments/{id} issue issueDeleteComment
-	// ---
-	// summary: Delete a comment
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of comment to delete
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	deleteIssueComment(ctx)
 }
 
 // DeleteIssueCommentDeprecated delete a comment from an issue
 func DeleteIssueCommentDeprecated(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/issues/{index}/comments/{id} issue issueDeleteCommentDeprecated
-	// ---
-	// summary: Delete a comment
-	// deprecated: true
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: this parameter is ignored
-	//   type: integer
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of comment to delete
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	deleteIssueComment(ctx)
 }
 

@@ -1,6 +1,6 @@
 # 日常开发工作流
 
-<!-- doc-summary: 构建、热监听、代码与文档检查、SVG/Swagger 生成、配置项、数据库迁移与 IDE 配置 -->
+<!-- doc-summary: 构建、热监听、代码与文档检查、SVG 生成、配置项、数据库迁移与 IDE 配置 -->
 
 本文说明如何从源码构建 ourfruit 以及日常开发中的常用流程。前置工具安装见 [开发环境准备](setup.md)，测试说明见 [测试指南](testing.md)，提交流程见 [贡献指南](../../CONTRIBUTING.md)。
 
@@ -82,23 +82,6 @@ make svg
 ```
 
 该命令会将图标源码编译输出至 `public/assets/img/svg/`。
-
-## 更新 API 与 Swagger 文档
-
-新增或修改 REST API 路由时，**必须**同步更新基于 [go-swagger](https://goswagger.io/) 注释生成的 [Swagger](https://swagger.io/docs/specification/2-0/what-is-swagger/) 规范。路由、请求/响应结构体与 Swagger 注册方式详见 [后端开发规范](backend.md#api-v1)。
-
-修改接口后请重新生成并校验规范，再将更新后的 JSON 一并提交：
-
-```bash
-make generate-swagger
-make swagger-validate
-```
-
-检查已提交的 Swagger 规范是否与代码保持同步：
-
-```bash
-make swagger-check
-```
 
 ## 新增配置项
 

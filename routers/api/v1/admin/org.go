@@ -7,43 +7,17 @@ package admin
 import (
 	"net/http"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 )
 
 // CreateOrg api for create organization
 func CreateOrg(ctx *context.APIContext) {
-	// swagger:operation POST /admin/users/{username}/orgs admin adminCreateOrg
-	// ---
-	// summary: Create an organization
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user who will own the created organization
-	//   type: string
-	//   required: true
-	// - name: organization
-	//   in: body
-	//   required: true
-	//   schema: { "$ref": "#/definitions/CreateOrgOption" }
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Organization"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.CreateOrgOption](ctx)
 
 	visibility := api.VisibleTypePublic
@@ -74,52 +48,5 @@ func CreateOrg(ctx *context.APIContext) {
 		return
 	}
 
-	audit.Record(ctx, audit_model.OrganizationCreate, org.AsUser())
-
 	ctx.JSON(http.StatusCreated, convert.ToOrganization(ctx, org))
-}
-
-// GetAllOrgs API for getting information of all the organizations
-func GetAllOrgs(ctx *context.APIContext) {
-	// swagger:operation GET /admin/orgs admin adminGetAllOrgs
-	// ---
-	// summary: List all organizations
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/OrganizationList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	listOptions := utils.GetListOptions(ctx)
-
-	users, maxResults, err := user_model.SearchUsers(ctx, user_model.SearchUserOptions{
-		Actor:       ctx.Doer,
-		Types:       []user_model.UserType{user_model.UserTypeOrganization},
-		OrderBy:     db.SearchOrderByAlphabetically,
-		ListOptions: listOptions,
-		Visible:     []api.VisibleType{api.VisibleTypePublic, api.VisibleTypeLimited, api.VisibleTypePrivate},
-	})
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	orgs := make([]*api.Organization, len(users))
-	for i := range users {
-		orgs[i] = convert.ToOrganization(ctx, organization.OrgFromUser(users[i]))
-	}
-
-	ctx.SetLinkHeader(maxResults, listOptions.PageSize)
-	ctx.SetTotalCountHeader(maxResults)
-	ctx.JSON(http.StatusOK, &orgs)
 }

@@ -14,41 +14,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	"github.com/AI4Tuffy/ourfruit/services/context"
-	"github.com/AI4Tuffy/ourfruit/services/convert"
 )
 
 // ListTopics returns list of current topics for repo
 func ListTopics(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/topics repository repoListTopics
-	// ---
-	// summary: Get list of topics that a repository has
-	// produces:
-	//   - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/TopicNames"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	opts := &repo_model.FindTopicOptions{
 		ListOptions: utils.GetListOptions(ctx),
 		RepoID:      ctx.Repo.Repository.ID,
@@ -73,32 +42,6 @@ func ListTopics(ctx *context.APIContext) {
 
 // UpdateTopics updates repo with a new set of topics
 func UpdateTopics(ctx *context.APIContext) {
-	// swagger:operation PUT /repos/{owner}/{repo}/topics repository repoUpdateTopics
-	// ---
-	// summary: Replace list of topics for a repository
-	// produces:
-	//   - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/RepoTopicOptions"
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.RepoTopicOptions](ctx)
 	topicNames := form.Topics
 	validTopics, invalidTopics := repo_model.SanitizeAndValidateTopics(topicNames)
@@ -131,33 +74,6 @@ func UpdateTopics(ctx *context.APIContext) {
 
 // AddTopic adds a topic name to a repo
 func AddTopic(ctx *context.APIContext) {
-	// swagger:operation PUT /repos/{owner}/{repo}/topics/{topic} repository repoAddTopic
-	// ---
-	// summary: Add a topic to a repository
-	// produces:
-	//   - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: topic
-	//   in: path
-	//   description: name of the topic to add
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	topicName := strings.TrimSpace(strings.ToLower(ctx.PathParam("topic")))
 
 	if !repo_model.ValidateTopic(topicName) {
@@ -196,33 +112,6 @@ func AddTopic(ctx *context.APIContext) {
 
 // DeleteTopic removes topic name from repo
 func DeleteTopic(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/topics/{topic} repository repoDeleteTopic
-	// ---
-	// summary: Delete a topic from a repository
-	// produces:
-	//   - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: topic
-	//   in: path
-	//   description: name of the topic to delete
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	topicName := strings.TrimSpace(strings.ToLower(ctx.PathParam("topic")))
 
 	if !repo_model.ValidateTopic(topicName) {
@@ -246,53 +135,4 @@ func DeleteTopic(ctx *context.APIContext) {
 	}
 
 	ctx.Status(http.StatusNoContent)
-}
-
-// TopicSearch search for creating topic
-func TopicSearch(ctx *context.APIContext) {
-	// swagger:operation GET /topics/search repository topicSearch
-	// ---
-	// summary: search topics via keyword
-	// produces:
-	//   - application/json
-	// parameters:
-	//   - name: q
-	//     in: query
-	//     description: keywords to search
-	//     required: true
-	//     type: string
-	//   - name: page
-	//     in: query
-	//     description: page number of results to return (1-based)
-	//     type: integer
-	//   - name: limit
-	//     in: query
-	//     description: page size of results
-	//     type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/TopicListResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	opts := &repo_model.FindTopicOptions{
-		Keyword:     ctx.FormString("q"),
-		ListOptions: utils.GetListOptions(ctx),
-	}
-
-	topics, total, err := db.FindAndCount[repo_model.Topic](ctx, opts)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	topicResponses := make([]*api.TopicResponse, len(topics))
-	for i, topic := range topics {
-		topicResponses[i] = convert.ToTopicResponse(topic)
-	}
-
-	ctx.SetTotalCountHeader(total)
-	ctx.JSON(http.StatusOK, api.TopicListResponse{
-		Topics: topicResponses,
-	})
 }

@@ -13,7 +13,6 @@ import (
 
 func TestLoadMarkup(t *testing.T) {
 	defer test.MockVariableValue(&Markdown)()
-	defer test.MockVariableValue(&ExternalMarkupRenderers)()
 	defer test.MockVariableValue(&ExternalSanitizerRules)()
 	defer test.MockVariableValue(&MermaidMaxSourceCharacters)()
 

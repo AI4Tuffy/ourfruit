@@ -9,8 +9,3 @@ import "github.com/dustin/go-humanize"
 func FormatByteSize(size int64) string {
 	return humanize.IBytes(uint64(size))
 }
-
-// ParseByteSize parses a byte size such as "100MB" or "1.5 GiB".
-func ParseByteSize(value string) (uint64, error) {
-	return humanize.ParseBytes(value)
-}

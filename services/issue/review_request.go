@@ -14,7 +14,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/services/automergequeue"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
@@ -193,12 +192,6 @@ func TeamReviewRequest(ctx context.Context, issue *issues_model.Issue, doer *use
 		return nil, err
 	}
 
-	if comment != nil && !isAdd {
-		if err := issue.LoadPullRequest(ctx); err != nil {
-			return nil, err
-		}
-		automergequeue.StartAutoMergeCheckByPullHead(ctx, issue.PullRequest) // team removals don't reach the notifier
-	}
 	if comment == nil || !isAdd {
 		return nil, nil //nolint:nilnil // return nil because no comment was created or it is a removal
 	}

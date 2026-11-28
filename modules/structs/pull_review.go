@@ -8,8 +8,6 @@ import (
 )
 
 // ReviewStateType review state type
-//
-// swagger:enum ReviewStateType
 type ReviewStateType string
 
 const (
@@ -40,10 +38,8 @@ type PullReview struct {
 	Official          bool            `json:"official"`
 	Dismissed         bool            `json:"dismissed"`
 	CodeCommentsCount int             `json:"comments_count"`
-	// swagger:strfmt date-time
-	Submitted time.Time `json:"submitted_at"`
-	// swagger:strfmt date-time
-	Updated time.Time `json:"updated_at"`
+	Submitted         time.Time       `json:"submitted_at"`
+	Updated           time.Time       `json:"updated_at"`
 
 	// HTMLURL is the web URL for viewing the review
 	HTMLURL string `json:"html_url"`
@@ -59,9 +55,7 @@ type PullReviewComment struct {
 	Resolver *User  `json:"resolver"`
 	ReviewID int64  `json:"pull_request_review_id"`
 
-	// swagger:strfmt date-time
 	Created time.Time `json:"created_at"`
-	// swagger:strfmt date-time
 	Updated time.Time `json:"updated_at"`
 
 	Path         string `json:"path"`

@@ -23,12 +23,6 @@ type ErrTemplateLoad struct {
 	OriginalError error
 }
 
-// IsErrTemplateLoad checks if an error is a ErrTemplateLoad.
-func IsErrTemplateLoad(err error) bool {
-	_, ok := err.(ErrTemplateLoad)
-	return ok
-}
-
 func (err ErrTemplateLoad) Error() string {
 	return fmt.Sprintf("failed to load label template file %q: %v", err.TemplateFile, err.OriginalError)
 }

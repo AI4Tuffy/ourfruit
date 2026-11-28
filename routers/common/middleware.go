@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	"github.com/AI4Tuffy/ourfruit/modules/cache"
-	"github.com/AI4Tuffy/ourfruit/modules/gtprof"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/public"
@@ -71,13 +70,7 @@ func RequestContextHandler() func(h http.Handler) http.Handler {
 			ctx, finished := reqctx.NewRequestContext(req.Context(), profDesc)
 			defer finished()
 
-			ctx, span := gtprof.GetTracer().Start(ctx, gtprof.TraceSpanHTTP)
 			req = req.WithContext(ctx)
-			defer func() {
-				chiCtx := chi.RouteContext(req.Context())
-				span.SetAttributeString(gtprof.TraceAttrHTTPRoute, chiCtx.RoutePattern())
-				span.End()
-			}()
 
 			defer func() {
 				if recovered := recover(); recovered != nil {

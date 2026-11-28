@@ -8,13 +8,11 @@ import (
 	"context"
 	"fmt"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 // RemoveOrgUser removes user from given organization.
@@ -100,6 +98,5 @@ func RemoveOrgUser(ctx context.Context, org *organization.Organization, user *us
 		return err
 	}
 
-	audit.Record(ctx, audit_model.OrganizationMemberRemove, audit.ScopeFromUserID(ctx, org.ID), "member", user.Name)
 	return nil
 }

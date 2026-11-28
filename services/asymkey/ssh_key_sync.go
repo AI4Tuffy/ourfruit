@@ -9,19 +9,17 @@ import (
 	"strings"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"golang.org/x/crypto/ssh"
 )
 
 // deleteKeysMarkedForDeletion returns true if ssh keys needs update
-func deleteKeysMarkedForDeletion(ctx context.Context, usr *user_model.User, keys []string) (bool, error) {
+func deleteKeysMarkedForDeletion(ctx context.Context, keys []string) (bool, error) {
 	return db.WithTx2(ctx, func(ctx context.Context) (bool, error) {
 		// Delete keys marked for deletion
 		var sshKeysNeedUpdate bool
@@ -35,7 +33,6 @@ func deleteKeysMarkedForDeletion(ctx context.Context, usr *user_model.User, keys
 				log.Error("DeleteByID[PublicKey]: %v", err)
 				continue
 			}
-			audit.RecordAs(ctx, user_model.NewAuthSourceUser(), audit_model.UserKeySSHRemove, usr, "fingerprint", key.Fingerprint)
 			sshKeysNeedUpdate = true
 		}
 
@@ -63,7 +60,7 @@ func AddPublicKeysBySource(ctx context.Context, usr *user_model.User, s *auth_mo
 			marshalled = marshalled[:len(marshalled)-1]
 			sshKeyName := fmt.Sprintf("%s-%s", s.Name, ssh.FingerprintSHA256(out))
 
-			key, addErr := asymkey_model.AddPublicKey(ctx, usr.ID, sshKeyName, marshalled, s.ID, verified)
+			_, addErr := asymkey_model.AddPublicKey(ctx, usr.ID, sshKeyName, marshalled, s.ID, verified)
 			if addErr != nil {
 				if asymkey_model.IsErrKeyAlreadyExist(addErr) {
 					log.Trace("AddPublicKeysBySource[%s]: Public SSH Key %s already exists for user", sshKeyName, usr.Name)
@@ -71,7 +68,6 @@ func AddPublicKeysBySource(ctx context.Context, usr *user_model.User, s *auth_mo
 					log.Error("AddPublicKeysBySource[%s]: Error adding Public SSH Key for user %s: %v", sshKeyName, usr.Name, addErr)
 				}
 			} else {
-				audit.RecordAs(ctx, user_model.NewAuthSourceUser(), audit_model.UserKeySSHAdd, usr, "fingerprint", key.Fingerprint)
 				log.Trace("AddPublicKeysBySource[%s]: Added Public SSH Key for user %s", sshKeyName, usr.Name)
 				sshKeysNeedUpdate = true
 			}
@@ -143,7 +139,7 @@ func SynchronizePublicKeys(ctx context.Context, usr *user_model.User, s *auth_mo
 	}
 
 	// Delete keys from DB that no longer exist in the source
-	needUpd, err := deleteKeysMarkedForDeletion(ctx, usr, giteaKeysToDelete)
+	needUpd, err := deleteKeysMarkedForDeletion(ctx, giteaKeysToDelete)
 	if err != nil {
 		log.Error("synchronizePublicKeys[%s]: Error deleting Public Keys marked for deletion for user %s: %v", s.Name, usr.Name, err)
 	}

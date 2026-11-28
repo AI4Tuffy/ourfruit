@@ -36,40 +36,6 @@ const giteaObjectTypeHeader = "X-Gitea-Object-Type"
 
 // GetRawFile get a file by path on a repository
 func GetRawFile(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/raw/{filepath} repository repoGetRawFile
-	// ---
-	// summary: Get a file from a repository
-	// produces:
-	// - application/octet-stream
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: filepath
-	//   in: path
-	//   description: path of the file to get, it should be "{ref}/{filepath}". If there is no ref could be inferred, it will be treated as the default branch
-	//   type: string
-	//   required: true
-	// - name: ref
-	//   in: query
-	//   description: "The name of the commit/branch/tag. Default to the repository’s default branch"
-	//   type: string
-	//   required: false
-	// responses:
-	//   200:
-	//     description: Returns raw file content.
-	//     schema:
-	//       type: file
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if ctx.Repo.Repository.IsEmpty {
 		ctx.APIErrorNotFound()
 		return
@@ -89,40 +55,6 @@ func GetRawFile(ctx *context.APIContext) {
 
 // GetRawFileOrLFS get a file by repo's path, redirecting to LFS if necessary.
 func GetRawFileOrLFS(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/media/{filepath} repository repoGetRawFileOrLFS
-	// ---
-	// summary: Get a file or it's LFS object from a repository
-	// produces:
-	// - application/octet-stream
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: filepath
-	//   in: path
-	//   description: path of the file to get, it should be "{ref}/{filepath}". If there is no ref could be inferred, it will be treated as the default branch
-	//   type: string
-	//   required: true
-	// - name: ref
-	//   in: query
-	//   description: "The name of the commit/branch/tag. Default to the repository’s default branch"
-	//   type: string
-	//   required: false
-	// responses:
-	//   200:
-	//     description: Returns raw file content.
-	//     schema:
-	//       type: file
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if ctx.Repo.Repository.IsEmpty {
 		ctx.APIErrorNotFound()
 		return
@@ -229,89 +161,7 @@ func getBlobForEntry(ctx *context.APIContext) (blob *git.Blob, entry *git.TreeEn
 
 // GetArchive get archive of a repository
 func GetArchive(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/archive/{archive} repository repoGetArchive
-	// ---
-	// summary: Get an archive of a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: archive
-	//   in: path
-	//   description: the git reference for download with attached archive format (e.g. master.zip)
-	//   type: string
-	//   required: true
-	// - name: path
-	//   in: query
-	//   type: array
-	//   items:
-	//     type: string
-	//   description: subpath of the repository to download
-	//   collectionFormat: multi
-	// responses:
-	//   200:
-	//     description: success
-	//   default:
-	//     "$ref": "#/responses/error"
 	serveRepoArchive(ctx, ctx.PathParam("*"), ctx.FormStrings("path"))
-}
-
-// GetEditorconfig get editor config of a repository
-func GetEditorconfig(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/editorconfig/{filepath} repository repoGetEditorConfig
-	// ---
-	// summary: Get the EditorConfig definitions of a file in a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: filepath
-	//   in: path
-	//   description: filepath of file to get
-	//   type: string
-	//   required: true
-	// - name: ref
-	//   in: query
-	//   description: "The name of the commit/branch/tag. Default to the repository’s default branch."
-	//   type: string
-	//   required: false
-	// responses:
-	//   200:
-	//     description: success
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	ec, _, err := ctx.Repo.GetEditorconfig(ctx)
-	if err != nil {
-		ctx.APIErrorAuto(err)
-		return
-	}
-
-	fileName := ctx.PathParam("filename")
-	def, err := ec.GetDefinitionForFilename(fileName)
-	if err != nil {
-		ctx.APIErrorNotFound(err.Error())
-		return
-	}
-	ctx.JSON(http.StatusOK, def)
 }
 
 func base64Reader(s string) (io.ReadSeeker, error) {
@@ -365,34 +215,6 @@ func getAPIChangeRepoFileOptions[T api.FileOptionsInterface](ctx *context.APICon
 
 // ChangeFiles handles API call for modifying multiple files
 func ChangeFiles(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/contents repository repoChangeFiles
-	// ---
-	// summary: Modify multiple files in a repository
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/ChangeFilesOptions"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/FilesResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
 	apiOpts, opts := getAPIChangeRepoFileOptions[*api.ChangeFilesOptions](ctx)
 	if ctx.Written() {
 		return
@@ -428,40 +250,6 @@ func ChangeFiles(ctx *context.APIContext) {
 
 // CreateFile handles API call for creating a file
 func CreateFile(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/contents/{filepath} repository repoCreateFile
-	// ---
-	// summary: Create a file in a repository
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: filepath
-	//   in: path
-	//   description: path of the file to create
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/CreateFileOptions"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/FileResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	apiOpts, opts := getAPIChangeRepoFileOptions[*api.CreateFileOptions](ctx)
 	if ctx.Written() {
 		return
@@ -491,42 +279,6 @@ func CreateFile(ctx *context.APIContext) {
 
 // UpdateFile handles API call for updating a file
 func UpdateFile(ctx *context.APIContext) {
-	// swagger:operation PUT /repos/{owner}/{repo}/contents/{filepath} repository repoUpdateFile
-	// ---
-	// summary: Update a file in a repository if SHA is set, or create the file if SHA is not set
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: filepath
-	//   in: path
-	//   description: path of the file to update
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/UpdateFileOptions"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/FileResponse"
-	//   "201":
-	//     "$ref": "#/responses/FileResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	apiOpts, opts := getAPIChangeRepoFileOptions[*api.UpdateFileOptions](ctx)
 	if ctx.Written() {
 		return
@@ -610,40 +362,6 @@ func changeFilesCommitMessage(ctx *context.APIContext, files []*files_service.Ch
 
 // DeleteFile Delete a file in a repository
 func DeleteFile(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/contents/{filepath} repository repoDeleteFile
-	// ---
-	// summary: Delete a file in a repository
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: filepath
-	//   in: path
-	//   description: path of the file to delete
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/DeleteFileOptions"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/FileDeleteResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	apiOpts, opts := getAPIChangeRepoFileOptions[*api.DeleteFileOptions](ctx)
 	if ctx.Written() {
 		return
@@ -676,50 +394,6 @@ func resolveRefCommit(ctx *context.APIContext, ref string, minCommitIDLen ...int
 }
 
 func GetContentsExt(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/contents-ext/{filepath} repository repoGetContentsExt
-	// ---
-	// summary: The extended "contents" API, to get file metadata and/or content, or list a directory.
-	// description: It guarantees that only one of the response fields is set if the request succeeds.
-	//              Users can pass "includes=file_content" or "includes=lfs_metadata" to retrieve more fields.
-	//              "includes=file_content" only works for single file, if you need to retrieve file contents in batch,
-	//              use "file-contents" API after listing the directory.
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: filepath
-	//   in: path
-	//   description: path of the dir, file, symlink or submodule in the repo. Swagger requires path parameter to be "required",
-	//                you can leave it empty or pass a single dot (".") to get the root directory.
-	//   type: string
-	//   required: true
-	// - name: ref
-	//   in: query
-	//   description: the name of the commit/branch/tag, default to the repository’s default branch.
-	//   type: string
-	//   required: false
-	// - name: includes
-	//   in: query
-	//   description: By default this API's response only contains file's metadata. Use comma-separated "includes" options to retrieve more fields.
-	//                Option "file_content" will try to retrieve the file content, "lfs_metadata" will try to retrieve LFS metadata,
-	//                "commit_metadata" will try to retrieve commit metadata, and "commit_message" will try to retrieve commit message.
-	//   type: string
-	//   required: false
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ContentsExtResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if treePath := ctx.PathParam("*"); treePath == "." || treePath == "/" {
 		ctx.SetPathParam("*", "") // workaround for swagger, it requires path parameter to be "required", but we need to list root directory
 	}
@@ -746,38 +420,6 @@ func GetContentsExt(ctx *context.APIContext) {
 }
 
 func GetContents(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/contents/{filepath} repository repoGetContents
-	// ---
-	// summary: Gets the metadata and contents (if a file) of an entry in a repository, or a list of entries if a dir.
-	// description: This API follows GitHub's design, and it is not easy to use. Recommend users to use the "contents-ext" API instead.
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: filepath
-	//   in: path
-	//   description: path of the dir, file, symlink or submodule in the repo
-	//   type: string
-	//   required: true
-	// - name: ref
-	//   in: query
-	//   description: "The name of the commit/branch/tag. Default to the repository’s default branch."
-	//   type: string
-	//   required: false
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ContentsResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
 	ret := getRepoContents(ctx, files_service.GetContentsOrListOptions{
 		TreePath:                 ctx.PathParam("*"),
 		IncludeSingleFileContent: true,
@@ -803,72 +445,11 @@ func getRepoContents(ctx *context.APIContext, opts files_service.GetContentsOrLi
 }
 
 func GetContentsList(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/contents repository repoGetContentsList
-	// ---
-	// summary: Gets the metadata of all the entries of the root dir.
-	// description: This API follows GitHub's design, and it is not easy to use. Recommend users to use our "contents-ext" API instead.
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: ref
-	//   in: query
-	//   description: "The name of the commit/branch/tag. Default to the repository’s default branch."
-	//   type: string
-	//   required: false
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ContentsListResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	// same as GetContents(), this function is here because swagger fails if path is empty in GetContents() interface
 	GetContents(ctx)
 }
 
 func GetFileContentsGet(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/file-contents repository repoGetFileContents
-	// ---
-	// summary: Get the metadata and contents of requested files
-	// description: See the POST method. This GET method supports using JSON encoded request body in query parameter.
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: ref
-	//   in: query
-	//   description: "The name of the commit/branch/tag. Default to the repository’s default branch."
-	//   type: string
-	//   required: false
-	// - name: body
-	//   in: query
-	//   description: "The JSON encoded body (see the POST request): {\"files\": [\"filename1\", \"filename2\"]}"
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ContentsListResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	// The POST method requires "write" permission, so we also support this "GET" method
 	opts := &api.GetFilesOptions{}
 	if err := json.Unmarshal(util.UnsafeStringToBytes(ctx.FormString("body")), opts); err != nil {
@@ -879,43 +460,6 @@ func GetFileContentsGet(ctx *context.APIContext) {
 }
 
 func GetFileContentsPost(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/file-contents repository repoGetFileContentsPost
-	// ---
-	// summary: Get the metadata and contents of requested files
-	// description: Uses automatic pagination based on default page size and
-	// 							max response size and returns the maximum allowed number of files.
-	//							Files which could not be retrieved are null. Files which are too large
-	//							are being returned with `encoding == null`, `content == null` and `size > 0`,
-	//							they can be requested separately by using the `download_url`.
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: ref
-	//   in: query
-	//   description: "The name of the commit/branch/tag. Default to the repository’s default branch."
-	//   type: string
-	//   required: false
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/GetFilesOptions"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ContentsListResponse"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	// This is actually a "read" request, but we need to accept a "files" list, then POST method seems easy to use.
 	// But the permission system requires that the caller must have "write" permission to use POST method.
 	// At the moment, there is no other way to get around the permission check, so there is a "GET" workaround method above.

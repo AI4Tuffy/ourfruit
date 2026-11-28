@@ -8,12 +8,10 @@ import (
 	"errors"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 // ReplacePrimaryEmailAddress replaces the user's primary email address with the given email address.
@@ -32,8 +30,7 @@ func ReplacePrimaryEmailAddress(ctx context.Context, u *user_model.User, emailSt
 		return err
 	}
 
-	var newEmail *user_model.EmailAddress
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		// Check if address exists already
 		email, err := user_model.GetEmailAddressByEmail(ctx, emailStr)
 		if err != nil && !errors.Is(err, util.ErrNotExist) {
@@ -56,7 +53,7 @@ func ReplacePrimaryEmailAddress(ctx context.Context, u *user_model.User, emailSt
 		}
 
 		// Insert new primary address
-		newEmail = &user_model.EmailAddress{
+		newEmail := &user_model.EmailAddress{
 			UID:         u.ID,
 			Email:       emailStr,
 			IsActivated: true,
@@ -68,22 +65,11 @@ func ReplacePrimaryEmailAddress(ctx context.Context, u *user_model.User, emailSt
 
 		u.Email = emailStr
 		return user_model.UpdateUserCols(ctx, u, "email")
-	}); err != nil {
-		return err
-	}
-
-	if newEmail != nil {
-		audit.Record(ctx, audit_model.UserEmailPrimaryChange, u, "email", newEmail.Email)
-	}
-
-	return nil
+	})
 }
 
 func AddEmailAddresses(ctx context.Context, u *user_model.User, emailsToAdd []string) error {
-	emails := make([]*user_model.EmailAddress, 0, len(emailsToAdd))
-
-	// Audit only after the transaction committed, so a partial batch neither persists nor records.
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		for _, emailStr := range emailsToAdd {
 			if err := user_model.ValidateEmail(emailStr); err != nil {
 				return err
@@ -108,27 +94,14 @@ func AddEmailAddresses(ctx context.Context, u *user_model.User, emailsToAdd []st
 			if _, err := user_model.InsertEmailAddress(ctx, email); err != nil {
 				return err
 			}
-
-			emails = append(emails, email)
 		}
 
 		return nil
-	}); err != nil {
-		return err
-	}
-
-	for _, email := range emails {
-		audit.Record(ctx, audit_model.UserEmailAdd, u, "email", email.Email)
-	}
-
-	return nil
+	})
 }
 
 func DeleteEmailAddresses(ctx context.Context, u *user_model.User, emailsToRemove []string) error {
-	emails := make([]*user_model.EmailAddress, 0, len(emailsToRemove))
-
-	// Audit only after the transaction committed, so a partial batch neither persists nor records.
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		for _, emailStr := range emailsToRemove {
 			// Check if address exists
 			email, err := user_model.GetEmailAddressOfUser(ctx, emailStr, u.ID)
@@ -143,18 +116,8 @@ func DeleteEmailAddresses(ctx context.Context, u *user_model.User, emailsToRemov
 			if _, err := db.DeleteByID[user_model.EmailAddress](ctx, email.ID); err != nil {
 				return err
 			}
-
-			emails = append(emails, email)
 		}
 
 		return nil
-	}); err != nil {
-		return err
-	}
-
-	for _, email := range emails {
-		audit.Record(ctx, audit_model.UserEmailRemove, u, "email", email.Email)
-	}
-
-	return nil
+	})
 }

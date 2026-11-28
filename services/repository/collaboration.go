@@ -8,14 +8,12 @@ import (
 	"context"
 	"fmt"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"xorm.io/builder"
 )
@@ -76,9 +74,7 @@ func AddOrUpdateCollaborator(ctx context.Context, repo *repo_model.Repository, u
 
 	switch {
 	case added:
-		audit.Record(ctx, audit_model.RepositoryCollaboratorAdd, repo, "collaborator", u.Name, "access_mode", mode.ToString())
 	case updated:
-		audit.Record(ctx, audit_model.RepositoryCollaboratorAccess, repo, "collaborator", u.Name, "access_mode", mode.ToString())
 	}
 
 	return nil
@@ -96,14 +92,12 @@ func deleteCollaborationByMode(ctx context.Context, repo *repo_model.Repository,
 }
 
 func deleteCollaboration(ctx context.Context, repo *repo_model.Repository, collaborator *user_model.User, collaboration *repo_model.Collaboration) (err error) {
-	deleted := false
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		if n, err := db.GetEngine(ctx).Delete(collaboration); err != nil {
 			return err
 		} else if n == 0 {
 			return nil
 		}
-		deleted = true
 
 		if err := repo.LoadOwner(ctx); err != nil {
 			return err
@@ -118,15 +112,7 @@ func deleteCollaboration(ctx context.Context, repo *repo_model.Repository, colla
 
 		// Unassign a user from any issue (s)he has been assigned to in the repository
 		return ReconsiderRepoIssuesAssignee(ctx, repo, collaborator)
-	}); err != nil {
-		return err
-	}
-
-	if deleted {
-		audit.Record(ctx, audit_model.RepositoryCollaboratorRemove, repo, "collaborator", collaborator.Name)
-	}
-
-	return nil
+	})
 }
 
 func ReconsiderRepoIssuesAssignee(ctx context.Context, repo *repo_model.Repository, user *user_model.User) error {

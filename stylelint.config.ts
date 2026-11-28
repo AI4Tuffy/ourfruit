@@ -7,7 +7,7 @@ export default {
   referenceFiles: [
     'web_src/css/base.css',
     'web_src/css/modules/animations.css',
-    ...globSync('web_src/css/themes/theme-*.css', {cwd: import.meta.dirname}).sort(),
+    ...globSync('web_src/css/themes/{theme-*,shared/*}.css', {cwd: import.meta.dirname}).sort(),
   ].map((file) => fileURLToPath(new URL(file, import.meta.url))),
   reportUnscopedDisables: true,
   reportNeedlessDisables: true,

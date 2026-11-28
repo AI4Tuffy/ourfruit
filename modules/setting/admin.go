@@ -19,7 +19,6 @@ var Admin struct {
 var validUserFeatures = container.SetOf(
 	UserFeatureDeletion,
 	UserFeatureManageSSHKeys,
-	UserFeatureManageGPGKeys,
 	UserFeatureManageMFA,
 	UserFeatureManageCredentials,
 	UserFeatureChangeUsername,
@@ -48,7 +47,6 @@ func loadAdminFrom(rootCfg ConfigProvider) {
 const (
 	UserFeatureDeletion          = "deletion"
 	UserFeatureManageSSHKeys     = "manage_ssh_keys"
-	UserFeatureManageGPGKeys     = "manage_gpg_keys"
 	UserFeatureManageMFA         = "manage_mfa"
 	UserFeatureManageCredentials = "manage_credentials"
 	UserFeatureChangeUsername    = "change_username"

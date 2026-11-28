@@ -13,7 +13,6 @@ import (
 	"net/url"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -29,7 +28,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	auth_service "github.com/AI4Tuffy/ourfruit/services/auth"
 	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -61,7 +59,6 @@ func prepareCommonAuthPageData(ctx *context.Context, opt CommonAuthOptions) {
 	if opt.EnableCaptcha {
 		ctx.Data["EnableCaptcha"] = true
 		ctx.Data["CaptchaType"] = setting.Service.CaptchaType
-		ctx.Data["CfTurnstileSitekey"] = setting.Service.CfTurnstileSitekey
 		if setting.Service.CaptchaType == setting.ImageCaptcha {
 			ctx.Data["CreateImageCaptcha"] = imagecaptcha.CreateNew
 		}
@@ -460,15 +457,12 @@ func SignOut(ctx *context.Context) {
 		websocket_service.PublishLogout(ctx.Doer.ID, ctx.Session.ID())
 	}
 
-	impersonator := audit.ImpersonatorFromContext(ctx)
-
 	exitedImpersonated, err := auth_service.ExitImpersonatedUser(ctx.Session)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
 	if exitedImpersonated {
-		audit.RecordAs(ctx, impersonator, audit_model.UserImpersonationExit, ctx.Doer)
 		ctx.Redirect(setting.AppSubURL + "/-/admin")
 		return
 	}
@@ -686,7 +680,6 @@ func createUserInContext(ctx *context.Context, tpl templates.TplName, form any, 
 		}
 		return false
 	}
-	audit.RecordAs(ctx, u, audit_model.UserCreate, u)
 	log.Trace("Account created: %s", u.Name)
 	return true
 }
@@ -831,7 +824,6 @@ func ActivatePost(ctx *context.Context) {
 				return
 			}
 			ctx.Doer.Email = newEmail
-			audit.Record(ctx, audit_model.UserEmailPrimaryChange, ctx.Doer, "email", newEmail)
 		}
 		// FIXME: at the moment, GET request handles the "send confirmation email" action. But the old code does this redirect and then send a confirmation email.
 		ctx.Redirect(setting.AppSubURL + "/user/activate")
@@ -880,7 +872,6 @@ func handleAccountActivation(ctx *context.Context, user *user_model.User) {
 		return
 	}
 
-	audit.RecordAs(ctx, user, audit_model.UserActive, user, "active", true)
 	log.Trace("User activated: %s", user.Name)
 
 	if err := regenerateSession(ctx, map[string]any{session.KeyUID: user.ID}); err != nil {
@@ -921,7 +912,6 @@ func ActivateEmail(ctx *context.Context) {
 		if u, err := user_model.GetUserByID(ctx, email.UID); err != nil {
 			log.Warn("GetUserByID: %d", email.UID)
 		} else {
-			audit.RecordAs(ctx, u, audit_model.UserEmailActivate, u, "email", email.Email, "activated", true)
 			// Allow user to validate more emails
 			_ = ctx.Cache.Delete("MailResendLimit_" + u.LowerName)
 		}

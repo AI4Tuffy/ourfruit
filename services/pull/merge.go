@@ -15,13 +15,11 @@ import (
 	"strings"
 	"sync"
 	"unicode"
-	"uuid"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
-	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -29,7 +27,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	"github.com/AI4Tuffy/ourfruit/modules/globallock"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
-	"github.com/AI4Tuffy/ourfruit/modules/gtprof"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/references"
@@ -254,42 +251,19 @@ func addTestPullRequestTaskAfterWebOperation(pr *issues_model.PullRequest, doer 
 	})
 }
 
-func recordMergeIntent(ctx context.Context, pr *issues_model.PullRequest, doer *user_model.User, commitID string, wasAutoMerged bool) error {
-	return db.WithTx(ctx, func(ctx context.Context) error {
-		pr.MergedUnix = timeutil.TimeStampNow()
-		pr.MergedCommitID = commitID
-		pr.MergerID = doer.ID
-		_, err := db.GetEngine(ctx).ID(pr.ID).Cols("merged_unix", "merged_commit_id", "merger_id").Update(pr)
-		if err != nil {
-			return err
-		}
-		if wasAutoMerged {
-			hasScheduledMerge, scheduledMerge, err := pull_model.GetScheduledMergeByPullID(ctx, pr.ID)
-			if err != nil {
-				return err
-			}
-			if hasScheduledMerge {
-				scheduledMerge.MergedCommitID = commitID
-				_, err := db.GetEngine(ctx).ID(scheduledMerge.ID).Cols("merged_commit_id").Update(scheduledMerge)
-				if err != nil {
-					return err
-				}
-			}
-		}
-		return nil
-	})
+func recordMergeIntent(ctx context.Context, pr *issues_model.PullRequest, doer *user_model.User, commitID string) error {
+	pr.MergedUnix = timeutil.TimeStampNow()
+	pr.MergedCommitID = commitID
+	pr.MergerID = doer.ID
+	_, err := db.GetEngine(ctx).ID(pr.ID).Cols("merged_unix", "merged_commit_id", "merger_id").Update(pr)
+	return err
 }
 
 // clearMergeIntent reverts recordMergeIntent after the merged commit failed to reach the base repo
 func clearMergeIntent(ctx context.Context, pr *issues_model.PullRequest) error {
-	return db.WithTx(ctx, func(ctx context.Context) error {
-		pr.MergedUnix, pr.MergedCommitID, pr.MergerID = 0, "", 0
-		if _, err := db.GetEngine(ctx).NoAutoTime().ID(pr.ID).Cols("merged_unix", "merged_commit_id", "merger_id").Update(pr); err != nil {
-			return err
-		}
-		_, err := db.GetEngine(ctx).Where("pull_id=?", pr.ID).Cols("merged_commit_id").Update(&pull_model.AutoMerge{})
-		return err
-	})
+	pr.MergedUnix, pr.MergedCommitID, pr.MergerID = 0, "", 0
+	_, err := db.GetEngine(ctx).NoAutoTime().ID(pr.ID).Cols("merged_unix", "merged_commit_id", "merger_id").Update(pr)
+	return err
 }
 
 func hasPullRequestCommitBeenMerged(ctx context.Context, pr *issues_model.PullRequest) (bool, error) {
@@ -305,21 +279,8 @@ func hasPullRequestCommitBeenMerged(ctx context.Context, pr *issues_model.PullRe
 
 // Merge merges pull request to base repository.
 // Caller should check PR is ready to be merged (review and status checks)
-func Merge(outerCtx context.Context, prID int64, doer *user_model.User, mergeStyle repo_model.MergeStyle, expectedHeadCommitID, message string, wasAutoMerged bool) error {
-	outerCtxId := uuid.NewV4().String()
-
-	_, outerSpan := gtprof.GetTracer().Start(outerCtx, gtprof.TraceSpanContext)
-	outerSpan.SetAttributeString("context.trace-id", outerCtxId) // this attribute is only used internally for debugging purpose
-	defer outerSpan.End()
-
-	// TODO: in the future, the contexts from graceful.GetManager() should be wrapped with gtprof tracing, refactor the code to framework-level support
+func Merge(_ context.Context, prID int64, doer *user_model.User, mergeStyle repo_model.MergeStyle, expectedHeadCommitID, message string) error {
 	ctx := graceful.GetManager().HammerContext() // don't abort the git operation even if the user's request is canceled
-
-	ctx, span := gtprof.GetTracer().Start(ctx, gtprof.TraceSpanContext)
-	span.SetAttributeString(gtprof.TraceAttrGeneralName, "merge-pull-request")
-	span.SetAttributeString(gtprof.TraceAttrGeneralDesc, fmt.Sprintf("merge pull request %d with merge style %s", prID, mergeStyle))
-	span.SetAttributeString("context.trace-id-outer", outerCtxId) // this attribute is only used internally for debugging purpose
-	defer span.End()
 
 	err := globallock.LockAndDo(ctx, getPullWorkingLockKey(prID), func(ctx context.Context) error {
 		pr, err := issues_model.GetPullRequestByID(ctx, prID)
@@ -350,7 +311,7 @@ func Merge(outerCtx context.Context, prID int64, doer *user_model.User, mergeSty
 			_, err = doMergeAndPush(ctx, pr, doer, mergeStyle, message, mergeAndPushOptions{
 				expectedHeadCommitID: expectedHeadCommitID,
 				onMergedIntoTempBase: func(commitID string) error {
-					return recordMergeIntent(ctx, pr, doer, commitID, wasAutoMerged)
+					return recordMergeIntent(ctx, pr, doer, commitID)
 				},
 			})
 			if err != nil {
@@ -383,7 +344,7 @@ func Merge(outerCtx context.Context, prID int64, doer *user_model.User, mergeSty
 	return nil
 }
 
-func markAsMergedPostProcess(ctx context.Context, prID int64, doer *user_model.User, wasAutoMerged bool) error {
+func markAsMergedPostProcess(ctx context.Context, prID int64, doer *user_model.User) error {
 	// reload pull request because it has been updated by post receive hook
 	pr, err := issues_model.GetPullRequestByID(ctx, prID)
 	if err != nil {
@@ -401,11 +362,7 @@ func markAsMergedPostProcess(ctx context.Context, prID int64, doer *user_model.U
 		log.Error("LoadOwner for %-v: %v", pr, err)
 	}
 
-	if wasAutoMerged {
-		notify_service.AutoMergePullRequest(ctx, doer, pr)
-	} else {
-		notify_service.MergePullRequest(ctx, doer, pr)
-	}
+	notify_service.MergePullRequest(ctx, doer, pr)
 
 	// Reset cached commit count
 	git.RemoveCommitsCountCache(pr.Issue.Repo, git.RefNameFromBranch(pr.BaseBranch))
@@ -622,12 +579,6 @@ type ErrMergeDivergingFastForwardOnly struct {
 	Err    error
 }
 
-// IsErrMergeDivergingFastForwardOnly checks if an error is a ErrMergeDivergingFastForwardOnly.
-func IsErrMergeDivergingFastForwardOnly(err error) bool {
-	_, ok := err.(ErrMergeDivergingFastForwardOnly)
-	return ok
-}
-
 func (err ErrMergeDivergingFastForwardOnly) Error() string {
 	return fmt.Sprintf("Merge DivergingFastForwardOnly Error: %v: %s\n%s", err.Err, err.StdErr, err.StdOut)
 }
@@ -813,7 +764,6 @@ func MarkAsMerged(ctx context.Context, pr *issues_model.PullRequest, mergedCommi
 		return false, fmt.Errorf("unable to merge PullRequest[%d], some required fields are empty", pr.Index)
 	}
 
-	wasAutoMerged := false
 	ok, err := db.WithTx2(ctx, func(ctx context.Context) (bool, error) {
 		pr.Issue = nil
 		if err := pr.LoadIssue(ctx); err != nil {
@@ -826,18 +776,6 @@ func MarkAsMerged(ctx context.Context, pr *issues_model.PullRequest, mergedCommi
 
 		if err := pr.Issue.Repo.LoadOwner(ctx); err != nil {
 			return false, err
-		}
-
-		// Handle the scheduled auto merge
-		_, scheduledAutoMerge, err := pull_model.GetScheduledMergeByPullID(ctx, pr.ID)
-		if err != nil {
-			return false, err
-		}
-		if scheduledAutoMerge != nil {
-			wasAutoMerged = scheduledAutoMerge.MergedCommitID == pr.MergedCommitID
-			if _, err := pull_model.DeleteScheduledAutoMerge(ctx, pr.ID); err != nil {
-				return false, fmt.Errorf("DeleteScheduledAutoMerge[%d]: %v", pr.ID, err)
-			}
 		}
 
 		// Set issue as closed
@@ -869,7 +807,7 @@ func MarkAsMerged(ctx context.Context, pr *issues_model.PullRequest, mergedCommi
 		log.Error("RemoveRef for test merge: %v", err)
 	}
 
-	err = markAsMergedPostProcess(ctx, pr.ID, merger, wasAutoMerged)
+	err = markAsMergedPostProcess(ctx, pr.ID, merger)
 	if err != nil {
 		// the merge has succeeded, so any other errors are not critical (the merge can't be undone), just log them
 		log.Error("markAsMergedPostProcess: %v", err)

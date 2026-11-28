@@ -4,12 +4,7 @@
 package repo
 
 import (
-	"context"
-	"fmt"
-
 	"github.com/AI4Tuffy/ourfruit/models/db"
-
-	"xorm.io/builder"
 )
 
 // RepoIndexerType specifies the repository indexer type
@@ -31,72 +26,4 @@ type RepoIndexerStatus struct { //revive:disable-line:exported
 
 func init() {
 	db.RegisterModel(new(RepoIndexerStatus))
-}
-
-// GetUnindexedRepos returns repos which do not have an indexer status
-func GetUnindexedRepos(ctx context.Context, indexerType RepoIndexerType, maxRepoID int64, page, pageSize int) ([]int64, error) {
-	ids := make([]int64, 0, 50)
-	cond := builder.Cond(builder.IsNull{
-		"repo_indexer_status.id",
-	}).And(builder.Eq{
-		"repository.is_empty": false,
-	})
-	sess := db.GetEngine(ctx).Table("repository").Join("LEFT OUTER", "repo_indexer_status", "repository.id = repo_indexer_status.repo_id AND repo_indexer_status.indexer_type = ?", indexerType)
-	if maxRepoID > 0 {
-		cond = builder.And(cond, builder.Lte{
-			"repository.id": maxRepoID,
-		})
-	}
-	if page >= 0 && pageSize > 0 {
-		start := 0
-		if page > 0 {
-			start = (page - 1) * pageSize
-		}
-		sess.Limit(pageSize, start)
-	}
-
-	sess.Where(cond).Cols("repository.id").Desc("repository.id")
-	err := sess.Find(&ids)
-	return ids, err
-}
-
-// GetIndexerStatus loads repo codes indxer status
-func GetIndexerStatus(ctx context.Context, repo *Repository, indexerType RepoIndexerType) (*RepoIndexerStatus, error) {
-	if indexerType == RepoIndexerTypeCode && repo.CodeIndexerStatus != nil {
-		return repo.CodeIndexerStatus, nil
-	}
-	status := &RepoIndexerStatus{RepoID: repo.ID}
-	if has, err := db.GetEngine(ctx).Where("`indexer_type` = ?", indexerType).Get(status); err != nil {
-		return nil, err
-	} else if !has {
-		status.IndexerType = indexerType
-		status.CommitSha = ""
-	}
-	if indexerType == RepoIndexerTypeCode {
-		repo.CodeIndexerStatus = status
-	}
-	return status, nil
-}
-
-// UpdateIndexerStatus updates indexer status
-func UpdateIndexerStatus(ctx context.Context, repo *Repository, indexerType RepoIndexerType, sha string) error {
-	status, err := GetIndexerStatus(ctx, repo, indexerType)
-	if err != nil {
-		return fmt.Errorf("UpdateIndexerStatus: Unable to getIndexerStatus for repo: %s Error: %w", repo.FullName(), err)
-	}
-
-	if len(status.CommitSha) == 0 {
-		status.CommitSha = sha
-		if err := db.Insert(ctx, status); err != nil {
-			return fmt.Errorf("UpdateIndexerStatus: Unable to insert repoIndexerStatus for repo: %s Sha: %s Error: %w", repo.FullName(), sha, err)
-		}
-		return nil
-	}
-	status.CommitSha = sha
-	_, err = db.GetEngine(ctx).ID(status.ID).Cols("commit_sha").
-		Update(status)
-	if err != nil {
-		return fmt.Errorf("UpdateIndexerStatus: Unable to update repoIndexerStatus for repo: %s Sha: %s Error: %w", repo.FullName(), sha, err)
-	}
-	return nil
 }

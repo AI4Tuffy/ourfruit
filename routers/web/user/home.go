@@ -30,7 +30,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/routers/web/feed"
 	"github.com/AI4Tuffy/ourfruit/routers/web/shared/issue"
 	"github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -39,8 +38,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/paper"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 
-	"github.com/ProtonMail/go-crypto/openpgp"
-	"github.com/ProtonMail/go-crypto/openpgp/armor"
 	"github.com/go-chi/chi/v5"
 	"xorm.io/builder"
 )
@@ -531,58 +528,11 @@ func ShowSSHKeys(ctx *context.Context) {
 	ctx.PlainTextBytes(http.StatusOK, buf.Bytes())
 }
 
-// ShowGPGKeys output all the public GPG keys of user by uid
-func ShowGPGKeys(ctx *context.Context) {
-	keys, err := db.Find[asymkey_model.GPGKey](ctx, asymkey_model.FindGPGKeyOptions{
-		ListOptions: db.ListOptionsAll,
-		OwnerID:     ctx.ContextUser.ID,
-	})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	entities := make([]*openpgp.Entity, 0)
-	failedEntitiesID := make([]string, 0)
-	for _, k := range keys {
-		e, err := asymkey_model.GPGKeyToEntity(ctx, k)
-		if err != nil {
-			if asymkey_model.IsErrGPGKeyImportNotExist(err) {
-				failedEntitiesID = append(failedEntitiesID, k.KeyID)
-				continue // Skip previous import without backup of imported armored key
-			}
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		entities = append(entities, e)
-	}
-	var buf bytes.Buffer
-
-	headers := make(map[string]string)
-	// https://www.rfc-editor.org/rfc/rfc4880
-	headers["Comment"] = "Gitea isn't a key server. The keys are exported as the user uploaded and might not have been fully verified."
-	if len(failedEntitiesID) > 0 { // If some key need re-import to be exported
-		headers["Note"] = "The keys with the following IDs couldn't be exported and need to be reuploaded " + strings.Join(failedEntitiesID, ", ")
-	} else if len(entities) == 0 {
-		headers["Note"] = "This user hasn't uploaded any GPG keys."
-	}
-	writer, _ := armor.Encode(&buf, "PGP PUBLIC KEY BLOCK", headers)
-	for _, e := range entities {
-		err = e.Serialize(writer) // TODO find why key are exported with a different cipherTypeByte as original (should not be blocking but strange)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-	}
-	writer.Close()
-	ctx.PlainTextBytes(http.StatusOK, buf.Bytes())
-}
-
 // UsernamePreRoute rewrites the route path if the username has a suffix, so that the correct handler can be called.
 func UsernamePreRoute(next http.Handler) http.Handler {
 	// HINT: OWNER-NAME-RESERVED-EXT: use the reserved extensions to check and rewrite requests
-	suffixes := container.SetOf(".png", ".keys", ".gpg", feed.ExtNameRss, feed.ExtNameAtom)
-	rewriteRoutePath := func(rctx *chi.Context, r *http.Request) (ownerPath, rewrittenExt string) {
+	suffixes := container.SetOf(".png", ".keys")
+	rewriteRoutePath := func(rctx *chi.Context) (ownerPath, rewrittenExt string) {
 		if rctx.RouteMethod != "HEAD" && rctx.RouteMethod != "GET" {
 			return "", ""
 		}
@@ -603,18 +553,12 @@ func UsernamePreRoute(next http.Handler) http.Handler {
 		if suffixes.Contains(ext) {
 			return rctx.RoutePath[:len(rctx.RoutePath)-len(ext)], ext
 		}
-		// also try to rewrite "/username" to "/-/ownername.rss/{username}" if the Accept header is for RSS or Atom
-		if strings.Contains(r.Header.Get("Accept"), feed.ContentTypeRssXml) {
-			return rctx.RoutePath, feed.ExtNameRss
-		} else if strings.Contains(r.Header.Get("Accept"), feed.ContentTypeAtomXml) {
-			return rctx.RoutePath, feed.ExtNameAtom
-		}
 		return "", ""
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rctx := chi.RouteContext(r.Context())
-		if ownerPath, rewrittenExt := rewriteRoutePath(rctx, r); ownerPath != "/" && rewrittenExt != "" {
+		if ownerPath, rewrittenExt := rewriteRoutePath(rctx); ownerPath != "/" && rewrittenExt != "" {
 			// Owner path can be something like "/" (site home) or "/explore" (endpoint of reserved username)
 			// It's safe to pass the owner path to the handler as is and just let the handler respond 4xx.
 			// Because the server doesn't respond avatar, keys or feeds for these endpoints.

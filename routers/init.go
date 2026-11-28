@@ -16,7 +16,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
-	"github.com/AI4Tuffy/ourfruit/modules/markup/external"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/ssh"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
@@ -32,13 +31,11 @@ import (
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/auth"
 	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
-	"github.com/AI4Tuffy/ourfruit/services/automerge"
 	"github.com/AI4Tuffy/ourfruit/services/cron"
 	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
 	gitproxy_service "github.com/AI4Tuffy/ourfruit/services/gitproxy"
 	indexer_service "github.com/AI4Tuffy/ourfruit/services/indexer"
 	"github.com/AI4Tuffy/ourfruit/services/mailer"
-	mailer_incoming "github.com/AI4Tuffy/ourfruit/services/mailer/incoming"
 	markup_service "github.com/AI4Tuffy/ourfruit/services/markup"
 	"github.com/AI4Tuffy/ourfruit/services/oauth2_provider"
 	"github.com/AI4Tuffy/ourfruit/services/paper"
@@ -48,7 +45,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/repository/archiver"
 	"github.com/AI4Tuffy/ourfruit/services/uinotification"
 	user_service "github.com/AI4Tuffy/ourfruit/services/user"
-	"github.com/AI4Tuffy/ourfruit/services/webhook"
 	websocket_service "github.com/AI4Tuffy/ourfruit/services/websocket"
 )
 
@@ -126,7 +122,6 @@ func InitWebInstalled(ctx context.Context) {
 	mustInit(uinotification.Init)
 	mustInitCtx(ctx, archiver.Init)
 
-	external.RegisterRenderers()
 	markup.Init(markup_service.FormalRenderHelperFuncs())
 
 	mustInitCtx(ctx, common.InitDBEngine)
@@ -145,11 +140,8 @@ func InitWebInstalled(ctx context.Context) {
 	mustInitCtx(ctx, gitproxy_service.Run)
 	mustInit(indexer_service.Init)
 
-	mustInit(webhook.Init)
 	mustInit(pull_service.Init)
-	mustInitCtx(ctx, automerge.Init)
 	mustInit(websocket_service.Init)
-	mustInitCtx(ctx, mailer_incoming.Init)
 
 	mustInitCtx(ctx, syncAppConfForGit)
 	mustInitCtx(ctx, user_service.SyncForcedActivityVisibility)

@@ -9,10 +9,8 @@ import (
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
-	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 
 	"github.com/stretchr/testify/assert"
@@ -53,18 +51,4 @@ func TestPullRequest_APIFormat(t *testing.T) {
 	assert.NotNil(t, apiPullRequests[0])
 	assert.Nil(t, apiPullRequests[0].Head.Repository)
 	assert.EqualValues(t, -1, apiPullRequests[0].Head.RepoID)
-
-	pr = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
-	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
-	assert.NoError(t, pull_model.ScheduleAutoMerge(t.Context(), doer, pr.ID, repo_model.MergeStyleSquash, "the title\n\nthe body", false))
-	expected := &structs.PullRequestAutoMerge{
-		EnabledBy:     ToUser(t.Context(), doer, nil),
-		MergeMethod:   "squash",
-		CommitTitle:   "the title",
-		CommitMessage: "the body",
-	}
-	assert.Equal(t, expected, ToAPIPullRequest(t.Context(), pr, nil).AutoMerge)
-	apiPullRequests, err = ToAPIPullRequests(t.Context(), pr.BaseRepo, []*issues_model.PullRequest{pr}, nil)
-	assert.NoError(t, err)
-	assert.Equal(t, expected, apiPullRequests[0].AutoMerge)
 }

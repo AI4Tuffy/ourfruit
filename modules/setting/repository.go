@@ -237,7 +237,7 @@ var (
 			SigningKey:        "default",
 			SigningName:       "",
 			SigningEmail:      "",
-			SigningFormat:     "openpgp", // git.SigningKeyFormatOpenPGP
+			SigningFormat:     "ssh",
 			InitialCommit:     []string{"always"},
 			CRUDActions:       []string{"pubkey", "twofa", "parentsigned"},
 			Merges:            []string{"pubkey", "twofa", "basesigned", "commitssigned"},
@@ -327,6 +327,14 @@ func loadRepositoryFrom(rootCfg ConfigProvider) {
 
 	if !slices.Contains([]string{"BLANK", "COMMIT_MESSAGES", "PR_BODY"}, Repository.PullRequest.DefaultSquashMergeMessage) { // uppercase unlike other config values, to match GitHub's squash_merge_commit_message which the API also uses
 		log.Fatal("Invalid repository.pull-request.DEFAULT_SQUASH_MERGE_MESSAGE: %s", Repository.PullRequest.DefaultSquashMergeMessage)
+	}
+
+	if Repository.Signing.SigningFormat != "ssh" {
+		if !slices.Contains([]string{"", "default", "none"}, Repository.Signing.SigningKey) {
+			LogStartupProblem(1, log.WARN, "[repository.signing] SIGNING_FORMAT %q is no longer supported, only \"ssh\" signing keys can be used, commit signing is disabled", Repository.Signing.SigningFormat)
+			Repository.Signing.SigningKey = "none"
+		}
+		Repository.Signing.SigningFormat = "ssh"
 	}
 
 	// Handle default trustmodel settings

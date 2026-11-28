@@ -7,7 +7,7 @@ test('create a repository', async ({page}) => {
   await login(page);
   await page.goto('/repo/create');
   await page.locator('input[name="repo_name"]').fill(repoName);
-  await page.getByRole('button', {name: 'Create Repository'}).click();
+  await page.getByRole('button', {name: 'Create paper'}).click();
   await page.waitForURL(new RegExp(`/${env.OURFRUIT_TEST_E2E_USER}/${repoName}$`));
 });
 
@@ -27,24 +27,6 @@ test('delete a branch via its modal', async ({page, request}) => {
   await expect(modal).toContainText('feature');
   await modal.getByRole('button', {name: 'Yes'}).click();
   await expect(page.locator('.flash-message')).toContainText('Branch "feature" has been deleted.');
-});
-
-test('search code', async ({page, request}) => {
-  const repoName = `e2e-search-${randomString(8)}`;
-  const owner = env.OURFRUIT_TEST_E2E_USER;
-  await Promise.all([
-    (async () => {
-      await apiCreateRepo(request, {name: repoName});
-      await apiCreateFiles(request, owner, repoName, [{path: 'src/main.go', content: 'package main\n\nfunc alphaTerm() {}\n\nvar betaTerm = 1\n'}]);
-    })(),
-    login(page),
-  ]);
-  await page.goto(`/${owner}/${repoName}/search`);
-  const input = page.getByPlaceholder('Search code…');
-  await input.fill('alphaterm "betaTerm = 1"');
-  await input.press('Enter');
-  await page.waitForURL(/[?&]q=alphaterm/);
-  await expect(page.getByText('src/main.go', {exact: true})).toBeVisible();
 });
 
 test('file tree, go to file and tag selector navigate nested files', async ({page, request}) => {

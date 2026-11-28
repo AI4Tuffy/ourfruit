@@ -30,22 +30,6 @@ import (
 )
 
 func GetPaper(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/paper repository repoGetPaper
-	// ---
-	// summary: Read a paper and its supplementary materials at the same revision
-	// produces:
-	// - application/json
-	// parameters:
-	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
-	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
-	// - {name: revision, in: query, type: integer, format: int64, description: Published revision ID}
-	// - {name: paper_commit, in: query, type: string, description: Full commit ID}
-	// - {name: draft, in: query, type: boolean, description: Read the current working manuscript}
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PaperSnapshot"
-	//   "default":
-	//     "$ref": "#/responses/error"
 	sel, err := paper_service.Select(ctx.Req.URL.Query())
 	if err != nil {
 		ctx.APIError(http.StatusBadRequest, "select one revision, paper_commit or draft")
@@ -128,21 +112,6 @@ func resolveAPIPaperSnapshot(ctx *context.APIContext) (*paper_service.Snapshot, 
 }
 
 func ListPaperRevisions(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/paper/revisions repository repoListPaperRevisions
-	// ---
-	// summary: List published paper revisions in reverse chronological order
-	// produces:
-	// - application/json
-	// parameters:
-	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
-	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
-	// - {name: page, in: query, type: integer, description: Page number starting at 1}
-	// - {name: limit, in: query, type: integer, description: Maximum revisions per page}
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PaperRevisionList"
-	//   "default":
-	//     "$ref": "#/responses/error"
 	opts := paper_service.Revisions(ctx.Repo.Repository.ID)
 	opts.ListOptions = utils.GetListOptions(ctx)
 	releases, total, err := db.FindAndCount[repo_model.Release](ctx, &opts)
@@ -176,22 +145,6 @@ func ListPaperRevisions(ctx *context.APIContext) {
 }
 
 func GetPaperCitation(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/paper/citation repository repoGetPaperCitation
-	// ---
-	// summary: Get APA and BibTeX citation metadata for a paper revision or commit
-	// produces:
-	// - application/json
-	// parameters:
-	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
-	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
-	// - {name: revision, in: query, type: integer, format: int64, description: Published revision ID}
-	// - {name: paper_commit, in: query, type: string, description: Full commit ID}
-	// - {name: draft, in: query, type: boolean, description: Read citation for the working draft}
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PaperCitation"
-	//   "default":
-	//     "$ref": "#/responses/error"
 	s, err := resolveAPIPaperSnapshot(ctx)
 	if errors.Is(err, util.ErrInvalidArgument) {
 		ctx.APIError(http.StatusBadRequest, "select one revision, paper_commit or draft")
@@ -235,25 +188,6 @@ func GetPaperCitation(ctx *context.APIContext) {
 }
 
 func GetPaperPDF(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/paper/pdf repository repoGetPaperPDF
-	// ---
-	// summary: Stream paper.pdf from Git or an archived revision for the selected paper revision
-	// produces:
-	// - application/pdf
-	// parameters:
-	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
-	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
-	// - {name: revision, in: query, type: integer, format: int64, description: Published revision ID}
-	// - {name: paper_commit, in: query, type: string, description: Full commit ID}
-	// - {name: draft, in: query, type: boolean, description: Read PDF for the working draft}
-	// - {name: download, in: query, type: boolean, description: Send Content-Disposition attachment header}
-	// responses:
-	//   "200":
-	//     description: Paper PDF stream
-	//     schema:
-	//       type: file
-	//   "default":
-	//     "$ref": "#/responses/error"
 	s, err := resolveAPIPaperSnapshot(ctx)
 	if errors.Is(err, util.ErrInvalidArgument) {
 		ctx.APIError(http.StatusBadRequest, "select one revision, paper_commit or draft")
@@ -300,21 +234,6 @@ func GetPaperPDF(ctx *context.APIContext) {
 }
 
 func GetPaperBuildStatus(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/paper/builds repository repoGetPaperBuildStatus
-	// ---
-	// summary: Query manuscript validation and PDF readiness for a commit or pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
-	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
-	// - {name: pr, in: query, type: integer, format: int64, description: Pull request index}
-	// - {name: commit, in: query, type: string, description: Full commit ID}
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PaperBuildStatus"
-	//   "default":
-	//     "$ref": "#/responses/error"
 	repo := ctx.Repo.Repository
 	commitSHA := ctx.FormTrim("commit")
 	pullIndex := ctx.FormInt64("pr")
@@ -413,25 +332,6 @@ func GetPaperBuildStatus(ctx *context.APIContext) {
 }
 
 func PublishPaperRevision(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/paper/revisions repository repoPublishPaperRevision
-	// ---
-	// summary: Publish the reviewed working draft or return its existing published revision
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
-	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema: {"$ref": "#/definitions/PublishPaperRevisionOption"}
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PaperRevision"
-	//   "default":
-	//     "$ref": "#/responses/error"
 	opt := web.GetForm[*api.PublishPaperRevisionOption](ctx)
 	rel, err := paper_service.PublishPaper(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, opt.Commit, opt.Title)
 	if err != nil {
@@ -447,20 +347,6 @@ func PublishPaperRevision(ctx *context.APIContext) {
 }
 
 func GetPullPaperPreview(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/paper-preview repository repoGetPullPaperPreview
-	// ---
-	// summary: Render and validate a pull request manuscript preview
-	// produces:
-	// - application/json
-	// parameters:
-	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
-	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
-	// - {name: index, in: path, type: integer, format: int64, required: true, description: Pull request index}
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PaperPullPreview"
-	//   "default":
-	//     "$ref": "#/responses/error"
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
 	if err != nil {
 		if issues_model.IsErrPullRequestNotExist(err) {
@@ -540,19 +426,6 @@ func GetPullPaperPreview(ctx *context.APIContext) {
 }
 
 func ListPaperDiscussions(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/discussions issue repoListPaperDiscussions
-	// ---
-	// summary: List open and closed paper discussions in order of last activity
-	// parameters:
-	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
-	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
-	// - {name: page, in: query, type: integer, description: Page number starting at 1}
-	// - {name: limit, in: query, type: integer, description: Maximum discussions per page}
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/IssueList"
-	//   "default":
-	//     "$ref": "#/responses/error"
 	opts := paper_service.DiscussionOptions{ListOptions: utils.GetListOptions(ctx), RepoID: ctx.Repo.Repository.ID}
 	topics, total, err := db.FindAndCount[issues_model.Issue](ctx, &opts)
 	if err != nil {
@@ -569,23 +442,6 @@ func ListPaperDiscussions(ctx *context.APIContext) {
 }
 
 func CreatePaperDiscussion(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/discussions issue repoCreatePaperDiscussion
-	// ---
-	// summary: Start a paper discussion
-	// consumes:
-	// - application/json
-	// parameters:
-	// - {name: owner, in: path, type: string, required: true, description: Account or organization that owns the paper}
-	// - {name: repo, in: path, type: string, required: true, description: Repository name of the paper}
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema: {"$ref": "#/definitions/CreateDiscussionOption"}
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Issue"
-	//   "default":
-	//     "$ref": "#/responses/error"
 	opt := web.GetForm[*api.CreateDiscussionOption](ctx)
 	topic, err := paper_service.NewDiscussion(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Repo.Permission, ctx.Doer, *opt)
 	if err != nil {

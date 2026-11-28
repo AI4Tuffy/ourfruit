@@ -29,7 +29,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	"github.com/AI4Tuffy/ourfruit/routers/common"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
-	"github.com/AI4Tuffy/ourfruit/services/automerge"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
@@ -43,71 +42,6 @@ import (
 
 // ListPullRequests returns a list of all PRs
 func ListPullRequests(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls repository repoListPullRequests
-	// ---
-	// summary: List a repo's pull requests
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: Name of the repo
-	//   type: string
-	//   required: true
-	// - name: base_branch
-	//   in: query
-	//   description: Filter by target base branch of the pull request
-	//   type: string
-	// - name: state
-	//   in: query
-	//   description: State of pull request
-	//   type: string
-	//   enum: [open, closed, all]
-	//   default: open
-	// - name: sort
-	//   in: query
-	//   description: Type of sort
-	//   type: string
-	//   enum: [oldest, recentupdate, recentclose, leastupdate, mostcomment, leastcomment, priority]
-	// - name: milestone
-	//   in: query
-	//   description: ID of the milestone
-	//   type: integer
-	//   format: int64
-	// - name: labels
-	//   in: query
-	//   description: Label IDs
-	//   type: array
-	//   collectionFormat: multi
-	//   items:
-	//     type: integer
-	//     format: int64
-	// - name: poster
-	//   in: query
-	//   description: Filter by pull request author
-	//   type: string
-	// - name: page
-	//   in: query
-	//   description: Page number of results to return (1-based)
-	//   type: integer
-	//   minimum: 1
-	//   default: 1
-	// - name: limit
-	//   in: query
-	//   description: Page size of results
-	//   type: integer
-	//   minimum: 0
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullRequestList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	labelIDs, err := base.StringsToInt64s(ctx.FormStrings("labels"))
 	if err != nil {
 		ctx.APIErrorInternal(err)
@@ -153,34 +87,6 @@ func ListPullRequests(ctx *context.APIContext) {
 
 // GetPullRequest returns a single PR based on index
 func GetPullRequest(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index} repository repoGetPullRequest
-	// ---
-	// summary: Get a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request to get
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullRequest"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
 	if err != nil {
 		if issues_model.IsErrPullRequestNotExist(err) {
@@ -208,38 +114,6 @@ func GetPullRequest(ctx *context.APIContext) {
 
 // GetPullRequest returns a single PR based on index
 func GetPullRequestByBaseHead(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{base}/{head} repository repoGetPullRequestByBaseHead
-	// ---
-	// summary: Get a pull request by base and head
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: base
-	//   in: path
-	//   description: base of the pull request to get
-	//   type: string
-	//   required: true
-	// - name: head
-	//   in: path
-	//   description: head of the pull request to get
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullRequest"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	var headRepoID int64
 	var headBranch string
 	head := ctx.PathParam("*")
@@ -297,43 +171,6 @@ func GetPullRequestByBaseHead(ctx *context.APIContext) {
 
 // DownloadPullDiffOrPatch render a pull's raw diff or patch
 func DownloadPullDiffOrPatch(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}.{diffType} repository repoDownloadPullDiffOrPatch
-	// ---
-	// summary: Get a pull request diff or patch
-	// produces:
-	// - text/plain
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request to get
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: diffType
-	//   in: path
-	//   description: whether the output is diff or patch
-	//   type: string
-	//   enum: [diff, patch]
-	//   required: true
-	// - name: binary
-	//   in: query
-	//   description: whether to include binary file changes. if true, the diff is applicable with `git apply`
-	//   type: boolean
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/string"
-	//   default:
-	//     "$ref": "#/responses/error"
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
 	if err != nil {
 		if issues_model.IsErrPullRequestNotExist(err) {
@@ -360,34 +197,6 @@ func DownloadPullDiffOrPatch(ctx *context.APIContext) {
 
 // CreatePullRequest does what it says
 func CreatePullRequest(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls repository repoCreatePullRequest
-	// ---
-	// summary: Create a pull request
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreatePullRequestOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/PullRequest"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := *web.GetForm[*api.CreatePullRequestOption](ctx)
 	if form.Head == form.Base {
 		ctx.APIError(http.StatusUnprocessableEntity, "Invalid PullRequest: There are no changes between the head and the base")
@@ -527,40 +336,6 @@ func CreatePullRequest(ctx *context.APIContext) {
 
 // EditPullRequest does what it says
 func EditPullRequest(ctx *context.APIContext) {
-	// swagger:operation PATCH /repos/{owner}/{repo}/pulls/{index} repository repoEditPullRequest
-	// ---
-	// summary: Update a pull request. If using deadline only the date will be taken into account, and time of day ignored.
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request to edit
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/EditPullRequestOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/PullRequest"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.EditPullRequestOption](ctx)
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
 	if err != nil {
@@ -742,34 +517,6 @@ func EditPullRequest(ctx *context.APIContext) {
 
 // IsPullRequestMerged checks if a PR exists given an index
 func IsPullRequestMerged(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/merge repository repoPullRequestIsMerged
-	// ---
-	// summary: Check if a pull request has been merged
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     description: pull request has been merged
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
 	if err != nil {
 		if issues_model.IsErrPullRequestNotExist(err) {
@@ -788,40 +535,6 @@ func IsPullRequestMerged(ctx *context.APIContext) {
 
 // MergePullRequest merges a PR given an index
 func MergePullRequest(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/merge repository repoMergePullRequest
-	// ---
-	// summary: Merge a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request to merge
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     $ref: "#/definitions/MergePullRequestOption"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/empty"
-	//   "201":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*forms.MergePullRequestForm](ctx)
 
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
@@ -852,9 +565,6 @@ func MergePullRequest(ctx *context.APIContext) {
 	manuallyMerged := repo_model.MergeStyle(form.Do) == repo_model.MergeStyleManuallyMerged
 
 	mergeCheckType := pull_service.MergeCheckTypeGeneral
-	if form.MergeWhenChecksSucceed {
-		mergeCheckType = pull_service.MergeCheckTypeAuto
-	}
 	if manuallyMerged {
 		mergeCheckType = pull_service.MergeCheckTypeManually
 	}
@@ -926,16 +636,7 @@ func MergePullRequest(ctx *context.APIContext) {
 		return
 	}
 
-	if form.MergeWhenChecksSucceed {
-		if err := automerge.ScheduleAutoMerge(ctx, ctx.Doer, pr, repo_model.MergeStyle(form.Do), message, deleteBranchAfterMerge); err != nil {
-			ctx.APIErrorAuto(err)
-		} else {
-			ctx.Status(http.StatusCreated)
-		}
-		return
-	}
-
-	if err := pull_service.Merge(ctx, pr.ID, ctx.Doer, repo_model.MergeStyle(form.Do), form.HeadCommitID, message, false); err != nil {
+	if err := pull_service.Merge(ctx, pr.ID, ctx.Doer, repo_model.MergeStyle(form.Do), form.HeadCommitID, message); err != nil {
 		if pull_service.IsErrInvalidMergeStyle(err) {
 			ctx.APIError(http.StatusMethodNotAllowed, fmt.Sprintf("%s is not allowed an allowed merge style for this repository", repo_model.MergeStyle(form.Do)))
 		} else if conflictError, ok := err.(pull_service.ErrMergeConflicts); ok {
@@ -1073,39 +774,6 @@ func parseCompareInfo(ctx *context.APIContext, compareParam string) (result *git
 
 // UpdatePullRequest merge PR's baseBranch into headBranch
 func UpdatePullRequest(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/update repository repoUpdatePullRequest
-	// ---
-	// summary: Merge PR's baseBranch into headBranch
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request to get
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: style
-	//   in: query
-	//   description: how to update pull request
-	//   type: string
-	//   enum: [merge, rebase]
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
 	if err != nil {
 		if issues_model.IsErrPullRequestNotExist(err) {
@@ -1168,100 +836,8 @@ func UpdatePullRequest(ctx *context.APIContext) {
 	ctx.Status(http.StatusOK)
 }
 
-// CancelScheduledAutoMerge cancels an auto merge scheduled for a given PullRequest by index
-func CancelScheduledAutoMerge(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/pulls/{index}/merge repository repoCancelScheduledAutoMerge
-	// ---
-	// summary: Cancel the scheduled auto merge for the given pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request to merge
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	pullIndex := ctx.PathParamInt64("index")
-	pull, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, pullIndex)
-	if err != nil {
-		if issues_model.IsErrPullRequestNotExist(err) {
-			ctx.APIErrorNotFound()
-			return
-		}
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	if err := automerge.CancelScheduledAutoMerge(ctx, ctx.Doer, pull, ctx.Repo.Permission); err != nil {
-		ctx.APIErrorAuto(err)
-	} else {
-		ctx.Status(http.StatusNoContent)
-	}
-}
-
 // GetPullRequestCommits gets all commits associated with a given PR
 func GetPullRequestCommits(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/commits repository repoGetPullRequestCommits
-	// ---
-	// summary: Get commits for a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request to get
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// - name: verification
-	//   in: query
-	//   description: include verification for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// - name: files
-	//   in: query
-	//   description: include a list of affected files for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/CommitList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
 	if err != nil {
 		if issues_model.IsErrPullRequestNotExist(err) {
@@ -1348,51 +924,6 @@ func GetPullRequestCommits(ctx *context.APIContext) {
 
 // GetPullRequestFiles gets all changed files associated with a given PR
 func GetPullRequestFiles(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/files repository repoGetPullRequestFiles
-	// ---
-	// summary: Get changed files for a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request to get
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: skip-to
-	//   in: query
-	//   description: skip to given file
-	//   type: string
-	// - name: whitespace
-	//   in: query
-	//   description: whitespace behavior
-	//   type: string
-	//   enum: [ignore-all, ignore-change, ignore-eol, show-all]
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ChangedFileList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
 	if err != nil {
 		if issues_model.IsErrPullRequestNotExist(err) {

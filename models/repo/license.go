@@ -110,31 +110,6 @@ func UpdateRepoLicenses(ctx context.Context, repo *Repository, commitID string, 
 	return nil
 }
 
-// CopyLicense Copy originalRepo license information to destRepo (use for forked repo)
-func CopyLicense(ctx context.Context, originalRepo, destRepo *Repository) error {
-	repoLicenses, err := GetRepoLicenses(ctx, originalRepo)
-	if err != nil {
-		return err
-	}
-	if len(repoLicenses) > 0 {
-		newRepoLicenses := make(RepoLicenseList, 0, len(repoLicenses))
-
-		for _, rl := range repoLicenses {
-			newRepoLicense := &RepoLicense{
-				RepoID:      destRepo.ID,
-				CommitID:    rl.CommitID,
-				License:     rl.License,
-				LicensePath: rl.LicensePath,
-			}
-			newRepoLicenses = append(newRepoLicenses, newRepoLicense)
-		}
-		if err := db.Insert(ctx, &newRepoLicenses); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // CleanRepoLicenses will remove all license record of the repo
 func CleanRepoLicenses(ctx context.Context, repo *Repository) error {
 	return db.DeleteBeans(ctx, &RepoLicense{

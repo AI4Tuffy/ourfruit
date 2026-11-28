@@ -83,26 +83,17 @@ func TestAPITokens(t *testing.T) {
 			{
 				[]auth_model.AccessTokenScopeCategory{auth_model.AccessTokenScopeCategoryAdmin},
 				[]route{
-					{"/api/v1/admin/emails", "GET", auth_model.Read},
 					{"/api/v1/admin/users", "GET", auth_model.Read},
 					{"/api/v1/admin/users", "POST", auth_model.Write},
 					{"/api/v1/admin/users/user2", "PATCH", auth_model.Write},
 					{"/api/v1/admin/users/user2/orgs", "GET", auth_model.Read},
 					{"/api/v1/admin/users/user2/orgs", "POST", auth_model.Write},
-					{"/api/v1/admin/orgs", "GET", auth_model.Read},
-				},
-			},
-			{
-				[]auth_model.AccessTokenScopeCategory{auth_model.AccessTokenScopeCategoryNotification},
-				[]route{
-					{"/api/v1/notifications", "GET", auth_model.Read},
-					{"/api/v1/notifications", "PUT", auth_model.Write},
 				},
 			},
 			{
 				[]auth_model.AccessTokenScopeCategory{auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryRepository},
 				[]route{
-					{"/api/v1/org/org1/repos", "POST", auth_model.Write},
+					{"/api/v1/orgs/org1/repos", "POST", auth_model.Write},
 				},
 			},
 			{
@@ -126,9 +117,6 @@ func TestAPITokens(t *testing.T) {
 				[]route{
 					{"/api/v1/repos/user1/repo1/media/foo", "GET", auth_model.Read},
 					{"/api/v1/repos/user1/repo1/raw/foo", "GET", auth_model.Read},
-					{"/api/v1/repos/user1/repo1/teams", "GET", auth_model.Read},
-					{"/api/v1/repos/user1/repo1/teams/team1", "PUT", auth_model.Write},
-					{"/api/v1/repos/user1/repo1/transfer", "POST", auth_model.Write},
 					// Private repo
 					{"/api/v1/repos/user2/repo2", "GET", auth_model.Read},
 					// Private repo
@@ -139,16 +127,11 @@ func TestAPITokens(t *testing.T) {
 				[]auth_model.AccessTokenScopeCategory{auth_model.AccessTokenScopeCategoryUser},
 				[]route{
 					{"/api/v1/user", "GET", auth_model.Read},
-					{"/api/v1/user/emails", "GET", auth_model.Read},
-					{"/api/v1/user/emails", "POST", auth_model.Write},
-					{"/api/v1/user/emails", "DELETE", auth_model.Write},
 					{"/api/v1/user/applications/oauth2", "GET", auth_model.Read},
 					{"/api/v1/user/applications/oauth2", "POST", auth_model.Write},
 					{"/api/v1/users/search", "GET", auth_model.Read},
 					// Private user
 					{"/api/v1/users/user31", "GET", auth_model.Read},
-					// Private user
-					{"/api/v1/users/user31/gpg_keys", "GET", auth_model.Read},
 				},
 			},
 		}

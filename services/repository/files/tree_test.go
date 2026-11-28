@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
-	"github.com/AI4Tuffy/ourfruit/modules/fileicon"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/services/contexttest"
@@ -64,44 +63,32 @@ func TestGetTreeViewNodes(t *testing.T) {
 	defer ctx.Repo.GitRepo.Close()
 
 	curRepoLink := "/any/repo-link"
-	renderedIconPool := fileicon.NewRenderedIconPool()
-	mockIconForFile := func(id string) template.HTML {
-		return template.HTML(`<svg class="svg git-entry-icon octicon-file" width="16" height="16" aria-hidden="true"><use href="#` + id + `"></use></svg>`)
-	}
-	mockIconForFolder := func() template.HTML {
-		// With basic theme (default for folders), we get octicon icons without IDs
-		return template.HTML(`<span>octicon-file-directory-fill(16/)</span>`)
-	}
-	mockOpenIconForFolder := func() template.HTML {
-		// With basic theme (default for folders), we get octicon icons without IDs
-		return template.HTML(`<span>octicon-file-directory-open-fill(16/)</span>`)
-	}
-	treeNodes, err := GetTreeViewNodes(ctx, curRepoLink, renderedIconPool, ctx.Repo.GitRepo, ctx.Repo.Commit, "", "")
+	treeNodes, err := GetTreeViewNodes(ctx, curRepoLink, ctx.Repo.GitRepo, ctx.Repo.Commit, "", "")
 	assert.NoError(t, err)
 	expectedNodes := []*TreeViewNode{
 		{
 			EntryName:     "docs",
 			EntryMode:     "tree",
 			FullPath:      "docs",
-			EntryIcon:     mockIconForFolder(),
-			EntryIconOpen: mockOpenIconForFolder(),
+			EntryIcon:     template.HTML(`<span>octicon-file-directory-fill(16/)</span>`),
+			EntryIconOpen: template.HTML(`<span>octicon-file-directory-open-fill(16/)</span>`),
 		},
 	}
 	assert.Equal(t, expectedNodes, treeNodes)
 
-	treeNodes, err = GetTreeViewNodes(ctx, curRepoLink, renderedIconPool, ctx.Repo.GitRepo, ctx.Repo.Commit, "", "docs/README.md")
+	treeNodes, err = GetTreeViewNodes(ctx, curRepoLink, ctx.Repo.GitRepo, ctx.Repo.Commit, "", "docs/README.md")
 	assert.NoError(t, err)
 	expectedNodes[0].Children = []*TreeViewNode{
 		{
 			EntryName: "README.md",
 			EntryMode: "blob",
 			FullPath:  "docs/README.md",
-			EntryIcon: mockIconForFile(`svg-mfi-readme`),
+			EntryIcon: template.HTML(`<span>octicon-file(16/)</span>`),
 		},
 	}
 	assert.Equal(t, expectedNodes, treeNodes)
 
-	treeNodes, err = GetTreeViewNodes(ctx, curRepoLink, renderedIconPool, ctx.Repo.GitRepo, ctx.Repo.Commit, "docs", "README.md")
+	treeNodes, err = GetTreeViewNodes(ctx, curRepoLink, ctx.Repo.GitRepo, ctx.Repo.Commit, "docs", "README.md")
 	assert.NoError(t, err)
 	assert.Equal(t, expectedNodes[0].Children, treeNodes)
 }

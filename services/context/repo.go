@@ -23,12 +23,10 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/cache"
 	"github.com/AI4Tuffy/ourfruit/modules/cachegroup"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
-	code_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/code"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
@@ -281,23 +279,6 @@ func (r *Repository) CanCreateIssueDependencies(ctx context.Context, user *user_
 	return r.Repository.IsDependenciesEnabled(ctx) && r.Permission.CanWriteIssuesOrPulls(isPull)
 }
 
-// GetCommitGraphsCount returns cached commit count for current view
-func (r *Repository) GetCommitGraphsCount(ctx context.Context, hidePRRefs bool, refs, files []string) (int64, error) {
-	refFileKey := strings.Join(refs, "\x00") + "\x00\x00" + strings.Join(files, "\x00")
-	refFileKey = base.EncodeSha256(refFileKey)
-	cacheKey := cache.SafeCacheKey(fmt.Sprintf("git-commits-graph-count:%d:%v", r.Repository.ID, hidePRRefs), refFileKey)
-	return cache.GetInt64(cacheKey, func() (int64, error) {
-		if len(refs) == 0 {
-			return git.AllCommitsCount(ctx, r.Repository, hidePRRefs, files...)
-		}
-		return git.CommitsCount(ctx, r.Repository,
-			git.CommitsCountOptions{
-				Revision: refs,
-				RelPath:  files,
-			})
-	})
-}
-
 // RefTypeNameSubURL makes a sub-url for the current ref (branch/tag/commit) field, for example:
 // * "branch/master"
 // * "tag/v1.0.0"
@@ -476,11 +457,6 @@ func repoAssignmentPrepareData(ctx *Context) *repoAssignmentPrepareDataStruct {
 	userName := ctx.PathParam("username")
 	repoName := ctx.PathParam("reponame")
 	repoName = strings.TrimSuffix(repoName, ".git")
-	if setting.Other.EnableFeed {
-		ctx.Data["EnableFeed"] = true
-		repoName = strings.TrimSuffix(repoName, ".rss")
-		repoName = strings.TrimSuffix(repoName, ".atom")
-	}
 	return &repoAssignmentPrepareDataStruct{ownerName: userName, repoName: repoName}
 }
 
@@ -547,7 +523,6 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 	repo := data.repo
 	ctx.Repo.RepoLink = repo.Link()
 	ctx.Data["RepoLink"] = ctx.Repo.RepoLink
-	ctx.Data["FeedURL"] = ctx.Repo.RepoLink
 	ctx.Data["CloneButtonOriginLink"] = repo.CloneLink(ctx, ctx.Doer) // CloneButtonOriginLink may be rewritten to the WikiCloneLink by the router middleware
 
 	unit, err := ctx.Repo.Repository.GetUnit(ctx, unit_model.TypeExternalTracker)
@@ -582,11 +557,6 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 	ctx.Data["CanWriteCode"] = ctx.Repo.Permission.CanWrite(unit_model.TypeCode)
 	ctx.Data["CanWriteIssues"] = ctx.Repo.Permission.CanWrite(unit_model.TypeIssues)
 	ctx.Data["CanWritePulls"] = ctx.Repo.Permission.CanWrite(unit_model.TypePullRequests)
-
-	ctx.Data["RepoSearchEnabled"] = setting.Indexer.RepoIndexerEnabled
-	if setting.Indexer.RepoIndexerEnabled {
-		ctx.Data["CodeIndexerUnavailable"] = !code_indexer.IsAvailable(ctx)
-	}
 
 	if ctx.IsSigned {
 		watch, err := repo_model.GetWatch(ctx, ctx.Doer.ID, repo.ID)

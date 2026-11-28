@@ -15,7 +15,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/indexer/code"
+	"github.com/AI4Tuffy/ourfruit/modules/highlight"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -94,7 +94,7 @@ func renderRepoFileCodePreview(ctx context.Context, opts markup.RenderCodePrevie
 		lineCodes = append(lineCodes, line)
 	}
 	realLineStop := max(opts.LineStart, opts.LineStart+len(lineNums)-1)
-	highlightLines := code.HighlightSearchResultCode(opts.FilePath, "", lineNums, strings.Join(lineCodes, ""))
+	highlightLines := highlight.RenderNumberedLines(opts.FilePath, lineNums, strings.Join(lineCodes, ""))
 
 	escapeStatus := &charset.EscapeStatus{}
 	lineEscapeStatus := make([]*charset.EscapeStatus, len(highlightLines))

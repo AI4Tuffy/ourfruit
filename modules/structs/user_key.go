@@ -19,7 +19,6 @@ type PublicKey struct {
 	Title string `json:"title,omitempty"`
 	// Fingerprint is the key's fingerprint
 	Fingerprint string `json:"fingerprint,omitempty"`
-	// swagger:strfmt date-time
 	// Created is the time when the key was added
 	Created time.Time `json:"created_at"`
 	// Updated is the time when the key was last used

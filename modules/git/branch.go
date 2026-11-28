@@ -79,15 +79,6 @@ func DeleteBranch(ctx context.Context, repo RepositoryFacade, name string, force
 	return err
 }
 
-// CreateBranch create a new branch
-func CreateBranch(ctx context.Context, repo RepositoryFacade, branch, oldbranchOrCommit string) error {
-	cmd := gitcmd.NewCommand("branch")
-	cmd.AddDashesAndList(branch, oldbranchOrCommit)
-
-	_, _, err := cmd.WithRepo(repo).RunStdString(ctx)
-	return err
-}
-
 // RenameBranch rename a branch
 func RenameBranch(ctx context.Context, repo RepositoryFacade, from, to string) error {
 	_, _, err := gitcmd.NewCommand("branch", "-m").AddDynamicArguments(from, to).WithRepo(repo).RunStdString(ctx)

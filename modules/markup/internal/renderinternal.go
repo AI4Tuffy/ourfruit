@@ -28,14 +28,14 @@ type RenderInternal struct {
 	secureIDPrefix string
 }
 
-func (r *RenderInternal) Init(output io.Writer, extraHeadHTML template.HTML) io.WriteCloser {
-	return r.init(util.FastCryptoRandomHex(16), output, extraHeadHTML)
+func (r *RenderInternal) Init(output io.Writer) io.WriteCloser {
+	return r.init(util.FastCryptoRandomHex(16), output)
 }
 
-func (r *RenderInternal) init(secID string, output io.Writer, extraHeadHTML template.HTML) io.WriteCloser {
+func (r *RenderInternal) init(secID string, output io.Writer) io.WriteCloser {
 	r.secureID = secID
 	r.secureIDPrefix = r.secureID + ":"
-	return &finalProcessor{renderInternal: r, output: output, extraHeadHTML: extraHeadHTML}
+	return &finalProcessor{renderInternal: r, output: output}
 }
 
 func (r *RenderInternal) RecoverProtectedValue(v string) (string, bool) {

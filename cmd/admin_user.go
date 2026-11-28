@@ -9,7 +9,6 @@ import (
 
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"github.com/urfave/cli/v3"
 )
@@ -31,7 +30,7 @@ func newUserCommand() *cli.Command {
 		Name:  "user",
 		Usage: "Modify users",
 		Before: func(ctx context.Context, _ *cli.Command) (context.Context, error) {
-			return audit.WithCLIDoer(ctx), nil
+			return ctx, nil
 		},
 		Commands: []*cli.Command{
 			microcmdUserCreate(),

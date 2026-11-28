@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AI4Tuffy/ourfruit/cmd/paper/cli"
+	papercli "github.com/AI4Tuffy/ourfruit/cmd/paper/cli"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -112,9 +112,10 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		assert.NotContains(t, get(materialsPath), "data/counts.csv")
 		bib := base64.StdEncoding.EncodeToString([]byte("@article{study, title={Sample study}, author={Ada and Lee}}"))
 		call("POST", "/contents/CITATION.bib", &api.CreateFileOptions{ContentBase64: bib}, http.StatusCreated)
-		publish := func(tag, title string, draft bool) *api.Release {
-			req := NewRequestWithJSON(t, "POST", "/api/v1/repos"+root+"/releases", &api.CreateReleaseOption{TagName: tag, Title: title, IsDraft: draft}).AddTokenAuth(ctx.Token)
-			return DecodeJSON(t, ctx.Session.MakeRequest(t, req, http.StatusCreated), &api.Release{})
+		publish := func(tag, title string, draft bool) *repo_model.Release {
+			rel := &repo_model.Release{RepoID: createdRepo.ID, PublisherID: 2, TagName: tag, LowerTagName: strings.ToLower(tag), Title: title, IsDraft: draft, Sha1: snapshot("?draft=true").Commit}
+			require.NoError(t, db.Insert(t.Context(), rel))
+			return rel
 		}
 		editionCommit := snapshot("?draft=true").Commit
 		edition := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", api.PublishPaperRevisionOption{Commit: editionCommit, Title: "Initial study"}).AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperRevision{})
@@ -150,12 +151,8 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		assert.Equal(t, edition.ID, sameEdition.ID)
 		assert.Equal(t, "v1", sameEdition.Version)
 
-		// Published paper revisions cannot be edited, deleted, or mutated via Release APIs.
-		MakeRequest(t, NewRequestWithJSON(t, "PATCH", fmt.Sprintf("%s/releases/%d", apiRoot, published.ID), map[string]any{"name": "Tampered"}).AddTokenAuth(ctx.Token), http.StatusForbidden)
-		MakeRequest(t, NewRequest(t, "DELETE", fmt.Sprintf("%s/releases/%d", apiRoot, published.ID)).AddTokenAuth(ctx.Token), http.StatusForbidden)
-		MakeRequest(t, NewRequest(t, "DELETE", fmt.Sprintf("%s/releases/tags/paper-%s", apiRoot, published.Commit)).AddTokenAuth(ctx.Token), http.StatusForbidden)
-		MakeRequest(t, NewRequestWithBody(t, "POST", fmt.Sprintf("%s/releases/%d/assets?name=extra.txt", apiRoot, published.ID), strings.NewReader("extra")).AddTokenAuth(ctx.Token), http.StatusForbidden)
-		ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/releases/edit/paper-%s", root, published.Commit)), http.StatusForbidden)
+		// Published paper revision tags cannot be deleted.
+		ctx.Session.MakeRequest(t, NewRequest(t, "POST", fmt.Sprintf("%s/tags/delete?id=%d", root, published.ID)), http.StatusOK)
 		assert.Equal(t, published.Commit, snapshot(fmt.Sprintf("?revision=%d", published.ID)).Commit)
 
 		retry := ctx.Session.MakeRequest(t, NewRequestWithValues(t, "POST", root+"/revisions", map[string]string{"title": "Retry", "commit": published.Commit}), http.StatusOK)

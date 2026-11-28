@@ -27,7 +27,8 @@ func TestGlobalCommitSignSettings(t *testing.T) {
 	}
 
 	assert.False(t, signWithGitConfig("[user]\n\tsigningkey = KEY\n"), "must not sign when commit.gpgsign is unset")
-	assert.True(t, signWithGitConfig("[user]\n\tsigningkey = KEY\n[commit]\n\tgpgsign = true\n"))
-	assert.True(t, signWithGitConfig("[user]\n\tsigningkey = KEY\n[commit]\n\tgpgsign\n"), "git reads a valueless commit.gpgsign as true")
+	assert.True(t, signWithGitConfig("[user]\n\tsigningkey = KEY\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign = true\n"))
+	assert.True(t, signWithGitConfig("[user]\n\tsigningkey = KEY\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign\n"), "git reads a valueless commit.gpgsign as true")
+	assert.False(t, signWithGitConfig("[user]\n\tsigningkey = KEY\n[commit]\n\tgpgsign = true\n"), "GPG signing keys are not supported")
 	assert.False(t, signWithGitConfig("[user]\n\tsigningkey = KEY\n[commit]\n\tgpgsign = nonsense\n"), "must not sign when git cannot parse commit.gpgsign")
 }

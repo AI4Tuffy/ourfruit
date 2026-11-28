@@ -70,10 +70,8 @@ type TagProtection struct {
 	WhitelistUsernames []string `json:"whitelist_usernames"`
 	// List of team names allowed to create/delete protected tags
 	WhitelistTeams []string `json:"whitelist_teams"`
-	// swagger:strfmt date-time
 	// The date and time when the tag protection was created
 	Created time.Time `json:"created_at"`
-	// swagger:strfmt date-time
 	// The date and time when the tag protection was last updated
 	Updated time.Time `json:"updated_at"`
 }

@@ -6,19 +6,14 @@ package markup
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
-	"html/template"
 	"io"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/common"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/internal"
-	"github.com/AI4Tuffy/ourfruit/modules/public"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/typesniffer"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -40,15 +35,6 @@ var RenderBehaviorForTesting struct {
 	DisableAdditionalAttributes bool
 }
 
-type WebThemeInterface interface {
-	PublicAssetURI() string
-}
-
-type StandalonePageOptions struct {
-	CurrentWebTheme   WebThemeInterface
-	RenderQueryString string
-}
-
 type RenderOptions struct {
 	UseAbsoluteLink bool
 	FeedExcerpt     bool
@@ -56,18 +42,14 @@ type RenderOptions struct {
 	// relative path from tree root of the branch
 	RelativePath string
 
-	// eg: "orgmode", "asciicast", "console"
+	// eg: "markdown", "csv"
 	// for file mode, it could be left as empty, and will be detected by file extension in RelativePath
 	MarkupType string
 
 	// user&repo, format&style&regexp (for external issue pattern), teams&org (for mention)
-	// RefTypeNameSubURL (for iframe&asciicast)
 	// markupAllowShortIssuePattern
 	// markdownNewLineHardBreak
 	Metas map[string]string
-
-	// used by external render. the router "/org/repo/render/..." will output the rendered content in a standalone page
-	StandalonePageOptions *StandalonePageOptions
 
 	// EnableHeadingIDGeneration controls whether to auto-generate IDs for HTML headings without id attribute.
 	// This should be enabled for repository files and wiki pages, but disabled for comments to avoid duplicate IDs.
@@ -139,11 +121,6 @@ func (ctx *RenderContext) WithMetas(metas map[string]string) *RenderContext {
 	return ctx
 }
 
-func (ctx *RenderContext) WithStandalonePage(opts StandalonePageOptions) *RenderContext {
-	ctx.RenderOptions.StandalonePageOptions = &opts
-	return ctx
-}
-
 func (ctx *RenderContext) WithEnableHeadingIDGeneration(v bool) *RenderContext {
 	ctx.RenderOptions.EnableHeadingIDGeneration = v
 	return ctx
@@ -200,27 +177,6 @@ func Render(rctx *RenderContext, origInput io.Reader, output io.Writer) error {
 	return RenderWithRenderer(rctx, renderer, input, output)
 }
 
-func RenderIFrame(ctx *RenderContext, opts *ExternalRendererOptions, output io.Writer) error {
-	ownerName, repoName := ctx.RenderOptions.Metas["user"], ctx.RenderOptions.Metas["repo"]
-	refSubURL := ctx.RenderOptions.Metas["RefTypeNameSubURL"]
-	if ownerName == "" || repoName == "" || refSubURL == "" {
-		setting.PanicInDevOrTesting("RenderIFrame requires user, repo and RefTypeNameSubURL metas")
-		return errors.New("RenderIFrame requires user, repo and RefTypeNameSubURL metas")
-	}
-	src := fmt.Sprintf("%s/%s/%s/render/%s/%s", setting.AppSubURL,
-		url.PathEscape(ownerName),
-		url.PathEscape(repoName),
-		ctx.RenderOptions.Metas["RefTypeNameSubURL"],
-		util.PathEscapeSegments(ctx.RenderOptions.RelativePath),
-	)
-
-	// The render response should always have correct "sandbox" limits (no same-origin),
-	// otherwise the "render link" direct access can still cause XSS without iframe.
-	// So here we do not need to set sandbox attribute on the iframe.
-	_, err := htmlutil.HTMLPrintf(output, `<iframe data-src="%s" data-global-init="initExternalRenderIframe" class="external-render-iframe"></iframe>`, src)
-	return err
-}
-
 func pipes() (io.ReadCloser, io.WriteCloser, func()) {
 	pr, pw := io.Pipe()
 	return pr, pw, func() {
@@ -229,60 +185,26 @@ func pipes() (io.ReadCloser, io.WriteCloser, func()) {
 	}
 }
 
-func GetExternalRendererOptions(renderer Renderer) (ret ExternalRendererOptions, _ bool) {
-	if externalRender, ok := renderer.(ExternalRenderer); ok {
-		return externalRender.GetExternalRendererOptions(), true
-	}
-	return ret, false
-}
-
 func RenderWithRenderer(ctx *RenderContext, renderer Renderer, input io.Reader, output io.Writer) error {
-	var extraHeadHTML template.HTML
-	if extOpts, ok := GetExternalRendererOptions(renderer); ok && extOpts.DisplayInIframe {
-		if ctx.RenderOptions.StandalonePageOptions == nil {
-			// for an external "DisplayInIFrame" render, it could only output its content in a standalone page
-			// otherwise, a <iframe> should be outputted to embed the external rendered page
-			return RenderIFrame(ctx, &extOpts, output)
-		}
-		// else: this is a standalone page, fallthrough to the real rendering, and add extra JS/CSS
-		extraScriptSrc := public.AssetURI("web_src/js/external-render-helper.ts")
-		extraLinkHref := ctx.RenderOptions.StandalonePageOptions.CurrentWebTheme.PublicAssetURI()
-		// "<script>" must go before "<link>", to make Golang's http.DetectContentType() can still recognize the content as "text/html"
-		// DO NOT use "type=module", the script must run as early as possible, to set up the environment in the iframe
-		extraHeadHTML = htmlutil.HTMLFormat(
-			`<script nonce crossorigin src="%s" id="gitea-external-render-helper" data-render-query-string="%s"></script>`+
-				`<link rel="stylesheet" href="%s">`,
-			extraScriptSrc, ctx.RenderOptions.StandalonePageOptions.RenderQueryString,
-			extraLinkHref,
-		)
-	}
-
 	ctx.usedByRender = true
 	if ctx.RenderHelper != nil {
 		defer ctx.RenderHelper.CleanUp()
 	}
 
-	finalProcessor := ctx.RenderInternal.Init(output, extraHeadHTML)
+	finalProcessor := ctx.RenderInternal.Init(output)
 	defer finalProcessor.Close()
 
 	// input -> (pw1=pr1) -> renderer -> (pw2=pr2) -> SanitizeReader -> finalProcessor -> output
-	// no sanitizer: input -> (pw1=pr1) -> renderer -> pw2(finalProcessor) -> output
 	pr1, pw1, close1 := pipes()
 	defer close1()
+	pr2, pw2, close2 := pipes()
+	defer close2()
 
 	eg, _ := errgroup.WithContext(ctx)
-	var pw2 io.WriteCloser = util.NopCloser{Writer: finalProcessor}
-
-	if r, ok := renderer.(ExternalRenderer); !ok || !r.GetExternalRendererOptions().SanitizerDisabled {
-		var pr2 io.ReadCloser
-		var close2 func()
-		pr2, pw2, close2 = pipes()
-		defer close2()
-		eg.Go(func() error {
-			defer pr2.Close()
-			return SanitizeReader(pr2, renderer.Name(), finalProcessor)
-		})
-	}
+	eg.Go(func() error {
+		defer pr2.Close()
+		return SanitizeReader(pr2, renderer.Name(), finalProcessor)
+	})
 
 	eg.Go(func() (err error) {
 		if RendererNeedPostProcess(renderer) {

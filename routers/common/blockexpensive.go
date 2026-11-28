@@ -45,12 +45,9 @@ func isRoutePathExpensive(routePattern string) bool {
 		// media and raw endpoints are for single file accesses and useful for rendering README images, not that expensive
 		// the single file endpoints won't be accessed by crawlers as long as the commits/files endpoints are protected from crawlers
 		"/{username}/{reponame}/archive/",
-		"/{username}/{reponame}/blame/",
 		"/{username}/{reponame}/commit/",
 		"/{username}/{reponame}/commits/",
 		"/{username}/{reponame}/compare/",
-		"/{username}/{reponame}/graph",
-		"/{username}/{reponame}/rss/branch/",
 		"/{username}/{reponame}/src/",
 
 		// issue & PR related (no trailing slash)

@@ -7,7 +7,6 @@ package repo
 import (
 	"fmt"
 	"net/http"
-	"strings"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
 	"github.com/AI4Tuffy/ourfruit/models/db"
@@ -18,7 +17,6 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/base"
-	"github.com/AI4Tuffy/ourfruit/modules/container"
 	"github.com/AI4Tuffy/ourfruit/modules/fileicon"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
@@ -32,13 +30,10 @@ import (
 	git_service "github.com/AI4Tuffy/ourfruit/services/git"
 	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
-	"github.com/AI4Tuffy/ourfruit/services/repository/gitgraph"
 )
 
 const (
 	tplCommits    templates.TplName = "repo/commits"
-	tplGraph      templates.TplName = "repo/graph"
-	tplGraphDiv   templates.TplName = "repo/graph/div"
 	tplCommitPage templates.TplName = "repo/commit_page"
 )
 
@@ -99,79 +94,6 @@ func Commits(ctx *context.Context) {
 	pager := context.NewPagerBuilder(ctx).TotalCount(commitsCount).PerPageLimit(pageSize).CurPage(page).Build()
 	ctx.Data["Page"] = pager
 	ctx.HTML(http.StatusOK, tplCommits)
-}
-
-// Graph render commit graph - show commits from all branches.
-func Graph(ctx *context.Context) {
-	ctx.Data["Title"] = ctx.Tr("repo.commit_graph")
-	ctx.Data["PageIsCommits"] = true
-	ctx.Data["PageIsViewCode"] = true
-	mode := strings.ToLower(ctx.FormTrim("mode"))
-	if mode != "monochrome" {
-		mode = "color"
-	}
-	ctx.Data["Mode"] = mode
-	hidePRRefs := ctx.FormBool("hide-pr-refs")
-	ctx.Data["HidePRRefs"] = hidePRRefs
-	branches := ctx.FormStrings("branch")
-	ctx.Data["SelectedBranches"] = branches
-
-	branchRefs := make([]string, 0, len(branches))
-	for _, branchName := range branches {
-		branchRef := branchName
-		if !strings.HasPrefix(branchRef, "refs/") {
-			branchRef = git.BranchPrefix + branchRef
-		}
-		branchRefs = append(branchRefs, branchRef)
-	}
-
-	files := ctx.FormStrings("file")
-	graphCommitsCount, err := ctx.Repo.GetCommitGraphsCount(ctx, hidePRRefs, branchRefs, files)
-	if err != nil {
-		if len(branchRefs) > 0 {
-			// maybe: "fatal: bad revision '.....'" if a ref doesn't exist
-			// maybe it's better to show a 404 page instead of the unclear retry, anyway, a retry isn't harmful, so keep the old behavior
-			branchRefs = nil
-			graphCommitsCount, err = ctx.Repo.GetCommitGraphsCount(ctx, hidePRRefs, branchRefs, files)
-		}
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-	}
-
-	page := ctx.FormInt("page")
-	graph, err := gitgraph.GetCommitGraph(ctx, ctx.Repo.GitRepo, page, 0, hidePRRefs, branchRefs, files)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	if err := graph.LoadAndProcessCommits(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	ctx.Data["Graph"] = graph
-
-	gitRefs, err := ctx.Repo.GitRepo.GetRefs(ctx)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	ctx.Data["AllRefs"] = gitRefs
-
-	divOnly := ctx.FormBool("div-only")
-	paginator := context.NewPagerBuilder(ctx).TotalCount(graphCommitsCount).PerPageLimit(setting.UI.GraphMaxCommitNum).CurPage(page).Build()
-	paginator.RemoveParam(container.SetOf("div-only"))
-	ctx.Data["Page"] = paginator
-	if divOnly {
-		ctx.HTML(http.StatusOK, tplGraphDiv)
-		return
-	}
-
-	ctx.HTML(http.StatusOK, tplGraph)
 }
 
 // SearchCommits render commits filtered by keyword
@@ -361,11 +283,9 @@ func Diff(ctx *context.Context) {
 			return
 		}
 
-		renderedIconPool := fileicon.NewRenderedIconPool()
-		ctx.PageData["DiffFileTree"] = transformDiffTreeForWeb(renderedIconPool, diffTree, nil)
-		ctx.PageData["FolderIcon"] = fileicon.RenderEntryIconHTML(renderedIconPool, fileicon.EntryInfoFolder())
-		ctx.PageData["FolderOpenIcon"] = fileicon.RenderEntryIconHTML(renderedIconPool, fileicon.EntryInfoFolderOpen())
-		ctx.Data["FileIconPoolHTML"] = renderedIconPool.RenderToHTML()
+		ctx.PageData["DiffFileTree"] = transformDiffTreeForWeb(diffTree, nil)
+		ctx.PageData["FolderIcon"] = fileicon.RenderEntryIconHTML(fileicon.EntryInfoFolder())
+		ctx.PageData["FolderOpenIcon"] = fileicon.RenderEntryIconHTML(fileicon.EntryInfoFolderOpen())
 	}
 
 	statuses, err := git_model.GetLatestCommitStatus(ctx, ctx.Repo.Repository.ID, commitID, db.ListOptionsAll)

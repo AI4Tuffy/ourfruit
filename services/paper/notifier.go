@@ -52,10 +52,6 @@ func (n *paperNotifier) MergePullRequest(ctx context.Context, doer *user_model.U
 	autoPublishMergedPull(ctx, doer, pr)
 }
 
-func (n *paperNotifier) AutoMergePullRequest(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest) {
-	autoPublishMergedPull(ctx, doer, pr)
-}
-
 func (n *paperNotifier) CreateRepository(ctx context.Context, _, _ *user_model.User, repo *repo_model.Repository) {
 	syncRepoPaperMetadata(ctx, repo)
 }

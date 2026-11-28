@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
@@ -17,7 +16,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
@@ -65,8 +63,6 @@ func NewProtectedTagPost(ctx *context.Context) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-
-	audit.Record(ctx, audit_model.RepositoryTagProtectionAdd, ctx.Repo.Repository, "pattern", pt.NamePattern)
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
 	ctx.Redirect(setting.AppSubURL + ctx.Req.URL.EscapedPath())
@@ -121,8 +117,6 @@ func EditProtectedTagPost(ctx *context.Context) {
 		return
 	}
 
-	audit.Record(ctx, audit_model.RepositoryTagProtectionUpdate, ctx.Repo.Repository, "pattern", pt.NamePattern)
-
 	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
 	ctx.Redirect(ctx.Repo.Repository.Link() + "/settings/tags")
 }
@@ -138,8 +132,6 @@ func DeleteProtectedTagPost(ctx *context.Context) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-
-	audit.Record(ctx, audit_model.RepositoryTagProtectionRemove, ctx.Repo.Repository, "pattern", pt.NamePattern)
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
 	ctx.Redirect(ctx.Repo.Repository.Link() + "/settings/tags")

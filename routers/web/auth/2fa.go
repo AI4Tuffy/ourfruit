@@ -7,7 +7,6 @@ import (
 	"errors"
 	"net/http"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
@@ -16,7 +15,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
@@ -87,7 +85,6 @@ func TwoFactorPost(ctx *context.Context) {
 	}
 
 	if u, err := user_model.GetUserByID(ctx, id); err == nil {
-		audit.RecordAs(ctx, u, audit_model.UserAuthenticationFailTwoFactor, u)
 		log.Warn("Failed authentication attempt for %s from %s: invalid two-factor passcode", u.Name, ctx.RemoteAddr())
 	}
 	errMsg := ctx.Tr(util.Iif(tfaResult == auth.TwoFactorResultTooManyAttempts, "auth.twofa_too_many_attempts", "auth.twofa_passcode_incorrect"))
@@ -163,8 +160,5 @@ func TwoFactorScratchPost(ctx *context.Context) {
 		return
 	}
 
-	if u, err := user_model.GetUserByID(ctx, id); err == nil {
-		audit.RecordAs(ctx, u, audit_model.UserAuthenticationFailTwoFactor, u)
-	}
 	ctx.RenderWithErrDeprecated(ctx.Tr("auth.twofa_scratch_token_incorrect"), tplTwofaScratch, forms.TwoFactorScratchAuthForm{})
 }

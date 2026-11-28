@@ -111,12 +111,6 @@ func (repo *Repository) Close() error {
 	return repo.closeInternal()
 }
 
-// IsRepoURLAccessible checks if given repository URL is accessible.
-func IsRepoURLAccessible(ctx context.Context, url string) bool {
-	_, _, err := gitcmd.NewCommand("ls-remote", "-q", "-h").AddDynamicArguments(url, "HEAD").RunStdString(ctx)
-	return err == nil
-}
-
 // InitRepositoryLocal initializes a new Git repository.
 func InitRepositoryLocal(ctx context.Context, localRepoPath string, bare bool, objectFormatName, initialBranch string) error {
 	err := os.MkdirAll(localRepoPath, os.ModePerm)

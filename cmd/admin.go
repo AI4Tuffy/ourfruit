@@ -13,7 +13,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"github.com/urfave/cli/v3"
 )
@@ -56,7 +55,7 @@ func newAuthCommand() *cli.Command {
 		Name:  "auth",
 		Usage: "Modify external auth providers",
 		Before: func(ctx context.Context, _ *cli.Command) (context.Context, error) {
-			return audit.WithCLIDoer(ctx), nil
+			return ctx, nil
 		},
 		Commands: []*cli.Command{
 			microcmdAuthAddOauth(),

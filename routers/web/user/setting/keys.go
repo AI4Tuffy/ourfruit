@@ -9,14 +9,12 @@ import (
 	"net/http"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
@@ -25,9 +23,9 @@ const (
 	tplSettingsKeys templates.TplName = "user/settings/keys"
 )
 
-// Keys render user's SSH/GPG public keys page
+// Keys render user's SSH public keys page
 func Keys(ctx *context.Context) {
-	if user_model.IsFeatureDisabledWithLoginType(ctx.Doer, setting.UserFeatureManageSSHKeys, setting.UserFeatureManageGPGKeys) {
+	if user_model.IsFeatureDisabledWithLoginType(ctx.Doer, setting.UserFeatureManageSSHKeys) {
 		ctx.NotFound()
 		return
 	}
@@ -42,7 +40,7 @@ func Keys(ctx *context.Context) {
 	ctx.HTML(http.StatusOK, tplSettingsKeys)
 }
 
-// KeysPost response for change user's SSH/GPG keys
+// KeysPost response for change user's SSH keys
 func KeysPost(ctx *context.Context) {
 	form := web.GetForm[*forms.AddKeyForm](ctx)
 	ctx.Data["PageIsSettingsKeys"] = true
@@ -68,7 +66,7 @@ func KeysPost(ctx *context.Context) {
 			ctx.Redirect(setting.AppSubURL + "/user/settings/keys")
 			return
 		}
-		key, err := asymkey_service.AddPrincipalKey(ctx, ctx.Doer.ID, content, 0)
+		_, err = asymkey_service.AddPrincipalKey(ctx, ctx.Doer.ID, content, 0)
 		if err != nil {
 			ctx.Data["HasPrincipalError"] = true
 			switch {
@@ -83,96 +81,7 @@ func KeysPost(ctx *context.Context) {
 			return
 		}
 
-		audit.Record(ctx, audit_model.UserKeyPrincipalAdd, ctx.Doer, "key", key.Name)
-
 		ctx.Flash.Success(ctx.Tr("settings.add_principal_success", form.Content))
-		ctx.Redirect(setting.AppSubURL + "/user/settings/keys")
-	case "gpg":
-		if user_model.IsFeatureDisabledWithLoginType(ctx.Doer, setting.UserFeatureManageGPGKeys) {
-			ctx.NotFound()
-			return
-		}
-
-		token := asymkey_model.VerificationToken(ctx.Doer, 1)
-		lastToken := asymkey_model.VerificationToken(ctx.Doer, 0)
-
-		keys, err := asymkey_model.AddGPGKey(ctx, ctx.Doer.ID, form.Content, token, form.Signature)
-		if err != nil && asymkey_model.IsErrGPGInvalidTokenSignature(err) {
-			keys, err = asymkey_model.AddGPGKey(ctx, ctx.Doer.ID, form.Content, lastToken, form.Signature)
-		}
-		if err != nil {
-			ctx.Data["HasGPGError"] = true
-			var errInvalidTokenSignature asymkey_model.ErrGPGInvalidTokenSignature
-			var errNoEmailFound asymkey_model.ErrGPGNoEmailFound
-			switch {
-			case asymkey_model.IsErrGPGKeyParsing(err):
-				ctx.Flash.Error(ctx.Tr("form.invalid_gpg_key", err.Error()))
-				ctx.Redirect(setting.AppSubURL + "/user/settings/keys")
-			case asymkey_model.IsErrGPGKeyIDAlreadyUsed(err):
-				loadKeysData(ctx)
-
-				ctx.Data["Err_Content"] = true
-				ctx.RenderWithErrDeprecated(ctx.Tr("settings.gpg_key_id_used"), tplSettingsKeys, &form)
-			case errors.As(err, &errInvalidTokenSignature):
-				loadKeysData(ctx)
-				ctx.Data["Err_Content"] = true
-				ctx.Data["Err_Signature"] = true
-				keyID := errInvalidTokenSignature.ID
-				ctx.Data["KeyID"] = keyID
-				ctx.Data["PaddedKeyID"] = asymkey_model.PaddedKeyID(keyID)
-				ctx.RenderWithErrDeprecated(ctx.Tr("settings.gpg_invalid_token_signature"), tplSettingsKeys, &form)
-			case errors.As(err, &errNoEmailFound):
-				loadKeysData(ctx)
-
-				ctx.Data["Err_Content"] = true
-				ctx.Data["Err_Signature"] = true
-				keyID := errNoEmailFound.ID
-				ctx.Data["KeyID"] = keyID
-				ctx.Data["PaddedKeyID"] = asymkey_model.PaddedKeyID(keyID)
-				ctx.RenderWithErrDeprecated(ctx.Tr("settings.gpg_no_key_email_found"), tplSettingsKeys, &form)
-			default:
-				ctx.ServerErrorAuto(err)
-			}
-			return
-		}
-		keyIDs := ""
-		for _, key := range keys {
-			keyIDs += key.KeyID
-			keyIDs += ", "
-
-			audit.Record(ctx, audit_model.UserKeyGPGAdd, ctx.Doer, "gpg_key_id", key.KeyID)
-		}
-		if len(keyIDs) > 0 {
-			keyIDs = keyIDs[:len(keyIDs)-2]
-		}
-		ctx.Flash.Success(ctx.Tr("settings.add_gpg_key_success", keyIDs))
-		ctx.Redirect(setting.AppSubURL + "/user/settings/keys")
-	case "verify_gpg":
-		token := asymkey_model.VerificationToken(ctx.Doer, 1)
-		lastToken := asymkey_model.VerificationToken(ctx.Doer, 0)
-
-		keyID, err := asymkey_model.VerifyGPGKey(ctx, ctx.Doer.ID, form.KeyID, token, form.Signature)
-		if err != nil && asymkey_model.IsErrGPGInvalidTokenSignature(err) {
-			keyID, err = asymkey_model.VerifyGPGKey(ctx, ctx.Doer.ID, form.KeyID, lastToken, form.Signature)
-		}
-		if err != nil {
-			ctx.Data["HasGPGVerifyError"] = true
-			var errInvalidTokenSignature asymkey_model.ErrGPGInvalidTokenSignature
-			switch {
-			case errors.As(err, &errInvalidTokenSignature):
-				loadKeysData(ctx)
-				ctx.Data["VerifyingID"] = form.KeyID
-				ctx.Data["Err_Signature"] = true
-				keyID := errInvalidTokenSignature.ID
-				ctx.Data["KeyID"] = keyID
-				ctx.Data["PaddedKeyID"] = asymkey_model.PaddedKeyID(keyID)
-				ctx.RenderWithErrDeprecated(ctx.Tr("settings.gpg_invalid_token_signature"), tplSettingsKeys, &form)
-			default:
-				ctx.ServerErrorAuto(err)
-			}
-			return
-		}
-		ctx.Flash.Success(ctx.Tr("settings.verify_gpg_key_success", keyID))
 		ctx.Redirect(setting.AppSubURL + "/user/settings/keys")
 	case "ssh":
 		if user_model.IsFeatureDisabledWithLoginType(ctx.Doer, setting.UserFeatureManageSSHKeys) {
@@ -195,7 +104,7 @@ func KeysPost(ctx *context.Context) {
 			return
 		}
 
-		key, err := asymkey_model.AddPublicKey(ctx, ctx.Doer.ID, form.Title, content, 0, false)
+		_, err = asymkey_model.AddPublicKey(ctx, ctx.Doer.ID, form.Title, content, 0, false)
 		if err != nil {
 			ctx.Data["HasSSHError"] = true
 			switch {
@@ -217,8 +126,6 @@ func KeysPost(ctx *context.Context) {
 			}
 			return
 		}
-
-		audit.Record(ctx, audit_model.UserKeySSHAdd, ctx.Doer, "fingerprint", key.Fingerprint)
 
 		ctx.Flash.Success(ctx.Tr("settings.add_key_success", form.Title))
 		ctx.Redirect(setting.AppSubURL + "/user/settings/keys")
@@ -258,27 +165,9 @@ func KeysPost(ctx *context.Context) {
 	}
 }
 
-// DeleteKey response for delete user's SSH/GPG key
+// DeleteKey response for delete user's SSH key
 func DeleteKey(ctx *context.Context) {
 	switch ctx.FormString("type") {
-	case "gpg":
-		if user_model.IsFeatureDisabledWithLoginType(ctx.Doer, setting.UserFeatureManageGPGKeys) {
-			ctx.JSONError("gpg keys setting is not allowed to be visited")
-			return
-		}
-		key, err := asymkey_model.GetGPGKeyForUserByID(ctx, ctx.Doer.ID, ctx.FormInt64("id"))
-		if err != nil && !asymkey_model.IsErrGPGKeyNotExist(err) {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		if err := asymkey_model.DeleteGPGKey(ctx, ctx.Doer, ctx.FormInt64("id")); err != nil {
-			ctx.JSONError("Failed to delete PGP key")
-			return
-		}
-		if key != nil {
-			audit.Record(ctx, audit_model.UserKeyGPGRemove, ctx.Doer, "gpg_key_id", key.KeyID)
-		}
-		ctx.Flash.Success(ctx.Tr("settings.gpg_key_deletion_success"))
 	case "ssh":
 		if user_model.IsFeatureDisabledWithLoginType(ctx.Doer, setting.UserFeatureManageSSHKeys) {
 			ctx.JSONError("ssh keys setting is not allowed to be visited")
@@ -332,19 +221,6 @@ func loadKeysData(ctx *context.Context) {
 	}
 	ctx.Data["ExternalKeys"] = externalKeys
 
-	gpgkeys, err := db.Find[asymkey_model.GPGKey](ctx, asymkey_model.FindGPGKeyOptions{
-		ListOptions: db.ListOptionsAll,
-		OwnerID:     ctx.Doer.ID,
-	})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	if err := asymkey_model.GPGKeyList(gpgkeys).LoadSubKeys(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	ctx.Data["GPGKeys"] = gpgkeys
 	tokenToSign := asymkey_model.VerificationToken(ctx.Doer, 1)
 
 	// generate a new aes cipher using the token
@@ -361,6 +237,5 @@ func loadKeysData(ctx *context.Context) {
 	}
 	ctx.Data["Principals"] = principals
 
-	ctx.Data["VerifyingID"] = ctx.FormString("verify_gpg")
 	ctx.Data["VerifyingFingerprint"] = ctx.FormString("verify_ssh")
 }

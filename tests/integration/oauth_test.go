@@ -1000,13 +1000,9 @@ func testOAuthGrantScopesReadUserFailRepos(t *testing.T) {
 func testOAuthGrantScopesBasicRespectsWriteUser(t *testing.T) {
 	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
 	accessToken := issueOAuthAccessTokenResponseForScope(t, user, "openid read:user").AccessToken
-	fullName := "oauth2-basic-scope-test"
+	updateBody := &api.CreateKeyOption{Title: "oauth2-basic-scope-test", Key: "ssh-ed25519 AAAA"}
 
-	updateBody := &api.UserSettingsOptions{
-		FullName: &fullName,
-	}
-
-	bearerReq := NewRequestWithJSON(t, "PATCH", "/api/v1/user/settings", updateBody)
+	bearerReq := NewRequestWithJSON(t, "POST", "/api/v1/user/keys", updateBody)
 	bearerReq.SetHeader("Authorization", "Bearer "+accessToken)
 	bearerResp := MakeRequest(t, bearerReq, http.StatusForbidden)
 
@@ -1018,7 +1014,7 @@ func testOAuthGrantScopesBasicRespectsWriteUser(t *testing.T) {
 	require.NoError(t, json.Unmarshal(bearerResp.Body.Bytes(), bearerError))
 	assert.Contains(t, bearerError.Message, "required=[write:user]")
 
-	basicReq := NewRequestWithJSON(t, "PATCH", "/api/v1/user/settings", updateBody)
+	basicReq := NewRequestWithJSON(t, "POST", "/api/v1/user/keys", updateBody)
 	basicAuth := base64.StdEncoding.EncodeToString([]byte(accessToken + ":x-oauth-basic"))
 	basicReq.SetHeader("Authorization", "Basic "+basicAuth)
 	basicResp := MakeRequest(t, basicReq, http.StatusForbidden)

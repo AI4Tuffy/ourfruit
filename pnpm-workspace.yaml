@@ -2,7 +2,6 @@ savePrefix: ''
 updateNotifier: false
 ignoreScripts: true
 overrides:
-  'swagger-ui-dist>@scarf/scarf': '-'
   katex: '$katex'
 minimumReleaseAge: 0
 verifyDepsBeforeRun: false

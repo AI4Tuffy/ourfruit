@@ -1,8 +1,6 @@
 import {reactive} from 'vue';
 import {GET} from '../modules/fetch.ts';
 import {pathEscapeSegments, pathWithQuery} from '../utils/url.ts';
-import {createElementFromHTML} from '../utils/dom.ts';
-import {html} from '../utils/html.ts';
 
 export type FileTreeItem = {
   entryName: string;
@@ -26,15 +24,6 @@ export function createViewFileTreeStore(props: {repoLink: string, treePath: stri
 
       const response = await GET(`${props.repoLink}/tree-view/${props.currentRefNameSubURL}/${pathEscapeSegments(treePath)}?sub_path=${encodeURIComponent(subPath)}`);
       const json = await response.json();
-      const poolSvgs = [];
-      for (const [svgId, svgContent] of Object.entries(json.renderedIconPool ?? {})) {
-        if (!document.querySelector(`.global-svg-icon-pool #${svgId}`)) poolSvgs.push(svgContent);
-      }
-      if (poolSvgs.length) {
-        const svgContainer = createElementFromHTML(html`<div class="global-svg-icon-pool svg-icon-container"></div>`);
-        svgContainer.innerHTML = poolSvgs.join('');
-        document.body.append(svgContainer);
-      }
       return json.fileTreeNodes ?? null;
     },
 

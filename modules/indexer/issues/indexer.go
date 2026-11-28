@@ -16,17 +16,13 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
 	"github.com/AI4Tuffy/ourfruit/modules/indexer"
-	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/bleve"
 	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/db"
-	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/elasticsearch"
 	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/internal"
-	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/meilisearch"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/process"
 	"github.com/AI4Tuffy/ourfruit/modules/queue"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 // IndexerMetadata is used to send data to the queue, so it contains only the ids.
@@ -75,45 +71,9 @@ func InitIssueIndexer(startup *sync.WaitGroup) {
 	startup.Go(func() {
 		pprof.SetGoroutineLabels(ctx)
 		start := time.Now()
-		log.Info("PID %d: Initializing Issue Indexer: %s", os.Getpid(), setting.Indexer.IssueType)
-		var (
-			issueIndexer internal.Indexer
-			existed      bool
-			err          error
-		)
-		switch setting.Indexer.IssueType {
-		case "bleve":
-			defer func() {
-				if err := recover(); err != nil {
-					log.Error("PANIC whilst initializing issue indexer: %v\nStacktrace: %s", err, log.Stack(2))
-					log.Error("The indexer files are likely corrupted and may need to be deleted")
-					log.Error("You can completely remove the %q directory to make Gitea recreate the indexes", setting.Indexer.IssuePath)
-					globalIndexer.Store(dummyIndexer)
-					log.Fatal("PID: %d Unable to initialize the Bleve Issue Indexer at path: %s Error: %v", os.Getpid(), setting.Indexer.IssuePath, err)
-				}
-			}()
-			issueIndexer = bleve.NewIndexer(setting.Indexer.IssuePath)
-			existed, err = issueIndexer.Init(ctx)
-			if err != nil {
-				log.Fatal("Unable to initialize Bleve Issue Indexer at path: %s Error: %v", setting.Indexer.IssuePath, err)
-			}
-		case "elasticsearch":
-			issueIndexer = elasticsearch.NewIndexer(setting.Indexer.IssueConnStr, setting.Indexer.IssueIndexerName)
-			existed, err = issueIndexer.Init(ctx)
-			if err != nil {
-				log.Fatal("Unable to issueIndexer.Init with connection %s Error: %v", util.SanitizeCredentialURLs(setting.Indexer.IssueConnStr), err)
-			}
-		case "db":
-			issueIndexer = db.GetIndexer()
-		case "meilisearch":
-			issueIndexer = meilisearch.NewIndexer(setting.Indexer.IssueConnStr, setting.Indexer.IssueConnAuth, setting.Indexer.IssueIndexerName)
-			existed, err = issueIndexer.Init(ctx)
-			if err != nil {
-				log.Fatal("Unable to issueIndexer.Init with connection %s Error: %v", util.SanitizeCredentialURLs(setting.Indexer.IssueConnStr), err)
-			}
-		default:
-			log.Fatal("Unknown issue indexer type: %s", setting.Indexer.IssueType)
-		}
+		log.Info("PID %d: Initializing Issue Indexer", os.Getpid())
+		var issueIndexer internal.Indexer = db.GetIndexer()
+		existed := false
 		globalIndexer.Store(&issueIndexer)
 
 		graceful.GetManager().RunAtTerminate(func() {

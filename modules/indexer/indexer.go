@@ -31,13 +31,3 @@ func SearchModesExactWords() []SearchMode {
 		},
 	}
 }
-
-func SearchModesExactWordsFuzzy() []SearchMode {
-	return append(SearchModesExactWords(), []SearchMode{
-		{
-			ModeValue:    SearchModeFuzzy,
-			TooltipTrKey: "search.fuzzy_tooltip",
-			TitleTrKey:   "search.fuzzy",
-		},
-	}...)
-}

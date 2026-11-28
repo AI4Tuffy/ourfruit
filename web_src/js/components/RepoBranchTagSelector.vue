@@ -13,7 +13,6 @@ type ListItem = {
   selected: boolean;
   refShortName: string;
   refType: GitRefType;
-  rssFeedLink: string;
 };
 
 type SelectedTab = 'branches' | 'tags';
@@ -62,7 +61,6 @@ const dropdownFixedText = props.elRoot.getAttribute('data-dropdown-fixed-text')!
 const showTabTags = props.elRoot.getAttribute('data-show-tab-tags') === 'true';
 const allowCreateNewRef = props.elRoot.getAttribute('data-allow-create-new-ref') === 'true';
 const showViewAllRefsEntry = props.elRoot.getAttribute('data-show-view-all-refs-entry') === 'true';
-const enableFeed = props.elRoot.getAttribute('data-enable-feed') === 'true';
 
 const searchFieldPlaceholder = computed(() => selectedTab.value === 'branches' ? textFilterBranch : textFilterTag);
 
@@ -112,7 +110,7 @@ onMounted(() => {
   if (refFormActionTemplate) {
     // if the selector is used in a form and needs to change the form action,
     // make a mock item and select it to update the form action
-    const item: ListItem = {selected: true, refType: currentRefType.value, refShortName: currentRefShortName.value, rssFeedLink: ''};
+    const item: ListItem = {selected: true, refType: currentRefType.value, refShortName: currentRefShortName.value};
     selectItem(item);
   }
 });
@@ -203,7 +201,6 @@ async function loadTabItems() {
       refType,
       refShortName,
       selected: refType === currentRefType.value && refShortName === currentRefShortName.value,
-      rssFeedLink: `${currentRepoLink}/rss/${refType}/${pathEscapeSegments(refShortName)}`,
     }))];
     tabLoadingStates.value = {...tabLoadingStates.value, [tab]: 'done'};
   } catch (e) {
@@ -242,17 +239,12 @@ async function loadTabItems() {
       </div>
       <div class="branch-tag-divider"/>
       <div class="scrolling menu" ref="elScrollContainer">
-        <svg-icon name="octicon-rss" symbol-id="svg-symbol-octicon-rss"/>
         <div class="loading-indicator is-loading" v-if="tabLoadingStates[selectedTab] === 'loading'"/>
         <div v-for="(item, index) in filteredItems" :key="item.refShortName" class="item" :class="{selected: item.selected, active: activeItemIndex === index}" @click="selectItem(item)">
           {{ item.refShortName }}
           <div class="ui label" v-if="item.refType === 'branch' && item.refShortName === currentRepoDefaultBranch">
             {{ textDefaultBranchLabel }}
           </div>
-          <a v-if="enableFeed && selectedTab === 'branches'" role="button" class="rss-icon" target="_blank" @click.stop :href="item.rssFeedLink">
-            <!-- creating a lot of Vue component is pretty slow, so we use a static SVG here -->
-            <svg width="14" height="14" class="svg octicon-rss"><use href="#svg-symbol-octicon-rss"/></svg>
-          </a>
         </div>
         <div class="item" v-if="showCreateNewRef" :class="{active: activeItemIndex === filteredItems.length}" @click="createNewRef()">
           <div v-if="selectedTab === 'tags'">

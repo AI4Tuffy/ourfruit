@@ -175,12 +175,6 @@ func init() {
 func DeletePullsByBaseRepoID(ctx context.Context, repoID int64) error {
 	deleteCond := builder.Select("id").From("pull_request").Where(builder.Eq{"pull_request.base_repo_id": repoID})
 
-	// Delete scheduled auto merges
-	if _, err := db.GetEngine(ctx).In("pull_id", deleteCond).
-		Delete(&pull_model.AutoMerge{}); err != nil {
-		return err
-	}
-
 	// Delete review states
 	if _, err := db.GetEngine(ctx).In("pull_id", deleteCond).
 		Delete(&pull_model.ReviewState{}); err != nil {
@@ -585,19 +579,6 @@ func GetPullRequestByID(ctx context.Context, id int64) (*PullRequest, error) {
 	return pr, pr.LoadAttributes(ctx)
 }
 
-// GetPullRequestByIssueIDWithNoAttributes returns pull request with no attributes loaded by given issue ID.
-func GetPullRequestByIssueIDWithNoAttributes(ctx context.Context, issueID int64) (*PullRequest, error) {
-	var pr PullRequest
-	has, err := db.GetEngine(ctx).Where("issue_id = ?", issueID).Get(&pr)
-	if err != nil {
-		return nil, err
-	}
-	if !has {
-		return nil, ErrPullRequestNotExist{0, issueID, 0, 0, "", ""}
-	}
-	return &pr, nil
-}
-
 // GetPullRequestByIssueID returns pull request by given issue ID.
 func GetPullRequestByIssueID(ctx context.Context, issueID int64) (*PullRequest, error) {
 	pr, exist, err := db.Get[PullRequest](ctx, builder.Eq{"issue_id": issueID})
@@ -636,20 +617,6 @@ func GetPullRequestByBaseHeadInfo(ctx context.Context, baseID, headID int64, bas
 	}
 
 	return pr, nil
-}
-
-// GetAllUnmergedAgitPullRequestByPoster get all unmerged agit flow pull request
-// By poster id.
-func GetAllUnmergedAgitPullRequestByPoster(ctx context.Context, uid int64) ([]*PullRequest, error) {
-	pulls := make([]*PullRequest, 0, 10)
-
-	err := db.GetEngine(ctx).
-		Where("has_merged=? AND flow = ? AND issue.is_closed=? AND issue.poster_id=?",
-			false, PullRequestFlowAGit, false, uid).
-		Join("INNER", "issue", "issue.id=pull_request.issue_id").
-		Find(&pulls)
-
-	return pulls, err
 }
 
 // UpdateCols updates specific fields of pull request.

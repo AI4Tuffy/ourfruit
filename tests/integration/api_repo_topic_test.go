@@ -6,7 +6,6 @@ package integration
 import (
 	"fmt"
 	"net/http"
-	"net/url"
 	"testing"
 
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
@@ -21,41 +20,6 @@ import (
 
 func TestAPIRepoTopic(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
-
-	t.Run("Search", func(t *testing.T) {
-		searchURL, _ := url.Parse("/api/v1/topics/search")
-
-		for _, testCase := range []struct {
-			query url.Values
-			count int
-			total string
-		}{
-			// search all topics
-			{nil, 6, "6"},
-			// pagination search topics first page
-			{url.Values{"page": {"1"}, "limit": {"4"}}, 4, "6"},
-			// pagination search topics second page
-			{url.Values{"page": {"2"}, "limit": {"4"}}, 2, "6"},
-			// add keyword search
-			{url.Values{"page": {"1"}, "limit": {"4"}, "q": {"topic"}}, 2, ""},
-			{url.Values{"page": {"1"}, "limit": {"4"}, "q": {"database"}}, 1, ""},
-		} {
-			searchURL.RawQuery = testCase.query.Encode()
-			res := MakeRequest(t, NewRequest(t, "GET", searchURL.String()), http.StatusOK)
-			topics := DecodeJSON(t, res, &struct {
-				TopicNames []*api.TopicResponse `json:"topics"`
-			}{})
-			validLength := assert.Len(t, topics.TopicNames, testCase.count)
-			if testCase.total != "" {
-				assert.Equal(t, testCase.total, res.Header().Get("x-total-count"))
-			}
-			if testCase.query.Get("q") == "database" && validLength {
-				assert.EqualValues(t, 2, topics.TopicNames[0].ID)
-				assert.Equal(t, "database", topics.TopicNames[0].Name)
-				assert.Equal(t, 1, topics.TopicNames[0].RepoCount)
-			}
-		}
-	})
 
 	t.Run("Archived", func(t *testing.T) {
 		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 30}) // owner of the archived repo51

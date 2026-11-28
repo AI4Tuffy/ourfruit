@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"time"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -21,7 +20,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/auth"
 	"github.com/AI4Tuffy/ourfruit/services/auth/source/db"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -122,11 +120,6 @@ func EmailPost(ctx *context.Context) {
 			return
 		}
 
-		if email, err := user_model.GetEmailAddressByID(ctx, ctx.Doer.ID, emailID); err != nil {
-			log.Error("GetEmailAddressByID: %v", err)
-		} else if email != nil {
-			audit.Record(ctx, audit_model.UserEmailPrimaryChange, ctx.Doer, "email", email.Email)
-		}
 		log.Trace("Email made primary: %s", ctx.Doer.Name)
 		ctx.Redirect(setting.AppSubURL + "/user/settings/account")
 		return

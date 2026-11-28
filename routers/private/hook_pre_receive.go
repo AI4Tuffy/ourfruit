@@ -16,7 +16,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/private"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/services/agit"
 	gitea_context "github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/paper"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
@@ -58,15 +57,6 @@ func (ctx *preReceiveContext) assertCanWriteRef(refFullName git.RefName) bool {
 			return false
 		}
 		ctx.PrivateUserErrorf(http.StatusForbidden, "User permission denied for writing.")
-		return false
-	}
-	return true
-}
-
-func assertCanCreatePullRequest(ctx *gitea_context.PrivateContext) bool {
-	canReadPullRequests := ctx.Repo.Permission.CanRead(unit.TypePullRequests)
-	if !canReadPullRequests {
-		ctx.PrivateUserErrorf(http.StatusForbidden, "User permission denied for creating pull-request.")
 		return false
 	}
 	return true
@@ -362,17 +352,7 @@ func preReceiveTag(ctx *preReceiveContext, refFullName git.RefName) {
 }
 
 func preReceiveFor(ctx *preReceiveContext, refFullName git.RefName) {
-	if !assertCanCreatePullRequest(ctx.PrivateContext) {
-		return
-	} else if ctx.Repo.Repository.IsEmpty {
-		ctx.PrivateUserErrorf(http.StatusForbidden, "Can't create pull request for an empty repository.")
-	} else if _, _, err := agit.GetAgitBranchInfo(ctx, ctx.Repo.Repository.ID, refFullName.ForBranchName()); err != nil {
-		if errors.Is(err, util.ErrNotExist) {
-			ctx.PrivateUserErrorf(http.StatusForbidden, "Unexpected ref: %s", refFullName)
-		} else {
-			ctx.PrivateInternalErrorf("Unable to get branch info for ref %s: %v", refFullName, err)
-		}
-	}
+	ctx.PrivateUserErrorf(http.StatusForbidden, "Pushing to %s is not supported, push a branch and open a pull request instead", refFullName)
 }
 
 func generateGitEnv(opts *private.HookOptions) (env []string) {

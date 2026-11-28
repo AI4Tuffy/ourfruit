@@ -88,15 +88,6 @@ var (
 	EnableGzip           bool
 	LandingPageURL       LandingPage
 	UnixSocketPermission uint32
-	EnablePprof          bool
-	PprofDataPath        string
-	EnableAcme           bool
-	AcmeTOS              bool
-	AcmeLiveDirectory    string
-	AcmeEmail            string
-	AcmeURL              string
-	AcmeProfile          string
-	AcmeCARoot           string
 	SSLMinimumVersion    string
 	SSLMaximumVersion    string
 	SSLCurvePreferences  []string
@@ -145,38 +136,24 @@ func loadServerFrom(rootCfg ConfigProvider) {
 	HTTPAddr = sec.Key("HTTP_ADDR").MustString("0.0.0.0")
 	HTTPPort = sec.Key("HTTP_PORT").MustString("3000")
 
-	EnableAcme = sec.Key("ENABLE_ACME").MustBool(false)
+	if sec.Key("ENABLE_ACME").MustBool(false) {
+		log.Fatal("[server] ENABLE_ACME is no longer supported, obtain certificates with a reverse proxy or set CERT_FILE and KEY_FILE")
+	}
 
 	protocolCfg := sec.Key("PROTOCOL").String()
-	if protocolCfg != "https" && EnableAcme {
-		log.Fatal("ACME could only be used with HTTPS protocol")
-	}
 
 	switch protocolCfg {
 	case "", "http":
 		Protocol = HTTP
 	case "https":
 		Protocol = HTTPS
-		if EnableAcme {
-			AcmeURL = sec.Key("ACME_URL").MustString("")
-			AcmeProfile = sec.Key("ACME_PROFILE").MustString("")
-			AcmeCARoot = sec.Key("ACME_CA_ROOT").MustString("")
-
-			AcmeTOS = sec.Key("ACME_ACCEPTTOS").MustBool(false)
-			if !AcmeTOS {
-				log.Fatal("ACME TOS is not accepted (ACME_ACCEPTTOS).")
-			}
-			AcmeLiveDirectory = sec.Key("ACME_DIRECTORY").MustString("https")
-			AcmeEmail = sec.Key("ACME_EMAIL").MustString("")
-		} else {
-			CertFile = sec.Key("CERT_FILE").String()
-			KeyFile = sec.Key("KEY_FILE").String()
-			if len(CertFile) > 0 && !filepath.IsAbs(CertFile) {
-				CertFile = filepath.Join(CustomPath, CertFile)
-			}
-			if len(KeyFile) > 0 && !filepath.IsAbs(KeyFile) {
-				KeyFile = filepath.Join(CustomPath, KeyFile)
-			}
+		CertFile = sec.Key("CERT_FILE").String()
+		KeyFile = sec.Key("KEY_FILE").String()
+		if len(CertFile) > 0 && !filepath.IsAbs(CertFile) {
+			CertFile = filepath.Join(CustomPath, CertFile)
+		}
+		if len(KeyFile) > 0 && !filepath.IsAbs(KeyFile) {
+			KeyFile = filepath.Join(CustomPath, KeyFile)
 		}
 		SSLMinimumVersion = sec.Key("SSL_MIN_VERSION").MustString("")
 		SSLMaximumVersion = sec.Key("SSL_MAX_VERSION").MustString("")
@@ -263,12 +240,6 @@ func loadServerFrom(rootCfg ConfigProvider) {
 	// But there is no clear place to set it currently, for example: when running "install" page, the AppDataPath is not ready yet, then AppDataTempDir won't work
 
 	EnableGzip = sec.Key("ENABLE_GZIP").MustBool()
-	EnablePprof = sec.Key("ENABLE_PPROF").MustBool(false)
-	PprofDataPath = sec.Key("PPROF_DATA_PATH").MustString(filepath.Join(AppWorkPath, "data/tmp/pprof"))
-	if !filepath.IsAbs(PprofDataPath) {
-		PprofDataPath = filepath.Join(AppWorkPath, PprofDataPath)
-	}
-	checkOverlappedPath("[server].PPROF_DATA_PATH", PprofDataPath)
 
 	landingPage := sec.Key("LANDING_PAGE").MustString("home")
 	switch landingPage {

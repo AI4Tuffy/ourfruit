@@ -9,9 +9,7 @@ import (
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
@@ -88,12 +86,8 @@ func DevtestPullMergeBox(ctx *context.Context) {
 		)
 		prInfo.MergeBoxData.hasOverridableBlockers = true
 	})
-	add("Changes requested, auto-merge enabled", func(prInfo *pullRequestViewInfo) {
-		data := prInfo.MergeBoxData
-		review(data, "octicon-file-diff", "tw-bg-red", "repo.issues.review.rejected", ctx.Locale.Tr("repo.pulls.blocked_by_rejection"), true)
-		data.AutoMerge = &pull_model.AutoMerge{Doer: &user_model.User{Name: "user2"}, MergeStyle: repo_model.MergeStyleSquash}
-		data.AutoMergeStyleName = trMergeStyleShortName(ctx.Locale, data.AutoMerge.MergeStyle)
-		data.CanCancelAutoMerge = true
+	add("Changes requested", func(prInfo *pullRequestViewInfo) {
+		review(prInfo.MergeBoxData, "octicon-file-diff", "tw-bg-red", "repo.issues.review.rejected", ctx.Locale.Tr("repo.pulls.blocked_by_rejection"), true)
 	})
 	add("Checking for conflicts", func(prInfo *pullRequestViewInfo) {
 		prInfo.issue.PullRequest.Status = issues_model.PullRequestStatusChecking

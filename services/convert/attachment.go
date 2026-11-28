@@ -24,11 +24,6 @@ func ToAttachment(ctx context.Context, repo *repo_model.Repository, a *repo_mode
 	return toAttachment(ctx, repo, a, WebAssetDownloadURL)
 }
 
-// ToAPIAttachment converts models.Attachment to api.Attachment for API usage
-func ToAPIAttachment(ctx context.Context, repo *repo_model.Repository, a *repo_model.Attachment) *api.Attachment {
-	return toAttachment(ctx, repo, a, APIAssetDownloadURL)
-}
-
 // toAttachment converts models.Attachment to api.Attachment for API usage
 func toAttachment(ctx context.Context, repo *repo_model.Repository, a *repo_model.Attachment, getDownloadURL func(ctx context.Context, repo *repo_model.Repository, attach *repo_model.Attachment) string) *api.Attachment {
 	return &api.Attachment{

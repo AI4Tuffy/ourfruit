@@ -5,14 +5,12 @@ package integration
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 	files_service "github.com/AI4Tuffy/ourfruit/services/repository/files"
 
 	"github.com/stretchr/testify/require"
@@ -54,35 +52,8 @@ func createFileInBranch(user *user_model.User, repo *repo_model.Repository, crea
 	return files_service.ChangeRepoFiles(ctx, repo, user, opts)
 }
 
-func deleteFileInBranch(user *user_model.User, repo *repo_model.Repository, treePath, branchName string) (*api.FilesResponse, error) {
-	ctx := context.TODO()
-	opts := &files_service.ChangeRepoFilesOptions{
-		Files: []*files_service.ChangeRepoFile{
-			{
-				Operation: "delete",
-				TreePath:  treePath,
-			},
-		},
-		OldBranch: branchName,
-		Author:    nil,
-		Committer: nil,
-	}
-	return files_service.ChangeRepoFiles(ctx, repo, user, opts)
-}
-
-func createOrReplaceFileInBranch(user *user_model.User, repo *repo_model.Repository, treePath, branchName, content string) error {
-	_, err := deleteFileInBranch(user, repo, treePath, branchName)
-
-	if err != nil && !errors.Is(err, util.ErrNotExist) {
-		return err
-	}
-
-	_, err = createFileInBranch(user, repo, createFileInBranchOptions{OldBranch: branchName}, map[string]string{treePath: content})
-	return err
-}
-
 // TODO: replace all usages of this function with testCreateFileInBranch or testCreateFile
-func createFile(user *user_model.User, repo *repo_model.Repository, treePath string, optContent ...string) (*api.FilesResponse, error) {
-	content := util.OptionalArg(optContent, "This is a NEW file") // some tests need this default content because its SHA is hardcoded
-	return createFileInBranch(user, repo, createFileInBranchOptions{}, map[string]string{treePath: content})
+func createFile(user *user_model.User, repo *repo_model.Repository, treePath string) (*api.FilesResponse, error) {
+	// some tests need this default content because its SHA is hardcoded
+	return createFileInBranch(user, repo, createFileInBranchOptions{}, map[string]string{treePath: "This is a NEW file"})
 }

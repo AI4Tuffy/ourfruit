@@ -14,7 +14,6 @@
 			{{.locale.Tr "mail.issue_assigned.issue" .Doer.DisplayNameWithFullName $link $repo_url}}
 		{{end}}
 	</p>
-	{{if .CanReply}}<p>{{.locale.Tr "mail.reply_directly"}}.</p>{{end}}
 	{{template "mail/base/footer"}}
 </body>
 </html>

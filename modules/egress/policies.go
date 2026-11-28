@@ -83,27 +83,6 @@ func newMigrationPolicy(selectProxy func(*http.Request) (*url.URL, error)) *poli
 		policy.WithProxy(selectProxy))
 }
 
-func NewWebhookPolicy() *policy.Policy {
-	var p *policy.Policy
-	selectProxy := proxy.WebHookProxy()
-	if webhookProxy := setting.Webhook.ProxyURLFixed; webhookProxy != nil {
-		next := selectProxy
-		selectProxy = func(req *http.Request) (*url.URL, error) {
-			u, err := next(req)
-			if err == nil && u == webhookProxy {
-				err = p.CheckHost(req.URL) // the webhook proxy resolves the target, so only its name can be checked
-			}
-			return u, err
-		}
-	}
-	p = policy.NewPolicy("webhook", policyMode(setting.Security.EgressMode),
-		policy.WithAllow(setting.Webhook.AllowedHostList, "security.ALLOWED_HOST_LIST"),
-		policy.WithLocalNeedsIPAllow(),
-		policy.WithProxy(selectProxy))
-
-	return p
-}
-
 func NewSecurityPolicy(usage string) *policy.Policy {
 	return policy.NewPolicy(usage, policyMode(setting.Security.EgressMode),
 		policy.WithAllow(setting.Security.AllowedHostList, "security.ALLOWED_HOST_LIST"),

@@ -43,10 +43,6 @@ func (ct SniffedType) IsText() bool {
 	return strings.Contains(ct.contentType, "text/")
 }
 
-func (ct SniffedType) IsTextPlain() bool {
-	return strings.Contains(ct.contentType, "text/plain")
-}
-
 // IsImage detects if data is an image format
 func (ct SniffedType) IsImage() bool {
 	return strings.Contains(ct.contentType, "image/")

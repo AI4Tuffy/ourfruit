@@ -32,18 +32,15 @@ type Release struct {
 	// Whether the release is a draft
 	IsDraft bool `json:"draft"`
 	// Whether the release is a prerelease
-	IsPrerelease bool `json:"prerelease"`
-	// swagger:strfmt date-time
-	CreatedAt time.Time `json:"created_at"`
-	// swagger:strfmt date-time
-	PublishedAt *time.Time `json:"published_at"`
+	IsPrerelease bool       `json:"prerelease"`
+	CreatedAt    time.Time  `json:"created_at"`
+	PublishedAt  *time.Time `json:"published_at"`
 	// The user who published the release
 	Publisher *User `json:"author"`
 	// The files attached to the release
 	Attachments []*Attachment `json:"assets"`
 }
 
-// swagger:enum MakeLatest
 type MakeLatest string
 
 const (
@@ -51,41 +48,3 @@ const (
 	MakeLatestFalse  MakeLatest = "false"
 	MakeLatestLegacy MakeLatest = "legacy"
 )
-
-// CreateReleaseOption options when creating a release
-type CreateReleaseOption struct {
-	// required: true
-	TagName string `json:"tag_name" binding:"Required"`
-	// The message for the git tag
-	TagMessage string `json:"tag_message"`
-	// The target commitish for the release
-	Target string `json:"target_commitish"`
-	// The display title of the release
-	Title string `json:"name"`
-	// The release notes or description
-	Note string `json:"body"`
-	// Whether to create the release as a draft
-	IsDraft bool `json:"draft"`
-	// Whether to mark the release as a prerelease
-	IsPrerelease bool `json:"prerelease"`
-	// "true" sets the release as the latest, "false" keeps the current latest, "legacy" returns to the newest stable release by date. If omitted, a newly published release becomes the latest only if it is the newest by date
-	MakeLatest MakeLatest `json:"make_latest" binding:"In(,true,false,legacy)"`
-}
-
-// EditReleaseOption options when editing a release
-type EditReleaseOption struct {
-	// The new name of the git tag
-	TagName string `json:"tag_name"`
-	// The new target commitish for the release
-	Target string `json:"target_commitish"`
-	// The new display title of the release
-	Title string `json:"name"`
-	// The new release notes or description
-	Note string `json:"body"`
-	// Whether to change the draft status
-	IsDraft *bool `json:"draft"`
-	// Whether to change the prerelease status
-	IsPrerelease *bool `json:"prerelease"`
-	// "true" sets the release as the latest, "false" keeps the current latest, "legacy" returns to the newest stable release by date. If omitted, a newly published release becomes the latest only if it is the newest by date
-	MakeLatest MakeLatest `json:"make_latest" binding:"In(,true,false,legacy)"`
-}

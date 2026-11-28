@@ -15,7 +15,7 @@ import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/indexer/code"
+	"github.com/AI4Tuffy/ourfruit/modules/highlight"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
@@ -60,19 +60,6 @@ func prepareMockDataBadgeCommitSign(ctx *context.Context) {
 		Verification: &asymkey.CommitVerification{},
 		UserCommit: &gituser.UserCommit{
 			GitCommit: &git.Commit{ID: git.Sha1ObjectFormat.EmptyObjectID()},
-		},
-	})
-	commits = append(commits, &asymkey.SignCommit{
-		Verification: &asymkey.CommitVerification{
-			Verified:    true,
-			Reason:      "name / key-id",
-			SigningUser: mockUser,
-			SigningKey:  &asymkey.GPGKey{KeyID: "12345678"},
-			TrustStatus: "trusted",
-		},
-		UserCommit: &gituser.UserCommit{
-			AuthorUser: mockUser,
-			GitCommit:  &git.Commit{ID: git.Sha1ObjectFormat.EmptyObjectID()},
 		},
 	})
 	commits = append(commits, &asymkey.SignCommit{
@@ -252,7 +239,7 @@ func prepareMockDataUnicodeEscape(ctx *context.Context) {
 
 	lineNums := []int{1, 2, 3, 4, 5, 6, 7, 8, 9}
 
-	highlightLines := code.HighlightSearchResultCode("demo.go", "", lineNums, content)
+	highlightLines := highlight.RenderNumberedLines("demo.go", lineNums, content)
 	escapeStatus := &charset.EscapeStatus{}
 	lineEscapeStatus := make([]*charset.EscapeStatus, len(highlightLines))
 	for i, hl := range highlightLines {

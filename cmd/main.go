@@ -132,7 +132,6 @@ func NewMainApp(appVer AppVersion) *cli.Command {
 	// these sub-commands do not need the config file, and they do not depend on any path or environment variable.
 	subCmdStandalone := []*cli.Command{
 		cmdConfig(),
-		cmdCert(),
 		newGenerateCommand(),
 		newDocsCommand(),
 		papercli.NewCommand(),

@@ -528,11 +528,6 @@ func GetLabelIDsByNames(ctx context.Context, labelNames []string) ([]int64, erro
 		Find(&labelIDs)
 }
 
-// CountLabelsByOrgID count all labels that belong to given organization by ID.
-func CountLabelsByOrgID(ctx context.Context, orgID int64) (int64, error) {
-	return db.GetEngine(ctx).Where("org_id = ?", orgID).Count(&Label{})
-}
-
 func updateLabelCols(ctx context.Context, l *Label, cols ...string) error {
 	_, err := db.GetEngine(ctx).ID(l.ID).
 		SetExpr("num_issues",

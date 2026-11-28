@@ -8,14 +8,12 @@ import (
 	"net/http"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
@@ -130,8 +128,6 @@ func CreateAccessToken(ctx *context.Context, owner *user_model.User) {
 		return
 	}
 
-	audit.Record(ctx, audit_model.UserAccessTokenAdd, owner, "token", t.Name, "token_scope", t.Scope)
-
 	panel := NewAccessTokensPanel(ctx, owner, ctx.Link)
 	if ctx.Written() {
 		return
@@ -159,8 +155,6 @@ func DeleteAccessToken(ctx *context.Context, owner *user_model.User) {
 	} else if err := auth_model.DeleteAccessTokenByID(ctx, t.ID, owner.ID); err != nil {
 		ctx.Flash.Error("DeleteAccessTokenByID: " + err.Error())
 	} else {
-		audit.Record(ctx, audit_model.UserAccessTokenRemove, owner, "token", t.Name)
-
 		ctx.Flash.Success(ctx.Tr("settings.delete_token_success"))
 	}
 
@@ -179,7 +173,6 @@ func RegenerateAccessToken(ctx *context.Context, owner *user_model.User) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-	audit.Record(ctx, audit_model.UserAccessTokenRegenerate, owner, "token", t.Name)
 
 	ctx.Flash.Success(ctx.Tr("settings.generate_token_success"))
 	ctx.Flash.Info(t.Token)

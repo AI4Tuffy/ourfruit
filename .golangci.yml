@@ -80,7 +80,7 @@ linters:
       disabled-checks:
         - ifElseChain
         - singleCaseSwitch # Every time this occurred in the code, there was no other way.
-        - deprecatedComment # conflicts with go-swagger comments
+        - deprecatedComment # informal Deprecated notes would turn intentional call sites into SA1019 errors
     revive:
       severity: error
       rules:
@@ -160,9 +160,6 @@ linters:
       - linters:
           - gocritic
         text: (?i)`ID' should not be capitalized
-      - linters:
-          - unused
-        text: (?i)swagger
       - linters:
           - gocritic
         text: '(?i)commentFormatting: put a space between `//` and comment text'

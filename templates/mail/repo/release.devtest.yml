@@ -4,7 +4,7 @@ Subject: v1.0.0 in user/repo released
 Release:
   TagName: v1.0.0
   Title: v1.0.0 - Great Release
-  HTMLURL: http://localhost/user/repo/releases/tag/v1.0.0
+  HTMLURL: http://localhost/user/repo/src/tag/v1.0.0
   RenderedNote: This release fixes several bugs and improves performance.
   Publisher:
     Name: PublisherName

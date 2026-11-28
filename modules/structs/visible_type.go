@@ -59,7 +59,6 @@ func VisibilityModeKeys() (keys []string) {
 
 // VisibilityString defines the visibility level of a user/organization/team as
 // rendered in API and config payloads. The DB representation is VisibleType (int).
-// swagger:enum VisibilityString
 type VisibilityString string
 
 const (

@@ -14,7 +14,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,8 +21,6 @@ import (
 
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-
-	"golang.org/x/net/html"
 )
 
 // RedirectURL returns the redirect URL of a http response.
@@ -64,7 +61,7 @@ func ParseJSONRedirect(buf []byte) (ret struct {
 }
 
 func IsNormalPageCompleted(s string) bool {
-	return (strings.Contains(s, `window.config?.frontendInited`) || strings.Contains(s, `id="swagger-ui"`)) && strings.HasSuffix(strings.TrimSpace(s), `</html>`)
+	return strings.Contains(s, `window.config?.frontendInited`) && strings.HasSuffix(strings.TrimSpace(s), `</html>`)
 }
 
 func MockVariableValue[T any](p *T, v ...T) (reset func()) {
@@ -111,37 +108,6 @@ func WriteZipArchive(files map[string]string) *bytes.Buffer {
 		_, _ = w.Write([]byte(content))
 	}
 	_ = zw.Close()
-	return buf
-}
-
-func WriteTarArchive(files map[string]string) *bytes.Buffer {
-	return WriteTarCompression(func(w io.Writer) io.WriteCloser { return util.NopCloser{Writer: w} }, files)
-}
-
-func WriteTarCompression[WC io.WriteCloser, F func(io.Writer) WC](compression F, files map[string]string) *bytes.Buffer {
-	// TODO: to support xz.NewWriter which returns (*Writer, error), it needs a separate function due to the limit of Golang generic
-	buf := &bytes.Buffer{}
-	cw := compression(buf)
-	tw := tar.NewWriter(cw)
-	for name, content := range files {
-		hdr := &tar.Header{
-			Name: name,
-			Mode: 0o600,
-			Size: int64(len(content)),
-		}
-		_ = tw.WriteHeader(hdr)
-		_, _ = tw.Write([]byte(content))
-	}
-	_ = tw.Close()
-	_ = cw.Close()
-	return buf
-}
-
-func CompressGzip(content string) *bytes.Buffer {
-	buf := &bytes.Buffer{}
-	cw := gzip.NewWriter(buf)
-	_, _ = cw.Write([]byte(content))
-	_ = cw.Close()
 	return buf
 }
 
@@ -218,33 +184,4 @@ func NormalizeHTMLSpaces(s string) string {
 	s = vars.afterRt.ReplaceAllString(s, ">\n")
 	s = vars.beforeLt.ReplaceAllString(s, "\n<")
 	return strings.TrimSpace(s)
-}
-
-func NormalizeHTMLAttributes(t TestingT, s string) string {
-	nodes, err := html.Parse(strings.NewReader(s))
-	if err != nil {
-		t.Errorf("failed to parse expected HTML: %v", err)
-		return ""
-	}
-
-	var normalize func(n *html.Node)
-	normalize = func(n *html.Node) {
-		slices.SortFunc(n.Attr, func(a, b html.Attribute) int {
-			if cmp := strings.Compare(a.Namespace, b.Namespace); cmp != 0 {
-				return cmp
-			}
-			if cmp := strings.Compare(a.Key, b.Key); cmp != 0 {
-				return cmp
-			}
-			return strings.Compare(a.Val, b.Val)
-		})
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			normalize(c)
-		}
-	}
-	var sb strings.Builder
-	if err = html.Render(&sb, nodes); err != nil {
-		t.Errorf("failed to render HTML: %v", err)
-	}
-	return sb.String()
 }

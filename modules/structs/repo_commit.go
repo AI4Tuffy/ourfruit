@@ -12,7 +12,6 @@ import (
 type Identity struct {
 	// Name is the person's name
 	Name string `json:"name" binding:"MaxSize(100)"`
-	// swagger:strfmt email
 	// Email is the person's email address
 	Email string `json:"email" binding:"MaxSize(254)"`
 }
@@ -23,7 +22,6 @@ type CommitMeta struct {
 	URL string `json:"url"`
 	// SHA is the commit SHA hash
 	SHA string `json:"sha"`
-	// swagger:strfmt date-time
 	// Created is the time when the commit was created
 	Created time.Time `json:"created"`
 }
@@ -82,10 +80,8 @@ type Commit struct {
 
 // CommitDateOptions store dates for GIT_AUTHOR_DATE and GIT_COMMITTER_DATE
 type CommitDateOptions struct {
-	// swagger:strfmt date-time
 	// Author is the author date for the commit
 	Author time.Time `json:"author"`
-	// swagger:strfmt date-time
 	// Committer is the committer date for the commit
 	Committer time.Time `json:"committer"`
 }

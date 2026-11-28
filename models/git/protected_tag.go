@@ -13,8 +13,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/modules/glob"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
-
-	"xorm.io/builder"
 )
 
 // ProtectedTag struct
@@ -102,18 +100,6 @@ func GetProtectedTags(ctx context.Context, repoID int64) ([]*ProtectedTag, error
 func GetProtectedTagByID(ctx context.Context, id int64) (*ProtectedTag, error) {
 	tag := new(ProtectedTag)
 	has, err := db.GetEngine(ctx).ID(id).Get(tag)
-	if err != nil {
-		return nil, err
-	}
-	if !has {
-		return nil, nil //nolint:nilnil // return nil to indicate that the object does not exist
-	}
-	return tag, nil
-}
-
-// GetProtectedTagByNamePattern gets protected tag by name_pattern
-func GetProtectedTagByNamePattern(ctx context.Context, repoID int64, pattern string) (*ProtectedTag, error) {
-	tag, has, err := db.Get[ProtectedTag](ctx, builder.Eq{"name_pattern": pattern, "repo_id": repoID})
 	if err != nil {
 		return nil, err
 	}

@@ -12,7 +12,6 @@ import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	user_service "github.com/AI4Tuffy/ourfruit/services/user"
 
 	"github.com/markbates/goth"
@@ -77,7 +76,7 @@ func (source *Source) refresh(ctx context.Context, provider goth.Provider, u *us
 			if hasUser {
 				log.Info("SyncExternalUsers[%s] disabling user %d", source.AuthSource.Name, user.ID)
 				opts := &user_service.UpdateOptions{IsActive: optional.Some(false)}
-				if err := user_service.UpdateUser(audit.WithDoer(ctx, user_model.NewAuthSourceUser()), user, opts); err != nil {
+				if err := user_service.UpdateUser(ctx, user, opts); err != nil {
 					return err
 				}
 			}

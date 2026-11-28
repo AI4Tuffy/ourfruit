@@ -12,7 +12,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/internal"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	_ "github.com/AI4Tuffy/ourfruit/models"
 	_ "github.com/AI4Tuffy/ourfruit/models/activities"
@@ -28,7 +27,6 @@ func TestMain(m *testing.M) {
 func TestDBSearchIssues(t *testing.T) {
 	require.NoError(t, unittest.PrepareTestDatabase())
 
-	setting.Indexer.IssueType = "db"
 	var startup sync.WaitGroup
 	InitIssueIndexer(&startup)
 	startup.Wait()

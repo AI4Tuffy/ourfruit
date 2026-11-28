@@ -13,7 +13,6 @@ import (
 	"mime/quotedprintable"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 	texttmpl "text/template"
@@ -109,7 +108,6 @@ func TestComposeIssueComment(t *testing.T) {
 		},
 	})
 
-	defer test.MockVariableValue(&setting.IncomingEmail.Enabled, true)()
 	defer mockMailTemplates("mail/repo/issue/comment", subjectTpl, bodyTpl)()
 
 	recipients := []*user_model.User{{Name: "Test", Email: "test@gitea.com"}, {Name: "Test2", Email: "test2@gitea.com"}}
@@ -121,20 +119,16 @@ func TestComposeIssueComment(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Len(t, msgs, 2)
 	gomailMsg := msgs[0].ToMessage()
-	replyTo := gomailMsg.GetGenHeader("Reply-To")[0]
 	subject := gomailMsg.GetGenHeader("Subject")[0]
 
 	assert.Len(t, gomailMsg.GetAddrHeader("To"), 1, "exactly one recipient is expected in the To field")
-	tokenRegex := regexp.MustCompile(`\Aincoming\+(.+)@localhost\z`)
-	assert.Regexp(t, tokenRegex, replyTo)
-	token := tokenRegex.FindAllStringSubmatch(replyTo, 1)[0][1]
 	assert.Equal(t, "Re: ", subject[:4], "Comment reply subject should contain Re:")
 	assert.Equal(t, "Re: [user2/repo1] @user2 #1 - issue1", subject)
 	assert.Equal(t, "<user2/repo1/issues/1@localhost>", gomailMsg.GetGenHeader("In-Reply-To")[0], "In-Reply-To header doesn't match")
-	assert.ElementsMatch(t, []string{"<user2/repo1/issues/1@localhost>", "<reply-" + token + "@localhost>"}, gomailMsg.GetGenHeader("References"), "References header doesn't match")
+	assert.Equal(t, []string{"<user2/repo1/issues/1@localhost>"}, gomailMsg.GetGenHeader("References"), "References header doesn't match")
 	assert.Equal(t, "<user2/repo1/issues/1/comment/2@localhost>", gomailMsg.GetGenHeader("Message-ID")[0], "Message-ID header doesn't match")
-	assert.Equal(t, "<mailto:"+replyTo+">", gomailMsg.GetGenHeader("List-Post")[0])
-	assert.Len(t, gomailMsg.GetGenHeader("List-Unsubscribe"), 2) // url + mailto
+	assert.Empty(t, gomailMsg.GetGenHeader("List-Post"))
+	assert.Len(t, gomailMsg.GetGenHeader("List-Unsubscribe"), 1)
 
 	var buf bytes.Buffer
 	_, err = gomailMsg.WriteTo(&buf)
@@ -235,8 +229,8 @@ func TestComposeIssueMessage(t *testing.T) {
 	assert.Equal(t, "<user2/repo1/issues/1@localhost>", inReplyTo[0], "In-Reply-To header doesn't match")
 	assert.Equal(t, "<user2/repo1/issues/1@localhost>", references[0], "References header doesn't match")
 	assert.Equal(t, "<user2/repo1/issues/1@localhost>", messageID[0], "Message-ID header doesn't match")
-	assert.Empty(t, gomailMsg.GetGenHeader("List-Post"))         // incoming mail feature disabled
-	assert.Len(t, gomailMsg.GetGenHeader("List-Unsubscribe"), 1) // url without mailto
+	assert.Empty(t, gomailMsg.GetGenHeader("List-Post"))
+	assert.Len(t, gomailMsg.GetGenHeader("List-Unsubscribe"), 1)
 }
 
 func TestTemplateSelection(t *testing.T) {

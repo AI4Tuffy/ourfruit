@@ -45,7 +45,7 @@ func TestEditor(t *testing.T) {
 		})
 		t.Run("EditorconfigOfBranch", func(t *testing.T) {
 			testCreateFile(t, sessionUser2, "user2", "repo1", "master", "editorconfig", ".editorconfig", "[*]\nindent_size = 2\n")
-			for _, link := range []string{"/user2/repo1/src/branch/editorconfig/README.md", "/user2/repo1/blame/branch/editorconfig/README.md"} {
+			for _, link := range []string{"/user2/repo1/src/branch/editorconfig/README.md"} {
 				resp := sessionUser2.MakeRequest(t, NewRequest(t, "GET", link), http.StatusOK)
 				AssertHTMLElement(t, NewHTMLParser(t, resp.Body), ".tab-size-2", true)
 			}

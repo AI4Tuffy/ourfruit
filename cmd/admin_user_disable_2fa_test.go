@@ -8,13 +8,10 @@ import (
 	"strconv"
 	"testing"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/stretchr/testify/assert"
@@ -23,7 +20,6 @@ import (
 
 func TestDisableTwoFactorCommand(t *testing.T) {
 	ctx := t.Context()
-	defer test.MockVariableValue(&setting.Audit.RecordOutput, setting.AuditRecordOutputDatabase)()
 
 	defer func() {
 		require.NoError(t, db.TruncateBeans(t.Context(), &user_model.User{}, &auth_model.TwoFactor{}, &auth_model.WebAuthnCredential{}))
@@ -54,7 +50,6 @@ func TestDisableTwoFactorCommand(t *testing.T) {
 		has, err = auth_model.HasTwoFactorOrWebAuthn(ctx, user.ID)
 		require.NoError(t, err)
 		assert.False(t, has)
-		unittest.AssertExistsAndLoadBean(t, &audit_model.Event{Action: audit_model.UserTwoFactorDisable, ScopeID: user.ID})
 	})
 
 	t.Run("disable by id", func(t *testing.T) {
@@ -75,7 +70,6 @@ func TestDisableTwoFactorCommand(t *testing.T) {
 	t.Run("no enrollment is a no-op", func(t *testing.T) {
 		require.NoError(t, microcmdUserCreate().Run(ctx, []string{"create", "--username", "plainuser", "--email", "plainuser@gitea.local", "--random-password"}))
 		require.NoError(t, microcmdUserDisableTwoFactor().Run(ctx, []string{"disable-2fa", "--username", "plainuser"}))
-		unittest.AssertNotExistsBean(t, &audit_model.Event{Action: audit_model.UserTwoFactorDisable, ScopeName: "plainuser"})
 	})
 
 	t.Run("id and username must match when both given", func(t *testing.T) {

@@ -5,9 +5,13 @@ package asymkey
 
 import (
 	"context"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 
 	"github.com/42wim/sshsig"
@@ -44,4 +48,15 @@ func VerifySSHKey(ctx context.Context, ownerID int64, fingerprint, token, signat
 
 		return key.Fingerprint, nil
 	})
+}
+
+// VerificationToken returns token for the user that will be valid in minutes (time)
+func VerificationToken(user *user_model.User, minutes int) string {
+	return base.EncodeSha256(
+		time.Now().Truncate(1*time.Minute).Add(time.Duration(minutes)*time.Minute).Format(
+			time.RFC1123Z) + ":" +
+			user.CreatedUnix.Format(time.RFC1123Z) + ":" +
+			user.Name + ":" +
+			user.Email + ":" +
+			strconv.FormatInt(user.ID, 10))
 }

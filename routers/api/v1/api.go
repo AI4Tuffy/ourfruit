@@ -2,63 +2,7 @@
 // Copyright 2016 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
-// Package v1 ourfruit API
-//
-// This documentation describes the ourfruit API.
-//
-//	Schemes: https, http
-//	License: MIT http://opensource.org/licenses/MIT
-//
-//	Consumes:
-//	- application/json
-//
-//	Produces:
-//	- application/json
-//
-//	Security:
-//	- BasicAuth :
-//	- Token :
-//	- AccessToken :
-//	- AuthorizationHeaderToken :
-//	- SudoParam :
-//	- SudoHeader :
-//	- TOTPHeader :
-//
-//	SecurityDefinitions:
-//	BasicAuth:
-//	     type: basic
-//	Token:
-//	     type: apiKey
-//	     name: token
-//	     in: query
-//	     description: This authentication option is deprecated for removal in Gitea 1.23. Please use AuthorizationHeaderToken instead.
-//	AccessToken:
-//	     type: apiKey
-//	     name: access_token
-//	     in: query
-//	     description: This authentication option is deprecated for removal in Gitea 1.23. Please use AuthorizationHeaderToken instead.
-//	AuthorizationHeaderToken:
-//	     type: apiKey
-//	     name: Authorization
-//	     in: header
-//	     description: API tokens must be prepended with "token" followed by a space.
-//	SudoParam:
-//	     type: apiKey
-//	     name: sudo
-//	     in: query
-//	     description: Sudo API request as the user provided as the key. Admin privileges are required.
-//	SudoHeader:
-//	     type: apiKey
-//	     name: Sudo
-//	     in: header
-//	     description: Sudo API request as the user provided as the key. Admin privileges are required.
-//	TOTPHeader:
-//	     type: apiKey
-//	     name: X-GITEA-OTP
-//	     in: header
-//	     description: Must be used in combination with BasicAuth if two-factor authentication is enabled.
-//
-// swagger:meta
+// Package v1 implements the ourfruit REST API.
 package v1
 
 import (
@@ -68,7 +12,6 @@ import (
 	"net/http"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
@@ -85,20 +28,15 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/admin"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/misc"
-	"github.com/AI4Tuffy/ourfruit/routers/api/v1/notify"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/org"
 	paper_api "github.com/AI4Tuffy/ourfruit/routers/api/v1/paper"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/repo"
-	"github.com/AI4Tuffy/ourfruit/routers/api/v1/settings"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/token"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/user"
 	"github.com/AI4Tuffy/ourfruit/routers/common"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/auth"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
-
-	_ "github.com/AI4Tuffy/ourfruit/routers/api/v1/swagger" // for swagger generation
 
 	chi_middleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
@@ -124,12 +62,8 @@ func sudo() func(ctx *context.APIContext) {
 				}
 				log.Trace("Sudo from (%s) to: %s", ctx.Doer.Name, user.Name)
 
-				audit.Record(ctx, audit_model.UserImpersonation, user)
-
 				user.ExtDoerData = ctx.Doer.ExtDoerData
 				ctx.Doer = user
-				// keep the audit actor in step with the effective doer, and keep the admin attached to it
-				ctx.Data[middleware.ContextDataKeyImpersonator] = ctx.Data[middleware.ContextDataKeySignedUser]
 				ctx.Data[middleware.ContextDataKeySignedUser] = user
 			} else {
 				ctx.JSON(http.StatusForbidden, map[string]string{
@@ -317,21 +251,6 @@ func reqUsersExploreEnabled() func(ctx *context.APIContext) {
 	return func(ctx *context.APIContext) {
 		if setting.Service.Explore.DisableUsersPage {
 			ctx.APIErrorNotFound()
-		}
-	}
-}
-
-func reqCodeSearchEnabled() func(ctx *context.APIContext) {
-	return func(ctx *context.APIContext) {
-		if !setting.Indexer.RepoIndexerEnabled || setting.Service.Explore.DisableCodePage || unit.TypeCode.UnitGlobalDisabled() {
-			ctx.APIErrorNotFound()
-			return
-		}
-		needTwoFactor, err := doerNeedTwoFactorAuth(ctx, ctx.Doer)
-		if err != nil {
-			ctx.APIErrorInternal(err)
-		} else if needTwoFactor {
-			ctx.APIError(http.StatusForbidden, "two-factor authentication is required")
 		}
 	}
 }
@@ -578,25 +497,6 @@ func reqOrgMembership() func(ctx *context.APIContext) {
 	}
 }
 
-func reqGitHook() func(ctx *context.APIContext) {
-	return func(ctx *context.APIContext) {
-		if !ctx.Doer.CanEditGitHook() {
-			ctx.APIError(http.StatusForbidden, "must be allowed to edit Git hooks")
-			return
-		}
-	}
-}
-
-// reqWebhooksEnabled requires webhooks to be enabled by admin.
-func reqWebhooksEnabled() func(ctx *context.APIContext) {
-	return func(ctx *context.APIContext) {
-		if setting.DisableWebhooks {
-			ctx.APIError(http.StatusForbidden, "webhooks disabled by administrator")
-			return
-		}
-	}
-}
-
 // reqStarsEnabled requires Starring to be enabled in the config.
 func reqStarsEnabled() func(ctx *context.APIContext) {
 	return func(ctx *context.APIContext) {
@@ -720,14 +620,6 @@ func mustEnableIssuesOrPulls(ctx *context.APIContext) {
 	}
 }
 
-func mustEnableUnit(unitType unit.Type) func(ctx *context.APIContext) {
-	return func(ctx *context.APIContext) {
-		if !ctx.Repo.Permission.CanRead(unitType) {
-			ctx.APIErrorNotFound()
-		}
-	}
-}
-
 // FIXME: for consistency, maybe most mustNotBeArchived checks should be replaced with mustEnableEditor
 func mustNotBeArchived(ctx *context.APIContext) {
 	switch ctx.Req.Method {
@@ -743,13 +635,6 @@ func mustNotBeArchived(ctx *context.APIContext) {
 func mustEnableEditor(ctx *context.APIContext) {
 	if !ctx.Repo.Repository.CanContentChange() {
 		ctx.APIError(http.StatusLocked, "repo is not allowed to edit")
-		return
-	}
-}
-
-func mustEnableAttachments(ctx *context.APIContext) {
-	if !setting.Attachment.Enabled {
-		ctx.APIErrorNotFound()
 		return
 	}
 }
@@ -871,7 +756,6 @@ func Routes() *web.Router {
 	}
 
 	m.AfterRouting(context.APIContexter())
-	m.AfterRouting(common.AuditOrigin(audit_model.OriginAPI))
 	m.AfterRouting(checkDeprecatedAuthMethods)
 
 	// Get user from session if logged in.
@@ -883,52 +767,15 @@ func Routes() *web.Router {
 
 	m.Group("", func() {
 		// Miscellaneous (no scope required)
-		if setting.API.EnableSwagger {
-			m.Get("/swagger", func(ctx *context.APIContext) {
-				ctx.Redirect(setting.AppSubURL + "/api/swagger")
-			})
-		}
-
 		// Misc (public accessible)
 		m.Group("", func() {
 			m.Get("/version", misc.Version)
-			m.Get("/signing-key.gpg", misc.SigningKeyGPG)
-			m.Get("/signing-key.pub", misc.SigningKeySSH)
-			m.Post("/markup", reqToken(), bind(api.MarkupOption{}), misc.Markup)
-			m.Post("/markdown", reqToken(), bind(api.MarkdownOption{}), misc.Markdown)
-			m.Post("/markdown/raw", reqToken(), misc.MarkdownRaw)
-			m.Get("/gitignore/templates", misc.ListGitignoresTemplates)
-			m.Get("/gitignore/templates/{name}", misc.GetGitignoreTemplateInfo)
-			m.Get("/licenses", misc.ListLicenseTemplates)
-			m.Get("/licenses/{name}", misc.GetLicenseTemplateInfo)
-			m.Get("/label/templates", misc.ListLabelTemplates)
-			m.Get("/label/templates/{name}", misc.GetLabelTemplate)
-
-			m.Group("/settings", func() {
-				m.Get("/ui", settings.GetGeneralUISettings)
-				m.Get("/api", settings.GetGeneralAPISettings)
-				m.Get("/attachment", settings.GetGeneralAttachmentSettings)
-				m.Get("/repository", settings.GetGeneralRepoSettings)
-			})
 		})
 
 		// Token introspection and deletion endpoint
 		m.Combo("/token").
 			Get(reqToken(), token.GetCurrentToken).
 			Delete(reqToken(), token.DeleteCurrentToken)
-
-		// Notifications (requires 'notifications' scope)
-		// The notifications API is not available for public-only tokens because a user's notifications mix
-		// public and private repository events in the same mailbox.
-		m.Group("/notifications", func() {
-			m.Combo("").
-				Get(reqToken(), notify.ListNotifications).
-				Put(reqToken(), notify.ReadNotifications)
-			m.Get("/new", reqToken(), notify.NewAvailable)
-			m.Combo("/threads/{id}").
-				Get(reqToken(), notify.GetThread).
-				Patch(reqToken(), notify.ReadThread)
-		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryNotification), rejectPublicOnly())
 
 		// Users (requires user scope)
 		m.Group("/users", func() {
@@ -937,18 +784,12 @@ func Routes() *web.Router {
 			m.Group("/{username}", func() {
 				m.Get("", reqExploreSignIn(), user.GetInfo)
 
-				if setting.Service.EnableUserHeatmap {
-					m.Get("/heatmap", user.GetUserHeatmapData)
-				}
-
 				m.Get("/repos", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository), reqExploreSignIn(), user.ListUserRepos)
 				m.Group("/tokens", func() {
 					m.Combo("").Get(user.ListAccessTokens).
 						Post(bind(api.CreateAccessTokenOption{}), reqToken(), user.CreateAccessToken)
 					m.Combo("/{id}").Delete(reqToken(), user.DeleteAccessToken)
 				}, reqSelfOrAdmin(), reqBasicOrRevProxyAuth())
-
-				m.Get("/activities/feeds", user.ListUserActivityFeeds)
 			}, context.UserAssignmentAPI(), individualPermsChecker)
 		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryUser))
 
@@ -956,17 +797,8 @@ func Routes() *web.Router {
 		m.Group("/users", func() {
 			m.Group("/{username}", func() {
 				m.Get("/keys", user.ListPublicKeys)
-				m.Get("/gpg_keys", user.ListGPGKeys)
-
-				m.Get("/followers", user.ListFollowers)
-				m.Group("/following", func() {
-					m.Get("", user.ListFollowing)
-					m.Get("/{target}", user.CheckFollowing)
-				})
 
 				m.Get("/starred", reqStarsEnabled(), user.GetStarredRepos)
-
-				m.Get("/subscriptions", user.GetWatchedRepos)
 			}, context.UserAssignmentAPI(), individualPermsChecker)
 		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryUser), reqToken())
 
@@ -976,26 +808,6 @@ func Routes() *web.Router {
 		m.Get("/user", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryUser), reqToken(), contextRealOrSystemUser, user.GetAuthenticatedUser)
 		m.Group("/user", func() {
 			m.Get("/orgs", reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization), org.ListMyOrgs)
-			m.Group("/settings", func() {
-				m.Get("", user.GetUserSettings)
-				m.Patch("", bind(api.UserSettingsOptions{}), user.UpdateUserSettings)
-			}, rejectPublicOnly())
-			// Email addresses are always private account data.
-			m.Combo("/emails", rejectPublicOnly()).
-				Get(user.ListEmails).
-				Post(bind(api.CreateEmailOption{}), user.AddEmail).
-				Delete(bind(api.DeleteEmailOption{}), user.DeleteEmail)
-
-			m.Get("/followers", user.ListMyFollowers)
-			m.Group("/following", func() {
-				m.Get("", user.ListMyFollowing)
-				m.Group("/{username}", func() {
-					m.Get("", user.CheckMyFollowing)
-					m.Put("", user.Follow)
-					m.Delete("", user.Unfollow)
-				}, context.UserAssignmentAPI())
-			})
-
 			// (admin:public_key scope)
 			m.Group("/keys", func() {
 				m.Combo("").Get(user.ListMyPublicKeys).
@@ -1015,16 +827,6 @@ func Routes() *web.Router {
 					Get(user.GetOauth2Application)
 			}, rejectPublicOnly())
 
-			// (admin:gpg_key scope)
-			m.Group("/gpg_keys", func() {
-				m.Combo("").Get(user.ListMyGPGKeys).
-					Post(bind(api.CreateGPGKeyOption{}), user.CreateGPGKey)
-				m.Combo("/{id}").Get(user.GetGPGKey).
-					Delete(user.DeleteGPGKey)
-			}, rejectPublicOnly())
-			m.Get("/gpg_key_token", rejectPublicOnly(), user.GetVerificationToken)
-			m.Post("/gpg_key_verify", rejectPublicOnly(), bind(api.VerifyGPGKeyOption{}), user.VerifyUserGPGKey)
-
 			// (repo scope)
 			m.Combo("/repos", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository)).Get(user.ListMyRepos).
 				Post(rejectPublicOnly(), bind(api.CreateRepoOption{AutoInit: true}), repo.Create)
@@ -1038,43 +840,7 @@ func Routes() *web.Router {
 					m.Delete("", user.Unstar)
 				}, repoAssignment())
 			}, reqStarsEnabled(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository))
-			m.Get("/subscriptions", user.GetMyWatchedRepos)
-			m.Get("/teams", rejectPublicOnly(), org.ListUserTeams)
-			m.Group("/hooks", func() {
-				m.Combo("").Get(user.ListHooks).
-					Post(bind(api.CreateHookOption{}), user.CreateHook)
-				m.Combo("/{id}").Get(user.GetHook).
-					Patch(bind(api.EditHookOption{}), user.EditHook).
-					Delete(user.DeleteHook)
-			}, reqWebhooksEnabled(), rejectPublicOnly())
-
-			m.Group("/avatar", func() {
-				m.Post("", bind(api.UpdateUserAvatarOption{}), user.UpdateAvatar)
-				m.Delete("", user.DeleteAvatar)
-			}, rejectPublicOnly())
-
-			m.Group("/blocks", func() {
-				m.Get("", user.ListBlocks)
-				m.Group("/{username}", func() {
-					m.Get("", user.CheckUserBlock)
-					m.Put("", user.BlockUser)
-					m.Delete("", user.UnblockUser)
-				}, context.UserAssignmentAPI())
-			}, rejectPublicOnly())
 		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryUser), reqToken(), contextRealDoerUser)
-
-		// Repositories (requires repo scope, org scope)
-		m.Post("/org/{org}/repos",
-			// FIXME: we need org in context
-			tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryRepository),
-			reqToken(),
-			rejectPublicOnly(),
-			bind(api.CreateRepoOption{AutoInit: true}),
-			repo.CreateOrgRepoDeprecated)
-
-		// requires repo scope
-		// FIXME: Don't expose repository id outside of the system
-		m.Combo("/repositories/{id}", reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository)).Get(repo.GetByID)
 
 		// Repos (requires repo scope)
 		m.Group("/repos", func() {
@@ -1086,34 +852,6 @@ func Routes() *web.Router {
 				m.Combo("").Get(reqAnyRepoReader(), repo.Get).
 					Delete(reqToken(), reqRepoDangerZone(), repo.Delete).
 					Patch(reqToken(), reqAdmin(), bind(api.EditRepoOption{}), repo.Edit)
-				m.Group("/transfer", func() {
-					m.Post("", reqRepoDangerZone(), bind(api.TransferRepoOption{}), repo.Transfer)
-					m.Post("/accept", repo.AcceptTransfer)
-					m.Post("/reject", repo.RejectTransfer)
-				}, reqToken(), rejectPublicOnly())
-
-				m.Group("/hooks/git", func() {
-					m.Combo("").Get(repo.ListGitHooks)
-					m.Group("/{id}", func() {
-						m.Combo("").Get(repo.GetGitHook).
-							Patch(bind(api.EditGitHookOption{}), repo.EditGitHook).
-							Delete(repo.DeleteGitHook)
-					})
-				}, reqToken(), reqAdmin(), reqGitHook(), context.ReferencesGitRepo(true))
-				m.Group("/hooks", func() {
-					m.Combo("").Get(repo.ListHooks).
-						Post(bind(api.CreateHookOption{}), repo.CreateHook)
-					m.Group("/{id}", func() {
-						m.Combo("").Get(repo.GetHook).
-							Patch(bind(api.EditHookOption{}), repo.EditHook).
-							Delete(repo.DeleteHook)
-						m.Post("/tests", context.ReferencesGitRepo(), context.RepoRefForAPI, repo.TestHook)
-						m.Group("/deliveries", func() {
-							m.Get("", repo.ListDeliveries)
-							m.Get("/{uuid}", repo.GetDelivery)
-						})
-					})
-				}, reqToken(), reqAdmin(), reqWebhooksEnabled())
 				m.Group("/collaborators", func() {
 					m.Get("", reqAnyRepoReader(), repo.ListCollaborators)
 					m.Group("/{collaborator}", func() {
@@ -1126,14 +864,7 @@ func Routes() *web.Router {
 				m.Get("/assignees", reqToken(), reqAnyRepoReader(), repo.GetAssignees)
 				m.Get("/assignees/{assignee}", reqToken(), reqAnyRepoReader(), repo.CheckRepoIssueAssignee)
 				m.Get("/reviewers", reqToken(), reqAnyRepoReader(), repo.GetReviewers)
-				m.Group("/teams", func() {
-					m.Get("", reqAnyRepoReader(), repo.ListTeams)
-					m.Combo("/{team}").Get(reqAnyRepoReader(), repo.IsTeam).
-						Put(reqAdmin(), repo.AddTeam).
-						Delete(reqAdmin(), repo.DeleteTeam)
-				}, reqToken())
 				m.Get("/raw/*", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetRawFile)
-				m.Get("/code/search", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true), repo.SearchRepoCode)
 				m.Get("/media/*", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetRawFileOrLFS)
 				m.Methods("HEAD,GET", "/archive/*", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true), repo.GetArchive)
 				m.Group("/branches", func() {
@@ -1160,47 +891,6 @@ func Routes() *web.Router {
 					m.Post("", reqToken(), reqRepoWriter(unit.TypeCode), mustNotBeArchived, bind(api.CreateTagOption{}), repo.CreateTag)
 					m.Delete("/*", reqToken(), reqRepoWriter(unit.TypeCode), mustNotBeArchived, repo.DeleteTag)
 				}, reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true))
-				m.Group("/tag_protections", func() {
-					m.Combo("").Get(repo.ListTagProtection).
-						Post(bind(api.CreateTagProtectionOption{}), mustNotBeArchived, repo.CreateTagProtection)
-					m.Group("/{id}", func() {
-						m.Combo("").Get(repo.GetTagProtection).
-							Patch(bind(api.EditTagProtectionOption{}), mustNotBeArchived, repo.EditTagProtection).
-							Delete(repo.DeleteTagProtection)
-					})
-				}, reqToken(), reqAdmin())
-				m.Post("/markup", reqToken(), bind(api.MarkupOption{}), misc.Markup)
-				m.Post("/markdown", reqToken(), bind(api.MarkdownOption{}), misc.Markdown)
-				m.Post("/markdown/raw", reqToken(), misc.MarkdownRaw)
-				m.Get("/stargazers", reqStarsEnabled(), repo.ListStargazers)
-				m.Get("/subscribers", repo.ListSubscribers)
-				m.Group("/subscription", func() {
-					m.Get("", user.IsWatching)
-					m.Put("", user.Watch)
-					m.Delete("", user.Unwatch)
-				}, reqToken())
-				m.Group("/releases", func() {
-					m.Combo("").Get(repo.ListReleases).
-						Post(reqToken(), reqRepoWriter(unit.TypeReleases), context.ReferencesGitRepo(), bind(api.CreateReleaseOption{}), repo.CreateRelease)
-					m.Combo("/latest").Get(repo.GetLatestRelease)
-					m.Group("/{id}", func() {
-						m.Combo("").Get(repo.GetRelease).
-							Patch(reqToken(), reqRepoWriter(unit.TypeReleases), context.ReferencesGitRepo(), bind(api.EditReleaseOption{}), repo.EditRelease).
-							Delete(reqToken(), reqRepoWriter(unit.TypeReleases), repo.DeleteRelease)
-						m.Group("/assets", func() {
-							m.Combo("").Get(repo.ListReleaseAttachments).
-								Post(reqToken(), reqRepoWriter(unit.TypeReleases), repo.CreateReleaseAttachment)
-							m.Combo("/{attachment_id}").Get(repo.GetReleaseAttachment).
-								Patch(reqToken(), reqRepoWriter(unit.TypeReleases), bind(api.EditAttachmentOptions{}), repo.EditReleaseAttachment).
-								Delete(reqToken(), reqRepoWriter(unit.TypeReleases), repo.DeleteReleaseAttachment)
-						})
-					})
-					m.Group("/tags", func() {
-						m.Combo("/{tag}").
-							Get(repo.GetReleaseByTag).
-							Delete(reqToken(), reqRepoWriter(unit.TypeReleases), repo.DeleteReleaseByTag)
-					})
-				}, mustEnableUnit(unit.TypeReleases), mustNotBeArchived)
 
 				m.Get("/paper", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaper)
 				m.Get("/paper/revisions", reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypeReleases), paper_api.ListPaperRevisions)
@@ -1208,11 +898,9 @@ func Routes() *web.Router {
 				m.Get("/paper/pdf", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperPDF)
 				m.Get("/paper/builds", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperBuildStatus)
 				m.Post("/paper/revisions", reqToken(), mustNotBeArchived, reqRepoReader(unit.TypeCode), reqRepoWriter(unit.TypeReleases), context.ReferencesGitRepo(), bind(api.PublishPaperRevisionOption{}), paper_api.PublishPaperRevision)
-				m.Get("/editorconfig/{filename}", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetEditorconfig)
 				m.Group("/pulls", func() {
 					m.Combo("").Get(repo.ListPullRequests).
 						Post(reqToken(), mustNotBeArchived, bind(api.CreatePullRequestOption{}), repo.CreatePullRequest)
-					m.Get("/pinned", repo.ListPinnedPullRequests)
 					m.Post("/comments/{id}/resolve", reqToken(), mustNotBeArchived, repo.ResolvePullReviewComment)
 					m.Post("/comments/{id}/unresolve", reqToken(), mustNotBeArchived, repo.UnresolvePullReviewComment)
 					m.Group("/{index}", func() {
@@ -1224,8 +912,7 @@ func Routes() *web.Router {
 						m.Get("/files", repo.GetPullRequestFiles)
 						m.Get("/paper-preview", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPullPaperPreview)
 						m.Combo("/merge").Get(repo.IsPullRequestMerged).
-							Post(reqToken(), mustNotBeArchived, bind(forms.MergePullRequestForm{}), repo.MergePullRequest).
-							Delete(reqToken(), mustNotBeArchived, repo.CancelScheduledAutoMerge)
+							Post(reqToken(), mustNotBeArchived, bind(forms.MergePullRequestForm{}), repo.MergePullRequest)
 						m.Group("/reviews", func() {
 							m.Combo("").
 								Get(repo.ListPullReviews).
@@ -1266,9 +953,7 @@ func Routes() *web.Router {
 					m.Get("/trees/{sha}", repo.GetTree)
 					m.Get("/blobs/{sha}", repo.GetBlob)
 					m.Get("/tags/{sha}", repo.GetAnnotatedTag)
-					m.Get("/notes/{sha}", repo.GetNote)
 				}, context.ReferencesGitRepo(true), reqRepoReader(unit.TypeCode))
-				m.Post("/diffpatch", mustEnableEditor, reqToken(), bind(api.ApplyDiffPatchFileOptions{}), repo.ReqChangeRepoFileOptionsAndCheck, repo.ApplyDiffPatch)
 				m.Group("/contents", func() {
 					m.Get("", repo.GetContentsList)
 					m.Get("/*", repo.GetContents)
@@ -1289,8 +974,6 @@ func Routes() *web.Router {
 				m.Combo("/file-contents", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo()).
 					Get(repo.GetFileContentsGet).
 					Post(bind(api.GetFilesOptions{}), repo.GetFileContentsPost) // the POST method requires "write" permission, so we also support "GET" method above
-				m.Get("/signing-key.gpg", misc.SigningKeyGPG)
-				m.Get("/signing-key.pub", misc.SigningKeySSH)
 				m.Group("/topics", func() {
 					m.Combo("").Get(repo.ListTopics).
 						Put(reqToken(), reqAdmin(), mustNotBeArchived, bind(api.RepoTopicOptions{}), repo.UpdateTopics)
@@ -1299,16 +982,6 @@ func Routes() *web.Router {
 							Delete(reqToken(), mustNotBeArchived, repo.DeleteTopic)
 					}, reqAdmin())
 				}, reqAnyRepoReader())
-				m.Get("/issue_templates", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetIssueTemplates)
-				m.Get("/issue_config", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.GetIssueConfig)
-				m.Get("/issue_config/validate", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), repo.ValidateIssueConfig)
-				m.Get("/licenses", reqRepoReader(unit.TypeCode), repo.GetLicenses)
-				m.Get("/activities/feeds", repo.ListRepoActivityFeeds)
-				m.Get("/new_pin_allowed", repo.AreNewIssuePinsAllowed)
-				m.Group("/avatar", func() {
-					m.Post("", bind(api.UpdateRepoAvatarOption{}), repo.UpdateAvatar)
-					m.Delete("", repo.DeleteAvatar)
-				}, reqAdmin(), reqToken())
 
 				m.Methods("HEAD,GET", "/{ball_type:tarball|zipball|bundle}/*", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true), repo.DownloadArchive)
 			}, repoAssignment())
@@ -1332,19 +1005,8 @@ func Routes() *web.Router {
 			}, middlewares...)
 		})
 
-		// Notifications (requires notifications scope)
-		m.Group("/repos", func() {
-			m.Group("/{username}/{reponame}", func() {
-				m.Combo("/notifications", reqToken()).
-					Get(notify.ListRepoNotifications).
-					Put(notify.ReadRepoNotifications)
-			}, repoAssignment())
-		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryNotification))
-
 		// Issue (requires issue scope)
 		m.Group("/repos", func() {
-			m.Get("/issues/search", repo.SearchIssues)
-
 			m.Group("/{username}/{reponame}", func() {
 				m.Combo("/discussions", reqRepoReader(unit.TypeIssues)).
 					Get(paper_api.ListPaperDiscussions).
@@ -1352,7 +1014,6 @@ func Routes() *web.Router {
 				m.Group("/issues", func() {
 					m.Combo("").Get(repo.ListIssues).
 						Post(reqToken(), bind(api.CreateIssueOption{}), reqRepoReader(unit.TypeIssues), repo.CreateIssue)
-					m.Get("/pinned", reqRepoReader(unit.TypeIssues), repo.ListPinnedIssues)
 					m.Group("/comments", func() {
 						m.Get("", repo.ListRepoIssueComments)
 						m.Group("/{id}", func() {
@@ -1360,19 +1021,6 @@ func Routes() *web.Router {
 								Get(repo.GetIssueComment).
 								Patch(reqToken(), bind(api.EditIssueCommentOption{}), repo.EditIssueComment).
 								Delete(reqToken(), repo.DeleteIssueComment)
-							m.Combo("/reactions").
-								Get(repo.GetIssueCommentReactions).
-								Post(reqToken(), bind(api.EditReactionOption{}), repo.PostIssueCommentReaction).
-								Delete(reqToken(), bind(api.EditReactionOption{}), repo.DeleteIssueCommentReaction)
-							m.Group("/assets", func() {
-								m.Combo("").
-									Get(repo.ListIssueCommentAttachments).
-									Post(reqToken(), repo.CreateIssueCommentAttachment)
-								m.Combo("/{attachment_id}").
-									Get(repo.GetIssueCommentAttachment).
-									Patch(reqToken(), bind(api.EditAttachmentOptions{}), repo.EditIssueCommentAttachment).
-									Delete(reqToken(), repo.DeleteIssueCommentAttachment)
-							}, mustEnableAttachments)
 						})
 					})
 					m.Group("/{index}", func() {
@@ -1397,45 +1045,6 @@ func Routes() *web.Router {
 								Delete(reqToken(), repo.ClearIssueLabels)
 							m.Delete("/{id}", reqToken(), repo.DeleteIssueLabel)
 						})
-						m.Combo("/deadline").Post(reqToken(), bind(api.EditDeadlineOption{}), repo.UpdateIssueDeadline)
-						m.Group("/subscriptions", func() {
-							m.Get("", repo.GetIssueSubscribers)
-							m.Get("/check", reqToken(), repo.CheckIssueSubscription)
-							m.Put("/{user}", reqToken(), repo.AddIssueSubscription)
-							m.Delete("/{user}", reqToken(), repo.DelIssueSubscription)
-						})
-						m.Combo("/reactions").
-							Get(repo.GetIssueReactions).
-							Post(reqToken(), bind(api.EditReactionOption{}), repo.PostIssueReaction).
-							Delete(reqToken(), bind(api.EditReactionOption{}), repo.DeleteIssueReaction)
-						m.Group("/assets", func() {
-							m.Combo("").
-								Get(repo.ListIssueAttachments).
-								Post(reqToken(), repo.CreateIssueAttachment)
-							m.Combo("/{attachment_id}").
-								Get(repo.GetIssueAttachment).
-								Patch(reqToken(), bind(api.EditAttachmentOptions{}), repo.EditIssueAttachment).
-								Delete(reqToken(), repo.DeleteIssueAttachment)
-						}, mustEnableAttachments)
-						m.Combo("/dependencies").
-							Get(repo.GetIssueDependencies).
-							Post(reqToken(), bind(api.IssueMeta{}), repo.CreateIssueDependency).
-							Delete(reqToken(), bind(api.IssueMeta{}), repo.RemoveIssueDependency)
-						m.Combo("/blocks").
-							Get(repo.GetIssueBlocks).
-							Post(reqToken(), bind(api.IssueMeta{}), repo.CreateIssueBlocking).
-							Delete(reqToken(), bind(api.IssueMeta{}), repo.RemoveIssueBlocking)
-						m.Group("/pin", func() {
-							m.Combo("").
-								Post(reqToken(), reqAdmin(), repo.PinIssue).
-								Delete(reqToken(), reqAdmin(), repo.UnpinIssue)
-							m.Patch("/{position}", reqToken(), reqAdmin(), repo.MoveIssuePin)
-						})
-						m.Group("/lock", func() {
-							m.Combo("").
-								Put(bind(api.LockIssueOption{}), repo.LockIssue).
-								Delete(repo.UnlockIssue)
-						}, reqToken(), reqAdmin())
 					})
 				}, mustEnableIssuesOrPulls)
 				m.Group("/labels", func() {
@@ -1468,45 +1077,11 @@ func Routes() *web.Router {
 				m.Combo("/{username}").Get(reqToken(), org.IsMember).
 					Delete(reqToken(), reqOrgOwnership(), org.DeleteMember)
 			}, reqOrgVisible())
-			m.Group("/public_members", func() {
-				m.Get("", org.ListPublicMembers)
-				m.Combo("/{username}").Get(org.IsPublicMember).
-					Put(reqToken(), reqOrgMembership(), org.PublicizeMember).
-					Delete(reqToken(), reqOrgMembership(), org.ConcealMember)
-			}, reqOrgVisible())
 			m.Group("/teams", func() {
 				m.Get("", org.ListTeams)
 				m.Post("", reqOrgOwnership(), bind(api.CreateTeamOption{}), org.CreateTeam)
 				m.Get("/search", org.SearchTeam)
 			}, reqToken(), reqOrgMembership())
-			m.Group("/labels", func() {
-				m.Get("", org.ListLabels)
-				m.Post("", reqToken(), reqOrgOwnership(), bind(api.CreateLabelOption{}), org.CreateLabel)
-				m.Combo("/{id}").Get(reqToken(), org.GetLabel).
-					Patch(reqToken(), reqOrgOwnership(), bind(api.EditLabelOption{}), org.EditLabel).
-					Delete(reqToken(), reqOrgOwnership(), org.DeleteLabel)
-			}, reqOrgVisible())
-			m.Group("/hooks", func() {
-				m.Combo("").Get(org.ListHooks).
-					Post(bind(api.CreateHookOption{}), org.CreateHook)
-				m.Combo("/{id}").Get(org.GetHook).
-					Patch(bind(api.EditHookOption{}), org.EditHook).
-					Delete(org.DeleteHook)
-			}, reqToken(), reqOrgOwnership(), reqWebhooksEnabled())
-			m.Group("/avatar", func() {
-				m.Post("", bind(api.UpdateUserAvatarOption{}), org.UpdateAvatar)
-				m.Delete("", org.DeleteAvatar)
-			}, reqToken(), reqOrgOwnership())
-			m.Get("/activities/feeds", org.ListOrgActivityFeeds)
-
-			m.Group("/blocks", func() {
-				m.Get("", org.ListBlocks)
-				m.Group("/{username}", func() {
-					m.Get("", org.CheckUserBlock)
-					m.Put("", org.BlockUser)
-					m.Delete("", org.UnblockUser)
-				})
-			}, reqToken(), reqOrgOwnership())
 		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization), orgAssignment(true))
 		m.Group("/teams/{teamid}", func() {
 			m.Combo("").Patch(reqToken(), reqOrgOwnership(), bind(api.EditTeamOption{}), org.EditTeam).
@@ -1521,7 +1096,6 @@ func Routes() *web.Router {
 					m.Get("", org.GetTeamRepos)
 					m.Combo("/{org}/{reponame}").Get(org.GetTeamRepo)
 				})
-				m.Get("/activities/feeds", org.ListTeamActivityFeeds)
 			}, reqTeamReadAccess())
 			m.Group("/members", func() {
 				m.Combo("/{username}").
@@ -1536,11 +1110,6 @@ func Routes() *web.Router {
 		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization), orgAssignment(false, true), reqToken())
 
 		m.Group("/admin", func() {
-			m.Group("/cron", func() {
-				m.Get("", admin.ListCronTasks)
-				m.Post("/{task}", admin.PostCronTask)
-			})
-			m.Get("/orgs", admin.GetAllOrgs)
 			m.Group("/users", func() {
 				m.Get("", admin.SearchUsers)
 				m.Post("", bind(api.CreateUserOption{}), admin.CreateUser)
@@ -1555,29 +1124,9 @@ func Routes() *web.Router {
 					m.Post("/orgs", bind(api.CreateOrgOption{}), admin.CreateOrg)
 					m.Post("/repos", bind(api.CreateRepoOption{AutoInit: true}), admin.CreateRepo)
 					m.Post("/rename", bind(api.RenameUserOption{}), admin.RenameUser)
-					m.Get("/badges", admin.ListUserBadges)
-					m.Post("/badges", bind(api.UserBadgeOption{}), admin.AddUserBadges)
-					m.Delete("/badges", bind(api.UserBadgeOption{}), admin.DeleteUserBadges)
 				}, context.UserAssignmentAPI())
 			})
-			m.Group("/emails", func() {
-				m.Get("", admin.GetAllEmails)
-				m.Get("/search", admin.SearchEmail)
-			})
-			m.Group("/hooks", func() {
-				m.Combo("").Get(admin.ListHooks).
-					Post(bind(api.CreateHookOption{}), admin.CreateHook)
-				m.Combo("/{id}").Get(admin.GetHook).
-					Patch(bind(api.EditHookOption{}), admin.EditHook).
-					Delete(admin.DeleteHook)
-			})
 		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryAdmin), reqToken(), reqSiteAdmin(), rejectPublicOnly())
-
-		m.Group("/topics", func() {
-			m.Get("/search", repo.TopicSearch)
-		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository))
-
-		m.Get("/search/code", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository), reqToken(), reqCodeSearchEnabled(), repo.SearchCode)
 	}, sudo())
 
 	return m

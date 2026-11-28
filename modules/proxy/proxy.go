@@ -13,10 +13,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
-var (
-	globalProxyHosts  = sync.OnceValue(func() []glob.Glob { return compileHosts(setting.Proxy.ProxyHosts) })
-	webhookProxyHosts = sync.OnceValue(func() []glob.Glob { return compileHosts(setting.Webhook.ProxyHosts) })
-)
+var globalProxyHosts = sync.OnceValue(func() []glob.Glob { return compileHosts(setting.Proxy.ProxyHosts) })
 
 func compileHosts(hosts []string) (globs []glob.Glob) {
 	for _, h := range hosts {
@@ -50,12 +47,4 @@ func Proxy() func(req *http.Request) (*url.URL, error) {
 		return http.ProxyFromEnvironment
 	}
 	return hostsProxy(globalProxyHosts(), setting.Proxy.ProxyURLFixed)
-}
-
-// WebHookProxy returns the webhook proxy, falling back to the system proxy if no webhook proxy is set
-func WebHookProxy() func(req *http.Request) (*url.URL, error) {
-	if setting.Webhook.ProxyURL == "" {
-		return Proxy()
-	}
-	return hostsProxy(webhookProxyHosts(), setting.Webhook.ProxyURLFixed)
 }

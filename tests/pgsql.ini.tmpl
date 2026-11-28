@@ -11,22 +11,13 @@ PASSWD   = {{TEST_PGSQL_PASSWORD}}
 SCHEMA   = {{TEST_PGSQL_SCHEMA}}
 SSL_MODE = disable
 
-[indexer]
-REPO_INDEXER_ENABLED = true
-
 [queue.issue_indexer]
 TYPE = level
 
 [queue]
 TYPE = immediate
 
-[queue.code_indexer]
-TYPE = immediate
-
 [queue.push_update]
-TYPE = immediate
-
-[queue.webhook_sender]
 TYPE = immediate
 
 [repository]
@@ -113,11 +104,3 @@ MINIO_LOCATION = us-east-1
 MINIO_USE_SSL = false
 MINIO_CHECKSUM_ALGORITHM = md5
 
-[packages]
-ENABLED = true
-
-[actions]
-ENABLED = true
-
-[webhook]
-ALLOWED_HOST_LIST = 127.0.0.1

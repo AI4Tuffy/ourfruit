@@ -49,7 +49,6 @@ func TestMergePullRequestForm(t *testing.T) {
 		MergeCommitID:          "merge-id",
 		HeadCommitID:           "head-id",
 		ForceMerge:             true,
-		MergeWhenChecksSucceed: true,
 		DeleteBranchAfterMerge: new(true),
 		HasMergeMessageField:   true,
 	}
@@ -62,7 +61,6 @@ func TestMergePullRequestForm(t *testing.T) {
 	"merge_commit_id": "merge-id",
 	"head_commit_id": "head-id",
 	"force_merge": true,
-	"merge_when_checks_succeed": true,
 	"delete_branch_after_merge": true
 }`
 		var m *MergePullRequestForm
@@ -78,7 +76,6 @@ func TestMergePullRequestForm(t *testing.T) {
 	"MergeCommitID": "merge-id",
 	"head_commit_id": "head-id",
 	"force_merge": true,
-	"merge_when_checks_succeed": true,
 	"delete_branch_after_merge": true
 }`
 		var m *MergePullRequestForm

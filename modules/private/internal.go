@@ -66,7 +66,7 @@ func internalAPIConnectionIsLocal(protocol setting.Scheme, localURL string) bool
 
 func internalAPITLSConfig(protocol setting.Scheme, localURL, domain string) *tls.Config {
 	if internalAPIConnectionIsLocal(protocol, localURL) {
-		// the ACME listener selects its certificate by SNI, so send the public domain instead of the local host
+		// a certificate selected by SNI is issued for the public domain, not the local host
 		return &tls.Config{InsecureSkipVerify: true, ServerName: domain}
 	}
 	return &tls.Config{}

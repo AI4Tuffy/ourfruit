@@ -9,13 +9,10 @@ import (
 	"strconv"
 	"testing"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
-	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/services/auth/source/oauth2"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
@@ -237,7 +234,6 @@ func TestAdminBotUser(t *testing.T) {
 	})
 
 	t.Run("TokenScope", func(t *testing.T) {
-		defer test.MockVariableValue(&setting.Audit.RecordOutput, setting.AuditRecordOutputDatabase)()
 		bot := unittest.AssertExistsAndLoadBean(t, &user_model.User{LowerName: "bot-user"})
 		tokenURL := fmt.Sprintf("/-/admin/users/%d/access_tokens", bot.ID)
 
@@ -272,14 +268,6 @@ func TestAdminBotUser(t *testing.T) {
 
 		session.MakeRequest(t, NewRequestWithValues(t, "POST", tokenURL+"/delete", tokenID), http.StatusOK)
 		assert.Equal(t, 0, unittest.GetCount(t, &auth_model.AccessToken{UID: bot.ID}))
-
-		for _, action := range []audit_model.Action{audit_model.UserAccessTokenAdd, audit_model.UserAccessTokenRegenerate, audit_model.UserAccessTokenRemove} {
-			events, _, err := audit_model.FindEvents(t.Context(), &audit_model.EventSearchOptions{Action: action, ScopeType: audit_model.ScopeUser, ScopeID: bot.ID})
-			require.NoError(t, err)
-			require.Len(t, events, 1, "audit events for %s", action)
-			assert.Equal(t, int64(1), events[0].ActorID)
-			assert.Equal(t, "ci", audit_model.DecodeMetadata(events[0].Metadata)["token"])
-		}
 	})
 
 	t.Run("TokenIgnoresMustChangePassword", func(t *testing.T) {

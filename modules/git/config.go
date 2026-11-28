@@ -73,8 +73,8 @@ func syncGitConfig(ctx context.Context) (err error) {
 		return err
 	}
 
-	// set support for AGit flow
-	if err := configAddNonExist(ctx, "receive.procReceiveRefs", "refs/for"); err != nil {
+	// AGit flow is not supported, stop git from delegating "refs/for/*" pushes to the proc-receive hook
+	if err := configUnsetAll(ctx, "receive.procReceiveRefs", "refs/for"); err != nil {
 		return err
 	}
 

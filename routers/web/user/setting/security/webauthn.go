@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	wa "github.com/AI4Tuffy/ourfruit/modules/auth/webauthn"
@@ -17,7 +16,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/session"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 
@@ -126,15 +124,12 @@ func WebauthnRegisterPost(ctx *context.Context) {
 	}
 
 	// Create the credential
-	dbCred, err = auth.CreateCredential(ctx, ctx.Doer.ID, name, cred)
-	if err != nil {
+	if _, err = auth.CreateCredential(ctx, ctx.Doer.ID, name, cred); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
 	_ = ctx.Session.Delete("webauthnName")
 	_ = ctx.Session.Set(session.KeyUserHasTwoFactorAuth, true)
-
-	audit.Record(ctx, audit_model.UserWebAuthAdd, ctx.Doer, "credential", dbCred.Name)
 
 	ctx.JSON(http.StatusCreated, cred)
 }
@@ -151,19 +146,14 @@ func WebauthnRename(ctx *context.Context) {
 		return
 	}
 
-	cred, err := auth.GetWebAuthnCredentialByID(ctx, ctx.Doer.ID, ctx.FormInt64("id"))
-	if err != nil {
+	if _, err := auth.GetWebAuthnCredentialByID(ctx, ctx.Doer.ID, ctx.FormInt64("id")); err != nil {
 		ctx.JSONErrorAuto(err)
 		return
 	}
 
-	renamed, err := auth.RenameCredential(ctx, ctx.Doer.ID, form.ID, form.Name)
-	if err != nil {
+	if _, err := auth.RenameCredential(ctx, ctx.Doer.ID, form.ID, form.Name); err != nil {
 		ctx.JSONErrorAuto(err)
 		return
-	}
-	if renamed {
-		audit.Record(ctx, audit_model.UserWebAuthRename, ctx.Doer, "previous_credential", cred.Name, "credential", form.Name)
 	}
 	ctx.JSONRedirect(setting.AppSubURL + "/user/settings/security")
 }
@@ -181,11 +171,9 @@ func WebauthnDelete(ctx *context.Context) {
 		return
 	}
 
-	if ok, err := auth.DeleteCredential(ctx, ctx.Doer.ID, cred.ID); err != nil {
+	if _, err := auth.DeleteCredential(ctx, ctx.Doer.ID, cred.ID); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
-	} else if ok {
-		audit.Record(ctx, audit_model.UserWebAuthRemove, ctx.Doer, "credential", cred.Name)
 	}
 	ctx.JSONRedirect(setting.AppSubURL + "/user/settings/security")
 }

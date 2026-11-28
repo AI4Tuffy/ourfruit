@@ -23,12 +23,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/lfstransfer"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/pprof"
 	"github.com/AI4Tuffy/ourfruit/modules/private"
 	"github.com/AI4Tuffy/ourfruit/modules/process"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/services/agit"
 	"github.com/AI4Tuffy/ourfruit/services/lfs"
 
 	"github.com/kballard/go-shellquote"
@@ -44,9 +42,6 @@ func newServCommand() *cli.Command {
 		Before:      PrepareConsoleLoggerLevel(log.FATAL),
 		Action:      runServ,
 		Flags: []cli.Flag{
-			&cli.BoolFlag{
-				Name: "enable-pprof",
-			},
 			&cli.BoolFlag{
 				Name: "debug",
 			},
@@ -193,11 +188,6 @@ func runServ(ctx context.Context, c *cli.Command) error {
 	}
 
 	if len(sshCmdArgs) < 2 {
-		// for AGit Flow
-		if cmd == "ssh_info" {
-			cprintf(c, "%s", agit.SshInfoJson)
-			return nil
-		}
 		return fail(ctx, "Too few arguments", "Too few arguments in cmd: %s", cmd)
 	}
 
@@ -214,14 +204,6 @@ func runServ(ctx context.Context, c *cli.Command) error {
 
 	if !repo_model.IsValidSSHAccessRepoName(reqRepoName) {
 		return fail(ctx, "Invalid repo name", "Invalid repo name: %s", reqRepoName)
-	}
-
-	if c.Bool("enable-pprof") {
-		stopProfiler, err := pprof.DumpPprofForUsername(setting.PprofDataPath, reqOwnerName)
-		if err != nil {
-			return fail(ctx, "Unable to start pprof profiler", "Unable to start pprof profile: %v", err)
-		}
-		defer stopProfiler()
 	}
 
 	verb, lfsVerb := sshCmdArgs[0], ""

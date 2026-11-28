@@ -44,12 +44,6 @@ type ErrReactionAlreadyExist struct {
 	Reaction string
 }
 
-// IsErrReactionAlreadyExist checks if an error is a ErrReactionAlreadyExist.
-func IsErrReactionAlreadyExist(err error) bool {
-	_, ok := err.(ErrReactionAlreadyExist)
-	return ok
-}
-
 func (err ErrReactionAlreadyExist) Error() string {
 	return fmt.Sprintf("reaction '%s' already exists", err.Reaction)
 }
@@ -143,19 +137,6 @@ func (opts *FindReactionsOptions) toConds() builder.Cond {
 	return cond
 }
 
-// FindCommentReactions returns a ReactionList of all reactions from a comment
-func FindCommentReactions(ctx context.Context, commentID int64) (ReactionList, int64, error) {
-	return FindReactions(ctx, FindReactionsOptions{CommentID: commentID})
-}
-
-// FindIssueReactions returns a ReactionList of all reactions from an issue
-func FindIssueReactions(ctx context.Context, issueID int64, listOptions db.ListOptions) (ReactionList, int64, error) {
-	return FindReactions(ctx, FindReactionsOptions{
-		ListOptions: listOptions,
-		IssueIDOnly: issueID,
-	})
-}
-
 // FindReactions returns a ReactionList of all reactions from an issue or a comment
 func FindReactions(ctx context.Context, opts FindReactionsOptions) (ReactionList, int64, error) {
 	sess := db.GetEngine(ctx).
@@ -173,16 +154,6 @@ func FindReactions(ctx context.Context, opts FindReactionsOptions) (ReactionList
 	reactions := make([]*Reaction, 0, 10)
 	count, err := sess.FindAndCount(&reactions)
 	return reactions, count, err
-}
-
-func FindReleaseReactions(ctx context.Context, releaseIDs ...int64) (ReactionList, error) {
-	reactions := make(ReactionList, 0, 10)
-	err := db.GetEngine(ctx).
-		In("release_id", releaseIDs).
-		In("`type`", setting.UI.ReleaseReactions).
-		Asc("created_unix", "id").
-		Find(&reactions)
-	return reactions, err
 }
 
 // ReactionOptions defines options for creating or deleting reactions
@@ -240,12 +211,6 @@ func DeleteCommentAllReactions(ctx context.Context, commentID int64) error {
 
 func DeleteUserReactions(ctx context.Context, userID int64) error {
 	sess := db.GetEngine(ctx).Where("user_id = ?", userID)
-	_, err := sess.Delete(&Reaction{})
-	return err
-}
-
-func DeleteReleaseReaction(ctx context.Context, doerID, releaseID int64, content string) error {
-	sess := db.GetEngine(ctx).Where("release_id = ? AND user_id = ? AND `type` = ?", releaseID, doerID, content)
 	_, err := sess.Delete(&Reaction{})
 	return err
 }

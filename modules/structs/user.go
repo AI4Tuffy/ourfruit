@@ -11,7 +11,6 @@ import (
 )
 
 // User represents a user
-// swagger:model
 type User struct {
 	// the user's id
 	ID int64 `json:"id"`
@@ -25,8 +24,7 @@ type User struct {
 	SourceID int64 `json:"source_id"`
 	// the user's full name
 	FullName string `json:"full_name"`
-	// swagger:strfmt email
-	Email string `json:"email"`
+	Email    string `json:"email"`
 	// URL to the user's avatar
 	AvatarURL string `json:"avatar_url"`
 	// URL to the user's gitea page
@@ -34,11 +32,9 @@ type User struct {
 	// User locale
 	Language string `json:"language"`
 	// Is the user an administrator
-	IsAdmin bool `json:"is_admin"`
-	// swagger:strfmt date-time
+	IsAdmin   bool      `json:"is_admin"`
 	LastLogin time.Time `json:"last_login"`
-	// swagger:strfmt date-time
-	Created time.Time `json:"created"`
+	Created   time.Time `json:"created"`
 	// Is user restricted
 	Restricted bool `json:"restricted"`
 	// Is user active
@@ -71,7 +67,6 @@ func (u User) MarshalJSON() ([]byte, error) {
 }
 
 // UserSettings represents user settings
-// swagger:model
 type UserSettings struct {
 	FullName      string `json:"full_name"`
 	Website       string `json:"website"`
@@ -86,7 +81,6 @@ type UserSettings struct {
 }
 
 // UserSettingsOptions represents options to change user settings
-// swagger:model
 type UserSettingsOptions struct {
 	FullName      *string `json:"full_name" binding:"MaxSize(100)"`
 	Website       *string `json:"website" binding:"ValidUrl;MaxSize(255)"`
@@ -109,14 +103,7 @@ type RenameUserOption struct {
 	NewName string `json:"new_username" binding:"Required"`
 }
 
-// UpdateUserAvatarUserOption options when updating the user avatar
-type UpdateUserAvatarOption struct {
-	// image must be base64 encoded
-	Image string `json:"image" binding:"Required"`
-}
-
 // Badge represents a user badge
-// swagger:model
 type Badge struct {
 	ID          int64  `json:"id"`
 	Slug        string `json:"slug"`
@@ -125,7 +112,6 @@ type Badge struct {
 }
 
 // UserBadge represents a user badge
-// swagger:model
 type UserBadge struct {
 	ID      int64 `json:"id"`
 	BadgeID int64 `json:"badge_id"`

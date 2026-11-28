@@ -22,10 +22,8 @@ func TestIssueReadEndpointsRequireUnitPermission(t *testing.T) {
 	unittest.PrepareTestEnv(t)
 
 	for name, handler := range map[string]func(*context.APIContext){
-		"timeline":    ListIssueCommentsAndTimeline,
-		"labels":      ListIssueLabels,
-		"subscribers": GetIssueSubscribers,
-		"attachments": ListIssueAttachments,
+		"timeline": ListIssueCommentsAndTimeline,
+		"labels":   ListIssueLabels,
 	} {
 		t.Run(name, func(t *testing.T) {
 			request := func(index string) int {

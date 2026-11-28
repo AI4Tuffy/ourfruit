@@ -13,7 +13,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 )
@@ -30,12 +29,6 @@ func (oa *OAuth2CommonHandlers) ownerID() int64 {
 		return oa.Owner.ID
 	}
 	return 0
-}
-
-// recordAudit emits an OAuth2 application audit event scoped to the owner, which
-// is nil for instance-wide (admin) applications, an organization, or a user.
-func (oa *OAuth2CommonHandlers) recordAudit(ctx *context.Context, actions audit.ScopedActions, appName string) {
-	audit.RecordScoped(ctx, oa.Owner, nil, actions, "oauth2_application", appName)
 }
 
 func (oa *OAuth2CommonHandlers) renderEditPage(ctx *context.Context, app *auth.OAuth2Application) {
@@ -74,8 +67,6 @@ func (oa *OAuth2CommonHandlers) AddApp(ctx *context.Context) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-
-	oa.recordAudit(ctx, audit.OAuth2ApplicationAdd, app.Name)
 
 	// render the edit page with secret
 	ctx.Flash.Success(ctx.Tr("settings.create_oauth2_application_success"), true)
@@ -120,7 +111,7 @@ func (oa *OAuth2CommonHandlers) EditSave(ctx *context.Context) {
 		return
 	}
 
-	updatedApp, err := auth.UpdateOAuth2Application(ctx, auth.UpdateOAuth2ApplicationOptions{
+	_, err := auth.UpdateOAuth2Application(ctx, auth.UpdateOAuth2ApplicationOptions{
 		ID:                         ctx.PathParamInt64("id"),
 		Name:                       form.Name,
 		RedirectURIs:               util.SplitTrimSpace(form.RedirectURIs, "\n"),
@@ -132,8 +123,6 @@ func (oa *OAuth2CommonHandlers) EditSave(ctx *context.Context) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-
-	oa.recordAudit(ctx, audit.OAuth2ApplicationUpdate, updatedApp.Name)
 
 	ctx.Flash.Success(ctx.Tr("settings.update_oauth2_application_success"))
 	ctx.Redirect(oa.BasePathList)
@@ -156,8 +145,6 @@ func (oa *OAuth2CommonHandlers) RegenerateSecret(ctx *context.Context) {
 		return
 	}
 
-	oa.recordAudit(ctx, audit.OAuth2ApplicationSecret, app.Name)
-
 	ctx.Flash.Success(ctx.Tr("settings.update_oauth2_application_success"), true)
 	oa.renderEditPage(ctx, app)
 }
@@ -174,8 +161,6 @@ func (oa *OAuth2CommonHandlers) DeleteApp(ctx *context.Context) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-
-	oa.recordAudit(ctx, audit.OAuth2ApplicationRemove, app.Name)
 
 	ctx.Flash.Success(ctx.Tr("settings.remove_oauth2_application_success"))
 	ctx.JSONRedirect(oa.BasePathList)
@@ -195,18 +180,10 @@ func (oa *OAuth2CommonHandlers) RevokeGrant(ctx *context.Context) {
 		return
 	}
 
-	app, err := auth.GetOAuth2ApplicationByID(ctx, grant.ApplicationID)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
 	if err := auth.RevokeOAuth2Grant(ctx, grant.ID, oa.ownerID()); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-
-	oa.recordAudit(ctx, audit.OAuth2ApplicationRevoke, app.Name)
 
 	ctx.Flash.Success(ctx.Tr("settings.revoke_oauth2_grant_success"))
 	ctx.JSONRedirect(oa.BasePathList)

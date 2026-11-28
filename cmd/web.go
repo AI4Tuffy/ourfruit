@@ -8,28 +8,22 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/http/pprof"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/modules/container"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
-	"github.com/AI4Tuffy/ourfruit/modules/gtprof"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/process"
 	"github.com/AI4Tuffy/ourfruit/modules/public"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/routers"
 	"github.com/AI4Tuffy/ourfruit/routers/install"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 
-	"github.com/felixge/fgprof"
 	"github.com/urfave/cli/v3"
 )
 
@@ -224,38 +218,14 @@ func serveInstalled(c *cli.Command) error {
 		}
 	}
 
-	gtprof.EnableBuiltinTracer(util.Iif(setting.IsProd, 2000*time.Millisecond, 100*time.Millisecond))
-
 	// Set up Chi routes
 	webRoutes := routers.NormalRoutes()
 
-	auditCtx := audit.WithCLIDoer(context.Background())
-	log.Info("Audit record output: %s", setting.Audit.RecordOutput)
-	audit.Record(auditCtx, audit_model.SystemStartup, nil, "version", setting.AppVer)
-
 	err := listen(webRoutes, true)
 
-	audit.Record(auditCtx, audit_model.SystemShutdown, nil)
 	<-graceful.GetManager().Done()
 	log.Info("PID: %d ourfruit Web Finished", os.Getpid())
 	return err
-}
-
-func servePprof() {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/debug/pprof/", pprof.Index)
-	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
-	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
-	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
-	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
-	mux.Handle("/debug/fgprof", fgprof.Handler())
-	// FIXME: it should use a proper context
-	_, _, finished := process.GetManager().AddTypedContext(context.TODO(), "Web: PProf Server", process.SystemProcessType, true)
-	// The pprof server is for debug purpose only, it shouldn't be exposed on public network. At the moment, it's not worth introducing a configurable option for it.
-	log.Info("Starting pprof server on localhost:6060")
-	server := &http.Server{Addr: "localhost:6060", Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	log.Info("Stopped pprof server: %v", server.ListenAndServe())
-	finished()
 }
 
 func runWeb(_ context.Context, cmd *cli.Command) error {
@@ -284,10 +254,6 @@ func runWeb(_ context.Context, cmd *cli.Command) error {
 		}
 	} else {
 		NoInstallListener()
-	}
-
-	if setting.EnablePprof {
-		go servePprof()
 	}
 
 	return serveInstalled(cmd)
@@ -350,10 +316,6 @@ func listen(m http.Handler, handleRedirector bool) error {
 		}
 		err = runHTTP("tcp", listenAddr, "Web", m)
 	case setting.HTTPS:
-		if setting.EnableAcme {
-			err = runACME(listenAddr, m)
-			break
-		}
 		if handleRedirector {
 			if setting.RedirectOtherPort {
 				go runHTTPRedirector()

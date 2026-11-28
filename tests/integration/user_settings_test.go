@@ -55,7 +55,7 @@ func assertNavbar(t *testing.T, doc *HTMLDoc) {
 		AssertHTMLElement(t, doc, ".menu a[href='/user/settings/security']", true)
 	}
 
-	if setting.Admin.UserDisabledFeatures.Contains(setting.UserFeatureManageSSHKeys, setting.UserFeatureManageGPGKeys) {
+	if setting.Admin.UserDisabledFeatures.Contains(setting.UserFeatureManageSSHKeys) {
 		AssertHTMLElement(t, doc, ".menu a[href='/user/settings/keys']", false)
 	} else {
 		AssertHTMLElement(t, doc, ".menu a[href='/user/settings/keys']", true)
@@ -348,42 +348,20 @@ func testUserSettingsApplications(t *testing.T) {
 }
 
 func testUserSettingsKeys(t *testing.T) {
-	for _, testCase := range []struct {
-		name    string
-		feature string
-		ssh     bool
-		gpg     bool
-	}{
-		{"all enabled", "", true, true},
-		{"ssh keys disabled", setting.UserFeatureManageSSHKeys, false, true},
-		{"gpg keys disabled", setting.UserFeatureManageGPGKeys, true, false},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			defer tests.PrintCurrentTest(t)()
-			if testCase.feature != "" {
-				WithDisabledFeatures(t, testCase.feature)
-			}
-
-			session := loginUser(t, "user2")
-			req := NewRequest(t, "GET", "/user/settings/keys")
-			resp := session.MakeRequest(t, req, http.StatusOK)
-			doc := NewHTMLParser(t, resp.Body)
-
-			assertNavbar(t, doc)
-
-			AssertHTMLElement(t, doc, "#add-ssh-button", testCase.ssh)
-			AssertHTMLElement(t, doc, "#add-gpg-key-panel", testCase.gpg)
-		})
-	}
-
-	t.Run("ssh & gpg keys disabled", func(t *testing.T) {
+	t.Run("all enabled", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
-
-		WithDisabledFeatures(t, setting.UserFeatureManageSSHKeys, setting.UserFeatureManageGPGKeys)
-
 		session := loginUser(t, "user2")
-		req := NewRequest(t, "GET", "/user/settings/keys")
-		_ = session.MakeRequest(t, req, http.StatusNotFound)
+		resp := session.MakeRequest(t, NewRequest(t, "GET", "/user/settings/keys"), http.StatusOK)
+		doc := NewHTMLParser(t, resp.Body)
+		assertNavbar(t, doc)
+		AssertHTMLElement(t, doc, "#add-ssh-button", true)
+	})
+
+	t.Run("ssh keys disabled", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		WithDisabledFeatures(t, setting.UserFeatureManageSSHKeys)
+		session := loginUser(t, "user2")
+		session.MakeRequest(t, NewRequest(t, "GET", "/user/settings/keys"), http.StatusNotFound)
 	})
 }
 

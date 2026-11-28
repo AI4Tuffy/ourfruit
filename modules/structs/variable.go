@@ -4,7 +4,6 @@
 package structs
 
 // CreateVariableOption the option when creating variable
-// swagger:model
 type CreateVariableOption struct {
 	// Value of the variable to create
 	//
@@ -18,7 +17,6 @@ type CreateVariableOption struct {
 }
 
 // UpdateVariableOption the option when updating variable
-// swagger:model
 type UpdateVariableOption struct {
 	// New name for the variable. If the field is empty, the variable name won't be updated.
 	Name string `json:"name"`
@@ -34,7 +32,6 @@ type UpdateVariableOption struct {
 }
 
 // ActionVariable return value of the query API
-// swagger:model
 type ActionVariable struct {
 	// the owner to which the variable belongs
 	OwnerID int64 `json:"owner_id"`

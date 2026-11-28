@@ -5,7 +5,6 @@
 package structs
 
 // Label a label to an issue or a pr
-// swagger:model
 type Label struct {
 	// ID is the unique identifier for the label
 	ID int64 `json:"id"`

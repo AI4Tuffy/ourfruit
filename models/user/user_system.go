@@ -6,8 +6,6 @@ package user
 import (
 	"context"
 	"strings"
-
-	"github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
 const (
@@ -30,35 +28,6 @@ func (u *User) IsGhost() bool {
 		return false
 	}
 	return u.ID == GhostUserID && u.Name == GhostUserName
-}
-
-// newSystemUser creates and returns a fake user for system use.
-// The builtin username can be wrapped in parentheses to avoid conflicts with real usernames.
-func newSystemUser(id int64, name, fullName string) *User {
-	return &User{
-		ID:         id,
-		Name:       name,
-		LowerName:  strings.ToLower(name),
-		IsActive:   true,
-		FullName:   fullName,
-		Type:       UserTypeBot,
-		Visibility: structs.VisibleTypePublic,
-	}
-}
-
-const (
-	CliUserID        int64 = -4
-	AuthSourceUserID int64 = -5
-)
-
-func NewCliUser() *User {
-	// for audit log only
-	return newSystemUser(CliUserID, "gitea:cli", "Gitea CLI")
-}
-
-func NewAuthSourceUser() *User {
-	// for audit log only
-	return newSystemUser(AuthSourceUserID, "gitea:auth-source", "Gitea Auth Source")
 }
 
 func GetSystemUserByName(name string) *User {

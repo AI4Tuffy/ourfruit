@@ -17,8 +17,6 @@ func GetDisplaySigningKey(key *git.SigningKey) string {
 	}
 
 	switch key.Format {
-	case git.SigningKeyFormatOpenPGP:
-		return key.KeyID
 	case git.SigningKeyFormatSSH:
 		content, err := os.ReadFile(key.KeyID)
 		if err != nil {

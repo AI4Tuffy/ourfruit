@@ -10,7 +10,6 @@ import (
 	"time"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
@@ -19,7 +18,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	org_service "github.com/AI4Tuffy/ourfruit/services/org"
 
@@ -170,8 +168,6 @@ func TestRenameUser(t *testing.T) {
 	})
 
 	t.Run("Only capitalization", func(t *testing.T) {
-		defer test.MockVariableValue(&setting.Audit.RecordOutput, setting.AuditRecordOutputDatabase)()
-
 		caps := strings.ToUpper(user.Name)
 		unittest.AssertNotExistsBean(t, &user_model.User{ID: user.ID, Name: caps})
 		unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{OwnerID: user.ID, OwnerName: user.Name})
@@ -180,11 +176,6 @@ func TestRenameUser(t *testing.T) {
 
 		unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: user.ID, Name: caps})
 		unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{OwnerID: user.ID, OwnerName: caps})
-		unittest.AssertExistsAndLoadBean(t, &audit_model.Event{
-			Action:    audit_model.UserName,
-			ScopeType: audit_model.ScopeUser,
-			ScopeID:   user.ID,
-		})
 	})
 
 	t.Run("Already exists", func(t *testing.T) {

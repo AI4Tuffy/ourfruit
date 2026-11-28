@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
-	"time"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
@@ -107,52 +106,6 @@ func TestAPIAdminAccessAndSSHKeys(t *testing.T) {
 		req := NewRequestf(t, "DELETE", "/api/v1/admin/users/user1/keys/%d", unittest.NonexistentID).
 			AddTokenAuth(token)
 		MakeRequest(t, req, http.StatusNotFound)
-	})
-
-	t.Run("Cron", func(t *testing.T) {
-		// user1 is an admin user
-		session := loginUser(t, "user1")
-
-		t.Run("List", func(t *testing.T) {
-			defer tests.PrintCurrentTest(t)()
-
-			token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadAdmin)
-
-			req := NewRequest(t, "GET", "/api/v1/admin/cron").
-				AddTokenAuth(token)
-			resp := MakeRequest(t, req, http.StatusOK)
-
-			assert.Equal(t, "20", resp.Header().Get("X-Total-Count"))
-
-			crons := DecodeJSON(t, resp, []api.Cron{})
-			assert.Len(t, crons, 20)
-		})
-
-		t.Run("Execute", func(t *testing.T) {
-			defer tests.PrintCurrentTest(t)()
-
-			now := time.Now()
-			token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteAdmin)
-			// Archive cleanup is harmless, because in the test environment there are none
-			// and is thus an NOOP operation and therefore doesn't interfere with any other
-			// tests.
-			req := NewRequest(t, "POST", "/api/v1/admin/cron/archive_cleanup").
-				AddTokenAuth(token)
-			MakeRequest(t, req, http.StatusNoContent)
-
-			// Check for the latest run time for this cron, to ensure it has been run.
-			req = NewRequest(t, "GET", "/api/v1/admin/cron").
-				AddTokenAuth(token)
-			resp := MakeRequest(t, req, http.StatusOK)
-
-			crons := DecodeJSON(t, resp, []api.Cron{})
-
-			for _, cron := range crons {
-				if cron.Name == "archive_cleanup" {
-					assert.True(t, now.Before(cron.Prev))
-				}
-			}
-		})
 	})
 
 	t.Run("CreateAndDeleteSSHKey", func(t *testing.T) {

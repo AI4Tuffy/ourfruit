@@ -29,12 +29,6 @@ type ErrReleaseAlreadyExist struct {
 	TagName string
 }
 
-// IsErrReleaseAlreadyExist checks if an error is a ErrReleaseAlreadyExist.
-func IsErrReleaseAlreadyExist(err error) bool {
-	_, ok := err.(ErrReleaseAlreadyExist)
-	return ok
-}
-
 func (err ErrReleaseAlreadyExist) Error() string {
 	return fmt.Sprintf("release tag already exist [tag_name: %s]", err.TagName)
 }
@@ -143,7 +137,15 @@ func (r *Release) TarURL() string {
 
 // HTMLURL the url for a release on the web UI. release must have attributes loaded
 func (r *Release) HTMLURL() string {
-	return r.Repo.HTMLURL() + "/releases/tag/" + util.PathEscapeSegments(r.TagName)
+	return r.Repo.HTMLURL() + r.linkSuffix()
+}
+
+// linkSuffix points paper revisions (tagged "paper-<commit>") to the paper page and other releases to their tag
+func (r *Release) linkSuffix() string {
+	if !r.IsTag && strings.HasPrefix(r.TagName, "paper-") {
+		return "?revision=" + strconv.FormatInt(r.ID, 10)
+	}
+	return "/src/tag/" + util.PathEscapeSegments(r.TagName)
 }
 
 // APIUploadURL the api url to upload assets to a release. release must have attributes loaded
@@ -153,7 +155,7 @@ func (r *Release) APIUploadURL() string {
 
 // Link the relative url for a release on the web UI. release must have attributes loaded
 func (r *Release) Link() string {
-	return r.Repo.Link() + "/releases/tag/" + util.PathEscapeSegments(r.TagName)
+	return r.Repo.Link() + r.linkSuffix()
 }
 
 // IsReleaseExist returns true if release with given tag name already exists.

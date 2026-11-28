@@ -22,45 +22,6 @@ import (
 
 // GetSingleCommit get a commit via sha
 func GetSingleCommit(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/git/commits/{sha} repository repoGetSingleCommit
-	// ---
-	// summary: Get a single commit from a repository, it has a GitHub-compatible alias "/repos/{owner}/{repo}/commits/{ref}"
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: sha
-	//   in: path
-	//   description: a git ref or commit sha
-	//   type: string
-	//   required: true
-	// - name: stat
-	//   in: query
-	//   description: include diff stats for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// - name: verification
-	//   in: query
-	//   description: include verification for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// - name: files
-	//   in: query
-	//   description: include a list of affected files for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Commit"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	sha := ctx.PathParam("sha")
 	if !git.IsValidRefPattern(sha) {
 		ctx.APIError(http.StatusUnprocessableEntity, "no valid ref or sha: "+sha)
@@ -91,70 +52,6 @@ func getCommit(ctx *context.APIContext, identifier string, toCommitOpts convert.
 
 // GetAllCommits get all commits via
 func GetAllCommits(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/commits repository repoGetAllCommits
-	// ---
-	// summary: Get a list of all commits from a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: sha
-	//   in: query
-	//   description: SHA or branch to start listing commits from (usually 'master')
-	//   type: string
-	// - name: path
-	//   in: query
-	//   description: filepath of a file/dir
-	//   type: string
-	// - name: since
-	//   in: query
-	//   description: Only commits after this date will be returned (ISO 8601 format)
-	//   type: string
-	//   format: date-time
-	// - name: until
-	//   in: query
-	//   description: Only commits before this date will be returned (ISO 8601 format)
-	//   type: string
-	//   format: date-time
-	// - name: stat
-	//   in: query
-	//   description: include diff stats for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// - name: verification
-	//   in: query
-	//   description: include verification for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// - name: files
-	//   in: query
-	//   description: include a list of affected files for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results (ignored if used with 'path')
-	//   type: integer
-	// - name: not
-	//   in: query
-	//   description: commits that match the given specifier will not be listed.
-	//   type: string
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/CommitList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	since := ctx.FormString("since")
 	until := ctx.FormString("until")
 
@@ -175,7 +72,6 @@ func GetAllCommits(ctx *context.APIContext) {
 	if ctx.Repo.Repository.IsEmpty {
 		ctx.JSON(http.StatusConflict, api.APIError{
 			Message: "Git Repository is empty.",
-			URL:     setting.API.SwaggerURL,
 		})
 		return
 	}
@@ -320,38 +216,6 @@ func GetAllCommits(ctx *context.APIContext) {
 
 // DownloadCommitDiffOrPatch render a commit's raw diff or patch
 func DownloadCommitDiffOrPatch(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/git/commits/{sha}.{diffType} repository repoDownloadCommitDiffOrPatch
-	// ---
-	// summary: Get a commit's diff or patch
-	// produces:
-	// - text/plain
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: sha
-	//   in: path
-	//   description: SHA of the commit to get
-	//   type: string
-	//   required: true
-	// - name: diffType
-	//   in: path
-	//   description: whether the output is diff or patch
-	//   type: string
-	//   enum: [diff, patch]
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/string"
-	//   default:
-	//     "$ref": "#/responses/error"
 	sha := ctx.PathParam("sha")
 	diffType := git.RawDiffType(ctx.PathParam("diffType"))
 
@@ -367,33 +231,6 @@ func DownloadCommitDiffOrPatch(ctx *context.APIContext) {
 
 // GetCommitPullRequest returns the merged pull request of the commit
 func GetCommitPullRequest(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/commits/{sha}/pull repository repoGetCommitPullRequest
-	// ---
-	// summary: Get the merged pull request of the commit
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: sha
-	//   in: path
-	//   description: SHA of the commit to get
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullRequest"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	pr, err := issues_model.GetPullRequestByMergedCommit(ctx, ctx.Repo.Repository.ID, ctx.PathParam("sha"))
 	if err != nil {
 		if issues_model.IsErrPullRequestNotExist(err) {

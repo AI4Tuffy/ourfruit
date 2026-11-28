@@ -13,7 +13,6 @@ import (
 	"time"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/modules/cache"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
@@ -36,7 +35,6 @@ const (
 	tplSelfCheck    templates.TplName = "admin/self_check"
 	tplCron         templates.TplName = "admin/cron"
 	tplQueue        templates.TplName = "admin/queue"
-	tplPerfTrace    templates.TplName = "admin/perftrace"
 	tplStacktrace   templates.TplName = "admin/stacktrace"
 	tplQueueManage  templates.TplName = "admin/queue_manage"
 	tplStats        templates.TplName = "admin/stats"
@@ -199,29 +197,6 @@ func SelfCheck(ctx *context.Context) {
 		if time.Now().Unix()%2 == 0 {
 			ctx.Data["StartupProblems"] = []string{"This is a test warning message in dev mode"}
 		}
-	}
-
-	r, err := db.CheckCollationsDefaultEngine()
-	if err != nil {
-		ctx.Flash.Error(fmt.Sprintf("CheckCollationsDefaultEngine: %v", err), true)
-	}
-
-	if r != nil {
-		ctx.Data["DatabaseType"] = setting.Database.Type
-		ctx.Data["DatabaseCheckResult"] = r
-		hasProblem := false
-		if !r.CollationEquals(r.DatabaseCollation, r.ExpectedCollation) {
-			ctx.Data["DatabaseCheckCollationMismatch"] = true
-			hasProblem = true
-		}
-		if !r.IsCollationCaseSensitive(r.DatabaseCollation) {
-			ctx.Data["DatabaseCheckCollationCaseInsensitive"] = true
-			hasProblem = true
-		}
-		ctx.Data["DatabaseCheckInconsistentCollationColumns"] = r.InconsistentCollationColumns
-		hasProblem = hasProblem || len(r.InconsistentCollationColumns) > 0
-
-		ctx.Data["DatabaseCheckHasProblems"] = hasProblem
 	}
 
 	elapsed, err := cache.Test()

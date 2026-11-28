@@ -204,15 +204,6 @@ func CompileToRegexp(pattern string, separators ...rune) (*regexp.Regexp, error)
 	return compiler.regexp, nil
 }
 
-func CompileWorkflow(pattern string) (Glob, error) {
-	return initGlobCompiler(&globCompiler{
-		regexpQuestion:     true,
-		regexpPlus:         true,
-		superWildcardRight: true,
-		supportNegative:    true,
-	}, pattern, []rune{'/'})
-}
-
 func MustCompile(pattern string, separators ...rune) Glob {
 	g, err := Compile(pattern, separators...)
 	if err != nil {

@@ -112,7 +112,7 @@
 				"DownloadArchiveLinkPrefix" $.DownloadArchiveLinkPrefix
 			)}}
 		{{end}}
-		{{if and (not $isTreePathRoot) (not .IsViewFile) (not .IsBlame)}}{{/* IsViewDirectory (not home), TODO: split the templates, avoid using "if" tricks */}}
+		{{if and (not $isTreePathRoot) (not .IsViewFile)}}{{/* IsViewDirectory (not home), TODO: split the templates, avoid using "if" tricks */}}
 			<a class="ui compact button" href="{{.RepoLink}}/commits/{{.RefTypeNameSubURL}}/{{.TreePath | PathEscapeSegments}}">
 				{{svg "octicon-history"}}{{ctx.Locale.Tr "repo.file_history"}}
 			</a>
@@ -121,8 +121,6 @@
 </div>
 {{if .IsViewFile}}
 	{{template "repo/view_file" .}}
-{{else if .IsBlame}}
-	{{template "repo/blame" .}}
 {{else}}{{/* IsViewDirectory */}}
 	{{template "repo/view_list" .}}
 	{{if and .ReadmeExist (or .RenderAsMarkup .IsPlainText)}}

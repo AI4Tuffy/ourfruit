@@ -9,7 +9,6 @@ import (
 )
 
 // ObjectFormatName is the git hash algorithm used by a repository.
-// swagger:enum ObjectFormatName
 type ObjectFormatName string
 
 const (
@@ -25,7 +24,6 @@ type Permission struct {
 }
 
 // InternalTracker represents settings for internal tracker
-// swagger:model
 type InternalTracker struct {
 	// Enable dependencies for issues and pull requests (Built-in issue tracker)
 	EnableIssueDependencies bool `json:"enable_issue_dependencies"`
@@ -34,7 +32,6 @@ type InternalTracker struct {
 }
 
 // ExternalTracker represents settings for external tracker
-// swagger:model
 type ExternalTracker struct {
 	// URL of external issue tracker.
 	ExternalTrackerURL string `json:"external_tracker_url"`
@@ -57,29 +54,27 @@ type Repository struct {
 	Private     bool   `json:"private"`
 	Fork        bool   `json:"fork"`
 	// the original repository if this repository is a fork, otherwise null
-	Parent              *Repository `json:"parent,omitempty"`
-	Mirror              bool        `json:"mirror"`
-	Size                int         `json:"size"`
-	HTMLURL             string      `json:"html_url"`
-	URL                 string      `json:"url"`
-	Link                string      `json:"link"`
-	SSHURL              string      `json:"ssh_url"`
-	CloneURL            string      `json:"clone_url"`
-	OriginalURL         string      `json:"original_url"`
-	Website             string      `json:"website"`
-	Stars               int         `json:"stars_count"`
-	Forks               int         `json:"forks_count"`
-	Watchers            int         `json:"watchers_count"`
-	BranchCount         int         `json:"branch_count"`
-	OpenIssues          int         `json:"open_issues_count"`
-	OpenPulls           int         `json:"open_pr_counter"`
-	Releases            int         `json:"release_counter"`
-	DefaultBranch       string      `json:"default_branch"`
-	DefaultTargetBranch string      `json:"default_target_branch,omitempty"`
-	Archived            bool        `json:"archived"`
-	// swagger:strfmt date-time
-	Created time.Time `json:"created_at"`
-	// swagger:strfmt date-time
+	Parent                        *Repository      `json:"parent,omitempty"`
+	Mirror                        bool             `json:"mirror"`
+	Size                          int              `json:"size"`
+	HTMLURL                       string           `json:"html_url"`
+	URL                           string           `json:"url"`
+	Link                          string           `json:"link"`
+	SSHURL                        string           `json:"ssh_url"`
+	CloneURL                      string           `json:"clone_url"`
+	OriginalURL                   string           `json:"original_url"`
+	Website                       string           `json:"website"`
+	Stars                         int              `json:"stars_count"`
+	Forks                         int              `json:"forks_count"`
+	Watchers                      int              `json:"watchers_count"`
+	BranchCount                   int              `json:"branch_count"`
+	OpenIssues                    int              `json:"open_issues_count"`
+	OpenPulls                     int              `json:"open_pr_counter"`
+	Releases                      int              `json:"release_counter"`
+	DefaultBranch                 string           `json:"default_branch"`
+	DefaultTargetBranch           string           `json:"default_target_branch,omitempty"`
+	Archived                      bool             `json:"archived"`
+	Created                       time.Time        `json:"created_at"`
 	Updated                       time.Time        `json:"updated_at"`
 	ArchivedAt                    time.Time        `json:"archived_at"`
 	Permissions                   *Permission      `json:"permissions,omitempty"`
@@ -113,17 +108,14 @@ type Repository struct {
 	MirrorInterval            string `json:"mirror_interval"`
 	// ObjectFormatName of the underlying git repository
 	ObjectFormatName ObjectFormatName `json:"object_format_name"`
-	// swagger:strfmt date-time
-	MirrorUpdated time.Time `json:"mirror_updated"`
-	// swagger:strfmt date-time
-	MirrorLastSyncAt time.Time     `json:"mirror_last_sync_at"`
-	RepoTransfer     *RepoTransfer `json:"repo_transfer,omitempty"`
-	Topics           []string      `json:"topics"`
-	Licenses         []string      `json:"licenses"`
+	MirrorUpdated    time.Time        `json:"mirror_updated"`
+	MirrorLastSyncAt time.Time        `json:"mirror_last_sync_at"`
+	RepoTransfer     *RepoTransfer    `json:"repo_transfer,omitempty"`
+	Topics           []string         `json:"topics"`
+	Licenses         []string         `json:"licenses"`
 }
 
 // CreateRepoOption options when creating repository
-// swagger:model
 type CreateRepoOption struct {
 	// Title of the initial manuscript. Defaults to the repository name.
 	PaperTitle string `json:"paper_title,omitempty" binding:"MaxSize(255)"`
@@ -156,7 +148,6 @@ type CreateRepoOption struct {
 }
 
 // EditRepoOption options when editing a repository's properties
-// swagger:model
 type EditRepoOption struct {
 	// name of the repository
 	// unique: true
@@ -230,7 +221,6 @@ type EditRepoOption struct {
 }
 
 // CreateBranchRepoOption options when creating a branch in a repository
-// swagger:model
 type CreateBranchRepoOption struct {
 	// Name of the branch to create
 	//
@@ -251,7 +241,6 @@ type CreateBranchRepoOption struct {
 }
 
 // RenameBranchRepoOption options when renaming a branch in a repository
-// swagger:model
 type RenameBranchRepoOption struct {
 	// New branch name
 	//
@@ -261,7 +250,6 @@ type RenameBranchRepoOption struct {
 }
 
 // UpdateBranchRepoOption options when updating a branch reference in a repository
-// swagger:model
 type UpdateBranchRepoOption struct {
 	// New commit SHA (or any ref) the branch should point to
 	//
@@ -276,7 +264,6 @@ type UpdateBranchRepoOption struct {
 }
 
 // TransferRepoOption options when transfer a repository's ownership
-// swagger:model
 type TransferRepoOption struct {
 	// required: true
 	NewOwner string `json:"new_owner"`
@@ -421,14 +408,7 @@ type NewIssuePinsAllowed struct {
 	PullRequests bool `json:"pull_requests"`
 }
 
-// UpdateRepoAvatarUserOption options when updating the repo avatar
-type UpdateRepoAvatarOption struct {
-	// image must be base64 encoded
-	Image string `json:"image" binding:"Required"`
-}
-
 // PaperSnapshot represents a manuscript and its materials at one Git commit.
-// swagger:model
 type PaperSnapshot struct {
 	Title         string          `json:"title"`
 	Authors       []string        `json:"authors"`
@@ -448,14 +428,12 @@ type PaperMaterial struct {
 }
 
 // PublishPaperRevisionOption selects the reviewed commit and describes the revision.
-// swagger:model
 type PublishPaperRevisionOption struct {
 	Commit string `json:"commit" binding:"Required"`
 	Title  string `json:"title" binding:"Required;MaxSize(255)"`
 }
 
 // PaperRevision identifies a published draft.
-// swagger:model
 type PaperRevision struct {
 	ID          int64     `json:"id"`
 	Version     string    `json:"version,omitempty"`
@@ -466,7 +444,6 @@ type PaperRevision struct {
 }
 
 // PaperValidationIssue describes one static check finding on a manuscript.
-// swagger:model
 type PaperValidationIssue struct {
 	Code     string `json:"code"`
 	Severity string `json:"severity"`
@@ -475,7 +452,6 @@ type PaperValidationIssue struct {
 }
 
 // PaperPullPreview contains rendered HTML and validation results for a pull request manuscript.
-// swagger:model
 type PaperPullPreview struct {
 	Valid        bool                   `json:"valid"`
 	Missing      bool                   `json:"missing"`
@@ -491,7 +467,6 @@ type PaperPullPreview struct {
 }
 
 // PaperCitation contains formatted APA and BibTeX citations for a paper revision or commit.
-// swagger:model
 type PaperCitation struct {
 	FileName string `json:"file_name"`
 	APA      string `json:"apa"`
@@ -502,7 +477,6 @@ type PaperCitation struct {
 }
 
 // PaperBuildStatus aggregates manuscript validation and PDF readiness for a commit or PR.
-// swagger:model
 type PaperBuildStatus struct {
 	Commit                string `json:"commit"`
 	PullIndex             int64  `json:"pull_index,omitempty"`

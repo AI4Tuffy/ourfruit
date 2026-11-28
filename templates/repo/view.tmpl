@@ -1,7 +1,7 @@
 {{template "base/head" .}}
-<main aria-label="{{.Title}}" class="page-content repository file list {{if .IsBlame}}blame{{end}}">
+<main aria-label="{{.Title}}" class="page-content repository file list">
 	{{template "repo/header" .}}
-	<div class="ui container {{if or .TreeNames .IsBlame}}fluid padded{{end}}">
+	<div class="ui container {{if .TreeNames}}fluid padded{{end}}">
 		{{template "base/alert" .}}
 
 		{{if .Repository.IsArchived}}

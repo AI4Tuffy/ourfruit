@@ -7,13 +7,11 @@ import (
 	"net/http"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/imagecaptcha"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/metrics"
 	"github.com/AI4Tuffy/ourfruit/modules/public"
 	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
 	"github.com/AI4Tuffy/ourfruit/modules/session"
@@ -29,11 +27,9 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/web/auth"
 	"github.com/AI4Tuffy/ourfruit/routers/web/devtest"
 	"github.com/AI4Tuffy/ourfruit/routers/web/explore"
-	"github.com/AI4Tuffy/ourfruit/routers/web/feed"
 	"github.com/AI4Tuffy/ourfruit/routers/web/healthcheck"
 	"github.com/AI4Tuffy/ourfruit/routers/web/misc"
 	"github.com/AI4Tuffy/ourfruit/routers/web/org"
-	org_setting "github.com/AI4Tuffy/ourfruit/routers/web/org/setting"
 	paper_router "github.com/AI4Tuffy/ourfruit/routers/web/paper"
 	"github.com/AI4Tuffy/ourfruit/routers/web/repo"
 	repo_setting "github.com/AI4Tuffy/ourfruit/routers/web/repo/setting"
@@ -48,7 +44,6 @@ import (
 	chi_middleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/klauspost/compress/gzhttp"
-	"github.com/prometheus/client_golang/prometheus"
 )
 
 var GzipMinSize = 1400 // min size to compress for the body size of response
@@ -268,25 +263,14 @@ func Routes() *web.Router {
 		routes.Methods("GET,HEAD", `/captcha`, append(mid, imagecaptcha.ServeImage)...)
 	}
 
-	if setting.Metrics.Enabled {
-		prometheus.MustRegister(metrics.NewCollector())
-		routes.Get("/metrics", append(mid, Metrics)...)
-	}
-
 	routes.Methods("GET,HEAD", "/robots.txt", append(mid, misc.RobotsTxt)...)
-	routes.Get("/ssh_info", misc.SSHInfo)
 	routes.Get("/api/healthz", healthcheck.Check)
 
-	mid = append(mid, common.MustInitSessioner(), context.Contexter(), common.AuditOrigin(audit_model.OriginUI))
+	mid = append(mid, common.MustInitSessioner(), context.Contexter())
 
 	// Get user from session if logged in.
 	webAuth := newWebAuthMiddleware()
 	mid = append(mid, webAuth.MiddlewareHandler)
-
-	if setting.API.EnableSwagger {
-		// Note: The route is here but no in API routes because it renders a web page
-		routes.Get("/api/swagger", append(mid, misc.Swagger)...) // Render V1 by default
-	}
 
 	mid = append(mid, goGet)
 	mid = append(mid, common.PageGlobalData)
@@ -326,14 +310,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		}
 	}
 
-	// webhooksEnabled requires webhooks to be enabled by admin.
-	webhooksEnabled := func(ctx *context.Context) {
-		if setting.DisableWebhooks {
-			ctx.HTTPError(http.StatusForbidden)
-			return
-		}
-	}
-
 	starsEnabled := func(ctx *context.Context) {
 		if setting.Repository.DisableStars {
 			ctx.HTTPError(http.StatusForbidden)
@@ -362,13 +338,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		}
 	}
 
-	feedEnabled := func(ctx *context.Context) {
-		if !setting.Other.EnableFeed {
-			ctx.HTTPError(http.StatusNotFound)
-			return
-		}
-	}
-
 	reqAnyRepoUnitAccess := func(unitType unit.Type, accessMode perm.AccessMode, ignoreGlobal bool) func(ctx *context.Context) {
 		return func(ctx *context.Context) {
 			// only check global disabled units when ignoreGlobal is false
@@ -383,17 +352,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 				}
 			}
 		}
-	}
-
-	addWebhookAddRoutes := func() {
-		m.Get("/{type}/new", repo_setting.WebhooksNew)
-		m.Post("/gitea/new", web.Bind[*forms.NewWebhookForm](), repo_setting.GiteaHooksNewPost)
-		m.Post("/gogs/new", web.Bind[*forms.NewGogshookForm](), repo_setting.GogsHooksNewPost)
-	}
-
-	addWebhookEditRoutes := func() {
-		m.Post("/gitea/{id}", web.Bind[*forms.NewWebhookForm](), repo_setting.GiteaHooksEditPost)
-		m.Post("/gogs/{id}", web.Bind[*forms.NewGogshookForm](), repo_setting.GogsHooksEditPost)
 	}
 
 	// FIXME: not all routes need go through same middleware.
@@ -425,12 +383,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Get("/users", explore.Users)
 		m.Get("/users/sitemap-{idx}.xml", sitemapEnabled, explore.Users)
 		m.Get("/organizations", explore.Organizations)
-		m.Get("/code", func(ctx *context.Context) {
-			if unit.TypeCode.UnitGlobalDisabled() {
-				ctx.NotFound()
-				return
-			}
-		}, explore.Code)
 		m.Get("/topics/search", explore.TopicSearch)
 	}, optExploreSignIn)
 
@@ -550,20 +502,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Get("/organization", user_setting.Organization)
 		m.Get("/repos", user_setting.Repos)
 
-		m.Group("/hooks", func() {
-			m.Get("", user_setting.Webhooks)
-			m.Post("/delete", user_setting.DeleteWebhook)
-			addWebhookAddRoutes()
-			m.Group("/{id}", func() {
-				m.Get("", repo_setting.WebHooksEdit)
-				m.Get("/history", repo_setting.WebhookHistory)
-				m.Post("/replay/{uuid}", repo_setting.ReplayWebhook)
-			})
-			addWebhookEditRoutes()
-		}, webhooksEnabled)
-
-		m.Get("/audit_logs", user_setting.ViewAuditLogs)
-
 		m.Group("/blocked_users", func() {
 			m.Get("", user_setting.BlockedUsers)
 			m.Post("", web.Bind[*forms.BlockUserForm](), user_setting.BlockedUsersPost)
@@ -610,11 +548,8 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		})
 
 		m.Group("/monitor", func() {
-			m.Get("/audit_logs", admin.ViewAuditLogs)
-			m.Get("/audit_logs/export", admin.ExportAuditLogs)
 			m.Get("/stats", admin.MonitorStats)
 			m.Get("/cron", admin.CronTasks)
-			m.Get("/perftrace", admin.PerfTrace)
 			m.Get("/stacktrace", admin.Stacktrace)
 			m.Post("/stacktrace/cancel/{pid}", admin.StacktraceCancel)
 			m.Get("/queue", admin.Queues)
@@ -667,21 +602,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Post("/delete", admin.DeleteRepo)
 		})
 
-		m.Group("/hooks", func() {
-			m.Get("", admin.DefaultOrSystemWebhooks)
-			m.Post("/delete", admin.DeleteDefaultOrSystemWebhook)
-			m.Group("/{id}", func() {
-				m.Get("", repo_setting.WebHooksEdit)
-				m.Get("/history", repo_setting.WebhookHistory)
-				m.Post("/replay/{uuid}", repo_setting.ReplayWebhook)
-			})
-			addWebhookEditRoutes()
-		}, webhooksEnabled)
-
-		m.Group("/{configType:default-hooks|system-hooks}", func() {
-			addWebhookAddRoutes()
-		})
-
 		m.Group("/auths", func() {
 			m.Get("", admin.Authentications)
 			m.Combo("/new").Get(admin.NewAuthSource).Post(web.Bind[*forms.AuthenticationForm](), admin.NewAuthSourcePost)
@@ -714,10 +634,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		// "UsernamePreRoute" is used to rewrite username with a suffix like "/username.png" to "/-/ownername.png/username"
 		m.Get("/-/ownername.png/{username}", user.AvatarByUsernameSize)
 		m.Get("/-/ownername.keys/{username}", user.ShowSSHKeys)
-		m.Get("/-/ownername.gpg/{username}", user.ShowGPGKeys)
-		// tokens only authenticate feeds, the other variants render data outside any token scope
-		m.Get("/-/ownername.rss/{username}", webAuth.AllowBasic, feed.ShowUserFeedRSS)
-		m.Get("/-/ownername.atom/{username}", webAuth.AllowBasic, feed.ShowUserFeedAtom)
 		m.Get("/{username}", user.OwnerProfile)
 	}, optSignIn, context.UserAssignmentWeb(), context.ReqContextUserVisibleToDoer())
 
@@ -725,7 +641,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 
 	reqRepoAdmin := context.RequireRepoAdmin()
 	reqRepoCodeWriter := context.RequireUnitWriter(unit.TypeCode)
-	reqRepoReleaseWriter := context.RequireUnitWriter(unit.TypeReleases)
 	reqRepoReleaseReader := context.RequireUnitReader(unit.TypeReleases)
 
 	// the legacy names "reqRepoXxx" should be renamed to the correct name "reqUnitXxx", these permissions are for units, not repos
@@ -818,18 +733,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 					})
 				}, oauth2Enabled)
 
-				m.Group("/hooks", func() {
-					m.Get("", org.Webhooks)
-					m.Post("/delete", org.DeleteWebhook)
-					addWebhookAddRoutes()
-					m.Group("/{id}", func() {
-						m.Get("", repo_setting.WebHooksEdit)
-						m.Get("/history", repo_setting.WebhookHistory)
-						m.Post("/replay/{uuid}", repo_setting.ReplayWebhook)
-					})
-					addWebhookEditRoutes()
-				}, webhooksEnabled)
-
 				m.Group("/labels", func() {
 					m.Get("", org.RetrieveLabels, org.Labels)
 					m.Post("/new", web.Bind[*forms.CreateLabelForm](), org.NewLabel)
@@ -837,8 +740,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 					m.Post("/delete", org.DeleteLabel)
 					m.Post("/initialize", web.Bind[*forms.InitializeLabelsForm](), org.InitializeLabels)
 				})
-
-				m.Get("/audit_logs", org_setting.ViewAuditLogs)
 
 				m.Post("/rename", web.Bind[*forms.RenameOrgForm](), org.SettingsRenamePost)
 				m.Post("/delete", org.SettingsDeleteOrgPost)
@@ -867,7 +768,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Get("/heatmap", context.ReqContextUserVisibleToDoer(), user.DashboardHeatmap)
 
 		m.Group("", func() {
-			m.Get("/code", user.CodeSearch)
 		}, reqAnyRepoUnitAccess(unit.TypeCode, perm.AccessModeRead, false), individualPermsChecker)
 	}, optSignIn, context.UserAssignmentWeb(), context.OrgAssignment(context.OrgAssignmentOptions{}))
 	// end "/{username}/-": code
@@ -923,19 +823,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 				Post(repo_setting.GitHooksEditPost)
 		}, context.GitHookService())
 
-		m.Group("/hooks", func() {
-			m.Get("", repo_setting.Webhooks)
-			m.Post("/delete", repo_setting.DeleteWebhook)
-			addWebhookAddRoutes()
-			m.Group("/{id}", func() {
-				m.Get("", repo_setting.WebHooksEdit)
-				m.Get("/history", repo_setting.WebhookHistory)
-				m.Post("/test", repo_setting.TestWebhook)
-				m.Post("/replay/{uuid}", repo_setting.ReplayWebhook)
-			})
-			addWebhookEditRoutes()
-		}, webhooksEnabled)
-
 		m.Group("/lfs", func() {
 			m.Get("/", repo_setting.LFSFiles)
 			m.Get("/show/{oid}", repo_setting.LFSFileGet)
@@ -949,7 +836,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 				m.Post("/{lid}/unlock", repo_setting.LFSUnlock)
 			})
 		})
-		m.Get("/audit_logs", repo_setting.ViewAuditLogs)
 	},
 		reqSignIn, context.RepoAssignment, reqRepoAdmin,
 		ctxDataSet(reqctx.ContextData{"PageIsRepoSettings": true, "LFSStartServer": setting.LFS.StartServer}),
@@ -1143,35 +1029,15 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	m.Group("/{username}/{reponame}", func() { // repo tags
 		m.Group("/tags", func() {
 			m.Get("", context.RepoRefByDefaultBranch() /* for the "commits" tab */, repo.TagsList)
-			m.Get(".rss", webAuth.AllowBasic, feedEnabled, repo.TagsListFeedRSS)
-			m.Get(".atom", webAuth.AllowBasic, feedEnabled, repo.TagsListFeedAtom)
 			m.Get("/list", repo.GetTagList)
-		}, ctxDataSet(reqctx.ContextData{"EnableFeed": setting.Other.EnableFeed}))
+		})
 		m.Post("/tags/delete", reqSignIn, reqRepoCodeWriter, context.RepoMustNotBeArchived(), repo.DeleteTag)
 	}, optSignIn, context.RepoAssignment, repo.MustBeNotEmpty, reqUnitCodeReader)
 	// end "/{username}/{reponame}": repo tags
 
 	m.Group("/{username}/{reponame}", func() { // repo releases
-		m.Group("/releases", func() {
-			m.Get("", repo.Releases)
-			m.Get(".rss", webAuth.AllowBasic, feedEnabled, repo.ReleasesFeedRSS)
-			m.Get(".atom", webAuth.AllowBasic, feedEnabled, repo.ReleasesFeedAtom)
-			m.Get("/tag/*", repo.SingleRelease)
-			m.Get("/latest", repo.LatestRelease)
-		}, ctxDataSet(reqctx.ContextData{"EnableFeed": setting.Other.EnableFeed}))
 		m.Get("/releases/attachments/{uuid}", webAuth.AllowBasic, webAuth.AllowOAuth2, repo.GetAttachment)
 		m.Get("/releases/download/{vTag}/{fileName}", webAuth.AllowBasic, webAuth.AllowOAuth2, repo.RedirectDownload)
-		m.Post("/releases/{id}/reactions/{action}", reqSignIn, context.RepoMustNotBeArchived(), repo.ChangeReleaseReaction)
-		m.Group("/releases", func() {
-			m.Get("/new", repo.NewRelease)
-			m.Post("/new", web.Bind[*forms.NewReleaseForm](), repo.NewReleasePost)
-			m.Get("/edit/*", repo.EditRelease)
-			m.Post("/edit/*", web.Bind[*forms.EditReleaseForm](), repo.EditReleasePost)
-			m.Post("/generate-notes", web.Bind[*forms.GenerateReleaseNotesForm](), repo.GenerateReleaseNotes)
-			m.Post("/delete", repo.DeleteRelease)
-			m.Post("/attachments", repo.UploadReleaseAttachment)
-			m.Post("/attachments/remove", repo.DeletePendingAttachment)
-		}, reqSignIn, context.RepoMustNotBeArchived(), reqRepoReleaseWriter)
 	}, optSignIn, context.RepoAssignment, repo.MustBeNotEmpty, reqRepoReleaseReader)
 	// end "/{username}/{reponame}": repo releases
 
@@ -1188,21 +1054,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		// activity has its own permission checks
 		m.Get("", repo.Activity)
 		m.Get("/{period}", repo.Activity)
-
-		m.Group("", func() {
-			m.Group("/contributors", func() {
-				m.Get("", repo.Contributors)
-				m.Get("/data", repo.ContributorsData)
-			})
-			m.Group("/code-frequency", func() {
-				m.Get("", repo.CodeFrequency)
-				m.Get("/data", repo.CodeFrequencyData)
-			})
-			m.Group("/recent-commits", func() {
-				m.Get("", repo.RecentCommits)
-				m.Get("/data", repo.CodeFrequencyData) // "recent-commits" also uses the same data as "code-frequency"
-			})
-		}, reqUnitCodeReader)
 	},
 		optSignIn, context.RepoAssignment, repo.MustBeNotEmpty,
 		context.RequireUnitReader(unit.TypeCode, unit.TypeIssues, unit.TypePullRequests, unit.TypeReleases),
@@ -1223,7 +1074,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 				m.Get("/{sha:[a-f0-9]{7,64}}", repo.SetEditorconfigIfExists, repo.SetDiffViewStyle, repo.SetWhitespaceBehavior, repo.SetShowOutdatedComments, repo.ViewPullFilesForSingleCommit)
 			})
 			m.Post("/merge", context.RepoMustNotBeArchived(), web.Bind[*forms.MergePullRequestForm](), repo.MergePullRequest)
-			m.Post("/cancel_auto_merge", reqSignIn, context.RepoMustNotBeArchived(), repo.CancelAutoMergePullRequest)
 			m.Post("/update", repo.UpdatePullRequest)
 			m.Post("/set_allow_maintainer_edit", web.Bind[*forms.UpdateAllowEditsForm](), repo.SetAllowEdits)
 			m.Post("/cleanup", context.RepoMustNotBeArchived(), repo.CleanUpPullRequest)
@@ -1272,13 +1122,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Get("/*", context.RepoRefByType(""), repo.SingleDownload) // "/*" route is deprecated, and kept for backward compatibility
 		}, webAuth.AllowBasic, webAuth.AllowOAuth2, repo.MustBeNotEmpty)
 
-		m.Group("/render", func() {
-			m.Get("/branch/*", context.RepoRefByType(git.RefTypeBranch), repo.RenderFile)
-			m.Get("/tag/*", context.RepoRefByType(git.RefTypeTag), repo.RenderFile)
-			m.Get("/commit/*", context.RepoRefByType(git.RefTypeCommit), repo.RenderFile)
-			m.Get("/blob/{sha}", repo.RenderFile)
-		}, repo.MustBeNotEmpty)
-
 		m.Group("/commits", func() {
 			m.Get("/branch/*", context.RepoRefByType(git.RefTypeBranch), repo.RefCommits)
 			m.Get("/tag/*", context.RepoRefByType(git.RefTypeTag), repo.RefCommits)
@@ -1286,25 +1129,15 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Get("/*", context.RepoRefByType(""), repo.RefCommits) // "/*" route is deprecated, and kept for backward compatibility
 		}, repo.MustBeNotEmpty)
 
-		m.Group("/blame", func() {
-			m.Get("/branch/*", context.RepoRefByType(git.RefTypeBranch), repo.RefBlame)
-			m.Get("/tag/*", context.RepoRefByType(git.RefTypeTag), repo.RefBlame)
-			m.Get("/commit/*", context.RepoRefByType(git.RefTypeCommit), repo.RefBlame)
-		}, repo.MustBeNotEmpty)
-
 		m.Get("/blob_excerpt/{sha}", repo.SetEditorconfigIfExists, repo.SetDiffViewStyle, repo.ExcerptBlob)
 
 		m.Group("", func() {
-			m.Get("/graph", repo.Graph)
 			m.Get("/commit/{sha:([a-f0-9]{7,64})$}", repo.SetEditorconfigIfExists, repo.SetDiffViewStyle, repo.SetWhitespaceBehavior, repo.Diff)
 			m.Get("/commit/{sha:([a-f0-9]{7,64})$}/load-branches-and-tags", repo.LoadBranchesAndTags)
 
 			// FIXME: this route `/cherry-pick/{sha}` doesn't seem useful or right, the new code always uses `/_cherrypick/` which could handle branch name correctly
 			m.Get("/cherry-pick/{sha:([a-f0-9]{7,64})$}", repo.SetEditorconfigIfExists, context.RepoRefByDefaultBranch(), repo.CherryPick)
 		}, repo.MustBeNotEmpty)
-
-		m.Get("/rss/branch/*", context.RepoRefByType(git.RefTypeBranch), webAuth.AllowBasic, feedEnabled, feed.RenderBranchFeedRSS)
-		m.Get("/atom/branch/*", context.RepoRefByType(git.RefTypeBranch), webAuth.AllowBasic, feedEnabled, feed.RenderBranchFeedAtom)
 
 		m.Group("/src", func() {
 			m.Get("", func(ctx *context.Context) { ctx.Redirect(ctx.Repo.RepoLink) }) // there is no "{owner}/{repo}/src" page, so redirect to "{owner}/{repo}" to avoid 404
@@ -1324,7 +1157,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	m.Group("/{username}/{reponame}", func() {
 		m.Get("/stars", starsEnabled, repo.Stars)
 		m.Get("/watchers", repo.Watchers)
-		m.Get("/search", reqUnitCodeReader, repo.Search)
 		m.Post("/action/{action:star|unstar}", reqSignIn, starsEnabled, repo.ActionStar)
 		m.Post("/action/{action:watch|participate|ignore}", reqSignIn, repo.ActionWatch)
 		m.Post("/action/watch/options", reqSignIn, repo.ActionWatchOptions)
@@ -1349,11 +1181,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Post("/purge-page", user.NotificationPurgePagePost)
 		m.Get("/new", user.NewAvailable)
 	}, reqSignIn)
-
-	if setting.API.EnableSwagger {
-		m.Get("/swagger.v1.json", SwaggerV1Json)
-		m.Get("/openapi3.v1.json", OpenAPI3Json)
-	}
 
 	if !setting.IsProd || setting.IsInE2eTesting() {
 		m.Group("/devtest", func() {

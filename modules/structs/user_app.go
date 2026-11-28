@@ -27,11 +27,9 @@ type AccessToken struct {
 }
 
 // AccessTokenList represents a list of API access token.
-// swagger:response AccessTokenList
 type AccessTokenList []*AccessToken
 
 // CreateAccessTokenOption options when create access token
-// swagger:model CreateAccessTokenOption
 type CreateAccessTokenOption struct {
 	// required: true
 	Name string `json:"name" binding:"Required"`
@@ -72,5 +70,4 @@ type OAuth2Application struct {
 }
 
 // OAuth2ApplicationList represents a list of OAuth2 applications.
-// swagger:response OAuth2ApplicationList
 type OAuth2ApplicationList []*OAuth2Application

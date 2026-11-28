@@ -12,7 +12,6 @@ import (
 	"sync/atomic"
 
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
-	"github.com/AI4Tuffy/ourfruit/modules/process"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
@@ -21,8 +20,8 @@ type CommitSignSettings struct {
 	Email string
 	Name  string
 
-	Format string // default to GPG
-	KeyID  string // GPG key id or SSH key file
+	Format string
+	KeyID  string // SSH key file
 
 	cachedPublicKeyContent atomic.Pointer[string]
 }
@@ -33,22 +32,13 @@ func (css *CommitSignSettings) PublicKeyContent(ctx context.Context) (string, er
 		return *cached, nil
 	}
 
-	if css.Format == SigningKeyFormatSSH {
-		content, err := os.ReadFile(css.KeyID)
-		if err != nil {
-			return "", fmt.Errorf("unable to read SSH public key file: %s, %w", css.KeyID, err)
-		}
-		s := string(content)
-		css.cachedPublicKeyContent.Store(&s)
-		return s, nil
-	}
-
-	content, stderr, err := process.CommandContext(ctx, "gpg", "-a", "--export", css.KeyID).OutputString()
+	content, err := os.ReadFile(css.KeyID)
 	if err != nil {
-		return "", fmt.Errorf("unable to get default signing key: %s, %s, %w", css.KeyID, stderr, err)
+		return "", fmt.Errorf("unable to read SSH public key file: %s, %w", css.KeyID, err)
 	}
-	css.cachedPublicKeyContent.Store(&content)
-	return content, nil
+	s := string(content)
+	css.cachedPublicKeyContent.Store(&s)
+	return s, nil
 }
 
 var GlobalCommitSignSettings = util.OnceValue[*CommitSignSettings]{
@@ -65,8 +55,9 @@ var GlobalCommitSignSettings = util.OnceValue[*CommitSignSettings]{
 		css.KeyID = strings.TrimSpace(signingKey)
 		css.Sign = css.Sign && css.KeyID != ""
 
-		format, _, _ := gitcmd.NewCommand("config", "--global", "--default", SigningKeyFormatOpenPGP, "--get", "gpg.format").RunStdString(ctx)
+		format, _, _ := gitcmd.NewCommand("config", "--global", "--default", "openpgp", "--get", "gpg.format").RunStdString(ctx)
 		css.Format = strings.TrimSpace(format)
+		css.Sign = css.Sign && css.Format == SigningKeyFormatSSH
 
 		defaultEmail, _, _ := gitcmd.NewCommand("config", "--global", "--get", "user.email").RunStdString(ctx)
 		css.Email = strings.TrimSpace(defaultEmail)

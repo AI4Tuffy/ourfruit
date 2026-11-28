@@ -8,8 +8,6 @@ package structs
 //   - "public":  visible to any signed-in user (still bounded by org visibility)
 //   - "limited": visible to any member of the parent organization
 //   - "private": visible only to team members and org owners
-//
-// swagger:enum TeamVisibility
 type TeamVisibility string
 
 const (

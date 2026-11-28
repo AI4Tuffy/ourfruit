@@ -18,7 +18,6 @@ import (
 
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
 	"github.com/AI4Tuffy/ourfruit/modules/git/internal" //nolint:depguard // only this file can use the internal type CmdArg, other files and packages should use AddXxx functions
-	"github.com/AI4Tuffy/ourfruit/modules/gtprof"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/process"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -434,20 +433,13 @@ func (c *Command) Start(ctx context.Context) (retErr error) {
 	desc := fmt.Sprintf("git.Run(by:%s, repo:%s): %s", c.callerInfo, logArgSanitize(c.gitDir), cmdLogString)
 	log.Debug("git.Command: %s", desc)
 
-	_, span := gtprof.GetTracer().Start(ctx, gtprof.TraceSpanGitRun)
-	span.SetAttributeString(gtprof.TraceAttrFuncCaller, c.callerInfo)
-	span.SetAttributeString(gtprof.TraceAttrGitCommand, cmdLogString)
-
 	var cmdCtxFinished func()
 	if c.cmdTimeout <= 0 {
 		c.cmdCtx, c.cmdCtxCancel, cmdCtxFinished = process.GetManager().AddContext(ctx, desc)
 	} else {
 		c.cmdCtx, c.cmdCtxCancel, cmdCtxFinished = process.GetManager().AddContextTimeout(ctx, c.cmdTimeout, desc)
 	}
-	c.cmdFinished = func() {
-		cmdCtxFinished()
-		span.End()
-	}
+	c.cmdFinished = cmdCtxFinished
 
 	c.cmdStartTime = time.Now()
 

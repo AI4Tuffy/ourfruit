@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	db_install "github.com/AI4Tuffy/ourfruit/models/db/install"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -31,7 +30,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 	"github.com/AI4Tuffy/ourfruit/routers/common"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	auth_service "github.com/AI4Tuffy/ourfruit/services/auth"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
@@ -79,7 +77,7 @@ func Install(ctx *context.Context) {
 
 	curDBType := string(setting.Database.Type)
 	if !slices.Contains(setting.SupportedDatabaseTypes, curDBType) {
-		curDBType = "mysql"
+		curDBType = "postgres"
 	}
 	ctx.Data["CurDbType"] = curDBType
 
@@ -472,8 +470,6 @@ func initAdminUser(ctx *context.Context, form *forms.InstallForm) bool {
 		}
 		return false
 	}
-
-	audit.RecordAs(ctx, adminUser, audit_model.UserCreate, adminUser)
 
 	nt, token, err := auth_service.CreateAuthTokenForUserID(ctx, adminUser.ID)
 	if err != nil {

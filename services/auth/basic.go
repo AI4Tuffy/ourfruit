@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/auth/httpauth"
@@ -16,7 +15,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 // Ensure the struct implements the interface.
@@ -172,7 +170,6 @@ func validateTOTP(req *http.Request, u *user_model.User) error {
 	if err != nil {
 		return err
 	} else if tfaResult != auth_model.TwoFactorResultValid {
-		audit.RecordAs(req.Context(), u, audit_model.UserAuthenticationFailTwoFactor, u)
 		log.Warn("Failed authentication attempt for %s from %s: invalid provided OTP", u.Name, req.RemoteAddr)
 		if tfaResult == auth_model.TwoFactorResultTooManyAttempts {
 			return ErrUserAuthMessage("too many failed OTP attempts, try again later")
@@ -180,14 +177,4 @@ func validateTOTP(req *http.Request, u *user_model.User) error {
 		return util.NewInvalidArgumentErrorf("invalid provided OTP")
 	}
 	return nil
-}
-
-func GetAccessScope(doer *user_model.User, store DataStore) auth_model.AccessTokenScope {
-	if scope, ok := user_model.GetDoerTokenScope(doer); ok {
-		return scope
-	}
-	if store.GetData()["LoginMethod"] == BasicMethodName {
-		return auth_model.AccessTokenScopeAll
-	}
-	return ""
 }

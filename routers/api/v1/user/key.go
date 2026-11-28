@@ -10,7 +10,6 @@ import (
 	"net/http"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -19,7 +18,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 )
@@ -100,87 +98,16 @@ func listPublicKeys(ctx *context.APIContext, user *user_model.User) {
 
 // ListMyPublicKeys list all of the authenticated user's public keys
 func ListMyPublicKeys(ctx *context.APIContext) {
-	// swagger:operation GET /user/keys user userCurrentListKeys
-	// ---
-	// summary: List the authenticated user's public keys
-	// parameters:
-	// - name: fingerprint
-	//   in: query
-	//   description: fingerprint of the key
-	//   type: string
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// produces:
-	// - application/json
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PublicKeyList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	listPublicKeys(ctx, ctx.Doer)
 }
 
 // ListPublicKeys list the given user's public keys
 func ListPublicKeys(ctx *context.APIContext) {
-	// swagger:operation GET /users/{username}/keys user userListKeys
-	// ---
-	// summary: List the given user's public keys
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user whose public keys are to be listed
-	//   type: string
-	//   required: true
-	// - name: fingerprint
-	//   in: query
-	//   description: fingerprint of the key
-	//   type: string
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PublicKeyList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	listPublicKeys(ctx, ctx.ContextUser)
 }
 
 // GetPublicKey get a public key
 func GetPublicKey(ctx *context.APIContext) {
-	// swagger:operation GET /user/keys/{id} user userCurrentGetKey
-	// ---
-	// summary: Get a public key
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of key to get
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PublicKey"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	key, err := asymkey_model.GetPublicKeyByID(ctx, ctx.PathParamInt64("id"))
 	if err != nil {
 		if asymkey_model.IsErrKeyNotExist(err) {
@@ -217,7 +144,6 @@ func CreateUserPublicKey(ctx *context.APIContext, form api.CreateKeyOption, uid 
 		handleAddKeyError(ctx, err)
 		return
 	}
-	audit.Record(ctx, audit_model.UserKeySSHAdd, audit.ScopeFromUserID(ctx, uid), "fingerprint", key.Fingerprint)
 	apiLink := composePublicKeysAPILink()
 	apiKey := convert.ToPublicKey(apiLink, key)
 	if ctx.Doer.IsAdmin || ctx.Doer.ID == key.OwnerID {
@@ -228,48 +154,12 @@ func CreateUserPublicKey(ctx *context.APIContext, form api.CreateKeyOption, uid 
 
 // CreatePublicKey create one public key for me
 func CreatePublicKey(ctx *context.APIContext) {
-	// swagger:operation POST /user/keys user userCurrentPostKey
-	// ---
-	// summary: Create a public key
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateKeyOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/PublicKey"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.CreateKeyOption](ctx)
 	CreateUserPublicKey(ctx, *form, ctx.Doer.ID)
 }
 
 // DeletePublicKey delete one public key
 func DeletePublicKey(ctx *context.APIContext) {
-	// swagger:operation DELETE /user/keys/{id} user userCurrentDeleteKey
-	// ---
-	// summary: Delete a public key
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of key to delete
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if user_model.IsFeatureDisabledWithLoginType(ctx.Doer, setting.UserFeatureManageSSHKeys) {
 		ctx.APIErrorNotFound("ssh keys setting is not allowed to be changed")
 		return

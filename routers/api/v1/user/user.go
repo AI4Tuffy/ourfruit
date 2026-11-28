@@ -7,52 +7,14 @@ package user
 import (
 	"net/http"
 
-	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
-	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
 )
 
 // Search search users
 func Search(ctx *context.APIContext) {
-	// swagger:operation GET /users/search user userSearch
-	// ---
-	// summary: Search for users
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: q
-	//   in: query
-	//   description: keyword
-	//   type: string
-	// - name: uid
-	//   in: query
-	//   description: ID of the user to search for
-	//   type: integer
-	//   format: int64
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     description: "SearchResults of a successful search"
-	//     schema:
-	//       type: object
-	//       properties:
-	//         ok:
-	//           type: boolean
-	//         data:
-	//           type: array
-	//           items:
-	//             "$ref": "#/definitions/User"
-
 	listOptions := utils.GetListOptions(ctx)
 
 	uid := ctx.FormInt64("uid")
@@ -95,23 +57,6 @@ func Search(ctx *context.APIContext) {
 
 // GetInfo get user's information
 func GetInfo(ctx *context.APIContext) {
-	// swagger:operation GET /users/{username} user userGet
-	// ---
-	// summary: Get a user
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user whose data is to be listed
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/User"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if !user_model.IsUserVisibleToViewer(ctx, ctx.ContextUser, ctx.Doer) {
 		// fake ErrUserNotExist error message to not leak information about existence
 		ctx.APIErrorNotFound()
@@ -122,98 +67,5 @@ func GetInfo(ctx *context.APIContext) {
 
 // GetAuthenticatedUser get current user's information
 func GetAuthenticatedUser(ctx *context.APIContext) {
-	// swagger:operation GET /user user userGetCurrent
-	// ---
-	// summary: Get the authenticated user
-	// produces:
-	// - application/json
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/User"
-
 	ctx.JSON(http.StatusOK, convert.ToUser(ctx, ctx.Doer, ctx.Doer))
-}
-
-// GetUserHeatmapData is the handler to get a users heatmap
-func GetUserHeatmapData(ctx *context.APIContext) {
-	// swagger:operation GET /users/{username}/heatmap user userGetHeatmapData
-	// ---
-	// summary: Get a user's heatmap
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user whose heatmap is to be obtained
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/UserHeatmapData"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	heatmap, err := activities_model.GetUserHeatmapDataByUser(ctx, ctx.ContextUser, ctx.Doer)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	ctx.JSON(http.StatusOK, heatmap)
-}
-
-func ListUserActivityFeeds(ctx *context.APIContext) {
-	// swagger:operation GET /users/{username}/activities/feeds user userListActivityFeeds
-	// ---
-	// summary: List a user's activity feeds
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user whose activity feeds are to be listed
-	//   type: string
-	//   required: true
-	// - name: only-performed-by
-	//   in: query
-	//   description: if true, only show actions performed by the requested user
-	//   type: boolean
-	// - name: date
-	//   in: query
-	//   description: the date of the activities to be found
-	//   type: string
-	//   format: date
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ActivityFeedsList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	includePrivate := ctx.IsSigned && (ctx.Doer.IsAdmin || ctx.Doer.ID == ctx.ContextUser.ID)
-	listOptions := utils.GetListOptions(ctx)
-
-	opts := activities_model.GetFeedsOptions{
-		RequestedUser:   ctx.ContextUser,
-		Actor:           ctx.Doer,
-		IncludePrivate:  includePrivate,
-		OnlyPerformedBy: ctx.FormBool("only-performed-by"),
-		Date:            ctx.FormString("date"),
-		ListOptions:     listOptions,
-	}
-
-	feeds, count, err := feed_service.GetFeeds(ctx, opts)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	ctx.SetTotalCountHeader(count)
-
-	ctx.JSON(http.StatusOK, convert.ToActivities(ctx, feeds, ctx.Doer))
 }

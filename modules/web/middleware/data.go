@@ -14,8 +14,6 @@ import (
 
 const (
 	ContextDataKeySignedUser = "SignedUser"
-	// ContextDataKeyImpersonator holds the admin acting as the signed-in user, if any.
-	ContextDataKeyImpersonator = "Impersonator"
 )
 
 func GetContextData(c context.Context) reqctx.ContextData {
@@ -35,7 +33,6 @@ func CommonTemplateContextData() reqctx.ContextData {
 		"ShowFooterVersion":             setting.Other.ShowFooterVersion,
 		"DisableDownloadSourceArchives": setting.Repository.DisableDownloadSourceArchives,
 
-		"EnableSwagger": setting.API.EnableSwagger,
 		"PageStartTime": time.Now(),
 
 		"RunModeIsProd": setting.IsProd,

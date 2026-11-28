@@ -17,7 +17,7 @@ import (
 func TestDoerNeedTwoFactorAuth(t *testing.T) {
 	defer test.MockVariableValue(&setting.TwoFactorAuthEnforced, true)()
 
-	for _, doer := range []*user_model.User{nil, user_model.NewCliUser()} {
+	for _, doer := range []*user_model.User{nil, user_model.NewGhostUser()} {
 		need, err := doerNeedTwoFactorAuth(t.Context(), doer)
 		require.NoError(t, err)
 		assert.False(t, need)

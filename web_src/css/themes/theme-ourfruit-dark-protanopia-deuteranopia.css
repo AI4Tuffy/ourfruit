@@ -1,8 +1,0 @@
-@import "./shared/ourfruit-common.css";
-@import "./shared/ourfruit-dark-protanopia-deuteranopia.css";
-
-gitea-theme-meta-info {
-  --theme-display-name: "Graphite Dark";
-  --theme-colorblind-type: "red-green";
-  --theme-color-scheme: "dark";
-}

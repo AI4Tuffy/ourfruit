@@ -12,7 +12,6 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/container"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
@@ -187,14 +186,6 @@ func GetBranches(ctx context.Context, repoID int64, branchNames []string, includ
 		sess.And("is_deleted=?", false)
 	}
 	return branches, sess.Find(&branches)
-}
-
-func BranchesToNamesSet(branches []*Branch) container.Set[string] {
-	names := make(container.Set[string], len(branches))
-	for _, branch := range branches {
-		names.Add(branch.Name)
-	}
-	return names
 }
 
 func AddBranches(ctx context.Context, branches []*Branch) error {

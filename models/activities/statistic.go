@@ -15,9 +15,7 @@ import (
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/models/webhook"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
@@ -29,27 +27,12 @@ type Statistic struct {
 		Repo, Watch, Star, Access,
 		Issue, IssueClosed, IssueOpen,
 		Comment, Oauth, Follow,
-		Mirror, Release, AuthSource, Webhook,
-		Milestone, Label, HookTask,
+		Mirror, Release, AuthSource,
+		Milestone, Label,
 		Team, UpdateTask, Project,
 		ProjectColumn, Attachment,
 		Branches, Tags, CommitStatus int64
-		IssueByLabel      []IssueByLabelCount
-		IssueByRepository []IssueByRepositoryCount
 	}
-}
-
-// IssueByLabelCount contains the number of issue group by label
-type IssueByLabelCount struct {
-	Count int64
-	Label string
-}
-
-// IssueByRepositoryCount contains the number of issue group by repository
-type IssueByRepositoryCount struct {
-	Count      int64
-	OwnerName  string
-	Repository string
 }
 
 // GetStatistic returns the database statistics
@@ -83,26 +66,6 @@ func GetStatistic(ctx context.Context) (stats Statistic) {
 		IsClosed bool
 	}
 
-	if setting.Metrics.EnabledIssueByLabel {
-		stats.Counter.IssueByLabel = []IssueByLabelCount{}
-
-		_ = e.Select("COUNT(*) AS count, l.name AS label").
-			Join("LEFT", "label l", "l.id=il.label_id").
-			Table("issue_label il").
-			GroupBy("l.name").
-			Find(&stats.Counter.IssueByLabel)
-	}
-
-	if setting.Metrics.EnabledIssueByRepository {
-		stats.Counter.IssueByRepository = []IssueByRepositoryCount{}
-
-		_ = e.Select("COUNT(*) AS count, r.owner_name, r.name AS repository").
-			Join("LEFT", "repository r", "r.id=i.repo_id").
-			Table("issue i").
-			GroupBy("r.owner_name, r.name").
-			Find(&stats.Counter.IssueByRepository)
-	}
-
 	var issueCounts []IssueCount
 
 	_ = e.Select("COUNT(*) AS count, is_closed").Table("issue").GroupBy("is_closed").Find(&issueCounts)
@@ -121,9 +84,7 @@ func GetStatistic(ctx context.Context) (stats Statistic) {
 	stats.Counter.Follow, _ = e.Count(new(user_model.Follow))
 	stats.Counter.Release, _ = e.Count(new(repo_model.Release))
 	stats.Counter.AuthSource, _ = db.Count[auth.Source](ctx, auth.FindSourcesOptions{})
-	stats.Counter.Webhook, _ = e.Count(new(webhook.Webhook))
 	stats.Counter.Label, _ = e.Count(new(issues_model.Label))
-	stats.Counter.HookTask, _ = e.Count(new(webhook.HookTask))
 	stats.Counter.Team, _ = e.Count(new(organization.Team))
 	stats.Counter.Attachment, _ = e.Count(new(repo_model.Attachment))
 	return stats

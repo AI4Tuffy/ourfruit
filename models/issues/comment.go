@@ -193,14 +193,6 @@ func (t CommentType) HasAttachmentSupport() bool {
 	return false
 }
 
-func (t CommentType) HasMailReplySupport() bool {
-	switch t {
-	case CommentTypeComment, CommentTypeCode, CommentTypeReview, CommentTypeDismissReview, CommentTypeReopen, CommentTypeClose, CommentTypeMergePull, CommentTypeAssignees:
-		return true
-	}
-	return false
-}
-
 func (t CommentType) CountedAsConversation() bool {
 	return slices.Contains(ConversationCountedCommentType(), t)
 }
@@ -1158,30 +1150,6 @@ func UpdateCommentsMigrationsByType(ctx context.Context, tp structs.GitServiceTy
 			"original_author_id": 0,
 		})
 	return err
-}
-
-// CreateAutoMergeComment is a internal function, only use it for CommentTypePRScheduledToAutoMerge and CommentTypePRUnScheduledToAutoMerge CommentTypes
-func CreateAutoMergeComment(ctx context.Context, typ CommentType, pr *PullRequest, doer *user_model.User, content string) (comment *Comment, err error) {
-	if typ != CommentTypePRScheduledToAutoMerge && typ != CommentTypePRUnScheduledToAutoMerge {
-		return nil, fmt.Errorf("comment type %d cannot be used to create an auto merge comment", typ)
-	}
-	if err = pr.LoadIssue(ctx); err != nil {
-		return nil, err
-	}
-
-	if err = pr.LoadBaseRepo(ctx); err != nil {
-		return nil, err
-	}
-
-	comment, err = CreateComment(ctx, &CreateCommentOptions{
-		Type:  typ,
-		Doer:  doer,
-		Repo:  pr.BaseRepo,
-		Issue: pr.Issue,
-
-		Content: content,
-	})
-	return comment, err
 }
 
 // RemapExternalUser ExternalUserRemappable interface

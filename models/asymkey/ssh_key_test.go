@@ -427,6 +427,7 @@ func runErr(t *testing.T, stdin []byte, args ...string) {
 }
 
 func TestPublicKeysAreExternallyManaged(t *testing.T) {
+	require.NoError(t, unittest.PrepareTestDatabase())
 	key1 := unittest.AssertExistsAndLoadBean(t, &PublicKey{ID: 1})
 	externals, err := PublicKeysAreExternallyManaged(t.Context(), []*PublicKey{key1})
 	assert.NoError(t, err)

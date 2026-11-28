@@ -91,15 +91,6 @@ func MergePullRequest(ctx context.Context, doer *user_model.User, pr *issues_mod
 	}
 }
 
-// AutoMergePullRequest notifies merge pull request to notifiers
-func AutoMergePullRequest(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.AutoMergePullRequest(ctx, doer, pr)
-	}
-}
-
 // NewPullRequest notifies new pull request to notifiers
 func NewPullRequest(ctx context.Context, pr *issues_model.PullRequest, mentions []*user_model.User) {
 	defer recoverPanic()
@@ -309,15 +300,6 @@ func CreateRepository(ctx context.Context, doer, u *user_model.User, repo *repo_
 	}
 }
 
-// MigrateRepository notifies create repository to notifiers
-func MigrateRepository(ctx context.Context, doer, u *user_model.User, repo *repo_model.Repository) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.MigrateRepository(ctx, doer, u, repo)
-	}
-}
-
 // TransferRepository notifies create repository to notifiers
 func TransferRepository(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, oldOwner *user_model.User) {
 	defer recoverPanic()
@@ -369,33 +351,6 @@ func DeleteRef(ctx context.Context, pusher *user_model.User, repo *repo_model.Re
 
 	for _, notifier := range notifiers {
 		notifier.DeleteRef(ctx, pusher, repo, refFullName)
-	}
-}
-
-// SyncPushCommits notifies commits pushed to notifiers
-func SyncPushCommits(ctx context.Context, pusher *user_model.User, repo *repo_model.Repository, opts *repository.PushUpdateOptions, commits *repository.PushCommits) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.SyncPushCommits(ctx, pusher, repo, opts, commits)
-	}
-}
-
-// SyncCreateRef notifies branch or tag creation to notifiers
-func SyncCreateRef(ctx context.Context, pusher *user_model.User, repo *repo_model.Repository, refFullName git.RefName, refID string) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.SyncCreateRef(ctx, pusher, repo, refFullName, refID)
-	}
-}
-
-// SyncDeleteRef notifies branch or tag deletion to notifiers
-func SyncDeleteRef(ctx context.Context, pusher *user_model.User, repo *repo_model.Repository, refFullName git.RefName) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.SyncDeleteRef(ctx, pusher, repo, refFullName)
 	}
 }
 

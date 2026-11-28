@@ -12,5 +12,6 @@
 ## 已有记录
 
 - [ADR 0001：仓库裁剪、构件隔离与 paper 领域收口](0001-repository-simplification-and-paper-domain.md) — `已采纳`
+- [ADR 0002：极限瘦身与核心能力边界](0002-aggressive-slimming-and-core-boundaries.md) — `已采纳`
 
 新建决策请从 [ADR 模板](template.md) 开始，完成后运行 `make docs-index`。

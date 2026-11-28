@@ -7,26 +7,16 @@ import (
 	"errors"
 	"net/http"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/auth/httpauth"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 // GetCurrentToken returns metadata about the currently authenticated token.
 func GetCurrentToken(ctx *context.APIContext) {
-	// swagger:operation GET /token miscellaneous getCurrentToken
-	// ---
-	// summary: Get the currently authenticated token
-	// produces:
-	// - application/json
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/CurrentAccessToken"
 	accessToken, err := getToken(ctx)
 	if err != nil {
 		ctx.APIErrorAuto(err)
@@ -55,14 +45,6 @@ func GetCurrentToken(ctx *context.APIContext) {
 
 // DeleteCurrentToken deletes the currently authenticated token.
 func DeleteCurrentToken(ctx *context.APIContext) {
-	// swagger:operation DELETE /token miscellaneous deleteCurrentToken
-	// ---
-	// summary: Delete the currently authenticated token
-	// produces:
-	// - application/json
-	// responses:
-	//   "204":
-	//     description: token deleted
 	accessToken, err := getToken(ctx)
 	if err != nil {
 		ctx.APIErrorAuto(err)
@@ -74,9 +56,6 @@ func DeleteCurrentToken(ctx *context.APIContext) {
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.APIErrorAuto(err)
 		return
-	}
-	if err == nil {
-		audit.Record(ctx, audit_model.UserAccessTokenRemove, audit.ScopeFromUserID(ctx, accessToken.UID), "token", accessToken.Name)
 	}
 	ctx.Status(http.StatusNoContent)
 }

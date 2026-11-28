@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
@@ -28,7 +27,6 @@ import (
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context/upload"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
@@ -38,12 +36,6 @@ var ErrPaperRevisionImmutable = util.ErrorWrapTranslatable(util.ErrPermissionDen
 // ErrInvalidTagName represents a "InvalidTagName" kind of error.
 type ErrInvalidTagName struct {
 	TagName string
-}
-
-// IsErrInvalidTagName checks if an error is a ErrInvalidTagName.
-func IsErrInvalidTagName(err error) bool {
-	_, ok := err.(ErrInvalidTagName)
-	return ok
 }
 
 func (err ErrInvalidTagName) Error() string {
@@ -402,7 +394,6 @@ func DeleteReleaseByID(ctx context.Context, repo *repo_model.Repository, rel *re
 	if paper_model.IsPaperRevision(rel) || (delTag && paper_model.IsPaperRevisionTag(rel.TagName)) {
 		return ErrPaperRevisionImmutable
 	}
-	isRelease := !rel.IsTag
 	if delTag {
 		protectedTags, err := git_model.GetProtectedTags(ctx, rel.RepoID)
 		if err != nil {
@@ -470,9 +461,6 @@ func DeleteReleaseByID(ctx context.Context, repo *repo_model.Repository, rel *re
 		}
 	}
 
-	if isRelease {
-		audit.RecordAs(ctx, doer, audit_model.RepositoryReleaseRemove, repo, "release", rel.TagName)
-	}
 	if !rel.IsDraft {
 		notify_service.DeleteRelease(ctx, doer, rel)
 	}

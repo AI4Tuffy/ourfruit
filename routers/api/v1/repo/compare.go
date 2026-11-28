@@ -16,52 +16,6 @@ import (
 
 // CompareDiff compare two branches or commits
 func CompareDiff(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/compare/{basehead} repository repoCompareDiff
-	// ---
-	// summary: Get commit comparison information
-	// description: |
-	//   By default returns JSON commit comparison information. The raw diff or patch can be
-	//   requested with the `output` query parameter set to `diff` or `patch` respectively.
-	// produces:
-	// - application/json
-	// - text/plain
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: basehead
-	//   in: path
-	//   description: compare two refs as `base...head` (or `base..head`); refs may be branches, tags, full or short SHAs (including branch names that contain slashes), optionally with a `^` or `~N` revision suffix.
-	//   type: string
-	//   required: true
-	// - name: output
-	//   in: query
-	//   description: return the raw comparison as `diff` or `patch` instead of JSON
-	//   type: string
-	//   enum:
-	//   - diff
-	//   - patch
-	// - name: verification
-	//   in: query
-	//   description: include verification for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// - name: files
-	//   in: query
-	//   description: include a list of affected files for every commit (disable for speedup, default 'true')
-	//   type: boolean
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Compare"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if ctx.Repo.GitRepo == nil {
 		var err error
 		ctx.Repo.GitRepo, err = git.RepositoryFromRequestContextOrOpen(ctx, ctx.Repo.Repository)

@@ -419,29 +419,6 @@
 					<button type="submit" class="ui button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
 				</div>
 			</form>
-
-			{{if .IsRepoIndexerEnabled}}
-			<div class="divider"></div>
-			<form class="ui form" method="post">
-				<input type="hidden" name="action" value="admin_index">
-					<h4 class="ui header">{{ctx.Locale.Tr "repo.settings.admin_code_indexer"}}</h4>
-					<div class="inline fields">
-						<label>{{ctx.Locale.Tr "repo.settings.admin_indexer_commit_sha"}}</label>
-						<span class="field">
-							{{if .CodeIndexerStatus}}
-								<a rel="nofollow" class="ui sha label" href="{{.RepoLink}}/commit/{{.CodeIndexerStatus.CommitSha}}">
-									{{ShortSha .CodeIndexerStatus.CommitSha}}
-								</a>
-							{{else}}
-									<span>{{ctx.Locale.Tr "repo.settings.admin_indexer_unindexed"}}</span>
-							{{end}}
-						</span>
-						<div class="field">
-							<button type="submit" class="ui button" name="request_reindex_type" value="code">{{ctx.Locale.Tr "repo.settings.reindex_button"}}</button>
-						</div>
-					</div>
-			</form>
-			{{end}}
 		</div>
 		{{end}}
 

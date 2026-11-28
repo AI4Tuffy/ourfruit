@@ -44,11 +44,12 @@ func loadCacheFrom(rootCfg ConfigProvider) {
 		log.Fatal("Failed to map Cache settings: %v", err)
 	}
 
-	CacheService.Adapter = sec.Key("ADAPTER").In("memory", []string{"memory", "redis", "memcache", "twoqueue"})
+	if sec.Key("ADAPTER").String() == "memcache" {
+		LogStartupProblem(1, log.WARN, "[cache] ADAPTER memcache is no longer supported, falling back to memory")
+	}
+	CacheService.Adapter = sec.Key("ADAPTER").In("memory", []string{"memory", "redis", "twoqueue"})
 	switch CacheService.Adapter {
 	case "memory":
-	case "memcache":
-		CacheService.Conn = sec.Key("HOST").String()
 	case "redis":
 		CacheService.Conn = sec.Key("HOST").MustString(Redis.ConnStr)
 	case "twoqueue":

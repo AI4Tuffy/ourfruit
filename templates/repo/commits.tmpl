@@ -16,10 +16,6 @@
 					"RefLinkTemplate" "{RepoLink}/commits/{RefType}/{RefShortName}/{TreePath}"
 					"AllowCreateNewRef" .CanCreateBranch
 				-}}
-				<a href="{{.RepoLink}}/graph" class="ui basic small compact button">
-					{{svg "octicon-git-branch"}}
-					{{ctx.Locale.Tr "repo.commit_graph"}}
-				</a>
 			</div>
 		</div>
 		{{template "repo/commits_table" .}}

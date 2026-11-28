@@ -18,17 +18,12 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/sitemap"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
-	"github.com/AI4Tuffy/ourfruit/routers/web/feed"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
 const tplHome templates.TplName = "home"
 
 func Home(ctx *context.Context) {
-	if _, feedType := feed.GetFeedType(ctx.Req.URL.Path, ctx.Req); feedType != "" {
-		ctx.Resp.WriteHeader(http.StatusUnsupportedMediaType)
-		return
-	}
 	if !ctx.IsSigned {
 		if setting.LandingPageURL != setting.LandingPageHome {
 			ctx.Redirect(setting.AppSubURL + string(setting.LandingPageURL))

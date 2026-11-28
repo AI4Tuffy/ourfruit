@@ -61,12 +61,9 @@ type PullRequest struct {
 
 	// Whether the pull request can be merged
 	Mergeable bool `json:"mergeable"`
-	// The scheduled auto merge, null if the pull request is not scheduled to auto merge
-	AutoMerge *PullRequestAutoMerge `json:"auto_merge"`
 	// Whether the pull request has been merged
-	HasMerged bool `json:"merged"`
-	// swagger:strfmt date-time
-	Merged *time.Time `json:"merged_at"`
+	HasMerged bool       `json:"merged"`
+	Merged    *time.Time `json:"merged_at"`
 	// The SHA of the merge commit
 	MergedCommitID *string `json:"merge_commit_sha"`
 	// The user who merged the pull request
@@ -81,32 +78,16 @@ type PullRequest struct {
 	// The merge base commit SHA
 	MergeBase string `json:"merge_base"`
 
-	// swagger:strfmt date-time
 	Deadline *time.Time `json:"due_date"`
 
-	// swagger:strfmt date-time
 	Created *time.Time `json:"created_at"`
-	// swagger:strfmt date-time
 	Updated *time.Time `json:"updated_at"`
-	// swagger:strfmt date-time
-	Closed *time.Time `json:"closed_at"`
+	Closed  *time.Time `json:"closed_at"`
 
 	// The pin order for the pull request
 	PinOrder int `json:"pin_order"`
 	// The version of the pull request content for optimistic locking
 	ContentVersion int `json:"content_version"`
-}
-
-// PullRequestAutoMerge represents a pull request scheduled to auto merge when all checks succeed
-type PullRequestAutoMerge struct {
-	// The user who scheduled the auto merge
-	EnabledBy *User `json:"enabled_by"`
-	// The merge method that will be used, eg: "merge", "rebase", "rebase-merge", "squash", "fast-forward-only"
-	MergeMethod string `json:"merge_method"`
-	// The title of the resulting merge commit
-	CommitTitle string `json:"commit_title"`
-	// The message of the resulting merge commit
-	CommitMessage string `json:"commit_message"`
 }
 
 // PRBranchInfo information about a branch
@@ -147,8 +128,7 @@ type CreatePullRequestOption struct {
 	// The list of assignee usernames
 	Assignees []string `json:"assignees"`
 	// The list of label IDs to assign to the pull request
-	Labels []int64 `json:"labels"`
-	// swagger:strfmt date-time
+	Labels   []int64                  `json:"labels"`
 	Deadline optional.Option[*string] `json:"due_date,omitzero"`
 	// The list of reviewer usernames
 	Reviewers []string `json:"reviewers"`
@@ -175,7 +155,6 @@ type EditPullRequestOption struct {
 	// The new state for the pull request
 	State *string `json:"state"`
 	// Deadline is the updated due date for the pull request, use null or empty string to remove the deadline
-	// swagger:strfmt date-time
 	Deadline optional.Option[*string] `json:"due_date,omitzero"`
 	// Whether to remove the current deadline
 	RemoveDeadline *bool `json:"unset_due_date"`

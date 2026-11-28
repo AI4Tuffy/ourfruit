@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
@@ -18,7 +17,6 @@ import (
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
@@ -27,42 +25,6 @@ import (
 
 // ListPullReviews lists all reviews of a pull request
 func ListPullReviews(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/reviews repository repoListPullReviews
-	// ---
-	// summary: List all reviews for a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullReviewList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("index"))
 	if err != nil {
 		ctx.APIErrorAuto(err)
@@ -108,40 +70,6 @@ func ListPullReviews(ctx *context.APIContext) {
 
 // GetPullReview gets a specific review of a pull request
 func GetPullReview(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/reviews/{id} repository repoGetPullReview
-	// ---
-	// summary: Get a specific review for a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the review
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullReview"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	review, _, statusSet := prepareSingleReview(ctx)
 	if statusSet {
 		return
@@ -158,40 +86,6 @@ func GetPullReview(ctx *context.APIContext) {
 
 // GetPullReviewComments lists all comments of a pull request review
 func GetPullReviewComments(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/pulls/{index}/reviews/{id}/comments repository repoGetPullReviewComments
-	// ---
-	// summary: Get a specific review for a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the review
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullReviewCommentList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	review, _, statusSet := prepareSingleReview(ctx)
 	if statusSet {
 		return
@@ -209,47 +103,6 @@ func GetPullReviewComments(ctx *context.APIContext) {
 // CreatePullReviewCommentReply replies to a pull request review comment.
 // The URL mirrors GitHub's endpoint, {index} is verified against the parent comment's pull request.
 func CreatePullReviewCommentReply(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/comments/{id}/replies repository repoCreatePullReviewCommentReply
-	// ---
-	// summary: Reply to a pull request review comment
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the review comment to reply to
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/CreatePullReviewCommentReplyOptions"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/PullReviewComment"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	opts := web.GetForm[*api.CreatePullReviewCommentReplyOptions](ctx)
 
 	parent := getPullReviewCommentToResolve(ctx)
@@ -289,65 +142,11 @@ func CreatePullReviewCommentReply(ctx *context.APIContext) {
 
 // ResolvePullReviewComment resolves a review comment in a pull request
 func ResolvePullReviewComment(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/comments/{id}/resolve repository repoResolvePullReviewComment
-	// ---
-	// summary: Resolve a pull request review comment
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the review comment
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
 	updatePullReviewCommentResolve(ctx, true)
 }
 
 // UnresolvePullReviewComment unresolves a review comment in a pull request
 func UnresolvePullReviewComment(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/comments/{id}/unresolve repository repoUnresolvePullReviewComment
-	// ---
-	// summary: Unresolve a pull request review comment
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the review comment
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
 	updatePullReviewCommentResolve(ctx, false)
 }
 
@@ -397,41 +196,7 @@ func getPullReviewCommentToResolve(ctx *context.APIContext) *issues_model.Commen
 
 // DeletePullReview delete a specific review from a pull request
 func DeletePullReview(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/pulls/{index}/reviews/{id} repository repoDeletePullReview
-	// ---
-	// summary: Delete a specific review from a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the review
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	review, pr, statusSet := prepareSingleReview(ctx)
+	review, _, statusSet := prepareSingleReview(ctx)
 	if statusSet {
 		return
 	}
@@ -449,46 +214,12 @@ func DeletePullReview(ctx *context.APIContext) {
 		ctx.APIErrorInternal(fmt.Errorf("can not delete ReviewID: %d", review.ID))
 		return
 	}
-	audit.Record(ctx, audit_model.PullRequestReviewDelete, ctx.Repo.Repository, "pull_request", fmt.Sprintf("#%d", pr.Index), "review_id", review.ID)
 
 	ctx.Status(http.StatusNoContent)
 }
 
 // CreatePullReview create a review to a pull request
 func CreatePullReview(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/reviews repository repoCreatePullReview
-	// ---
-	// summary: Create a review to a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/CreatePullReviewOptions"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullReview"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	opts := web.GetForm[*api.CreatePullReviewOptions](ctx)
 	for _, comment := range opts.Comments {
 		if comment.Path == "" || (comment.NewLineNum <= 0 && comment.OldLineNum <= 0) {
@@ -582,45 +313,6 @@ func CreatePullReview(ctx *context.APIContext) {
 
 // SubmitPullReview submit a pending review to a pull request
 func SubmitPullReview(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/reviews/{id} repository repoSubmitPullReview
-	// ---
-	// summary: Submit a pending review to a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the review
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/SubmitPullReviewOptions"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullReview"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	opts := web.GetForm[*api.SubmitPullReviewOptions](ctx)
 	review, pr, isWrong := prepareSingleReview(ctx)
 	if isWrong {
@@ -752,77 +444,12 @@ func prepareSingleReview(ctx *context.APIContext) (*issues_model.Review, *issues
 
 // CreateReviewRequests create review requests to a pull request
 func CreateReviewRequests(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/requested_reviewers repository repoCreatePullReviewRequests
-	// ---
-	// summary: create review requests for a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/PullReviewRequestOptions"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/PullReviewList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	opts := web.GetForm[*api.PullReviewRequestOptions](ctx)
 	apiReviewRequest(ctx, *opts, true)
 }
 
 // DeleteReviewRequests delete review requests to a pull request
 func DeleteReviewRequests(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/pulls/{index}/requested_reviewers repository repoDeletePullReviewRequests
-	// ---
-	// summary: cancel review requests for a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/PullReviewRequestOptions"
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
 	opts := web.GetForm[*api.PullReviewRequestOptions](ctx)
 	apiReviewRequest(ctx, *opts, false)
 }
@@ -961,83 +588,12 @@ func apiReviewRequest(ctx *context.APIContext, opts api.PullReviewRequestOptions
 
 // DismissPullReview dismiss a review for a pull request
 func DismissPullReview(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/reviews/{id}/dismissals repository repoDismissPullReview
-	// ---
-	// summary: Dismiss a review for a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the review
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/DismissPullReviewOptions"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullReview"
-	//   default:
-	//     "$ref": "#/responses/error"
 	opts := web.GetForm[*api.DismissPullReviewOptions](ctx)
 	dismissReview(ctx, opts.Message, true, opts.Priors)
 }
 
 // UnDismissPullReview cancel to dismiss a review for a pull request
 func UnDismissPullReview(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/reviews/{id}/undismissals repository repoUnDismissPullReview
-	// ---
-	// summary: Cancel to dismiss a review for a pull request
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: index
-	//   in: path
-	//   description: index of the pull request
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the review
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/PullReview"
-	//   default:
-	//     "$ref": "#/responses/error"
 	dismissReview(ctx, "", false, false)
 }
 

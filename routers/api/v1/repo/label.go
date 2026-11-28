@@ -19,36 +19,6 @@ import (
 
 // ListLabels list all the labels of a repository
 func ListLabels(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/labels issue issueListLabels
-	// ---
-	// summary: Get all of a repository's labels
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/LabelList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	labels, err := issues_model.GetLabelsByRepoID(ctx, ctx.Repo.Repository.ID, ctx.FormString("sort"), utils.GetListOptions(ctx))
 	if err != nil {
 		ctx.APIErrorInternal(err)
@@ -75,33 +45,6 @@ func getRepoLabelByIDOrName(ctx *context.APIContext) (*issues_model.Label, error
 
 // GetLabel get label by repository and label id or name
 func GetLabel(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/labels/{id} issue issueGetLabel
-	// ---
-	// summary: Get a single label
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the label to get, or its name when not numeric
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Label"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	l, err := getRepoLabelByIDOrName(ctx)
 	if err != nil {
 		ctx.APIErrorAuto(err)
@@ -113,34 +56,6 @@ func GetLabel(ctx *context.APIContext) {
 
 // CreateLabel create a label for a repository
 func CreateLabel(ctx *context.APIContext) {
-	// swagger:operation POST /repos/{owner}/{repo}/labels issue issueCreateLabel
-	// ---
-	// summary: Create a label
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateLabelOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Label"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.CreateLabelOption](ctx)
 
 	color, err := label.NormalizeColor(form.Color)
@@ -167,39 +82,6 @@ func CreateLabel(ctx *context.APIContext) {
 
 // EditLabel modify a label for a repository
 func EditLabel(ctx *context.APIContext) {
-	// swagger:operation PATCH /repos/{owner}/{repo}/labels/{id} issue issueEditLabel
-	// ---
-	// summary: Update a label
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the label to edit, or its name when not numeric
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/EditLabelOption"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Label"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.EditLabelOption](ctx)
 	l, err := getRepoLabelByIDOrName(ctx)
 	if err != nil {
@@ -237,31 +119,6 @@ func EditLabel(ctx *context.APIContext) {
 
 // DeleteLabel delete a label for a repository
 func DeleteLabel(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/labels/{id} issue issueDeleteLabel
-	// ---
-	// summary: Delete a label
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the label to delete, or its name when not numeric
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	l, err := getRepoLabelByIDOrName(ctx)
 	if err != nil {
 		ctx.APIErrorAuto(err)

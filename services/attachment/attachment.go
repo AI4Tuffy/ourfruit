@@ -53,21 +53,10 @@ func NewLimitedUploaderKnownSize(r io.Reader, size int64) *UploaderFile {
 	return &UploaderFile{rd: io.NopCloser(r), size: size}
 }
 
-func NewLimitedUploaderMaxBytesReader(r io.ReadCloser, w http.ResponseWriter) *UploaderFile {
-	return &UploaderFile{rd: r, size: -1, respWriter: w}
-}
-
 type UploadAttachmentFunc func(ctx context.Context, file *UploaderFile, attach *repo_model.Attachment) (*repo_model.Attachment, error)
 
 func UploadAttachmentForIssue(ctx context.Context, file *UploaderFile, attach *repo_model.Attachment) (*repo_model.Attachment, error) {
 	return uploadAttachment(ctx, file, setting.Attachment.AllowedTypes, setting.Attachment.MaxSize<<20, attach)
-}
-
-func UploadAttachmentForRelease(ctx context.Context, file *UploaderFile, attach *repo_model.Attachment) (*repo_model.Attachment, error) {
-	// FIXME: although the release attachment has different settings from the issue attachment,
-	// it still uses the same attachment table, the same storage and the same upload logic
-	// So if the "issue attachment [attachment]" is not enabled, it will also affect the release attachment, which is not expected.
-	return uploadAttachment(ctx, file, setting.Repository.Release.AllowedTypes, setting.Repository.Release.FileMaxSize<<20, attach)
 }
 
 func uploadAttachment(ctx context.Context, file *UploaderFile, allowedTypes string, maxFileSize int64, attach *repo_model.Attachment) (*repo_model.Attachment, error) {
@@ -92,13 +81,4 @@ func uploadAttachment(ctx context.Context, file *UploaderFile, allowedTypes stri
 		return nil, util.ErrorWrap(util.ErrContentTooLarge, "attachment exceeds limit %d", maxFileSize)
 	}
 	return attach, err
-}
-
-// UpdateAttachment updates an attachment, verifying that its name is among the allowed types.
-func UpdateAttachment(ctx context.Context, allowedTypes string, attach *repo_model.Attachment) error {
-	if err := upload.Verify(nil, attach.Name, allowedTypes); err != nil {
-		return err
-	}
-
-	return repo_model.UpdateAttachment(ctx, attach)
 }

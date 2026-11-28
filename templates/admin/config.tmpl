@@ -157,20 +157,6 @@
 		</div>
 
 		<h4 class="ui top attached header">
-			{{ctx.Locale.Tr "admin.config.webhook_config"}}
-		</h4>
-		<div class="ui attached table segment">
-			<dl class="admin-dl-horizontal">
-				<dt>{{ctx.Locale.Tr "admin.config.queue_length"}}</dt>
-				<dd>{{.Webhook.QueueLength}}</dd>
-				<dt>{{ctx.Locale.Tr "admin.config.deliver_timeout"}}</dt>
-				<dd>{{.Webhook.DeliverTimeout}} {{ctx.Locale.Tr "tool.raw_seconds"}}</dd>
-				<dt>{{ctx.Locale.Tr "admin.config.skip_tls_verify"}}</dt>
-				<dd>{{svg (Iif .Webhook.SkipTLSVerify "octicon-check" "octicon-x")}}</dd>
-			</dl>
-		</div>
-
-		<h4 class="ui top attached header">
 			{{ctx.Locale.Tr "admin.config.mailer_config"}}
 		</h4>
 		<div class="ui attached table segment">

@@ -60,7 +60,7 @@ func TestGitPush(t *testing.T) {
 			assert.True(t, repo.IsPrivate, "repo.private option should apply on push-to-create")
 
 			// The repository is now populated; a later push must NOT silently flip
-			// visibility, otherwise a repo admin could change it bypassing the audit
+			// visibility, otherwise a repo admin could change it bypassing notifications
 			// trail, webhooks, and notifications a proper settings change would fire.
 			doGitCreateBranch(gitPath, "branch2")(t)
 			doGitPushTestRepository(gitPath, "origin", "branch2", "-o", "repo.private=false")(t)

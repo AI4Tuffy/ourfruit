@@ -22,64 +22,15 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
-	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
 )
 
-func TestAPIIssueTemplateList(t *testing.T) {
-	onGiteaRun(t, func(*testing.T, *url.URL) {
-		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "user2"})
-		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{OwnerName: "user2", Name: "repo1"})
-
-		// no issue template
-		req := NewRequest(t, "GET", "/api/v1/repos/user2/repo1/issue_templates")
-		resp := MakeRequest(t, req, http.StatusOK)
-		issueTemplates := DecodeJSON(t, resp, []*api.IssueTemplate{})
-		assert.Empty(t, issueTemplates)
-
-		// one correct issue template and some incorrect issue templates
-		err := createOrReplaceFileInBranch(user, repo, ".gitea/ISSUE_TEMPLATE/tmpl-ok.md", repo.DefaultBranch, `----
-name: foo
-about: bar
-----
-`)
-		assert.NoError(t, err)
-
-		err = createOrReplaceFileInBranch(user, repo, ".gitea/ISSUE_TEMPLATE/tmpl-err1.yml", repo.DefaultBranch, `name: '`)
-		assert.NoError(t, err)
-
-		err = createOrReplaceFileInBranch(user, repo, ".gitea/ISSUE_TEMPLATE/tmpl-err2.yml", repo.DefaultBranch, `other: `)
-		assert.NoError(t, err)
-
-		req = NewRequest(t, "GET", "/api/v1/repos/user2/repo1/issue_templates")
-		resp = MakeRequest(t, req, http.StatusOK)
-		issueTemplates = DecodeJSON(t, resp, []*api.IssueTemplate{})
-		assert.Len(t, issueTemplates, 1)
-		assert.Equal(t, "foo", issueTemplates[0].Name)
-		assert.Equal(t, "error occurs when parsing issue template: count=2", resp.Header().Get("X-Gitea-Warning"))
-	})
-}
-
-func TestAPIIssueTemplateRequiresCodeUnit(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-
-	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 24})
-	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-	token := getUserToken(t, user.Name, auth_model.AccessTokenScopeReadUser)
-	issueTemplatesURL := "/api/v1/repos/" + repo.FullName() + "/issue_templates"
-
-	req := NewRequest(t, "GET", issueTemplatesURL).AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusForbidden)
-}
-
 func TestAPIIssue(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	t.Run("ListIssues", testAPIListIssues)
 	t.Run("ListIssuesPublicOnly", testAPIListIssuesPublicOnly)
-	t.Run("SearchIssues", testAPISearchIssues)
-	t.Run("SearchIssuesWithLabels", testAPISearchIssuesWithLabels)
 	t.Run("EditIssue", testAPIEditIssue)
 	t.Run("IssueContentVersion", testAPIIssueContentVersion)
 	t.Run("CreateIssue", testAPICreateIssue)
@@ -191,17 +142,6 @@ func testAPICreateIssue(t *testing.T) {
 }
 
 func testAPICreateIssueParallel(t *testing.T) {
-	// HINT: There seems to be a bug in github.com/mattn/go-sqlite3 with sqlite_unlock_notify, when doing concurrent writes to the same database,
-	// some requests may get stuck in "go-sqlite3.(*SQLiteRows).Next", "go-sqlite3.(*SQLiteStmt).exec" and "go-sqlite3.unlock_notify_wait",
-	// because the "unlock_notify_wait" never returns and the internal lock never gets released.
-	//
-	// The trigger is: a previous test created issues and made the real issue indexer queue start processing, then this test does concurrent writing.
-	// Adding this "Sleep" makes go-sqlite3 "finish" some internal operations before concurrent writes and then won't get stuck.
-	// To reproduce: make a new test run these 2 tests enough times:
-	// > func testBug() { for i := 0; i < 100; i++ { testAPICreateIssue(t); testAPICreateIssueParallel(t) } }
-	// Usually the test gets stuck in fewer than 10 iterations without this "sleep".
-	time.Sleep(100 * time.Millisecond)
-
 	const body, title = "apiTestBody", "apiTestTitle"
 
 	repoBefore := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
@@ -301,175 +241,6 @@ func testAPIEditIssue(t *testing.T) {
 	req = NewRequestWithJSON(t, "PATCH", "/api/v1/repos/user30/repo51/issues/1", api.EditIssueOption{Title: title}).AddTokenAuth(token)
 	MakeRequest(t, req, http.StatusLocked)
 	unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 14, Title: "issue in archived repo"})
-}
-
-func testAPISearchIssues(t *testing.T) {
-	defer test.MockVariableValue(&setting.API.DefaultPagingNum, 20)()
-	expectedIssueCount := 20 // 20 is from the fixtures
-
-	link, _ := url.Parse("/api/v1/repos/issues/search")
-	token := getUserToken(t, "user1", auth_model.AccessTokenScopeReadIssue)
-	query := url.Values{}
-	var apiIssues []*api.Issue
-
-	link.RawQuery = query.Encode()
-	req := NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp := MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, expectedIssueCount)
-
-	publicOnlyToken := getUserToken(t, "user1", auth_model.AccessTokenScopeReadIssue, auth_model.AccessTokenScopePublicOnly)
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(publicOnlyToken)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 15) // 15 public issues
-
-	since := "2000-01-01T00:50:01+00:00" // 946687801
-	before := time.Unix(999307200, 0).Format(time.RFC3339)
-	query.Add("since", since)
-	query.Add("before", before)
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 11)
-	query.Del("since")
-	query.Del("before")
-
-	query.Add("state", "closed")
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 2)
-
-	query.Set("state", "all")
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Equal(t, "22", resp.Header().Get("X-Total-Count"))
-	assert.Len(t, apiIssues, 20)
-
-	query.Add("limit", "10")
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Equal(t, "22", resp.Header().Get("X-Total-Count"))
-	assert.Len(t, apiIssues, 10)
-
-	query = url.Values{"assigned": {"true"}, "state": {"all"}}
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 2)
-
-	query = url.Values{"owner": {"user2"}} // user
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 8)
-
-	query = url.Values{"owner": {"org3"}} // organization
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 5)
-
-	query = url.Values{"owner": {"org3"}, "team": {"team1"}} // organization + team
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 2)
-
-	query = url.Values{"created": {"1"}} // issues created by the auth user
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 5)
-
-	query = url.Values{"created": {"1"}, "type": {"pulls"}} // prs created by the auth user
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 3)
-
-	query = url.Values{"created_by": {"user2"}} // issues created by the user2
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 9)
-
-	query = url.Values{"created_by": {"user2"}, "type": {"pulls"}} // prs created by user2
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 3)
-}
-
-func testAPISearchIssuesWithLabels(t *testing.T) {
-	// as this API was used in the frontend, it uses UI page size
-	expectedIssueCount := min(20, setting.UI.IssuePagingNum) // 20 is from the fixtures
-
-	link, _ := url.Parse("/api/v1/repos/issues/search")
-	token := getUserToken(t, "user1", auth_model.AccessTokenScopeReadIssue)
-	query := url.Values{}
-	var apiIssues []*api.Issue
-
-	link.RawQuery = query.Encode()
-	req := NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp := MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, expectedIssueCount)
-
-	query.Add("labels", "label1")
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 2)
-
-	// multiple labels
-	query.Set("labels", "label1,label2")
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 2)
-
-	// an org label
-	query.Set("labels", "orglabel4")
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 1)
-
-	// org and repo label
-	query.Set("labels", "label2,orglabel4")
-	query.Add("state", "all")
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 2)
-
-	// org and repo label which share the same issue
-	query.Set("labels", "label1,orglabel4")
-	link.RawQuery = query.Encode()
-	req = NewRequest(t, "GET", link.String()).AddTokenAuth(token)
-	resp = MakeRequest(t, req, http.StatusOK)
-	apiIssues = DecodeJSON(t, resp, []*api.Issue{})
-	assert.Len(t, apiIssues, 2)
 }
 
 func testAPIIssueContentVersion(t *testing.T) {
@@ -615,12 +386,8 @@ func TestAPIArchivedRepoMutations(t *testing.T) {
 	assert.NoError(t, repo_model.SetArchiveRepoState(t.Context(), repo, true))
 	token := getUserToken(t, "user2", auth_model.AccessTokenScopeWriteIssue, auth_model.AccessTokenScopeWriteRepository)
 	for route, status := range map[string]int{
-		"GET /issues/1/reactions":   http.StatusOK,
-		"POST /issues/1/reactions":  http.StatusLocked,
 		"DELETE /issues/comments/1": http.StatusLocked,
 		"DELETE /labels/1":          http.StatusLocked,
-		"GET /releases/1":           http.StatusOK,
-		"DELETE /releases/1":        http.StatusLocked,
 	} {
 		t.Run(route, func(t *testing.T) {
 			method, path, _ := strings.Cut(route, " ")

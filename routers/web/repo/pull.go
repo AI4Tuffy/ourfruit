@@ -37,7 +37,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/utils"
 	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
-	"github.com/AI4Tuffy/ourfruit/services/automerge"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/context/upload"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
@@ -234,10 +233,6 @@ type pullMergeBoxData struct {
 	ShowUpdatePullInfo  bool
 	UpdatePrimaryAction *pullUpdateAction
 	UpdateStyleOptions  []*pullUpdateAction
-
-	AutoMerge          *pull_model.AutoMerge
-	AutoMergeStyleName template.HTML
-	CanCancelAutoMerge bool
 
 	MergeFormProps        map[string]any
 	ShowPullCommands      bool
@@ -786,11 +781,9 @@ func viewPullFiles(ctx *context.Context, beforeCommitID, afterCommitID string) {
 			filesViewedState = reviewState.UpdatedFiles
 		}
 
-		renderedIconPool := fileicon.NewRenderedIconPool()
-		ctx.PageData["DiffFileTree"] = transformDiffTreeForWeb(renderedIconPool, diffTree, filesViewedState)
-		ctx.PageData["FolderIcon"] = fileicon.RenderEntryIconHTML(renderedIconPool, fileicon.EntryInfoFolder())
-		ctx.PageData["FolderOpenIcon"] = fileicon.RenderEntryIconHTML(renderedIconPool, fileicon.EntryInfoFolderOpen())
-		ctx.Data["FileIconPoolHTML"] = renderedIconPool.RenderToHTML()
+		ctx.PageData["DiffFileTree"] = transformDiffTreeForWeb(diffTree, filesViewedState)
+		ctx.PageData["FolderIcon"] = fileicon.RenderEntryIconHTML(fileicon.EntryInfoFolder())
+		ctx.PageData["FolderOpenIcon"] = fileicon.RenderEntryIconHTML(fileicon.EntryInfoFolderOpen())
 	}
 
 	ctx.Data["Diff"] = diff
@@ -988,9 +981,6 @@ func MergePullRequest(ctx *context.Context) {
 	manuallyMerged := repo_model.MergeStyle(form.Do) == repo_model.MergeStyleManuallyMerged
 
 	mergeCheckType := pull_service.MergeCheckTypeGeneral
-	if form.MergeWhenChecksSucceed {
-		mergeCheckType = pull_service.MergeCheckTypeAuto
-	}
 	if manuallyMerged {
 		mergeCheckType = pull_service.MergeCheckTypeManually
 	}
@@ -1067,23 +1057,7 @@ func MergePullRequest(ctx *context.Context) {
 		return
 	}
 
-	if form.MergeWhenChecksSucceed {
-		// schedule auto merge
-		if err := automerge.ScheduleAutoMerge(ctx, ctx.Doer, pr, repo_model.MergeStyle(form.Do), message, deleteBranchAfterMerge); pull_model.IsErrAlreadyScheduledToAutoMerge(err) {
-			ctx.JSONError(ctx.Tr("repo.pulls.auto_merge_already_enabled"))
-			return
-		} else if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		} else {
-			// nothing more to do ...
-			ctx.Flash.Success(ctx.Tr("repo.pulls.auto_merge_enabled"))
-			ctx.JSONRedirect(fmt.Sprintf("%s/pulls/%d", ctx.Repo.RepoLink, pr.Index))
-			return
-		}
-	}
-
-	if err := pull_service.Merge(ctx, pr.ID, ctx.Doer, repo_model.MergeStyle(form.Do), form.HeadCommitID, message, false); err != nil {
+	if err := pull_service.Merge(ctx, pr.ID, ctx.Doer, repo_model.MergeStyle(form.Do), form.HeadCommitID, message); err != nil {
 		if pull_service.IsErrInvalidMergeStyle(err) {
 			ctx.JSONError(ctx.Tr("repo.pulls.invalid_merge_option"))
 		} else if conflictError, ok := err.(pull_service.ErrMergeConflicts); ok {
@@ -1163,24 +1137,6 @@ func deleteBranchAfterMergeAndFlashMessage(ctx *context.Context, prID int64) {
 		ctx.FlashErrorAuto(err)
 	} else {
 		ctx.Flash.Success(ctx.Tr("repo.branch.deletion_success", fullBranchName))
-	}
-}
-
-// CancelAutoMergePullRequest cancels a scheduled pr
-func CancelAutoMergePullRequest(ctx *context.Context) {
-	issue, ok := getPullInfo(ctx)
-	if !ok {
-		return
-	}
-
-	switch err := automerge.CancelScheduledAutoMerge(ctx, ctx.Doer, issue.PullRequest, ctx.Repo.Permission); {
-	case errors.Is(err, automerge.ErrAutoMergeNotScheduled):
-		ctx.JSONError(ctx.Tr("repo.pulls.auto_merge_not_scheduled"))
-	case err != nil:
-		ctx.JSONErrorAuto(err)
-	default:
-		ctx.Flash.Success(ctx.Tr("repo.pulls.auto_merge_canceled_schedule"))
-		ctx.JSONRedirect(issue.Link())
 	}
 }
 

@@ -23,8 +23,6 @@ func Activity(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("repo.activity")
 	ctx.Data["PageIsActivity"] = true
 
-	ctx.Data["PageIsPulse"] = true
-
 	timeUntil := time.Now()
 	period, timeFrom := "weekly", timeUntil.Add(-time.Hour*168)
 	switch ctx.PathParam("period") {

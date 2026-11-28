@@ -22,7 +22,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git/attribute"
 	"github.com/AI4Tuffy/ourfruit/modules/highlight"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -68,9 +67,7 @@ func handleFileViewRenderMarkup(ctx *context.Context, prefetchBuf []byte, utf8Re
 	if renderer == nil {
 		return false // not supported markup
 	}
-	metas := ctx.Repo.Repository.ComposeRepoFileMetas(ctx)
-	metas["RefTypeNameSubURL"] = ctx.Repo.RefTypeNameSubURL()
-	rctx.WithMetas(metas)
+	rctx.WithMetas(ctx.Repo.Repository.ComposeRepoFileMetas(ctx))
 
 	ctx.Data["HasSourceRenderedToggle"] = true
 
@@ -85,10 +82,8 @@ func handleFileViewRenderMarkup(ctx *context.Context, prefetchBuf []byte, utf8Re
 		return true
 	}
 
-	opts, ok := markup.GetExternalRendererOptions(renderer)
-	usingIframe := ok && opts.DisplayInIframe
 	ctx.Data["MarkupType"] = rctx.RenderOptions.MarkupType
-	ctx.Data["RenderAsMarkup"] = util.Iif(usingIframe, "markup-iframe", "markup-inplace")
+	ctx.Data["RenderAsMarkup"] = "markup-inplace"
 	return true
 }
 

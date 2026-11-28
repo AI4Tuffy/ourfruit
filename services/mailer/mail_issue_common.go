@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"maps"
 	"strconv"
-	"strings"
 	"time"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
@@ -22,9 +21,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/translation"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	incoming_payload "github.com/AI4Tuffy/ourfruit/services/mailer/incoming/payload"
 	sender_service "github.com/AI4Tuffy/ourfruit/services/mailer/sender"
-	"github.com/AI4Tuffy/ourfruit/services/mailer/token"
 )
 
 // maxEmailBodySize is the approximate maximum size of an email body in bytes
@@ -119,7 +116,6 @@ func composeIssueCommentMessages(ctx context.Context, comment *mailComment, lang
 		"ActionName":      actName,
 		"ReviewComments":  reviewComments,
 		"Language":        locale.Language(),
-		"CanReply":        setting.IncomingEmail.Enabled && commentType != issues_model.CommentTypePullRequestPush,
 	}
 
 	var mailSubject bytes.Buffer
@@ -144,23 +140,6 @@ func composeIssueCommentMessages(ctx context.Context, comment *mailComment, lang
 	msgID := generateMessageIDForIssue(comment.Issue, comment.Comment, comment.ActionType)
 	reference := generateMessageIDForIssue(comment.Issue, nil, activities_model.ActionType(0))
 
-	var replyPayload []byte
-	if comment.Comment != nil {
-		if comment.Comment.Type.HasMailReplySupport() {
-			replyPayload, err = incoming_payload.CreateReferencePayload(comment.Comment)
-		}
-	} else {
-		replyPayload, err = incoming_payload.CreateReferencePayload(comment.Issue)
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	unsubscribePayload, err := incoming_payload.CreateReferencePayload(comment.Issue)
-	if err != nil {
-		return nil, err
-	}
-
 	msgs := make([]*sender_service.Message, 0, len(recipients))
 	for _, recipient := range recipients {
 		msg := sender_service.NewMessageFrom(
@@ -177,29 +156,6 @@ func composeIssueCommentMessages(ctx context.Context, comment *mailComment, lang
 
 		references := []string{reference}
 		listUnsubscribe := []string{"<" + comment.Issue.HTMLURL(ctx) + ">"}
-
-		if setting.IncomingEmail.Enabled {
-			if replyPayload != nil {
-				token, err := token.CreateToken(token.ReplyHandlerType, recipient, replyPayload)
-				if err != nil {
-					log.Error("CreateToken failed: %v", err)
-				} else {
-					replyAddress := strings.Replace(setting.IncomingEmail.ReplyToAddress, setting.IncomingEmailTokenPlaceholder, token, 1)
-					msg.ReplyTo = replyAddress
-					msg.SetHeader("List-Post", fmt.Sprintf("<mailto:%s>", replyAddress))
-
-					references = append(references, fmt.Sprintf("<reply-%s@%s>", token, setting.AppDomain))
-				}
-			}
-
-			token, err := token.CreateToken(token.UnsubscribeHandlerType, recipient, unsubscribePayload)
-			if err != nil {
-				log.Error("CreateToken failed: %v", err)
-			} else {
-				unsubAddress := strings.Replace(setting.IncomingEmail.ReplyToAddress, setting.IncomingEmailTokenPlaceholder, token, 1)
-				listUnsubscribe = append(listUnsubscribe, "<mailto:"+unsubAddress+">")
-			}
-		}
 
 		msg.SetHeader("References", references...)
 		msg.SetHeader("List-Unsubscribe", listUnsubscribe...)

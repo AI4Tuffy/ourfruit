@@ -8,14 +8,12 @@ import (
 	"time"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/system"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	archiver_service "github.com/AI4Tuffy/ourfruit/services/repository/archiver"
 	user_service "github.com/AI4Tuffy/ourfruit/services/user"
@@ -30,7 +28,7 @@ func registerDeleteInactiveUsers() {
 		},
 		OlderThan: time.Minute * time.Duration(setting.Service.ActiveCodeLives),
 	}, func(ctx context.Context, doer *user_model.User, config *OlderThanConfig) error {
-		return user_service.DeleteInactiveUsers(audit.WithDoer(ctx, doer), config.OlderThan)
+		return user_service.DeleteInactiveUsers(ctx, config.OlderThan)
 	})
 }
 
@@ -137,23 +135,6 @@ func registerDeleteOldActions() {
 	})
 }
 
-func registerDeleteOldAuditEvents() {
-	if !setting.AuditRecordEnabled() || setting.AuditRetentionPeriod() <= 0 {
-		return
-	}
-
-	RegisterTaskFatal("delete_old_audit_events", &OlderThanConfig{
-		BaseConfig: BaseConfig{
-			Enabled:    true,
-			RunAtStart: false,
-			Schedule:   "@every 24h",
-		},
-		OlderThan: setting.AuditRetentionPeriod(),
-	}, func(ctx context.Context, _ *user_model.User, config *OlderThanConfig) error {
-		return audit_model.DeleteOldEvents(ctx, config.OlderThan)
-	})
-}
-
 func registerDeleteOldSystemNotices() {
 	RegisterTaskFatal("delete_old_system_notices", &OlderThanConfig{
 		BaseConfig: BaseConfig{
@@ -230,7 +211,6 @@ func initExtendedTasks() {
 	registerDeleteMissingRepositories()
 	registerRemoveRandomAvatars()
 	registerDeleteOldActions()
-	registerDeleteOldAuditEvents()
 	registerDeleteOldSystemNotices()
 	registerGCLFS()
 	registerRebuildIssueIndexer()

@@ -6,7 +6,6 @@ package asymkey
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
@@ -17,7 +16,6 @@ import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/process"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
@@ -67,27 +65,12 @@ func signingModeFromStrings(modeStrings []string) []signingMode {
 	return returnable
 }
 
-func userHasPubkeysGPG(ctx context.Context, userID int64) (bool, error) {
-	return db.Exist[asymkey_model.GPGKey](ctx, asymkey_model.FindGPGKeyOptions{
-		OwnerID:        userID,
-		IncludeSubKeys: true,
-	}.ToConds())
-}
-
-func userHasPubkeysSSH(ctx context.Context, userID int64) (bool, error) {
+// userHasPubkeys checks if a user has any SSH public keys that can sign commits
+func userHasPubkeys(ctx context.Context, userID int64) (bool, error) {
 	return db.Exist[asymkey_model.PublicKey](ctx, asymkey_model.FindPublicKeyOptions{
 		OwnerID:    userID,
 		NotKeytype: asymkey_model.KeyTypePrincipal,
 	}.ToConds())
-}
-
-// userHasPubkeys checks if a user has any public keys (GPG or SSH)
-func userHasPubkeys(ctx context.Context, userID int64) (bool, error) {
-	has, err := userHasPubkeysGPG(ctx, userID)
-	if has || err != nil {
-		return has, err
-	}
-	return userHasPubkeysSSH(ctx, userID)
 }
 
 // ErrWontSign explains the first reason why a commit would not be signed
@@ -104,29 +87,6 @@ func (e *ErrWontSign) Error() string {
 func IsErrWontSign(err error) bool {
 	_, ok := err.(*ErrWontSign)
 	return ok
-}
-
-// PublicSigningKey gets the public signing key of the entire instance
-func PublicSigningKey(ctx context.Context) (content, format string, err error) {
-	signingKey, _ := git.GetSigningKey(ctx)
-	if signingKey == nil {
-		return "", "", nil
-	}
-	if signingKey.Format == git.SigningKeyFormatSSH {
-		content, err := os.ReadFile(signingKey.KeyID)
-		if err != nil {
-			log.Error("Unable to read SSH public key file: %s, %v", signingKey, err)
-			return "", signingKey.Format, err
-		}
-		return string(content), signingKey.Format, nil
-	}
-
-	content, stderr, err := process.CommandContext(ctx, "gpg", "--export", "-a", signingKey.KeyID).WithDir(setting.Git.HomePath).OutputString()
-	if err != nil {
-		log.Error("Unable to get default signing key: %s, %s, %v", signingKey, stderr, err)
-		return "", signingKey.Format, err
-	}
-	return content, signingKey.Format, nil
 }
 
 // SignInitialCommit determines if we should sign the initial commit to this repository

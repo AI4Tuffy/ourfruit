@@ -605,7 +605,7 @@ var globalVars = sync.OnceValue(func() *globalVarsStruct {
 		),
 	}
 
-	userFuncs := []func() *User{NewGhostUser, NewCliUser, NewAuthSourceUser}
+	userFuncs := []func() *User{NewGhostUser}
 	ret.systemUserNewFuncs = map[int64]func() *User{}
 	ret.systemUserLowerNameIdMap = map[string]int64{}
 	for _, fn := range userFuncs {
@@ -634,9 +634,8 @@ var (
 		"..",
 		".well-known",
 
-		"api",     // gitea api
-		"metrics", // prometheus metrics api
-		"v2",      // container registry api
+		"api", // gitea api
+		"v2",  // container registry api
 
 		"assets",      // static asset files
 		"attachments", // issue attachments
@@ -662,7 +661,6 @@ var (
 		"manifest.json", // web app manifests
 		"robots.txt",    // search engine robots
 		"sitemap.xml",   // search engine sitemap
-		"ssh_info",      // agit info
 		"swagger.v1.json",
 		"openapi3.v1.json",
 
@@ -1254,13 +1252,6 @@ func GetRealDoerUserIDsByNames(ctx context.Context, names []string) ([]int64, er
 	return getDoerUserIDsByNames(ctx, names, false)
 }
 
-// GetUsersBySource returns a list of Users for a login source
-func GetUsersBySource(ctx context.Context, s *auth.Source) ([]*User, error) {
-	var users []*User
-	err := db.GetEngine(ctx).Where("login_type = ? AND login_source = ?", s.Type, s.ID).Find(&users)
-	return users, err
-}
-
 func GetUserByGitAuthor(ctx context.Context, c *git.Commit) *User {
 	if c.Author == nil {
 		return nil
@@ -1435,22 +1426,6 @@ func GetIndividualUserByLoginSource(ctx context.Context, loginType auth.Type, lo
 		user = nil
 	}
 	return user, has, err
-}
-
-// GetAdminUser returns the first administrator
-func GetAdminUser(ctx context.Context) (*User, error) {
-	var admin User
-	has, err := db.GetEngine(ctx).
-		Where("is_admin=?", true).
-		Asc("id"). // Reliably get the admin with the lowest ID.
-		Get(&admin)
-	if err != nil {
-		return nil, err
-	} else if !has {
-		return nil, ErrUserNotExist{}
-	}
-
-	return &admin, nil
 }
 
 func isUserVisibleToViewerCond(viewer *User) builder.Cond {

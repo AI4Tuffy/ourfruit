@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	password_module "github.com/AI4Tuffy/ourfruit/modules/auth/password"
@@ -17,7 +16,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/system"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 )
 
 type UpdateOptionField[T any] struct {
@@ -66,9 +64,6 @@ type UpdateOptions struct {
 
 func UpdateUser(ctx context.Context, u *user_model.User, opts *UpdateOptions) error {
 	cols := make([]string, 0, 20)
-
-	oldIsActive, oldIsRestricted, oldIsAdmin, oldVisibility, oldType := u.IsActive, u.IsRestricted, u.IsAdmin, u.Visibility, u.Type
-	oldRepoAdminChangeTeamAccess := u.RepoAdminChangeTeamAccess
 
 	if opts.KeepEmailPrivate.Has() {
 		u.KeepEmailPrivate = opts.KeepEmailPrivate.Value()
@@ -203,30 +198,7 @@ func UpdateUser(ctx context.Context, u *user_model.User, opts *UpdateOptions) er
 		cols = append(cols, "last_login_unix")
 	}
 
-	if err := user_model.UpdateUserCols(ctx, u, cols...); err != nil {
-		return err
-	}
-
-	if u.IsActive != oldIsActive {
-		audit.Record(ctx, audit_model.UserActive, u, "active", u.IsActive)
-	}
-	if u.IsAdmin != oldIsAdmin {
-		audit.Record(ctx, audit_model.UserAdmin, u, "admin", u.IsAdmin)
-	}
-	if u.IsRestricted != oldIsRestricted {
-		audit.Record(ctx, audit_model.UserRestricted, u, "restricted", u.IsRestricted)
-	}
-	if u.Visibility != oldVisibility {
-		audit.Record(ctx, audit_model.UserVisibility, u, "old_visibility", oldVisibility.String(), "new_visibility", u.Visibility.String())
-	}
-	if u.Type != oldType {
-		audit.Record(ctx, audit_model.UserType, u, "user_type", u.Type.DisplayName())
-	}
-	if u.RepoAdminChangeTeamAccess != oldRepoAdminChangeTeamAccess {
-		audit.Record(ctx, audit_model.OrganizationTeamAccess, u, "repo_admin_change_team_access", u.RepoAdminChangeTeamAccess)
-	}
-
-	return nil
+	return user_model.UpdateUserCols(ctx, u, cols...)
 }
 
 type UpdateAuthOptions struct {
@@ -241,16 +213,11 @@ func UpdateAuth(ctx context.Context, u *user_model.User, opts *UpdateAuthOptions
 	if u.IsTypeBot() && (opts.Password.Has() || opts.LoginSource.Value() != 0 || opts.LoginName.Value() != "") {
 		return util.NewInvalidArgumentErrorf("a bot account cannot have a password or authentication source")
 	}
-	loginSourceChanged := false
-	authSourceName := ""
 	if opts.LoginSource.Has() {
 		source, err := auth_model.GetSourceByID(ctx, opts.LoginSource.Value())
 		if err != nil {
 			return err
 		}
-
-		loginSourceChanged = u.LoginSource != source.ID
-		authSourceName = source.Name
 
 		u.LoginType = source.Type
 		u.LoginSource = source.ID
@@ -283,7 +250,6 @@ func UpdateAuth(ctx context.Context, u *user_model.User, opts *UpdateAuthOptions
 	if opts.MustChangePassword.Has() {
 		u.MustChangePassword = opts.MustChangePassword.Value()
 	}
-	oldProhibitLogin := u.ProhibitLogin
 	if opts.ProhibitLogin.Has() {
 		u.ProhibitLogin = opts.ProhibitLogin.Value()
 	}
@@ -296,14 +262,6 @@ func UpdateAuth(ctx context.Context, u *user_model.User, opts *UpdateAuthOptions
 		if err := auth_model.DeleteAuthTokensByUserID(ctx, u.ID); err != nil {
 			return err
 		}
-
-		audit.Record(ctx, audit_model.UserPassword, u)
-	}
-	if loginSourceChanged {
-		audit.Record(ctx, audit_model.UserAuthenticationSource, u, "auth_source", authSourceName)
-	}
-	if u.ProhibitLogin != oldProhibitLogin {
-		audit.Record(ctx, audit_model.UserProhibitLogin, u, "prohibit_login", u.ProhibitLogin)
 	}
 
 	return nil

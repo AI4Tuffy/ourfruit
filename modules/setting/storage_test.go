@@ -83,30 +83,6 @@ STORAGE_TYPE = minio
 	assert.Equal(t, "repo-avatars/", RepoAvatar.Storage.MinioConfig.BasePath)
 }
 
-func Test_getStorageInheritStorageTypeAzureBlob(t *testing.T) {
-	iniStr := `
-[storage]
-STORAGE_TYPE = azureblob
-`
-	cfg, err := NewConfigProviderFromData(iniStr)
-	assert.NoError(t, err)
-
-	assert.NoError(t, loadRepoArchiveFrom(cfg))
-	assert.EqualValues(t, "azureblob", RepoArchive.Storage.Type)
-	assert.Equal(t, "ourfruit", RepoArchive.Storage.AzureBlobConfig.Container)
-	assert.Equal(t, "repo-archive/", RepoArchive.Storage.AzureBlobConfig.BasePath)
-
-	assert.NoError(t, loadAvatarsFrom(cfg))
-	assert.EqualValues(t, "azureblob", Avatar.Storage.Type)
-	assert.Equal(t, "ourfruit", Avatar.Storage.AzureBlobConfig.Container)
-	assert.Equal(t, "avatars/", Avatar.Storage.AzureBlobConfig.BasePath)
-
-	assert.NoError(t, loadRepoAvatarFrom(cfg))
-	assert.EqualValues(t, "azureblob", RepoAvatar.Storage.Type)
-	assert.Equal(t, "ourfruit", RepoAvatar.Storage.AzureBlobConfig.Container)
-	assert.Equal(t, "repo-avatars/", RepoAvatar.Storage.AzureBlobConfig.BasePath)
-}
-
 type testLocalStoragePathCase struct {
 	loader       func(rootCfg ConfigProvider) error
 	storagePtr   **Storage
@@ -384,78 +360,4 @@ MINIO_BASE_PATH = /lfs
 	assert.Equal(t, "my_secret_key", LFS.Storage.MinioConfig.SecretAccessKey)
 	assert.True(t, LFS.Storage.MinioConfig.UseSSL)
 	assert.Equal(t, "/lfs", LFS.Storage.MinioConfig.BasePath)
-}
-
-func Test_getStorageConfiguration29(t *testing.T) {
-	cfg, err := NewConfigProviderFromData(`
-[repo-archive]
-STORAGE_TYPE = azureblob
-AZURE_BLOB_ACCOUNT_NAME = my_account_name
-AZURE_BLOB_ACCOUNT_KEY = my_account_key
-`)
-	assert.NoError(t, err)
-	// assert.Error(t, loadRepoArchiveFrom(cfg))
-	// FIXME: this should return error but now ini package's MapTo() doesn't check type
-	assert.NoError(t, loadRepoArchiveFrom(cfg))
-}
-
-func Test_getStorageConfiguration30(t *testing.T) {
-	cfg, err := NewConfigProviderFromData(`
-[storage.repo-archive]
-STORAGE_TYPE = azureblob
-AZURE_BLOB_ACCOUNT_NAME = my_account_name
-AZURE_BLOB_ACCOUNT_KEY = my_account_key
-`)
-	assert.NoError(t, err)
-	assert.NoError(t, loadRepoArchiveFrom(cfg))
-	assert.Equal(t, "my_account_name", RepoArchive.Storage.AzureBlobConfig.AccountName)
-	assert.Equal(t, "my_account_key", RepoArchive.Storage.AzureBlobConfig.AccountKey)
-	assert.Equal(t, "repo-archive/", RepoArchive.Storage.AzureBlobConfig.BasePath)
-}
-
-func Test_getStorageConfiguration31(t *testing.T) {
-	cfg, err := NewConfigProviderFromData(`
-[storage]
-STORAGE_TYPE = azureblob
-AZURE_BLOB_ACCOUNT_NAME = my_account_name
-AZURE_BLOB_ACCOUNT_KEY = my_account_key
-AZURE_BLOB_BASE_PATH = /prefix
-`)
-	assert.NoError(t, err)
-	assert.NoError(t, loadRepoArchiveFrom(cfg))
-	assert.Equal(t, "my_account_name", RepoArchive.Storage.AzureBlobConfig.AccountName)
-	assert.Equal(t, "my_account_key", RepoArchive.Storage.AzureBlobConfig.AccountKey)
-	assert.Equal(t, "/prefix/repo-archive/", RepoArchive.Storage.AzureBlobConfig.BasePath)
-
-	cfg, err = NewConfigProviderFromData(`
-[storage]
-STORAGE_TYPE = azureblob
-AZURE_BLOB_ACCOUNT_NAME = my_account_name
-AZURE_BLOB_ACCOUNT_KEY = my_account_key
-AZURE_BLOB_BASE_PATH = /prefix
-
-[lfs]
-AZURE_BLOB_BASE_PATH = /lfs
-`)
-	assert.NoError(t, err)
-	assert.NoError(t, loadLFSFrom(cfg))
-	assert.Equal(t, "my_account_name", LFS.Storage.AzureBlobConfig.AccountName)
-	assert.Equal(t, "my_account_key", LFS.Storage.AzureBlobConfig.AccountKey)
-	assert.Equal(t, "/lfs", LFS.Storage.AzureBlobConfig.BasePath)
-
-	cfg, err = NewConfigProviderFromData(`
-[storage]
-STORAGE_TYPE = azureblob
-AZURE_BLOB_ACCOUNT_NAME = my_account_name
-AZURE_BLOB_ACCOUNT_KEY = my_account_key
-AZURE_BLOB_BASE_PATH = /prefix
-
-[storage.lfs]
-AZURE_BLOB_BASE_PATH = /lfs
-`)
-	assert.NoError(t, err)
-	assert.NoError(t, loadLFSFrom(cfg))
-	assert.Equal(t, "my_account_name", LFS.Storage.AzureBlobConfig.AccountName)
-	assert.Equal(t, "my_account_key", LFS.Storage.AzureBlobConfig.AccountKey)
-	assert.Equal(t, "/lfs", LFS.Storage.AzureBlobConfig.BasePath)
 }

@@ -30,7 +30,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
-	"github.com/AI4Tuffy/ourfruit/services/automergequeue"
 )
 
 // prPatchCheckerQueue represents a queue to handle update pull request tests
@@ -127,7 +126,6 @@ type MergeCheckType int
 const (
 	MergeCheckTypeGeneral  MergeCheckType = iota // general merge checks for "merge", "rebase", "squash", etc
 	MergeCheckTypeManually                       // Manually Merged button (mark a PR as merged manually)
-	MergeCheckTypeAuto                           // Auto Merge (Scheduled Merge) After Checks Succeed
 )
 
 // CheckPullMergeable check if the pull mergeable based on all conditions (branch protection, merge options, ...)
@@ -166,7 +164,7 @@ func CheckPullMergeable(stdCtx context.Context, doer *user_model.User, perm *acc
 			return ErrIsWorkInProgress
 		}
 
-		if !pr.IsStatusMergeable() && (mergeCheckType != MergeCheckTypeAuto || !pr.IsFilesConflicted() && !pr.IsChecking()) { // auto merge waits out conflicts and checking
+		if !pr.IsStatusMergeable() {
 			return ErrNotMergeableState
 		}
 
@@ -177,11 +175,6 @@ func CheckPullMergeable(stdCtx context.Context, doer *user_model.User, perm *acc
 			}
 
 			// Now the branch protection check failed, check whether the failure could be skipped (skip by setting err = nil)
-
-			// * when doing Auto Merge (Scheduled Merge After Checks Succeed), skip the branch protection check
-			if mergeCheckType == MergeCheckTypeAuto {
-				errProtection = nil
-			}
 
 			// * if the doer tries to "Force Merge", check whether it is really allowed
 			if forceMerge {
@@ -284,7 +277,6 @@ func markPullRequestAsMergeable(ctx context.Context, pr *issues_model.PullReques
 		return err
 	}
 
-	automergequeue.StartAutoMergeCheckByPullHead(ctx, pr)
 	return nil
 }
 

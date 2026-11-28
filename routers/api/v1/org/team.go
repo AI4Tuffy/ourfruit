@@ -9,7 +9,6 @@ import (
 	"maps"
 	"net/http"
 
-	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
@@ -25,38 +24,12 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
-	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
 	org_service "github.com/AI4Tuffy/ourfruit/services/org"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 // ListTeams list all the teams of an organization
 func ListTeams(ctx *context.APIContext) {
-	// swagger:operation GET /orgs/{org}/teams organization orgListTeams
-	// ---
-	// summary: List an organization's teams
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: name of the organization
-	//   type: string
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/TeamList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	listOptions := utils.GetListOptions(ctx)
 	opts := &organization.SearchTeamOptions{
 		ListOptions: listOptions,
@@ -83,67 +56,8 @@ func ListTeams(ctx *context.APIContext) {
 	ctx.JSON(http.StatusOK, apiTeams)
 }
 
-// ListUserTeams list all the teams a user belongs to
-func ListUserTeams(ctx *context.APIContext) {
-	// swagger:operation GET /user/teams user userListTeams
-	// ---
-	// summary: List all the teams a user belongs to
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/TeamList"
-
-	listOptions := utils.GetListOptions(ctx)
-	teams, count, err := organization.SearchTeam(ctx, &organization.SearchTeamOptions{
-		ListOptions: listOptions,
-		UserID:      ctx.Doer.ID,
-	})
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	apiTeams, err := convert.ToTeams(ctx, teams, true)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	ctx.SetLinkHeader(count, listOptions.PageSize)
-	ctx.SetTotalCountHeader(count)
-	ctx.JSON(http.StatusOK, apiTeams)
-}
-
 // GetTeam api for get a team
 func GetTeam(ctx *context.APIContext) {
-	// swagger:operation GET /teams/{id} organization orgGetTeam
-	// ---
-	// summary: Get a team
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team to get
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Team"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	apiTeam, err := convert.ToTeam(ctx, ctx.Org.Team, true)
 	if err != nil {
 		ctx.APIErrorInternal(err)
@@ -188,28 +102,6 @@ func assignTeamPermissionUnits(team *organization.Team, permission string, units
 
 // CreateTeam api for create a team
 func CreateTeam(ctx *context.APIContext) {
-	// swagger:operation POST /orgs/{org}/teams organization orgCreateTeam
-	// ---
-	// summary: Create a team
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: name of the organization
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateTeamOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Team"
-	//   default:
-	//     "$ref": "#/responses/error"
 	form := web.GetForm[*api.CreateTeamOption](ctx)
 	visibility := setting.Service.DefaultTeamVisibilityMode
 	if form.Visibility != "" {
@@ -244,29 +136,6 @@ func CreateTeam(ctx *context.APIContext) {
 
 // EditTeam api for edit a team
 func EditTeam(ctx *context.APIContext) {
-	// swagger:operation PATCH /teams/{id} organization orgEditTeam
-	// ---
-	// summary: Edit a team
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team to edit
-	//   type: integer
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/EditTeamOption"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Team"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.EditTeamOption](ctx)
 	team := ctx.Org.Team
 	if err := team.LoadUnits(ctx); err != nil {
@@ -326,22 +195,6 @@ func EditTeam(ctx *context.APIContext) {
 
 // DeleteTeam api for delete a team
 func DeleteTeam(ctx *context.APIContext) {
-	// swagger:operation DELETE /teams/{id} organization orgDeleteTeam
-	// ---
-	// summary: Delete a team
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team to delete
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     description: team deleted
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if err := org_service.DeleteTeam(ctx, ctx.Org.Team); err != nil {
 		ctx.APIErrorInternal(err)
 		return
@@ -351,32 +204,6 @@ func DeleteTeam(ctx *context.APIContext) {
 
 // GetTeamMembers api for get a team's members
 func GetTeamMembers(ctx *context.APIContext) {
-	// swagger:operation GET /teams/{id}/members organization orgListTeamMembers
-	// ---
-	// summary: List a team's members
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/UserList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	listOptions := utils.GetListOptions(ctx)
 	teamMembers, err := organization.GetTeamMembers(ctx, &organization.SearchMembersOptions{
 		ListOptions: listOptions,
@@ -399,29 +226,6 @@ func GetTeamMembers(ctx *context.APIContext) {
 
 // GetTeamMember api for get a particular member of team
 func GetTeamMember(ctx *context.APIContext) {
-	// swagger:operation GET /teams/{id}/members/{username} organization orgListTeamMember
-	// ---
-	// summary: List a particular member of team
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: username
-	//   in: path
-	//   description: username of the user whose data is to be listed
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/User"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	u := user.GetContextUserByPathParam(ctx)
 	if ctx.Written() {
 		return
@@ -440,29 +244,6 @@ func GetTeamMember(ctx *context.APIContext) {
 
 // AddTeamMember api for add a member to a team
 func AddTeamMember(ctx *context.APIContext) {
-	// swagger:operation PUT /teams/{id}/members/{username} organization orgAddTeamMember
-	// ---
-	// summary: Add a team member
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: username
-	//   in: path
-	//   description: username of the user to add to a team
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	u := user.GetContextUserByPathParam(ctx)
 	if ctx.Written() {
 		return
@@ -480,29 +261,6 @@ func AddTeamMember(ctx *context.APIContext) {
 
 // RemoveTeamMember api for remove one member from a team
 func RemoveTeamMember(ctx *context.APIContext) {
-	// swagger:operation DELETE /teams/{id}/members/{username} organization orgRemoveTeamMember
-	// ---
-	// summary: Remove a team member
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: username
-	//   in: path
-	//   description: username of the user to remove from a team
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	u := user.GetContextUserByPathParam(ctx)
 	if ctx.Written() {
 		return
@@ -517,32 +275,6 @@ func RemoveTeamMember(ctx *context.APIContext) {
 
 // GetTeamRepos api for get a team's repos
 func GetTeamRepos(ctx *context.APIContext) {
-	// swagger:operation GET /teams/{id}/repos organization orgListTeamRepos
-	// ---
-	// summary: List a team's repos
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/RepositoryList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	team := ctx.Org.Team
 	listOptions := utils.GetListOptions(ctx)
 	searchOpts := &repo_model.SearchTeamRepoOptions{
@@ -584,34 +316,6 @@ func GetTeamRepos(ctx *context.APIContext) {
 
 // GetTeamRepo api for get a particular repo of team
 func GetTeamRepo(ctx *context.APIContext) {
-	// swagger:operation GET /teams/{id}/repos/{org}/{repo} organization orgListTeamRepo
-	// ---
-	// summary: List a particular repo of team
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: org
-	//   in: path
-	//   description: organization that owns the repo to list
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo to list
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Repository"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	repo, permission := getRepositoryByParams(ctx)
 	if ctx.Written() {
 		return
@@ -658,34 +362,6 @@ func canManageRepoCollaboratorTeam(ctx *context.APIContext, repo *repo_model.Rep
 
 // AddTeamRepository api for adding a repository to a team
 func AddTeamRepository(ctx *context.APIContext) {
-	// swagger:operation PUT /teams/{id}/repos/{org}/{repo} organization orgAddTeamRepository
-	// ---
-	// summary: Add a repository to a team
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: org
-	//   in: path
-	//   description: organization that owns the repo to add
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo to add
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	repo, perm := getRepositoryByParams(ctx)
 	if ctx.Written() {
 		return
@@ -702,36 +378,6 @@ func AddTeamRepository(ctx *context.APIContext) {
 
 // RemoveTeamRepository api for removing a repository from a team
 func RemoveTeamRepository(ctx *context.APIContext) {
-	// swagger:operation DELETE /teams/{id}/repos/{org}/{repo} organization orgRemoveTeamRepository
-	// ---
-	// summary: Remove a repository from a team
-	// description: This does not delete the repository, it only removes the
-	//              repository from the team.
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: org
-	//   in: path
-	//   description: organization that owns the repo to remove
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo to remove
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	repo, perm := getRepositoryByParams(ctx)
 	if ctx.Written() {
 		return
@@ -748,48 +394,6 @@ func RemoveTeamRepository(ctx *context.APIContext) {
 
 // SearchTeam api for searching teams
 func SearchTeam(ctx *context.APIContext) {
-	// swagger:operation GET /orgs/{org}/teams/search organization teamSearch
-	// ---
-	// summary: Search for teams within an organization
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: name of the organization
-	//   type: string
-	//   required: true
-	// - name: q
-	//   in: query
-	//   description: keywords to search
-	//   type: string
-	// - name: include_desc
-	//   in: query
-	//   description: include search within team description (defaults to true)
-	//   type: boolean
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     description: "SearchResults of a successful search"
-	//     schema:
-	//       type: object
-	//       properties:
-	//         ok:
-	//           type: boolean
-	//         data:
-	//           type: array
-	//           items:
-	//             "$ref": "#/definitions/Team"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	listOptions := utils.GetListOptions(ctx)
 
 	opts := &organization.SearchTeamOptions{
@@ -826,56 +430,4 @@ func SearchTeam(ctx *context.APIContext) {
 		"ok":   true,
 		"data": apiTeams,
 	})
-}
-
-func ListTeamActivityFeeds(ctx *context.APIContext) {
-	// swagger:operation GET /teams/{id}/activities/feeds organization orgListTeamActivityFeeds
-	// ---
-	// summary: List a team's activity feeds
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: id
-	//   in: path
-	//   description: id of the team
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// - name: date
-	//   in: query
-	//   description: the date of the activities to be found
-	//   type: string
-	//   format: date
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ActivityFeedsList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	listOptions := utils.GetListOptions(ctx)
-
-	opts := activities_model.GetFeedsOptions{
-		RequestedTeam:  ctx.Org.Team,
-		Actor:          ctx.Doer,
-		IncludePrivate: true,
-		Date:           ctx.FormString("date"),
-		ListOptions:    listOptions,
-	}
-
-	feeds, count, err := feed_service.GetFeeds(ctx, opts)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	ctx.SetLinkHeader(count, listOptions.PageSize)
-	ctx.SetTotalCountHeader(count)
-	ctx.JSON(http.StatusOK, convert.ToActivities(ctx, feeds, ctx.Doer))
 }

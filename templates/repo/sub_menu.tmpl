@@ -1,4 +1,4 @@
-{{if and (not .HideRepoInfo) (not .IsBlame)}}
+{{if not .HideRepoInfo}}
 <div class="ui segments repository-summary tw-my-0">
 	<div class="ui segment sub-menu repository-menu">
 		{{if and (.Permission.CanRead ctx.Consts.RepoUnitTypeCode) (not .IsEmptyRepo)}}

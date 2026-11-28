@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	system_model "github.com/AI4Tuffy/ourfruit/models/system"
@@ -18,7 +17,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"xorm.io/builder"
 )
@@ -168,8 +166,6 @@ func DeleteMissingRepositories(ctx context.Context, doer *user_model.User) error
 			if err2 := system_model.CreateRepositoryNotice("Failed to DeleteRepository (%s) [%d]: Error: %v", repo.FullName(), repo.ID, err); err2 != nil {
 				log.Error("CreateRepositoryNotice: %v", err2)
 			}
-		} else {
-			audit.RecordAs(ctx, doer, audit_model.RepositoryDelete, repo)
 		}
 	}
 	return nil

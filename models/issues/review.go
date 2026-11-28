@@ -656,48 +656,6 @@ func DismissReview(ctx context.Context, review *Review, isDismiss bool) (err err
 	return err
 }
 
-// InsertReviews inserts review and review comments
-func InsertReviews(ctx context.Context, reviews []*Review) error {
-	return db.WithTx(ctx, func(ctx context.Context) error {
-		sess := db.GetEngine(ctx)
-
-		for _, review := range reviews {
-			if _, err := sess.NoAutoTime().Insert(review); err != nil {
-				return err
-			}
-
-			if _, err := sess.NoAutoTime().Insert(&Comment{
-				Type:             CommentTypeReview,
-				Content:          review.Content,
-				PosterID:         review.ReviewerID,
-				OriginalAuthor:   review.OriginalAuthor,
-				OriginalAuthorID: review.OriginalAuthorID,
-				IssueID:          review.IssueID,
-				ReviewID:         review.ID,
-				CreatedUnix:      review.CreatedUnix,
-				UpdatedUnix:      review.UpdatedUnix,
-			}); err != nil {
-				return err
-			}
-
-			for _, c := range review.Comments {
-				c.ReviewID = review.ID
-			}
-
-			if len(review.Comments) > 0 {
-				if _, err := sess.NoAutoTime().Insert(review.Comments); err != nil {
-					return err
-				}
-			}
-
-			if err := UpdateIssueNumComments(ctx, review.IssueID); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
 // AddReviewRequest add a review request from one reviewer
 func AddReviewRequest(ctx context.Context, issue *Issue, reviewer, doer *user_model.User, isCodeOwners bool) (*Comment, error) {
 	return db.WithTx2(ctx, func(ctx context.Context) (*Comment, error) {

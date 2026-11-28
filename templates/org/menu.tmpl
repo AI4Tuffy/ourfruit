@@ -12,11 +12,6 @@
 					<div class="ui small label">{{.RepoCount}}</div>
 				{{end}}
 			</a>
-			{{if and .IsRepoIndexerEnabled .CanReadCode}}
-			<a class="{{if .IsCodePage}}active {{end}}item" href="{{$.Org.HomeLink}}/-/code">
-				{{svg "octicon-code"}} {{ctx.Locale.Tr "org.code"}}
-			</a>
-			{{end}}
 			{{if .NumMembers}}
 			<a class="{{if $.PageIsOrgMembers}}active {{end}}item" href="{{$.OrgLink}}/members">
 				{{svg "octicon-person"}} {{ctx.Locale.Tr "org.members"}}

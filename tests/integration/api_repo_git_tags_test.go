@@ -24,32 +24,6 @@ import (
 
 func TestAPIGitTags(t *testing.T) {
 	onGiteaRun(t, func(t *testing.T, _url *url.URL) {
-		t.Run("Notes", func(t *testing.T) {
-			user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-			// Login as User2.
-			session := loginUser(t, user.Name)
-			token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
-
-			// check invalid requests
-			req := NewRequestf(t, "GET", "/api/v1/repos/%s/repo1/git/notes/12345", user.Name).
-				AddTokenAuth(token)
-			MakeRequest(t, req, http.StatusNotFound)
-
-			req = NewRequestf(t, "GET", "/api/v1/repos/%s/repo1/git/notes/..", user.Name).
-				AddTokenAuth(token)
-			MakeRequest(t, req, http.StatusUnprocessableEntity)
-
-			// check valid request
-			req = NewRequestf(t, "GET", "/api/v1/repos/%s/repo1/git/notes/65f1bf27bc3bf70f64657658635e66094edbcb4d", user.Name).
-				AddTokenAuth(token)
-			resp := MakeRequest(t, req, http.StatusOK)
-
-			apiData := DecodeJSON(t, resp, &api.Note{})
-			assert.Equal(t, "This is a test note\n", apiData.Message)
-			assert.NotEmpty(t, apiData.Commit.Files)
-			assert.NotNil(t, apiData.Commit.RepoCommit.Verification)
-		})
-
 		t.Run("Refs", func(t *testing.T) {
 			user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
 			// Login as User2.
@@ -136,11 +110,4 @@ func TestAPIDeleteTagByName(t *testing.T) {
 	req := NewRequest(t, http.MethodDelete, fmt.Sprintf("/api/v1/repos/%s/%s/tags/delete-tag", owner.Name, repo.Name)).
 		AddTokenAuth(token)
 	_ = MakeRequest(t, req, http.StatusNoContent)
-
-	// Make sure that actual releases can't be deleted outright
-	createNewReleaseUsingAPI(t, token, owner, repo, "release-tag", "", "Release Tag", "test")
-
-	req = NewRequest(t, http.MethodDelete, fmt.Sprintf("/api/v1/repos/%s/%s/tags/release-tag", owner.Name, repo.Name)).
-		AddTokenAuth(token)
-	_ = MakeRequest(t, req, http.StatusConflict)
 }

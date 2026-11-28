@@ -8,7 +8,6 @@ import (
 	"fmt"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
@@ -19,7 +18,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
@@ -72,8 +70,6 @@ func DeleteOrganization(ctx context.Context, org *org_model.Organization, purge 
 	}); err != nil {
 		return err
 	}
-
-	audit.Record(ctx, audit_model.OrganizationDelete, org.AsUser())
 
 	// FIXME: system notice
 	// Note: There are something just cannot be roll back,
@@ -138,10 +134,9 @@ func ChangeOrganizationVisibility(ctx context.Context, org *org_model.Organizati
 		return nil
 	}
 
-	oldVisibility := org.Visibility
 	org.Visibility = visibility
 	// FIXME: If it's a big forks network(forks and sub forks), the database transaction will be too long to fail.
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		if err := user_model.UpdateUserColsNoAutoTime(ctx, org.AsUser(), "visibility"); err != nil {
 			return err
 		}
@@ -158,14 +153,7 @@ func ChangeOrganizationVisibility(ctx context.Context, org *org_model.Organizati
 			}
 		}
 		return nil
-	}); err != nil {
-		return err
-	}
-
-	audit.Record(ctx, audit_model.OrganizationVisibility, org.AsUser(),
-		"old_visibility", oldVisibility.String(), "new_visibility", visibility.String())
-
-	return nil
+	})
 }
 
 // UpdateOrgEmailAddress validates and updates the organization's contact email.

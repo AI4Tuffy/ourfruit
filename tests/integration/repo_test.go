@@ -36,7 +36,6 @@ func TestRepoView(t *testing.T) {
 	t.Run("ViewRepo1CloneLinkAuthorized", testViewRepo1CloneLinkAuthorized)
 	t.Run("ViewRepoWithSymlinks", testViewRepoWithSymlinks)
 	t.Run("ViewFileInRepo", testViewFileInRepo)
-	t.Run("BlameFileInRepo", testBlameFileInRepo)
 	t.Run("ViewRepoDirectory", testViewRepoDirectory)
 	t.Run("ViewRepoDirectoryReadme", testViewRepoDirectoryReadme)
 	t.Run("ViewRepoSymlink", testViewRepoSymlink)
@@ -213,7 +212,6 @@ func testViewRepo1CloneLinkAuthorized(t *testing.T) {
 
 func testViewRepoWithSymlinks(t *testing.T) {
 	defer tests.PrintCurrentTest(t)()
-	defer test.MockVariableValue(&setting.UI.FileIconTheme, "basic")()
 	session := loginUser(t, "user2")
 
 	req := NewRequest(t, "GET", "/user2/repo20.git/src/branch/master")
@@ -253,28 +251,6 @@ func testViewFileInRepo(t *testing.T) {
 	assert.Equal(t, 0, repoTopics.Length())
 	assert.Equal(t, 0, repoSummary.Length())
 	assert.Equal(t, "30 B", fileSize)
-}
-
-// TestBlameFileInRepo repo description, topics and summary should not be displayed when running blame on a file
-func testBlameFileInRepo(t *testing.T) {
-	defer tests.PrintCurrentTest(t)()
-
-	session := loginUser(t, "user2")
-
-	req := NewRequest(t, "GET", "/user2/repo1/blame/branch/master/README.md")
-	resp := session.MakeRequest(t, req, http.StatusOK)
-
-	htmlDoc := NewHTMLParser(t, resp.Body)
-	description := htmlDoc.doc.Find(".repo-description")
-	repoTopics := htmlDoc.doc.Find("#repo-topics")
-	repoSummary := htmlDoc.doc.Find(".repository-summary")
-
-	assert.Equal(t, 0, description.Length())
-	assert.Equal(t, 0, repoTopics.Length())
-	assert.Equal(t, 0, repoSummary.Length())
-
-	resp = session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo20/blame/branch/master/a"), http.StatusSeeOther)
-	assert.Equal(t, "/user2/repo20/src/branch/master/a", test.RedirectURL(resp))
 }
 
 // TestViewRepoDirectory repo description, topics and summary should not be displayed when within a directory

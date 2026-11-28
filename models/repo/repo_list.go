@@ -53,11 +53,6 @@ func ValuesRepository(m map[int64]*Repository) []*Repository {
 	return values
 }
 
-// RepositoryListOfMap make list from values of map
-func RepositoryListOfMap(repoMap map[int64]*Repository) RepositoryList {
-	return RepositoryList(ValuesRepository(repoMap))
-}
-
 func (repos RepositoryList) LoadUnits(ctx context.Context) error {
 	if len(repos) == 0 {
 		return nil
@@ -802,12 +797,4 @@ func GetUserRepositories(ctx context.Context, opts SearchRepoOptions) (Repositor
 	repos := make(RepositoryList, 0, opts.PageSize)
 	db.SetSessionPagination(sess, &opts)
 	return repos, count, sess.Find(&repos)
-}
-
-func GetOwnerRepositoriesByIDs(ctx context.Context, ownerID int64, repoIDs []int64) (RepositoryList, error) {
-	if len(repoIDs) == 0 {
-		return RepositoryList{}, nil
-	}
-	repos := make(RepositoryList, 0, len(repoIDs))
-	return repos, db.GetEngine(ctx).Where(builder.Eq{"owner_id": ownerID}).In("id", repoIDs).Find(&repos)
 }

@@ -34,15 +34,3 @@ export function resolveCssColor(color: string): string {
   const scale = computed.startsWith('color(') ? 255 : 1;
   return colord({r: r * scale, g: g * scale, b: b * scale, a}).toHex();
 }
-
-const chartColorVars = {
-  text: 'text',
-  border: 'secondary-alpha-60',
-  commits: 'primary-alpha-60',
-  additions: 'green',
-  deletions: 'red',
-};
-
-export function chartJsColor(name: keyof typeof chartColorVars): string {
-  return resolveCssColor(`var(--color-${chartColorVars[name]})`);
-}

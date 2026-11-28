@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
@@ -20,7 +19,6 @@ import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
@@ -28,7 +26,6 @@ import (
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 )
@@ -76,13 +73,7 @@ func DeleteRepository(ctx context.Context, doer *user_model.User, repo *repo_mod
 		notify_service.DeleteRepository(ctx, doer, repo)
 	}
 
-	if err := DeleteRepositoryDirectly(ctx, repo.ID); err != nil {
-		return err
-	}
-
-	audit.Record(ctx, audit_model.RepositoryDelete, repo)
-
-	return nil
+	return DeleteRepositoryDirectly(ctx, repo.ID)
 }
 
 // PushCreateRepo creates a repository when a new repository is pushed to an appropriate namespace
@@ -141,13 +132,7 @@ func UpdateRepository(ctx context.Context, repo *repo_model.Repository, visibili
 }
 
 func MakeRepoPrivate(ctx context.Context, repo *repo_model.Repository, private bool) (err error) {
-	if err := setRepoVisibility(ctx, repo, private); err != nil {
-		return err
-	}
-
-	audit.Record(ctx, audit_model.RepositoryVisibility, repo, "visibility", private)
-
-	return nil
+	return setRepoVisibility(ctx, repo, private)
 }
 
 func setRepoVisibility(ctx context.Context, repo *repo_model.Repository, private bool) (err error) {
@@ -302,33 +287,5 @@ func updateRepository(ctx context.Context, repo *repo_model.Repository, visibili
 		issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
 	}
 
-	return nil
-}
-
-// CheckCreateRepository check if doer could create a repository in new owner
-func CheckCreateRepository(ctx context.Context, doer, owner *user_model.User, name string, overwriteOrAdopt bool) error {
-	if !doer.CanCreateRepoIn(owner) {
-		return repo_model.ErrReachLimitOfRepo{Limit: owner.MaxRepoCreation}
-	}
-
-	if err := repo_model.IsUsableRepoName(name); err != nil {
-		return err
-	}
-
-	has, err := repo_model.IsRepositoryModelExist(ctx, owner, name)
-	if err != nil {
-		return err
-	} else if has {
-		return repo_model.ErrRepoAlreadyExist{Uname: owner.Name, Name: name}
-	}
-	repo := gitrepo.CodeRepoByName(owner.Name, name)
-	isExist, err := git.IsRepositoryExist(ctx, repo)
-	if err != nil {
-		log.Error("Unable to check if repo %s/%s exists, error: %v", owner.Name, name, err)
-		return err
-	}
-	if !overwriteOrAdopt && isExist {
-		return repo_model.ErrRepoFilesAlreadyExist{Uname: owner.Name, Name: name}
-	}
 	return nil
 }

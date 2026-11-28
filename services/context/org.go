@@ -13,7 +13,6 @@ import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 )
 
@@ -145,7 +144,6 @@ func OrgAssignment(orgAssignmentOpts OrgAssignmentOptions) func(ctx *Context) {
 		}
 		ctx.Data["IsOrganizationOwner"] = ctx.Org.IsOwner
 		ctx.Data["IsOrganizationMember"] = ctx.Org.IsMember
-		ctx.Data["IsRepoIndexerEnabled"] = setting.Indexer.RepoIndexerEnabled
 		ctx.Data["IsPublicMember"] = func(uid int64) bool {
 			is, _ := organization.IsPublicMembership(ctx, ctx.Org.Organization.ID, uid)
 			return is

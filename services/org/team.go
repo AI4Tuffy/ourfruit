@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
@@ -21,22 +20,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 
 	"xorm.io/builder"
 )
-
-// recordTeamAudit emits a team-related audit event scoped to the owning organization.
-func recordTeamAudit(ctx context.Context, action audit_model.Action, team *organization.Team, metadata ...any) {
-	audit.Record(ctx, action, audit.ScopeFromUserID(ctx, team.OrgID), metadata...)
-}
-
-// recordTeamMemberAudit emits a team membership audit event scoped to the
-// owning organization.
-func recordTeamMemberAudit(ctx context.Context, action audit_model.Action, team *organization.Team, member *user_model.User) {
-	recordTeamAudit(ctx, action, team, "team", team.Name, "member", member.Name)
-}
 
 func teamWriteError(ctx context.Context, team *organization.Team, err error) error {
 	if existing, _ := organization.GetTeam(ctx, team.OrgID, team.LowerName); existing != nil && existing.ID != team.ID {
@@ -94,8 +81,6 @@ func NewTeam(ctx context.Context, t *organization.Team) (err error) {
 	}); err != nil {
 		return teamWriteError(ctx, t, err)
 	}
-
-	recordTeamAudit(ctx, audit_model.OrganizationTeamAdd, t, "team", t.Name)
 
 	return nil
 }
@@ -161,11 +146,6 @@ func UpdateTeam(ctx context.Context, t *organization.Team, authChanged, includeA
 		return teamWriteError(ctx, t, err)
 	}
 
-	recordTeamAudit(ctx, audit_model.OrganizationTeamUpdate, t, "team", t.Name)
-	if authChanged {
-		recordTeamAudit(ctx, audit_model.OrganizationTeamPermission, t, "team", t.Name, "permission", t.AccessMode.ToString())
-	}
-
 	return nil
 }
 
@@ -220,8 +200,6 @@ func DeleteTeam(ctx context.Context, t *organization.Team) error {
 		return err
 	}
 
-	recordTeamAudit(ctx, audit_model.OrganizationTeamRemove, t, "team", t.Name)
-
 	return nil
 }
 
@@ -266,8 +244,6 @@ func AddTeamMember(ctx context.Context, team *organization.Team, user *user_mode
 	if err != nil {
 		return err
 	}
-
-	recordTeamMemberAudit(ctx, audit_model.OrganizationTeamMemberAdd, team, user)
 
 	// this behaviour may spend much time so run it in a goroutine
 	// FIXME: Update watch repos batchly
@@ -366,13 +342,7 @@ func removeInvalidOrgUser(ctx context.Context, orgID int64, user *user_model.Use
 
 // RemoveTeamMember removes member from given team of given organization.
 func RemoveTeamMember(ctx context.Context, team *organization.Team, user *user_model.User) error {
-	if err := db.WithTx(ctx, func(ctx context.Context) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		return removeTeamMember(ctx, team, user)
-	}); err != nil {
-		return err
-	}
-
-	recordTeamMemberAudit(ctx, audit_model.OrganizationTeamMemberRemove, team, user)
-
-	return nil
+	})
 }

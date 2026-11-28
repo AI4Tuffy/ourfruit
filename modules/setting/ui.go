@@ -20,15 +20,12 @@ var UI = struct {
 	FeedMaxCommitNum        int
 	FeedPagingNum           int
 	PackagesPagingNum       int
-	GraphMaxCommitNum       int
 	CodeCommentLines        int
 	ReactionMaxUserNum      int
 	MaxDisplayFileSize      int64
 	ShowUserEmail           bool
 	DefaultTheme            string
 	Themes                  []string
-	FileIconTheme           string
-	FolderIconTheme         string
 	Reactions               []string
 	ReleaseReactions        []string
 	ReactionsLookup         container.Set[string] `ini:"-"`
@@ -92,13 +89,10 @@ var UI = struct {
 	FeedMaxCommitNum:        5,
 	FeedPagingNum:           20,
 	PackagesPagingNum:       20,
-	GraphMaxCommitNum:       100,
 	CodeCommentLines:        4,
 	ReactionMaxUserNum:      10,
 	MaxDisplayFileSize:      8388608,
 	DefaultTheme:            `ourfruit-auto`,
-	FileIconTheme:           `material`,
-	FolderIconTheme:         `basic`,
 	Reactions:               []string{`+1`, `-1`, `laugh`, `hooray`, `confused`, `heart`, `rocket`, `eyes`},
 	ReleaseReactions:        []string{`+1`, `laugh`, `hooray`, `heart`, `rocket`, `eyes`},
 	CustomEmojis:            []string{`git`, `gitea`, `codeberg`, `gitlab`, `github`, `gogs`},

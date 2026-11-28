@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"testing"
 
-	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
@@ -106,29 +105,6 @@ func testPrivateActivityHelperHasVisibleHeatmapFromPublic(t *testing.T) bool {
 	return testPrivateActivityHelperHasVisibleHeatmapInHTMLDoc(htmlDoc)
 }
 
-// heatmap API helpers
-
-func testPrivateActivityHelperHasHeatmapContentFromPublic(t *testing.T) bool {
-	req := NewRequestf(t, "GET", "/api/v1/users/%s/heatmap", privateActivityTestUser)
-	resp := MakeRequest(t, req, http.StatusOK)
-
-	items := DecodeJSON(t, resp, []*activities_model.UserHeatmapData{})
-
-	return len(items) != 0
-}
-
-func testPrivateActivityHelperHasHeatmapContentFromSession(t *testing.T, session *TestSession) bool {
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeAll)
-
-	req := NewRequestf(t, "GET", "/api/v1/users/%s/heatmap", privateActivityTestUser).
-		AddTokenAuth(token)
-	resp := session.MakeRequest(t, req, http.StatusOK)
-
-	items := DecodeJSON(t, resp, []*activities_model.UserHeatmapData{})
-
-	return len(items) != 0
-}
-
 func TestPrivateActivityVisibility(t *testing.T) {
 	for _, test := range []struct {
 		name    string
@@ -209,48 +185,6 @@ func TestPrivateActivityHeatmapVisibility(t *testing.T) {
 	}
 }
 
-func TestPrivateActivityHeatmapContent(t *testing.T) {
-	for _, test := range []struct {
-		name       string
-		private    bool
-		user       string
-		hasContent bool
-		message    string
-	}{
-		// check heatmap api provides content if the visibility is enabled
-		{"NoHeatmapHasContentForPublic", false, "", true, "user should have heatmap content"},
-		{"NoHeatmapHasContentForUserItself", false, privateActivityTestUser, true, "user should have heatmap content"},
-		{"NoHeatmapHasContentForOtherUser", false, privateActivityTestOtherUser, true, "user should have heatmap content"},
-		{"NoHeatmapHasContentForAdmin", false, privateActivityTestAdmin, true, "user should have heatmap content"},
-		// check heatmap api provides no content if the visibility is disabled
-		// this should be equal to the hidden heatmap at the UI
-		{"YesHeatmapHasNoContentForPublic", true, "", false, "user should have no heatmap content"},
-		{"YesHeatmapHasNoContentForUserItself", true, privateActivityTestUser, true, "user should see their own heatmap content"},
-		{"YesHeatmapHasNoContentForOtherUser", true, privateActivityTestOtherUser, false, "other user should not see heatmap content"},
-		{"YesHeatmapHasNoContentForAdmin", true, privateActivityTestAdmin, true, "heatmap should show content for admin"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			defer tests.PrepareTestEnv(t)()
-			testPrivateActivityDoSomethingForActionEntries(t)
-			if test.private {
-				testPrivateActivityHelperEnablePrivateActivity(t)
-			}
-
-			var hasContent bool
-			if test.user == "" {
-				hasContent = testPrivateActivityHelperHasHeatmapContentFromPublic(t)
-			} else {
-				hasContent = testPrivateActivityHelperHasHeatmapContentFromSession(t, loginUser(t, test.user))
-			}
-			if test.hasContent {
-				assert.True(t, hasContent, test.message)
-			} else {
-				assert.False(t, hasContent, test.message)
-			}
-		})
-	}
-}
-
 func TestPrivateActivityForcedVisibility(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	testPrivateActivityHelperEnablePrivateActivity(t)
@@ -267,12 +201,6 @@ func TestPrivateActivityForcedVisibility(t *testing.T) {
 	AssertHTMLElement(t, NewHTMLParser(t, resp.Body), `#keep-activity-private input[disabled]`, true)
 	testPrivateActivityHelperEnablePrivateActivity(t)
 	assert.False(t, keepActivityPrivate())
-
-	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteUser)
-	req := NewRequestWithJSON(t, "PATCH", "/api/v1/user/settings", &api.UserSettingsOptions{HideActivity: new(true)}).AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusUnprocessableEntity)
-	req = NewRequestWithJSON(t, "PATCH", "/api/v1/user/settings", &api.UserSettingsOptions{HideActivity: new(false)}).AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusOK)
 
 	setting.Service.ForceUserActivityVisibility = "private"
 	require.NoError(t, user_service.SyncForcedActivityVisibility(t.Context()))

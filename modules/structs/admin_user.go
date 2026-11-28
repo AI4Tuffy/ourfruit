@@ -43,7 +43,6 @@ type EditUserOption struct {
 	SourceID int64 `json:"source_id"`
 	// identifier of the user, provided by the external authenticator (if configured)
 	LoginName *string `json:"login_name"`
-	// swagger:strfmt email
 	// The email address of the user
 	Email *string `json:"email" binding:"MaxSize(254)"`
 	// The full display name of the user

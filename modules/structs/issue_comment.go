@@ -23,10 +23,8 @@ type Comment struct {
 	Body string `json:"body"`
 	// Attachments contains files attached to the comment
 	Attachments []*Attachment `json:"assets"`
-	// swagger:strfmt date-time
-	Created time.Time `json:"created_at"`
-	// swagger:strfmt date-time
-	Updated time.Time `json:"updated_at"`
+	Created     time.Time     `json:"created_at"`
+	Updated     time.Time     `json:"updated_at"`
 }
 
 // CreateIssueCommentOption options for creating a comment on an issue
@@ -59,10 +57,8 @@ type TimelineComment struct {
 	// Poster is the user who created the timeline event
 	Poster *User `json:"user"`
 	// Body contains the timeline event content
-	Body string `json:"body"`
-	// swagger:strfmt date-time
+	Body    string    `json:"body"`
 	Created time.Time `json:"created_at"`
-	// swagger:strfmt date-time
 	Updated time.Time `json:"updated_at"`
 
 	OldTitle string `json:"old_title"`

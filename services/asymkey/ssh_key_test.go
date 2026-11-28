@@ -7,13 +7,10 @@ import (
 	"testing"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -56,22 +53,5 @@ func TestAddLdapSSHPublicKeys(t *testing.T) {
 		for _, key := range keys {
 			DeletePublicKey(t.Context(), user, key.ID)
 		}
-	}
-}
-
-func TestSynchronizePublicKeysAudit(t *testing.T) {
-	assert.NoError(t, unittest.PrepareTestDatabase())
-	defer test.MockVariableValue(&setting.Audit.RecordOutput, setting.AuditRecordOutputDatabase)()
-
-	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-	s := &auth.Source{ID: 30, Name: "ldap"}
-	const key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYv1rUQ6Sx6XQNM5o8URz8xvuXaV9bGXfj+OMkh8T0X"
-
-	assert.True(t, SynchronizePublicKeys(t.Context(), user, s, []string{key + " comment"}, false))
-	assert.True(t, SynchronizePublicKeys(t.Context(), user, s, nil, false))
-
-	for _, action := range []audit_model.Action{audit_model.UserKeySSHAdd, audit_model.UserKeySSHRemove} {
-		e := unittest.AssertExistsAndLoadBean(t, &audit_model.Event{Action: action, ScopeType: audit_model.ScopeUser, ScopeID: user.ID})
-		assert.Equal(t, user_model.AuthSourceUserID, e.ActorID)
 	}
 }

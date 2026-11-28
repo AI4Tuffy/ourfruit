@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
@@ -27,7 +26,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/web/explore"
 	user_setting "github.com/AI4Tuffy/ourfruit/routers/web/user/setting"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	auth_service "github.com/AI4Tuffy/ourfruit/services/auth"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
@@ -250,8 +248,6 @@ func NewUserPost(ctx *context.Context) {
 	if !user_model.IsEmailDomainAllowed(u.Email) {
 		ctx.Flash.Warning(ctx.Tr("form.email_domain_is_not_allowed", u.Email))
 	}
-
-	audit.Record(ctx, audit_model.UserCreate, u)
 
 	log.Trace("Account created by admin (%s): %s", ctx.Doer.Name, u.Name)
 
@@ -552,13 +548,9 @@ func EditUserPost(ctx *context.Context) {
 	log.Trace("Account profile updated by admin (%s): %s", ctx.Doer.Name, u.Name)
 
 	if form.Reset2FA {
-		totp, webAuthn, err := auth.DisableTwoFactor(ctx, u.ID)
-		if err != nil {
+		if _, _, err := auth.DisableTwoFactor(ctx, u.ID); err != nil {
 			ctx.ServerErrorAuto(err)
 			return
-		}
-		if totp+webAuthn > 0 {
-			audit.Record(ctx, audit_model.UserTwoFactorDisable, u)
 		}
 	}
 
@@ -583,7 +575,6 @@ func ImpersonateUser(ctx *context.Context) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-	audit.Record(ctx, audit_model.UserImpersonation, u)
 	ctx.JSONRedirect(setting.AppSubURL + "/user/settings")
 }
 

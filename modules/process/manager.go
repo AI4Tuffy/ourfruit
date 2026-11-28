@@ -12,7 +12,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/AI4Tuffy/ourfruit/modules/gtprof"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
@@ -182,10 +181,10 @@ func (pm *Manager) Add(ctx context.Context, description string, cancel CancelCau
 	Trace(true, pid, description, parentPID, processType)
 
 	pprofCtx := pprof.WithLabels(ctx, pprof.Labels(
-		gtprof.LabelProcessDescription, description,
-		gtprof.LabelPpid, string(parentPID),
-		gtprof.LabelPid, string(pid),
-		gtprof.LabelProcessType, processType,
+		LabelProcessDescription, description,
+		LabelPpid, string(parentPID),
+		LabelPid, string(pid),
+		LabelProcessType, processType,
 	))
 	if currentlyRunning {
 		pprof.SetGoroutineLabels(pprofCtx)

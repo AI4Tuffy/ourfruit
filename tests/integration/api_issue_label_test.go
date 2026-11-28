@@ -58,23 +58,14 @@ func TestAPIModifyLabels(t *testing.T) {
 		labelCount int
 	}{
 		{"Repository", 2, 2},
-		{"Organization", 3, 4},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: testCase.repoID})
 			owner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
-			username := owner.Name
-			scopes := []auth_model.AccessTokenScope{auth_model.AccessTokenScopeWriteIssue}
 			urlStr := fmt.Sprintf("/api/v1/repos/%s/%s/labels", owner.Name, repo.Name)
 			labelFilter := &issues_model.Label{RepoID: repo.ID}
-			if testCase.name == "Organization" {
-				username = "user1"
-				scopes = []auth_model.AccessTokenScope{auth_model.AccessTokenScopeWriteRepository, auth_model.AccessTokenScopeWriteOrganization}
-				urlStr = fmt.Sprintf("/api/v1/orgs/%s/labels", owner.Name)
-				labelFilter = &issues_model.Label{OrgID: owner.ID}
-			}
-			session := loginUser(t, username)
-			token := getTokenForLoggedInUser(t, session, scopes...)
+			session := loginUser(t, owner.Name)
+			token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteIssue)
 
 			// CreateLabel
 			req := NewRequestWithJSON(t, "POST", urlStr, &api.CreateLabelOption{

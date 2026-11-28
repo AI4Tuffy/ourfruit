@@ -11,17 +11,9 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
-// ExternalMarkupRenderers represents the external markup renderers
 var (
-	ExternalMarkupRenderers    []*MarkupRenderer
 	ExternalSanitizerRules     []MarkupSanitizerRule
 	MermaidMaxSourceCharacters int
-)
-
-const (
-	RenderContentModeSanitized   = "sanitized"
-	RenderContentModeNoSanitizer = "no-sanitizer"
-	RenderContentModeIframe      = "iframe"
 )
 
 type MarkdownRenderOptions struct {
@@ -50,18 +42,6 @@ var Markdown = struct {
 }{
 	EnableMath:       true,
 	FileNamePatterns: []string{"*.md"},
-}
-
-// MarkupRenderer defines the external parser configured in ini
-type MarkupRenderer struct {
-	MarkupName           string
-	Command              string
-	FilePatterns         []string
-	IsInputFile          bool
-	NeedPostProcess      bool
-	MarkupSanitizerRules []MarkupSanitizerRule
-	RenderContentMode    string
-	RenderContentSandbox string
 }
 
 // MarkupSanitizerRule defines the policy for whitelisting attributes on
@@ -133,7 +113,6 @@ func loadMarkupFrom(rootCfg ConfigProvider) {
 	}
 
 	MermaidMaxSourceCharacters = rootCfg.Section("markup").Key("MERMAID_MAX_SOURCE_CHARACTERS").MustInt(50000)
-	ExternalMarkupRenderers = make([]*MarkupRenderer, 0, 10)
 	ExternalSanitizerRules = make([]MarkupSanitizerRule, 0, 10)
 
 	for _, sec := range rootCfg.Section("markup").ChildSections() {
@@ -146,24 +125,13 @@ func loadMarkupFrom(rootCfg ConfigProvider) {
 		if name == "sanitizer" || strings.HasPrefix(name, "sanitizer.") {
 			newMarkupSanitizer(name, sec)
 		} else {
-			newMarkupRenderer(name, sec)
+			log.Warn("External markup renderer [%s] is no longer supported and is ignored", sec.Name())
 		}
 	}
 }
 
 func newMarkupSanitizer(name string, sec ConfigSection) {
-	rule, ok := createMarkupSanitizerRule(name, sec)
-	if ok {
-		if after, found := strings.CutPrefix(name, "sanitizer."); found {
-			names := strings.SplitN(after, ".", 2)
-			name = names[0]
-		}
-		for _, renderer := range ExternalMarkupRenderers {
-			if name == renderer.MarkupName {
-				renderer.MarkupSanitizerRules = append(renderer.MarkupSanitizerRules, rule)
-				return
-			}
-		}
+	if rule, ok := createMarkupSanitizerRule(name, sec); ok {
 		ExternalSanitizerRules = append(ExternalSanitizerRules, rule)
 	}
 }
@@ -229,59 +197,4 @@ func fileExtensionsToPatterns(sectionName string, extensions []string) []string 
 		}
 	}
 	return patterns
-}
-
-// MarkupRenderDefaultSandbox only contains a safe set of "sandbox allow" values, it is used to protect users from XSS attack,
-// DO NOT USE "allow-same-origin" by default: if there is XSS in rendered content, same-origin makes the frame page can access parent window and send requests with user's credentials.
-const MarkupRenderDefaultSandbox = "allow-scripts allow-forms allow-modals allow-popups allow-downloads"
-
-func newMarkupRenderer(name string, sec ConfigSection) {
-	if !sec.Key("ENABLED").MustBool(false) {
-		return
-	}
-
-	fileNamePatterns := fileExtensionsToPatterns(name, sec.Key("FILE_EXTENSIONS").Strings(","))
-	if len(fileNamePatterns) == 0 {
-		log.Warn("Config section %s file extension is empty, markup render is ignored", name)
-		return
-	}
-
-	command := sec.Key("RENDER_COMMAND").MustString("")
-	if command == "" {
-		log.Warn(" RENDER_COMMAND is empty, markup " + name + " ignored")
-		return
-	}
-
-	if sec.HasKey("DISABLE_SANITIZER") {
-		log.Error("Deprecated setting `[markup.*]` `DISABLE_SANITIZER` present. This fallback will be removed in v1.18.0")
-	}
-
-	renderContentMode := sec.Key("RENDER_CONTENT_MODE").MustString(RenderContentModeSanitized)
-	if !sec.HasKey("RENDER_CONTENT_MODE") && sec.Key("DISABLE_SANITIZER").MustBool(false) {
-		renderContentMode = RenderContentModeNoSanitizer // if only the legacy DISABLE_SANITIZER exists, use it
-	}
-	if renderContentMode != RenderContentModeSanitized &&
-		renderContentMode != RenderContentModeNoSanitizer &&
-		renderContentMode != RenderContentModeIframe {
-		log.Error("invalid RENDER_CONTENT_MODE: %q, default to %q", renderContentMode, RenderContentModeSanitized)
-		renderContentMode = RenderContentModeSanitized
-	}
-
-	renderContentSandbox := sec.Key("RENDER_CONTENT_SANDBOX").MustString(MarkupRenderDefaultSandbox)
-	if renderContentSandbox == "disabled" {
-		renderContentSandbox = ""
-	}
-
-	ExternalMarkupRenderers = append(ExternalMarkupRenderers, &MarkupRenderer{
-		MarkupName:   name,
-		FilePatterns: fileNamePatterns,
-		Command:      command,
-		IsInputFile:  sec.Key("IS_INPUT_FILE").MustBool(false),
-
-		RenderContentMode:    renderContentMode,
-		RenderContentSandbox: renderContentSandbox,
-
-		// if no sanitizer is needed, no post process is needed
-		NeedPostProcess: sec.Key("NEED_POST_PROCESS").MustBool(renderContentMode == RenderContentModeSanitized),
-	})
 }

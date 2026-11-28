@@ -330,8 +330,6 @@ relative-time::part(root)::selection {
 .btn,
 .button,
 .lines-num,
-.lines-commit,
-.lines-commit .blame-info,
 .ellipsis-button {
   -webkit-touch-callout: none;
   user-select: none;
@@ -661,12 +659,6 @@ overflow-menu .ui.label:empty {
   margin-top: 3em !important;
 }
 
-.lines-blame-btn {
-  padding: 0 0 0 5px;
-  display: flex;
-  justify-content: center;
-}
-
 .lines-num {
   padding: 0 8px;
   text-align: right !important;
@@ -731,57 +723,6 @@ overflow-menu .ui.label:empty {
   user-select: none;
 }
 
-.blame .code-inner {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.lines-commit {
-  vertical-align: top;
-  color: var(--color-text-light-1);
-  padding: 0 !important;
-  width: 1%;
-}
-
-.lines-commit .blame-info {
-  width: min(26vw, 300px);
-  display: block;
-  padding: 0 0 0 6px;
-  line-height: var(--line-height-code);
-  box-sizing: content-box;
-}
-
-.lines-commit .blame-info .blame-data {
-  display: flex;
-  font-family: var(--fonts-regular);
-}
-
-.lines-commit .blame-info .blame-data .blame-message {
-  flex-grow: 2;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.lines-commit .blame-info .blame-data .blame-time,
-.lines-commit .blame-info .blame-data .blame-avatar {
-  flex-shrink: 0;
-}
-
-.blame-avatar {
-  display: flex;
-  align-items: center;
-  margin-right: 6px;
-}
-
-tr.top-line-blame {
-  border-top: 1px solid var(--color-secondary);
-}
-
-tr.top-line-blame:first-of-type {
-  border-top: none; /* merge code lines belonging to the same commit into one block */
-}
-
 .migrate .svg.gitea-git {
   color: var(--color-git);
 }
@@ -797,11 +738,6 @@ tr.top-line-blame:first-of-type {
 .icon-size-8 {
   width: 8px;
   height: 8px;
-}
-
-.rss-icon {
-  display: inline-flex;
-  color: var(--color-text-light-1);
 }
 
 table th[data-sortt-asc]:hover,

@@ -9,8 +9,6 @@ type MergeStyle = {
   textDoMerge: string,
   textConfirmMerge?: string,
   textDescription: string,
-  textAutoMerge?: string,
-  textConfirmAutoMerge?: string,
   textBypassMerge?: string,
   textConfirmBypassMerge?: string,
   mergeTitleFieldText?: string,
@@ -27,7 +25,6 @@ type MergeForm = {
   mergeMessageFieldPlaceHolder: string,
   mergeStyles: MergeStyle[],
   pullHeadCommitID: string,
-  showAutoMerge: boolean,
   textBypassRules: string,
   textCancel: string,
   textMergeBlocked: string,
@@ -54,12 +51,10 @@ const mergeButton = useTemplateRef<HTMLButtonElement>('mergeButton');
 const menuTrigger = useTemplateRef<HTMLButtonElement>('menuTrigger');
 const menuPanel = useTemplateRef<HTMLDivElement>('menuPanel');
 
-const autoMergeWhenSucceed = computed(() => mergeForm.showAutoMerge && mergeStyle.value !== mergeStyleManuallyMerged && !forceMerge.value);
-const actionDisabled = computed(() => !autoMergeWhenSucceed.value && !mergeForm.canMergeNow && mergeStyle.value !== mergeStyleManuallyMerged);
+const actionDisabled = computed(() => !mergeForm.canMergeNow && mergeStyle.value !== mergeStyleManuallyMerged);
 
 const buttonTexts = computed(() => {
   const detail = mergeStyleDetail.value;
-  if (autoMergeWhenSucceed.value) return {button: detail.textAutoMerge, confirm: detail.textConfirmAutoMerge};
   if (forceMerge.value) return {button: detail.textBypassMerge, confirm: detail.textConfirmBypassMerge};
   return {button: detail.textDoMerge, confirm: detail.textConfirmMerge ?? detail.textDoMerge};
 });
@@ -106,7 +101,6 @@ async function toggleActionForm(show: boolean) {
 
     <form ref="actionForm" class="ui form form-fetch-action" v-if="showActionForm" :action="mergeForm.baseLink+'/merge'" method="post">
       <input type="hidden" name="head_commit_id" :value="mergeForm.pullHeadCommitID">
-      <input type="hidden" name="merge_when_checks_succeed" :value="autoMergeWhenSucceed">
       <input type="hidden" name="force_merge" :value="forceMerge">
 
       <template v-if="!mergeStyleDetail.hideMergeMessageTexts">

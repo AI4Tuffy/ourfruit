@@ -8,12 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"github.com/markbates/goth"
 )
@@ -48,9 +46,6 @@ func LinkAccountToUser(ctx context.Context, authSourceID int64, user *user_model
 		return err
 	}
 
-	audit.RecordAs(ctx, user, audit_model.UserExternalLoginAdd, user,
-		"external_id", externalLoginUser.ExternalID, "provider", externalLoginUser.Provider)
-
 	externalID := externalLoginUser.ExternalID
 
 	var tp structs.GitServiceType
@@ -71,11 +66,7 @@ func LinkAccountToUser(ctx context.Context, authSourceID int64, user *user_model
 // EnsureLinkExternalToUser link the gothUser to the user
 func EnsureLinkExternalToUser(ctx context.Context, authSourceID int64, user *user_model.User, gothUser goth.User) error {
 	externalLoginUser := toExternalLoginUser(authSourceID, user, gothUser)
-	inserted, err := user_model.EnsureLinkExternalToUser(ctx, externalLoginUser)
-	if inserted {
-		audit.RecordAs(ctx, user, audit_model.UserExternalLoginAdd, user,
-			"external_id", externalLoginUser.ExternalID, "provider", externalLoginUser.Provider)
-	}
+	_, err := user_model.EnsureLinkExternalToUser(ctx, externalLoginUser)
 	return err
 }
 

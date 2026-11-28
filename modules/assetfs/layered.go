@@ -51,11 +51,6 @@ func Local(name, base string, sub ...string) *Layer {
 	return &Layer{name: name, fs: os.DirFS(root), localPath: root}
 }
 
-// Bindata returns a new Layer with the given name, it serves files from the given bindata asset.
-func Bindata(name string, fs fs.FS) *Layer {
-	return &Layer{name: name, fs: fs}
-}
-
 // LayeredFS is a layered asset file-system. It works like http.FileSystem, but it can have multiple layers.
 // The first layer is the top layer, and it will be used first.
 // If the file is not found in the top layer, it will be searched in the next layer.

@@ -33,26 +33,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 )
 
-// ToEmail convert models.EmailAddress to api.Email
-func ToEmail(email *user_model.EmailAddress) *api.Email {
-	return &api.Email{
-		Email:    email.Email,
-		Verified: email.IsActivated,
-		Primary:  email.IsPrimary,
-	}
-}
-
-// ToEmail convert models.EmailAddress to api.Email
-func ToEmailSearch(email *user_model.SearchEmailResult) *api.Email {
-	return &api.Email{
-		Email:    email.Email,
-		Verified: email.IsActivated,
-		Primary:  email.IsPrimary,
-		UserID:   email.UID,
-		UserName: email.Name,
-	}
-}
-
 // ToBranch convert a git.Commit and git.Branch to an api.Branch
 func ToBranch(ctx context.Context, repo *repo_model.Repository, branchName string, c *git.Commit, bp *git_model.ProtectedBranch, user *user_model.User, isRepoAdmin bool) (*api.Branch, error) {
 	if bp == nil {
@@ -266,62 +246,6 @@ func ToPublicKey(apiLink string, key *asymkey_model.PublicKey) *api.PublicKey {
 	}
 }
 
-// ToGPGKey converts models.GPGKey to api.GPGKey
-func ToGPGKey(key *asymkey_model.GPGKey) *api.GPGKey {
-	subkeys := make([]*api.GPGKey, len(key.SubsKey))
-	for id, k := range key.SubsKey {
-		subkeys[id] = &api.GPGKey{
-			ID:                k.ID,
-			PrimaryKeyID:      k.PrimaryKeyID,
-			KeyID:             k.KeyID,
-			PublicKey:         k.Content,
-			Created:           k.CreatedUnix.AsTime(),
-			Expires:           k.ExpiredUnix.AsTime(),
-			CanSign:           k.CanSign,
-			CanEncryptComms:   k.CanEncryptComms,
-			CanEncryptStorage: k.CanEncryptStorage,
-			CanCertify:        k.CanSign,
-			Verified:          k.Verified,
-		}
-	}
-	emails := make([]*api.GPGKeyEmail, len(key.Emails))
-	for i, e := range key.Emails {
-		emails[i] = ToGPGKeyEmail(e)
-	}
-	return &api.GPGKey{
-		ID:                key.ID,
-		PrimaryKeyID:      key.PrimaryKeyID,
-		KeyID:             key.KeyID,
-		PublicKey:         key.Content,
-		Created:           key.CreatedUnix.AsTime(),
-		Expires:           key.ExpiredUnix.AsTime(),
-		Emails:            emails,
-		SubsKey:           subkeys,
-		CanSign:           key.CanSign,
-		CanEncryptComms:   key.CanEncryptComms,
-		CanEncryptStorage: key.CanEncryptStorage,
-		CanCertify:        key.CanSign,
-		Verified:          key.Verified,
-	}
-}
-
-// ToGPGKeyEmail convert models.EmailAddress to api.GPGKeyEmail
-func ToGPGKeyEmail(email *user_model.EmailAddress) *api.GPGKeyEmail {
-	return &api.GPGKeyEmail{
-		Email:    email.Email,
-		Verified: email.IsActivated,
-	}
-}
-
-// ToGitHook convert git.Hook to api.GitHook
-func ToGitHook(h *git.Hook) *api.GitHook {
-	return &api.GitHook{
-		Name:     h.Name(),
-		IsActive: h.IsActive,
-		Content:  h.Content,
-	}
-}
-
 // ToOrganization convert user_model.User to api.Organization
 func ToOrganization(ctx context.Context, org *organization.Organization) *api.Organization {
 	return &api.Organization{
@@ -407,32 +331,6 @@ func ToAnnotatedTagObject(repo *repo_model.Repository, commit *git.Commit) *api.
 		SHA:  commit.ID.String(),
 		Type: string(git.ObjectCommit),
 		URL:  repo.APIURL() + "/git/commits/" + commit.ID.String(),
-	}
-}
-
-// ToTagProtection convert a git.ProtectedTag to an api.TagProtection
-func ToTagProtection(ctx context.Context, pt *git_model.ProtectedTag, repo *repo_model.Repository) *api.TagProtection {
-	readers, err := access_model.GetUsersWithAnyUnitAccess(ctx, repo, perm.AccessModeRead, unit.TypeCode, unit.TypePullRequests)
-	if err != nil {
-		log.Error("GetRepoReaders: %v", err)
-	}
-
-	whitelistUsernames := getAllowListUserNames(readers, pt.AllowlistUserIDs)
-
-	teamReaders, err := organization.GetTeamsWithAccessToAnyRepoUnit(ctx, repo.Owner.ID, repo.ID, perm.AccessModeRead, unit.TypeCode, unit.TypePullRequests)
-	if err != nil {
-		log.Error("Repo.Owner.TeamsWithAccessToRepo: %v", err)
-	}
-
-	whitelistTeams := getAllowListTeamNames(teamReaders, pt.AllowlistTeamIDs)
-
-	return &api.TagProtection{
-		ID:                 pt.ID,
-		NamePattern:        pt.NamePattern,
-		WhitelistUsernames: whitelistUsernames,
-		WhitelistTeams:     whitelistTeams,
-		Created:            pt.CreatedUnix.AsTime(),
-		Updated:            pt.UpdatedUnix.AsTime(),
 	}
 }
 

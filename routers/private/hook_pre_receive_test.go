@@ -22,7 +22,7 @@ import (
 func TestPreReceive(t *testing.T) {
 	require.NoError(t, unittest.PrepareTestDatabase())
 	t.Run("CanWrite", testPreReceiveCanWriteCodePerBranch)
-	t.Run("ProcReceiveNeedsPullRequests", func(t *testing.T) {
+	t.Run("ForRefsRejected", func(t *testing.T) {
 		ctx, resp := contexttest.MockPrivateContext(t, "/")
 		ctx.SetPathParam("owner", "user2")
 		ctx.SetPathParam("repo", "repo2")
@@ -32,9 +32,11 @@ func TestPreReceive(t *testing.T) {
 
 		web.SetForm(ctx, &private.HookOptions{
 			UserID:       2,
+			OldCommitIDs: []string{git.Sha1ObjectFormat.EmptyObjectID().String()},
+			NewCommitIDs: []string{"1032bbf17fbc0d9c95bb5418dabe8f8c99278700"},
 			RefFullNames: []git.RefName{"refs/for/master"},
 		})
-		HookProcReceive(ctx)
+		HookPreReceive(ctx)
 		assert.Equal(t, http.StatusForbidden, resp.Code, resp.Body.String())
 	})
 }

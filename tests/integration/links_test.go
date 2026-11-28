@@ -37,42 +37,6 @@ func TestLinks(t *testing.T) {
 	t.Run("NoLogin", testLinksNoLogin)
 	t.Run("RedirectsNoLogin", testLinksRedirectsNoLogin)
 	t.Run("AsUser", testLinksAsUser)
-	t.Run("ApiJson", testLinksApiJson)
-}
-
-func testLinksApiJson(t *testing.T) {
-	defer test.MockVariableValue(&setting.AppVer, "1.2.3")()
-	defer test.MockVariableValue(&setting.AppSubURL)()
-	t.Run("Swagger", func(t *testing.T) {
-		for _, subURL := range []string{"", "/sub"} {
-			setting.AppSubURL = subURL
-			resp := MakeRequest(t, NewRequest(t, "GET", "/swagger.v1.json"), http.StatusOK)
-			decoded := DecodeJSON(t, resp, &struct {
-				BasePath string `json:"basePath"`
-				Info     struct {
-					Version string `json:"version"`
-				}
-			}{})
-			assert.Equal(t, subURL+"/api/v1", decoded.BasePath)
-			assert.Equal(t, "1.2.3", decoded.Info.Version)
-		}
-	})
-	t.Run("OpenAPI3", func(t *testing.T) {
-		for _, subURL := range []string{"", "/sub"} {
-			setting.AppSubURL = subURL
-			resp := MakeRequest(t, NewRequest(t, "GET", "/openapi3.v1.json"), http.StatusOK)
-			decoded := DecodeJSON(t, resp, &struct {
-				Servers []struct {
-					URL string `json:"url"`
-				} `json:"servers"`
-				Info struct {
-					Version string `json:"version"`
-				}
-			}{})
-			assert.Equal(t, subURL+"/api/v1", decoded.Servers[0].URL)
-			assert.Equal(t, "1.2.3", decoded.Info.Version)
-		}
-	})
 }
 
 func testLinksNoLogin(t *testing.T) {
@@ -89,14 +53,12 @@ func testLinksNoLogin(t *testing.T) {
 		"/user/forgot_password",
 		"/user2/repo1",
 		"/user2/repo1/",
-		"/user2/repo1/releases/tag/delete-tag", // It's the only one existing record on release.yml which has is_tag: true
-		"/api/swagger",
+		"/user2/repo1/tags",
 	}
 	for _, link := range links {
 		assertLinkPageComplete(t, nil, link)
 	}
 	MakeRequest(t, NewRequest(t, "GET", "/.well-known/security.txt"), http.StatusOK)
-	MakeRequest(t, NewRequest(t, "GET", "/ssh_info"), http.StatusOK)
 }
 
 func testLinksRedirectsNoLogin(t *testing.T) {
@@ -109,7 +71,6 @@ func testLinksRedirectsNoLogin(t *testing.T) {
 		{"/user2/repo1/tree/a%2fb?a=1", "/user2/repo1/src/a%2fb?a=1"},
 		{"/user2/repo1/blob/123456/%20?a=1", "/user2/repo1/src/commit/123456/%20?a=1"},
 		{"/user/avatar/GhosT/-1", "/assets/img/avatar_default.png"},
-		{"/api/v1/swagger", "/api/swagger"},
 	}
 	for _, c := range redirects {
 		req := NewRequest(t, "GET", c.from)
@@ -131,7 +92,6 @@ func testLinksAsUser(t *testing.T) {
 		"/",
 		"/dashboard",
 		"/user/forgot_password",
-		"/api/swagger",
 		"/issues",
 		"/issues?type=your_repositories&repos=[0]&sort=&state=open",
 		"/issues?type=assigned&repos=[0]&sort=&state=open",
@@ -180,19 +140,15 @@ func testLinksAsUser(t *testing.T) {
 		"/issues",
 		"/pulls",
 		"/commits/branch/master",
-		"/graph",
 		"/settings",
 		"/settings/collaboration",
 		"/settings/branches",
-		"/settings/hooks",
 
 		"/settings/hooks/git",
 		"/settings/hooks/git/pre-receive",
 		"/settings/hooks/git/update",
 		"/settings/hooks/git/post-receive",
 
-		"/releases",
-		"/releases/new",
 		"/activity",
 	}
 	for _, link := range repoLinks {

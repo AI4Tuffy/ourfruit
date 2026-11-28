@@ -428,14 +428,6 @@ html[data-gitea-theme-dark="false"] .markup img[src*="#gh-dark-mode-only"] {
   margin: 0 0.25em;
 }
 
-.external-render-iframe {
-  display: block; /* removes the inline baseline gap below the iframe */
-  width: 100%;
-  height: max(300px, 80vh);
-  border: none;
-  border-radius: 0 0 var(--border-radius-box) var(--border-radius-box);
-}
-
 .markup-content-iframe {
   display: block;
   border: none;

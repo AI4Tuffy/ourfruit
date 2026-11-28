@@ -35,9 +35,6 @@ func TestNewContext(t *testing.T) {
 	})
 	assert.Error(t, err)
 	assert.Nil(t, con)
-
-	_, err = NewStringCache(setting.Cache{Adapter: "memcache"})
-	assert.ErrorContains(t, err, "requires [cache] HOST")
 }
 
 func TestStringCacheAdapters(t *testing.T) {
@@ -121,12 +118,6 @@ func TestNegativeItemTTLDisablesOnlyItemTTLCaching(t *testing.T) {
 
 	require.NoError(t, defaultCache.Put("captcha", "value", 600))
 	assert.True(t, defaultCache.IsExist("captcha"))
-}
-
-func TestMemcacheExpiration(t *testing.T) {
-	defer test.MockVariableValue(&timeNow, func() time.Time { return time.Unix(1000, 0) })()
-	assert.EqualValues(t, memcacheMaxRelativeTTL, memcacheExpiration(memcacheMaxRelativeTTL))
-	assert.EqualValues(t, 1000+memcacheMaxRelativeTTL+1, memcacheExpiration(memcacheMaxRelativeTTL+1))
 }
 
 func TestTest(t *testing.T) {

@@ -16,7 +16,6 @@ import (
 // enumerates all the types of captchas
 const (
 	ImageCaptcha = "image"
-	CfTurnstile  = "cfturnstile"
 )
 
 // Service settings
@@ -51,8 +50,6 @@ var Service = struct {
 	RequireExternalRegistrationCaptcha  bool
 	RequireExternalRegistrationPassword bool
 	CaptchaType                         string
-	CfTurnstileSecret                   string
-	CfTurnstileSitekey                  string
 	DefaultKeepEmailPrivate             bool
 	ForceUserActivityVisibility         string
 	DefaultAllowCreateOrganization      bool
@@ -168,8 +165,10 @@ func loadServiceFrom(rootCfg ConfigProvider) {
 	Service.RequireExternalRegistrationCaptcha = sec.Key("REQUIRE_EXTERNAL_REGISTRATION_CAPTCHA").MustBool(Service.EnableCaptcha)
 	Service.RequireExternalRegistrationPassword = sec.Key("REQUIRE_EXTERNAL_REGISTRATION_PASSWORD").MustBool()
 	Service.CaptchaType = sec.Key("CAPTCHA_TYPE").MustString(ImageCaptcha)
-	Service.CfTurnstileSecret = sec.Key("CF_TURNSTILE_SECRET").MustString("")
-	Service.CfTurnstileSitekey = sec.Key("CF_TURNSTILE_SITEKEY").MustString("")
+	if Service.CaptchaType != ImageCaptcha {
+		LogStartupProblem(1, log.WARN, "[service] CAPTCHA_TYPE %q is no longer supported, falling back to %q", Service.CaptchaType, ImageCaptcha)
+		Service.CaptchaType = ImageCaptcha
+	}
 	Service.DefaultKeepEmailPrivate = sec.Key("DEFAULT_KEEP_EMAIL_PRIVATE").MustBool()
 	Service.ForceUserActivityVisibility = sec.Key("FORCE_USER_ACTIVITY_VISIBILITY").In("", []string{"public", "private"})
 	Service.DefaultAllowCreateOrganization = sec.Key("DEFAULT_ALLOW_CREATE_ORGANIZATION").MustBool(true)

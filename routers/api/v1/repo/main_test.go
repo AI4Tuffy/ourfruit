@@ -8,14 +8,13 @@ import (
 
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	webhook_service "github.com/AI4Tuffy/ourfruit/services/webhook"
 )
 
 func TestMain(m *testing.M) {
 	unittest.MainTest(m, &unittest.TestOptions{
 		SetUp: func() error {
 			setting.LoadQueueSettings()
-			return webhook_service.Init()
+			return nil
 		},
 	})
 }

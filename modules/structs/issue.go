@@ -16,8 +16,6 @@ import (
 )
 
 // StateType issue state type
-//
-// swagger:enum StateType
 type StateType string
 
 const (
@@ -47,7 +45,6 @@ type RepositoryMeta struct {
 }
 
 // Issue represents an issue in a repository
-// swagger:model
 type Issue struct {
 	ID          int64         `json:"id"`
 	URL         string        `json:"url"`
@@ -60,19 +57,15 @@ type Issue struct {
 	Attachments []*Attachment `json:"assets"`
 	Labels      []*Label      `json:"labels"`
 	// deprecated
-	Assignee  *User     `json:"assignee"`
-	Assignees []*User   `json:"assignees"`
-	State     StateType `json:"state"`
-	IsLocked  bool      `json:"is_locked"`
-	Comments  int       `json:"comments"`
-	// swagger:strfmt date-time
-	Created time.Time `json:"created_at"`
-	// swagger:strfmt date-time
-	Updated time.Time `json:"updated_at"`
-	// swagger:strfmt date-time
-	Closed *time.Time `json:"closed_at"`
-	// swagger:strfmt date-time
-	Deadline *time.Time `json:"due_date"`
+	Assignee  *User      `json:"assignee"`
+	Assignees []*User    `json:"assignees"`
+	State     StateType  `json:"state"`
+	IsLocked  bool       `json:"is_locked"`
+	Comments  int        `json:"comments"`
+	Created   time.Time  `json:"created_at"`
+	Updated   time.Time  `json:"updated_at"`
+	Closed    *time.Time `json:"closed_at"`
+	Deadline  *time.Time `json:"due_date"`
 
 	PullRequest *PullRequestMeta `json:"pull_request"`
 	Repo        *RepositoryMeta  `json:"repository"`
@@ -97,10 +90,9 @@ type CreateIssueOption struct {
 	Body  string `json:"body"`
 	Ref   string `json:"ref"`
 	// deprecated
-	Assignee  string   `json:"assignee"`
-	Assignees []string `json:"assignees"`
-	// swagger:strfmt date-time
-	Deadline optional.Option[*string] `json:"due_date,omitzero"`
+	Assignee  string                   `json:"assignee"`
+	Assignees []string                 `json:"assignees"`
+	Deadline  optional.Option[*string] `json:"due_date,omitzero"`
 	// list of label ids
 	Labels []int64 `json:"labels"`
 	Closed bool    `json:"closed"`
@@ -116,7 +108,6 @@ type EditIssueOption struct {
 	Assignees []string `json:"assignees"`
 	State     *string  `json:"state"`
 	// Deadline is the updated due date for the issue, use null or empty string to remove the deadline
-	// swagger:strfmt date-time
 	Deadline       optional.Option[*string] `json:"due_date,omitzero"`
 	RemoveDeadline *bool                    `json:"unset_due_date"`
 	// The current version of the issue content to detect conflicts during editing
@@ -131,20 +122,15 @@ type IssueAssigneesOption struct {
 // EditDeadlineOption options for editing a deadline
 type EditDeadlineOption struct {
 	// Deadline is the updated due date for the issue or pull request, use null or empty string to remove the deadline
-	// swagger:strfmt date-time
 	Deadline optional.Option[*string] `json:"due_date,omitzero"`
 }
 
 // IssueDeadline represents an issue deadline
-// swagger:model
 type IssueDeadline struct {
-	// swagger:strfmt date-time
 	Deadline *time.Time `json:"due_date"`
 }
 
 // IssueFormFieldType defines issue form field type, can be "markdown", "textarea", "input", "dropdown" or "checkboxes"
-//
-// swagger:enum IssueFormFieldType
 type IssueFormFieldType string
 
 const (
@@ -156,7 +142,6 @@ const (
 )
 
 // IssueFormField represents a form field
-// swagger:model
 type IssueFormField struct {
 	Type        IssueFormFieldType      `json:"type" yaml:"type"`
 	ID          string                  `json:"id" yaml:"id"`
@@ -181,8 +166,6 @@ func (iff IssueFormField) VisibleInContent() bool {
 }
 
 // IssueFormFieldVisible defines issue form field visible
-//
-// swagger:enum IssueFormFieldVisible
 type IssueFormFieldVisible string
 
 const (
@@ -191,7 +174,6 @@ const (
 )
 
 // IssueTemplate represents an issue template for a repository
-// swagger:model
 type IssueTemplate struct {
 	Name      string                   `json:"name" yaml:"name"`
 	Title     string                   `json:"title" yaml:"title"`
@@ -248,11 +230,6 @@ type IssueConfig struct {
 	ContactLinks       []IssueConfigContactLink `json:"contact_links" yaml:"contact_links"`
 }
 
-type IssueConfigValidation struct {
-	Valid   bool   `json:"valid"`
-	Message string `json:"message"`
-}
-
 // IssueTemplateType defines issue template type
 type IssueTemplateType string
 
@@ -276,7 +253,6 @@ func (it IssueTemplate) Type() IssueTemplateType {
 }
 
 // IssueMeta basic issue information
-// swagger:model
 type IssueMeta struct {
 	Index int64 `json:"index"`
 	// owner of the issue's repo

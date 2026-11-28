@@ -171,9 +171,6 @@ function reducedSourcemapPlugin(): Plugin {
   const standalonePrefixes = [
     'js/index.',
     'js/iife.',
-    'js/swagger.',
-    'js/external-render-frontend.',
-    'js/external-render-helper.',
     'js/user-events.sharedworker.',
   ];
   return {
@@ -259,8 +256,6 @@ export default defineConfig(commonViteOpts({
     rolldownOptions: {
       input: {
         index: join(import.meta.dirname, 'web_src/js/index.ts'),
-        swagger: join(import.meta.dirname, 'web_src/js/swagger.ts'),
-        'external-render-frontend': join(import.meta.dirname, 'web_src/js/external-render-frontend.ts'),
         'user-events.sharedworker': join(import.meta.dirname, 'web_src/js/user-events.sharedworker.ts'),
         devtest: join(import.meta.dirname, 'web_src/css/devtest.css'),
         ...themes,
@@ -299,7 +294,6 @@ export default defineConfig(commonViteOpts({
   define: vueDefines,
   plugins: [
     iifePlugin('iife.ts'),
-    iifePlugin('external-render-helper.ts'),
     viteDevServerPortPlugin(),
     reducedSourcemapPlugin(),
     filterCssUrlPlugin(),

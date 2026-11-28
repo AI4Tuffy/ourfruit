@@ -63,7 +63,6 @@ func loadMailsFrom(rootCfg ConfigProvider) {
 	loadMailerFrom(rootCfg)
 	loadRegisterMailFrom(rootCfg)
 	loadNotifyMailFrom(rootCfg)
-	loadIncomingEmailFrom(rootCfg)
 }
 
 func loadMailerFrom(rootCfg ConfigProvider) {

@@ -52,7 +52,7 @@ func newDumpCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:    "database",
 				Aliases: []string{"d"},
-				Usage:   "Specify the database SQL syntax: sqlite3, mysql, mssql, postgres",
+				Usage:   "Specify the database SQL syntax: sqlite3, postgres",
 			},
 			&cli.BoolFlag{
 				Name:    "skip-repository",
@@ -75,10 +75,6 @@ func newDumpCommand() *cli.Command {
 			&cli.BoolFlag{
 				Name:  "skip-attachment-data",
 				Usage: "Skip attachment data",
-			},
-			&cli.BoolFlag{
-				Name:  "skip-index",
-				Usage: "Skip bleve index data",
 			},
 			&cli.BoolFlag{
 				Name:  "skip-db",
@@ -245,11 +241,6 @@ func runDump(ctx context.Context, cmd *cli.Command) error {
 		var excludes []string
 		if setting.SessionConfig.Provider == "file" {
 			excludes = append(excludes, setting.SessionConfig.ProviderConfig)
-		}
-
-		if cmd.IsSet("skip-index") && cmd.Bool("skip-index") {
-			excludes = append(excludes, setting.Indexer.RepoPath)
-			excludes = append(excludes, setting.Indexer.IssuePath)
 		}
 
 		excludes = append(excludes, setting.RepoRootPath)

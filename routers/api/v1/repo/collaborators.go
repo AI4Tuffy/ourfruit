@@ -25,36 +25,6 @@ import (
 
 // ListCollaborators list a repository's collaborators
 func ListCollaborators(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/collaborators repository repoListCollaborators
-	// ---
-	// summary: List a repository's collaborators
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/UserList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	collaborators, total, err := repo_model.GetCollaborators(ctx, &repo_model.FindCollaborationOptions{
 		ListOptions: utils.GetListOptions(ctx),
 		RepoID:      ctx.Repo.Repository.ID,
@@ -75,33 +45,6 @@ func ListCollaborators(ctx *context.APIContext) {
 
 // IsCollaborator check if a user is a collaborator of a repository
 func IsCollaborator(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/collaborators/{collaborator} repository repoCheckCollaborator
-	// ---
-	// summary: Check if a user is a collaborator of a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: collaborator
-	//   in: path
-	//   description: username of the user to check for being a collaborator
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	user, err := user_model.GetUserByName(ctx, ctx.PathParam("collaborator"))
 	if err != nil {
 		if user_model.IsErrUserNotExist(err) {
@@ -125,37 +68,6 @@ func IsCollaborator(ctx *context.APIContext) {
 
 // AddOrUpdateCollaborator add or update a collaborator to a repository
 func AddOrUpdateCollaborator(ctx *context.APIContext) {
-	// swagger:operation PUT /repos/{owner}/{repo}/collaborators/{collaborator} repository repoAddCollaborator
-	// ---
-	// summary: Add or Update a collaborator to a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: collaborator
-	//   in: path
-	//   description: username of the user to add or update as a collaborator
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/AddCollaboratorOption"
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.AddCollaboratorOption](ctx)
 
 	collaborator, err := user_model.GetUserByName(ctx, ctx.PathParam("collaborator"))
@@ -192,33 +104,6 @@ func AddOrUpdateCollaborator(ctx *context.APIContext) {
 
 // DeleteCollaborator delete a collaborator from a repository
 func DeleteCollaborator(ctx *context.APIContext) {
-	// swagger:operation DELETE /repos/{owner}/{repo}/collaborators/{collaborator} repository repoDeleteCollaborator
-	// ---
-	// summary: Delete a collaborator from a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: collaborator
-	//   in: path
-	//   description: username of the collaborator to delete
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	collaborator, err := user_model.GetUserByName(ctx, ctx.PathParam("collaborator"))
 	if err != nil {
 		if user_model.IsErrUserNotExist(err) {
@@ -238,33 +123,6 @@ func DeleteCollaborator(ctx *context.APIContext) {
 
 // GetRepoPermissions gets repository permissions for a user
 func GetRepoPermissions(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/collaborators/{collaborator}/permission repository repoGetRepoPermissions
-	// ---
-	// summary: Get repository permissions for a user
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: collaborator
-	//   in: path
-	//   description: username of the collaborator whose permissions are to be obtained
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/RepoCollaboratorPermission"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	collaboratorUsername := ctx.PathParam("collaborator")
 	if !ctx.Doer.IsAdmin && !strings.EqualFold(ctx.Doer.LowerName, collaboratorUsername) && !ctx.IsUserRepoAdmin() {
 		ctx.APIError(http.StatusForbidden, "Only admins can query all permissions, repo admins can query all repo permissions, collaborators can query only their own")
@@ -292,28 +150,6 @@ func GetRepoPermissions(ctx *context.APIContext) {
 
 // GetReviewers return all users that can be requested to review in this repo
 func GetReviewers(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/reviewers repository repoGetReviewers
-	// ---
-	// summary: Return all users that can be requested to review in this repo
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/UserList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	canChooseReviewer := issue_service.CanDoerChangeReviewRequests(ctx, ctx.Doer, ctx.Repo.Repository, 0)
 	if !canChooseReviewer {
 		ctx.APIError(http.StatusForbidden, "doer has no permission to get reviewers")
@@ -330,28 +166,6 @@ func GetReviewers(ctx *context.APIContext) {
 
 // GetAssignees return all users that have write access and can be assigned to issues
 func GetAssignees(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/assignees repository repoGetAssignees
-	// ---
-	// summary: Return all users that have write access and can be assigned to issues
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/UserList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	assignees, err := repo_model.GetRepoAssignees(ctx, ctx.Repo.Repository)
 	if err != nil {
 		ctx.APIErrorInternal(err)
@@ -363,33 +177,6 @@ func GetAssignees(ctx *context.APIContext) {
 
 // CheckRepoIssueAssignee check if a user can be assigned to issues in a repository
 func CheckRepoIssueAssignee(ctx *context.APIContext) {
-	// swagger:operation GET /repos/{owner}/{repo}/assignees/{assignee} repository repoCheckAssignee
-	// ---
-	// summary: Check if a user can be assigned to issues in a repository
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: owner
-	//   in: path
-	//   description: owner of the repo
-	//   type: string
-	//   required: true
-	// - name: repo
-	//   in: path
-	//   description: name of the repo
-	//   type: string
-	//   required: true
-	// - name: assignee
-	//   in: path
-	//   description: username of the user to check for being an assignee
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if checkAssignableUser(ctx, ctx.PathParam("assignee"), ctx.Repo.Repository) {
 		ctx.Status(http.StatusNoContent)
 	}

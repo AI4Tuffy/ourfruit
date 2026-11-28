@@ -6,7 +6,6 @@ package structs
 
 // Email an email address belonging to a user
 type Email struct {
-	// swagger:strfmt email
 	// The email address
 	Email string `json:"email"`
 	// Whether the email address has been verified

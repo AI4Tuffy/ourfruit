@@ -54,8 +54,13 @@ LDFLAGS='-X "github.com/AI4Tuffy/ourfruit/modules/setting.CustomConf=/etc/ourfru
 迁移时需注意以下差异项：
 
 - **SQLite 与仓库默认路径**：新实例在 `APP_DATA_PATH` 下默认使用 `ourfruit.db` 和 `ourfruit-repositories`；若新路径不存在但旧路径 `gitea.db` / `gitea-repositories` 存在，ourfruit 会自动沿用旧路径。显式配置的 `[database] PATH` 与 `[repository] ROOT` 优先级最高。
-- **外部搜索索引**：若使用外部全文索引，请在 `[indexer]` 下显式设置 `ISSUE_INDEXER_NAME` 和 `REPO_INDEXER_NAME` 为原有索引名称。
-- **对象存储**：若此前依赖默认桶名 `gitea`，请显式配置 `MINIO_BUCKET` 或 `AZURE_BLOB_CONTAINER`。
+- **数据库**：仅支持 SQLite 与 PostgreSQL。MySQL / MSSQL 实例需先用 Gitea 自带工具迁移到 PostgreSQL 再升级。
+- **不再提供的功能**：Webhook、RSS/Atom、邮件回复、Swagger 文档、代码搜索、Git Graph、Blame、Release 页面与 API、自动合并、审计日志、GPG/X.509 签名验证、AGit 推送、外部 Markup 渲染器与 Prometheus 指标。对应配置段会被忽略，部分会在启动时输出告警。
+- **搜索与缓存**：Issue 搜索固定使用数据库，`ISSUE_INDEXER_TYPE` 等外部索引配置及原有索引目录可删除；`[cache] ADAPTER = memcache` 会回退为内存缓存。
+- **存储**：仅支持本地与 MinIO（S3）存储，Azure Blob 需先迁移到 S3。
+- **HTTPS 证书**：内置 ACME 自动证书已移除，`ENABLE_ACME = true` 会导致启动失败；请改用反向代理（如 Caddy、nginx + certbot）签发证书，或配置 `CERT_FILE` / `KEY_FILE`。
+- **提交签名**：服务端签名只支持 SSH 密钥（`[repository.signing] SIGNING_FORMAT = ssh`），GPG 签名密钥会被停用。
+- **对象存储**：若此前依赖默认桶名 `gitea`，请显式配置 `MINIO_BUCKET`。
 - **Docker 挂载目录**：
   - Root 镜像持久化路径为 `/var/lib/ourfruit`，旧版 `/data/gitea`、`/data/git`、`/data/ssh` 分别对应其下的 `app`、`git`、`ssh`（请同步调整配置中的绝对路径或提供兼容挂载）。
   - Rootless 镜像请将原有工作目录与配置卷分别挂载至 `/var/lib/ourfruit` 和 `/etc/ourfruit`。

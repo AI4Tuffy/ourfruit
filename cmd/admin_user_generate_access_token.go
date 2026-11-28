@@ -8,11 +8,9 @@ import (
 	"errors"
 	"fmt"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 
 	"github.com/urfave/cli/v3"
 )
@@ -91,7 +89,6 @@ func runGenerateAccessToken(ctx context.Context, c *cli.Command) error {
 	if err := auth_model.NewAccessToken(ctx, t); err != nil {
 		return err
 	}
-	audit.Record(ctx, audit_model.UserAccessTokenAdd, user, "token", t.Name, "token_scope", t.Scope)
 
 	if c.Bool("raw") {
 		cprintln(c, t.Token)

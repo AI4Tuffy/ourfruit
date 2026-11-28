@@ -28,10 +28,6 @@ func IsValidRefPattern(name string) bool {
 	return !globalVars().refNamePatternInvalid.MatchString(name)
 }
 
-func SanitizeRefPattern(name string) string {
-	return globalVars().refNamePatternInvalid.ReplaceAllString(name, "_")
-}
-
 // Reference represents a Git ref.
 type Reference struct {
 	Name   string
@@ -94,11 +90,6 @@ func MergeRefNameFromPullIndex(prIndex int64) RefName {
 // MergedRefNameFromPullIndex keeps the merged commit after the base branch is deleted or rewritten
 func MergedRefNameFromPullIndex(prIndex int64) RefName {
 	return RefName(hiddenRefPrefix + "/pull/" + strconv.FormatInt(prIndex, 10) + "/merged")
-}
-
-// RunRefNameFromRunID keeps a run's test merge after refs/pull/<index>/merge moved on
-func RunRefNameFromRunID(runID int64) RefName {
-	return RefName(hiddenRefPrefix + "/run/" + strconv.FormatInt(runID, 10))
 }
 
 func (ref RefName) String() string {

@@ -7,9 +7,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/AI4Tuffy/ourfruit/modules/gtprof"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
 	"github.com/AI4Tuffy/ourfruit/modules/web/types"
 )
 
@@ -25,11 +23,6 @@ func getRequestRecord(ctx context.Context) *requestRecord {
 // RecordFuncInfo records a func info into context
 func RecordFuncInfo(ctx context.Context, funcInfo *FuncInfo) (end func()) {
 	end = func() {}
-	if reqCtx := reqctx.FromContext(ctx); reqCtx != nil {
-		var traceSpan *gtprof.TraceSpan
-		traceSpan, end = gtprof.GetTracer().StartInContext(reqCtx, "http.func")
-		traceSpan.SetAttributeString("func", funcInfo.shortName)
-	}
 	if record := getRequestRecord(ctx); record != nil {
 		record.lock.Lock()
 		record.funcInfo = funcInfo

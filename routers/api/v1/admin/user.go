@@ -10,7 +10,6 @@ import (
 	"net/http"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
@@ -26,7 +25,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/user"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 	"github.com/AI4Tuffy/ourfruit/services/mailer"
@@ -54,24 +52,6 @@ func parseAuthSource(ctx *context.APIContext, u *user_model.User, sourceID int64
 
 // CreateUser create a user
 func CreateUser(ctx *context.APIContext) {
-	// swagger:operation POST /admin/users admin adminCreateUser
-	// ---
-	// summary: Create a user
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateUserOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/User"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.CreateUserOption](ctx)
 
 	u := &user_model.User{
@@ -139,8 +119,6 @@ func CreateUser(ctx *context.APIContext) {
 		ctx.Resp.Header().Add("X-Gitea-Warning", fmt.Sprintf("the domain of user email %s conflicts with EMAIL_DOMAIN_ALLOWLIST or EMAIL_DOMAIN_BLOCKLIST", u.Email))
 	}
 
-	audit.Record(ctx, audit_model.UserCreate, u)
-
 	log.Trace("Account created by admin (%s): %s", ctx.Doer.Name, u.Name)
 
 	// Send email notification.
@@ -152,29 +130,6 @@ func CreateUser(ctx *context.APIContext) {
 
 // EditUser api for modifying a user's information
 func EditUser(ctx *context.APIContext) {
-	// swagger:operation PATCH /admin/users/{username} admin adminEditUser
-	// ---
-	// summary: Edit an existing user
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user whose data is to be edited
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/EditUserOption"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/User"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.EditUserOption](ctx)
 
 	var userType optional.Option[user_model.UserType]
@@ -251,27 +206,6 @@ func EditUser(ctx *context.APIContext) {
 
 // DeleteUser api for deleting a user
 func DeleteUser(ctx *context.APIContext) {
-	// swagger:operation DELETE /admin/users/{username} admin adminDeleteUser
-	// ---
-	// summary: Delete a user
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user to delete
-	//   type: string
-	//   required: true
-	// - name: purge
-	//   in: query
-	//   description: purge the user from the system completely
-	//   type: boolean
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if ctx.ContextUser.IsOrganization() {
 		ctx.APIError(http.StatusUnprocessableEntity, "target is an organization but not user")
 		return
@@ -300,29 +234,6 @@ func DeleteUser(ctx *context.APIContext) {
 
 // CreatePublicKey api for creating a public key to a user
 func CreatePublicKey(ctx *context.APIContext) {
-	// swagger:operation POST /admin/users/{username}/keys admin adminCreatePublicKey
-	// ---
-	// summary: Add a public key on behalf of a user
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user who is to receive a public key
-	//   type: string
-	//   required: true
-	// - name: key
-	//   in: body
-	//   schema:
-	//     "$ref": "#/definitions/CreateKeyOption"
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/PublicKey"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.CreateKeyOption](ctx)
 
 	user.CreateUserPublicKey(ctx, *form, ctx.ContextUser.ID)
@@ -330,29 +241,6 @@ func CreatePublicKey(ctx *context.APIContext) {
 
 // DeleteUserPublicKey api for deleting a user's public key
 func DeleteUserPublicKey(ctx *context.APIContext) {
-	// swagger:operation DELETE /admin/users/{username}/keys/{id} admin adminDeleteUserPublicKey
-	// ---
-	// summary: Delete a user's public key
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user whose public key is to be deleted
-	//   type: string
-	//   required: true
-	// - name: id
-	//   in: path
-	//   description: id of the key to delete
-	//   type: integer
-	//   format: int64
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if err := asymkey_service.DeletePublicKey(ctx, ctx.ContextUser, ctx.PathParamInt64("id")); err != nil {
 		if asymkey_model.IsErrKeyNotExist(err) {
 			ctx.APIErrorNotFound()
@@ -370,75 +258,6 @@ func DeleteUserPublicKey(ctx *context.APIContext) {
 
 // SearchUsers API for getting information of the users according the filter conditions
 func SearchUsers(ctx *context.APIContext) {
-	// swagger:operation GET /admin/users admin adminSearchUsers
-	// ---
-	// summary: Search users according filter conditions
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: source_id
-	//   in: query
-	//   description: ID of the user's login source to search for, 0 means the local users
-	//   type: integer
-	//   format: int64
-	// - name: login_name
-	//   in: query
-	//   description: identifier of the user, provided by the external authenticator
-	//   type: string
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// - name: sort
-	//   in: query
-	//   description: sort users by attribute. Supported values are
-	//                "name", "created", "updated" and "id".
-	//                Default is "name"
-	//   type: string
-	// - name: order
-	//   in: query
-	//   description: sort order, either "asc" (ascending) or "desc" (descending).
-	//                Default is "asc", ignored if "sort" is not specified.
-	//   type: string
-	// - name: q
-	//   in: query
-	//   description: search term (username, full name, email)
-	//   type: string
-	// - name: visibility
-	//   in: query
-	//   description: visibility filter. Supported values are
-	//                "public", "limited" and "private".
-	//   type: string
-	// - name: is_active
-	//   in: query
-	//   description: filter active users
-	//   type: boolean
-	// - name: is_admin
-	//   in: query
-	//   description: filter admin users
-	//   type: boolean
-	// - name: is_restricted
-	//   in: query
-	//   description: filter restricted users
-	//   type: boolean
-	// - name: is_2fa_enabled
-	//   in: query
-	//   description: filter 2FA enabled users
-	//   type: boolean
-	// - name: is_prohibit_login
-	//   in: query
-	//   description: filter login prohibited users
-	//   type: boolean
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/UserList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	listOptions := utils.GetListOptions(ctx)
 
 	orderBy, ok := utils.ResolveSortOrder(ctx, user_model.AdminUserOrderByMap, db.SearchOrderByAlphabetically)
@@ -501,28 +320,6 @@ func SearchUsers(ctx *context.APIContext) {
 
 // RenameUser api for renaming a user
 func RenameUser(ctx *context.APIContext) {
-	// swagger:operation POST /admin/users/{username}/rename admin adminRenameUser
-	// ---
-	// summary: Rename a user
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: current username of the user
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/RenameUserOption"
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if ctx.ContextUser.IsOrganization() {
 		ctx.APIError(http.StatusUnprocessableEntity, "target is an organization but not user")
 		return

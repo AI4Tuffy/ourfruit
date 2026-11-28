@@ -10,8 +10,6 @@ import (
 	"fmt"
 	"net/http"
 
-	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
@@ -26,10 +24,8 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/user"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
-	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
 	"github.com/AI4Tuffy/ourfruit/services/org"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	user_service "github.com/AI4Tuffy/ourfruit/services/user"
@@ -60,83 +56,16 @@ func listUserOrgs(ctx *context.APIContext, u *user_model.User) {
 
 // ListMyOrgs list all my orgs
 func ListMyOrgs(ctx *context.APIContext) {
-	// swagger:operation GET /user/orgs organization orgListCurrentUserOrgs
-	// ---
-	// summary: List the current user's organizations
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/OrganizationList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	listUserOrgs(ctx, ctx.Doer)
 }
 
 // ListUserOrgs list user's orgs
 func ListUserOrgs(ctx *context.APIContext) {
-	// swagger:operation GET /users/{username}/orgs organization orgListUserOrgs
-	// ---
-	// summary: List a user's organizations
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user whose organizations are to be listed
-	//   type: string
-	//   required: true
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/OrganizationList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	listUserOrgs(ctx, ctx.ContextUser)
 }
 
 // GetUserOrgsPermissions get user permissions in organization
 func GetUserOrgsPermissions(ctx *context.APIContext) {
-	// swagger:operation GET /users/{username}/orgs/{org}/permissions organization orgGetUserPermissions
-	// ---
-	// summary: Get user permissions in organization
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: username
-	//   in: path
-	//   description: username of the user whose permissions are to be obtained
-	//   type: string
-	//   required: true
-	// - name: org
-	//   in: path
-	//   description: name of the organization
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/OrganizationPermissions"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	var o *user_model.User
 	if o = user.GetUserByPathParam(ctx, "org"); o == nil {
 		return
@@ -197,24 +126,6 @@ func GetUserOrgsPermissions(ctx *context.APIContext) {
 
 // GetAll return list of all public organizations
 func GetAll(ctx *context.APIContext) {
-	// swagger:operation Get /orgs organization orgGetAll
-	// ---
-	// summary: Get list of organizations
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/OrganizationList"
-
 	vMode := []api.VisibleType{api.VisibleTypePublic}
 	if ctx.IsSigned {
 		vMode = append(vMode, api.VisibleTypeLimited)
@@ -250,23 +161,6 @@ func GetAll(ctx *context.APIContext) {
 
 // Create api for create organization
 func Create(ctx *context.APIContext) {
-	// swagger:operation POST /orgs organization orgCreate
-	// ---
-	// summary: Create an organization
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: organization
-	//   in: body
-	//   required: true
-	//   schema: { "$ref": "#/definitions/CreateOrgOption" }
-	// responses:
-	//   "201":
-	//     "$ref": "#/responses/Organization"
-	//   default:
-	//     "$ref": "#/responses/error"
 	form := web.GetForm[*api.CreateOrgOption](ctx)
 	if !ctx.Doer.CanCreateOrganization() {
 		ctx.APIError(http.StatusForbidden, "not allowed to create org")
@@ -302,30 +196,11 @@ func Create(ctx *context.APIContext) {
 		return
 	}
 
-	audit.Record(ctx, audit_model.OrganizationCreate, org.AsUser())
-
 	ctx.JSON(http.StatusCreated, convert.ToOrganization(ctx, org))
 }
 
 // Get get an organization
 func Get(ctx *context.APIContext) {
-	// swagger:operation GET /orgs/{org} organization orgGet
-	// ---
-	// summary: Get an organization
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: name of the organization to get
-	//   type: string
-	//   required: true
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Organization"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if !organization.HasOrgOrUserVisible(ctx, ctx.Org.Organization.AsUser(), ctx.Doer) {
 		ctx.APIErrorNotFound()
 		return
@@ -342,28 +217,6 @@ func Get(ctx *context.APIContext) {
 }
 
 func Rename(ctx *context.APIContext) {
-	// swagger:operation POST /orgs/{org}/rename organization renameOrg
-	// ---
-	// summary: Rename an organization
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: existing org name
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/RenameOrgOption"
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.RenameOrgOption](ctx)
 	orgUser := ctx.Org.Organization.AsUser()
 	if err := user_service.RenameUser(ctx, orgUser, form.NewName, ctx.Doer); err != nil {
@@ -379,30 +232,6 @@ func Rename(ctx *context.APIContext) {
 
 // Edit change an organization's information
 func Edit(ctx *context.APIContext) {
-	// swagger:operation PATCH /orgs/{org} organization orgEdit
-	// ---
-	// summary: Edit an organization
-	// consumes:
-	// - application/json
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: name of the organization to edit
-	//   type: string
-	//   required: true
-	// - name: body
-	//   in: body
-	//   required: true
-	//   schema:
-	//     "$ref": "#/definitions/EditOrgOption"
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/Organization"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	form := web.GetForm[*api.EditOrgOption](ctx)
 
 	if err := org.UpdateOrgEmailAddress(ctx, ctx.Org.Organization, form.Email); err != nil {
@@ -432,94 +261,11 @@ func Edit(ctx *context.APIContext) {
 
 // Delete an organization
 func Delete(ctx *context.APIContext) {
-	// swagger:operation DELETE /orgs/{org} organization orgDelete
-	// ---
-	// summary: Delete an organization
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: organization that is to be deleted
-	//   type: string
-	//   required: true
-	// responses:
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	if err := org.DeleteOrganization(ctx, ctx.Org.Organization, false); err != nil {
 		ctx.APIErrorInternal(err)
 		return
 	}
 	ctx.Status(http.StatusNoContent)
-}
-
-func ListOrgActivityFeeds(ctx *context.APIContext) {
-	// swagger:operation GET /orgs/{org}/activities/feeds organization orgListActivityFeeds
-	// ---
-	// summary: List an organization's activity feeds
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: name of the org
-	//   type: string
-	//   required: true
-	// - name: date
-	//   in: query
-	//   description: the date of the activities to be found
-	//   type: string
-	//   format: date
-	// - name: page
-	//   in: query
-	//   description: page number of results to return (1-based)
-	//   type: integer
-	// - name: limit
-	//   in: query
-	//   description: page size of results
-	//   type: integer
-	// responses:
-	//   "200":
-	//     "$ref": "#/responses/ActivityFeedsList"
-	//   default:
-	//     "$ref": "#/responses/error"
-
-	includePrivate := false
-	if ctx.IsSigned {
-		if ctx.Doer.IsAdmin {
-			includePrivate = true
-		} else {
-			org := organization.OrgFromUser(ctx.ContextUser)
-			isMember, err := org.IsOrgMember(ctx, ctx.Doer.ID)
-			if err != nil {
-				ctx.APIErrorInternal(err)
-				return
-			}
-			includePrivate = isMember
-		}
-	}
-
-	listOptions := utils.GetListOptions(ctx)
-
-	opts := activities_model.GetFeedsOptions{
-		RequestedUser:  ctx.ContextUser,
-		Actor:          ctx.Doer,
-		IncludePrivate: includePrivate,
-		Date:           ctx.FormString("date"),
-		ListOptions:    listOptions,
-	}
-
-	feeds, count, err := feed_service.GetFeeds(ctx, opts)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	ctx.SetTotalCountHeader(count)
-
-	ctx.JSON(http.StatusOK, convert.ToActivities(ctx, feeds, ctx.Doer))
 }
 
 func deleteOrgReposBackground(ctx gocontext.Context, org *organization.Organization, repoIDs []int64, doer *user_model.User) {
@@ -549,25 +295,6 @@ func deleteOrgReposBackground(ctx gocontext.Context, org *organization.Organizat
 }
 
 func DeleteOrgRepos(ctx *context.APIContext) {
-	// swagger:operation DELETE /orgs/{org}/repos organization orgDeleteRepos
-	// ---
-	// summary: Delete all repositories in an organization
-	// produces:
-	// - application/json
-	// parameters:
-	// - name: org
-	//   in: path
-	//   description: name of the organization
-	//   type: string
-	//   required: true
-	// responses:
-	//   "202":
-	//     "$ref": "#/responses/empty"
-	//   "204":
-	//     "$ref": "#/responses/empty"
-	//   default:
-	//     "$ref": "#/responses/error"
-
 	// Intentionally it only loads repository IDs to avoid loading too much data into memory
 	// There is no need to do pagination here as the number of repositories is expected to be manageable
 	repoIDs, err := repo_model.GetOrgRepositoryIDs(ctx, ctx.Org.Organization.ID)

@@ -4,13 +4,10 @@
 package egress
 
 import (
-	"net"
 	"net/http"
 	"net/url"
-	"strconv"
 	"testing"
 
-	"github.com/AI4Tuffy/ourfruit/modules/egress/policy"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 
@@ -43,55 +40,6 @@ func TestNewMigrationPolicy(t *testing.T) {
 		err = NewMigrationPolicy().CheckHostIPs(u)
 		assert.Equal(t, tc.want, err == nil, "%+v: %v", tc, err)
 	}
-}
-
-func TestWebhookPolicyProxy(t *testing.T) {
-	proxyURL := &url.URL{Scheme: "http", Host: "localhost:8080"}
-	defer test.MockVariableValue(&setting.Security.EgressMode, "lax")()
-	defer test.MockVariableValue(&setting.Webhook.AllowedHostList, "discordapp.com,s.discordapp.com")()
-	defer test.MockVariableValue(&setting.Webhook.ProxyURL, proxyURL.String())()
-	defer test.MockVariableValue(&setting.Webhook.ProxyURLFixed, proxyURL)()
-	defer test.MockVariableValue(&setting.Webhook.ProxyHosts, []string{"*.discordapp.com", "discordapp.com"})()
-	selectProxy := NewWebhookPolicy().NewHTTPTransport().Proxy
-
-	for target, want := range map[string]string{
-		"https://discordapp.com/api/webhooks/xxxxxxxxx/xxxxxxxxxxxxxxxxxxx": proxyURL.String(),
-		"http://s.discordapp.com/assets/xxxxxx":                             proxyURL.String(),
-		"http://github.com/a/b":                                             "",
-		"http://www.discordapp.com/assets/xxxxxx":                           proxyURL.String(),
-	} {
-		req, err := http.NewRequest(http.MethodPost, target, nil)
-		require.NoError(t, err)
-		req.Host = ""
-		u, err := selectProxy(req)
-		require.NoError(t, err, target)
-		if want == "" {
-			assert.Nil(t, u, target)
-		} else {
-			assert.Equal(t, want, u.String(), target)
-		}
-	}
-}
-
-func TestWebhookPolicyNeedsIPAllow(t *testing.T) {
-	defer test.MockVariableValue(&setting.Webhook.AllowedHostList, "localhost")()
-	defer test.MockVariableValue(&setting.Security.EgressMode, "lax")()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = ln.Close() })
-	dial := func() error {
-		tcpAddr, ok := ln.Addr().(*net.TCPAddr)
-		require.True(t, ok)
-		target := net.JoinHostPort("localhost", strconv.Itoa(tcpAddr.Port))
-		conn, err := NewWebhookPolicy().NewDialContext()(t.Context(), "tcp", target)
-		if err == nil {
-			_ = conn.Close()
-		}
-		return err
-	}
-	assert.ErrorIs(t, dial(), policy.ErrDenied) // a host name entry doesn't cover the loopback address
-	setting.Webhook.AllowedHostList = "loopback"
-	assert.NoError(t, dial()) // an IP entry does
 }
 
 func TestSecurityPolicy(t *testing.T) {

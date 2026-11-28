@@ -47,17 +47,5 @@ interface Window {
   },
   localUserSettings: typeof import('./modules/user-settings.ts').localUserSettings,
 
-  // various captcha plugins
-  turnstile: any,
-
-  // Make IIFE private functions can be managed by us in our scope, without exposing the IIFE module to global scope.
-  // Otherwise, when using "export" in IIFE code, the compiled JS will inject global "var externalRenderHelper = ..."
-  // which is not expected and may cause conflicts with other modules.
-  giteaExternalRenderHelper?: {
-    isValidCssColor(s: string | null): boolean,
-    queryParams: URLSearchParams,
-    postIframeMsg(cmd: 'resize' | 'open-link', data: Record<string, string | number | null>): void,
-  }
-
   // do not add more properties here unless it is a must
 }

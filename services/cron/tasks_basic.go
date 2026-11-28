@@ -10,7 +10,6 @@ import (
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/models/repostats"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/models/webhook"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/services/auth"
@@ -88,21 +87,6 @@ func registerDeletedBranchesCleanup() {
 	})
 }
 
-func registerCleanupHookTaskTable() {
-	RegisterTaskFatal("cleanup_hook_task_table", &CleanupHookTaskConfig{
-		BaseConfig: BaseConfig{
-			Enabled:    true,
-			RunAtStart: false,
-			Schedule:   "@midnight",
-		},
-		CleanupType:  "OlderThan",
-		OlderThan:    168 * time.Hour,
-		NumberToKeep: 10,
-	}, func(ctx context.Context, _ *user_model.User, config *CleanupHookTaskConfig) error {
-		return webhook.CleanupHookTaskTable(ctx, webhook.ToHookTaskCleanupType(config.CleanupType), config.OlderThan, config.NumberToKeep)
-	})
-}
-
 func registerSyncRepoLicenses() {
 	RegisterTaskFatal("sync_repo_licenses", &BaseConfig{
 		Enabled:    false,
@@ -119,6 +103,5 @@ func initBasicTasks() {
 	registerArchiveCleanup()
 	registerSyncExternalUsers()
 	registerDeletedBranchesCleanup()
-	registerCleanupHookTaskTable()
 	registerSyncRepoLicenses()
 }

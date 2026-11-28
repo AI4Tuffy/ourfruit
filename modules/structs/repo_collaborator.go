@@ -5,7 +5,6 @@ package structs
 
 // RepoWritePermission is a permission level callers may grant to a team or
 // collaborator on input. Output fields use AccessLevelName instead.
-// swagger:enum RepoWritePermission
 type RepoWritePermission string
 
 const (
@@ -17,7 +16,6 @@ const (
 // AccessLevelName is the string rendering of a perm.AccessMode produced on
 // API responses. Callers must not send these values; use RepoWritePermission
 // on input.
-// swagger:enum AccessLevelName
 type AccessLevelName string
 
 const (

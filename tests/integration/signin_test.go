@@ -170,9 +170,9 @@ func TestRequireSignInView(t *testing.T) {
 		})
 		t.Run("UpdateTheme", func(t *testing.T) {
 			session := emptyTestSession(t)
-			req := NewRequest(t, "POST", "/-/web-theme/apply?theme=gitea-dark")
+			req := NewRequest(t, "POST", "/-/web-theme/apply?theme=ourfruit-dark")
 			session.MakeRequest(t, req, http.StatusOK)
-			assert.Equal(t, "gitea-dark", session.GetSiteCookie(middleware.CookieTheme))
+			assert.Equal(t, "ourfruit-dark", session.GetSiteCookie(middleware.CookieTheme))
 		})
 	})
 	t.Run("BlockAnonymousAccessExpensive", func(t *testing.T) {

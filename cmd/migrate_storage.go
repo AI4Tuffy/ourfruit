@@ -37,7 +37,7 @@ func newMigrateStorageCommand() *cli.Command {
 				Name:    "storage",
 				Aliases: []string{"s"},
 				Value:   "",
-				Usage:   "New storage type: local (default), minio or azureblob",
+				Usage:   "New storage type: local (default) or minio",
 			},
 			&cli.StringFlag{
 				Name:    "path",
@@ -93,32 +93,6 @@ func newMigrateStorageCommand() *cli.Command {
 				Name:  "minio-bucket-lookup-type",
 				Value: "",
 				Usage: "Minio bucket lookup type",
-			},
-			// Azure Blob Storage special configurations
-			&cli.StringFlag{
-				Name:  "azureblob-endpoint",
-				Value: "",
-				Usage: "Azure Blob storage endpoint",
-			},
-			&cli.StringFlag{
-				Name:  "azureblob-account-name",
-				Value: "",
-				Usage: "Azure Blob storage account name",
-			},
-			&cli.StringFlag{
-				Name:  "azureblob-account-key",
-				Value: "",
-				Usage: "Azure Blob storage account key",
-			},
-			&cli.StringFlag{
-				Name:  "azureblob-container",
-				Value: "",
-				Usage: "Azure Blob storage container",
-			},
-			&cli.StringFlag{
-				Name:  "azureblob-base-path",
-				Value: "",
-				Usage: "Azure Blob storage base path",
 			},
 		},
 	}
@@ -217,18 +191,6 @@ func runMigrateStorage(ctx context.Context, cmd *cli.Command) error {
 					InsecureSkipVerify: cmd.Bool("minio-insecure-skip-verify"),
 					ChecksumAlgorithm:  cmd.String("minio-checksum-algorithm"),
 					BucketLookUpType:   cmd.String("minio-bucket-lookup-type"),
-				},
-			})
-	case string(setting.AzureBlobStorageType):
-		dstStorage, err = storage.NewAzureBlobStorage(
-			ctx,
-			&setting.Storage{
-				AzureBlobConfig: setting.AzureBlobStorageConfig{
-					Endpoint:    cmd.String("azureblob-endpoint"),
-					AccountName: cmd.String("azureblob-account-name"),
-					AccountKey:  cmd.String("azureblob-account-key"),
-					Container:   cmd.String("azureblob-container"),
-					BasePath:    cmd.String("azureblob-base-path"),
 				},
 			})
 	default:

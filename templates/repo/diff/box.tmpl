@@ -61,7 +61,6 @@
 	{{end}}
 	<div id="diff-container">
 		{{if $showFileTree}}
-			{{$.FileIconPoolHTML}}
 			<div id="diff-file-tree" data-global-init="initDiffFileTree" class="tw-hidden not-mobile" data-locale="{{JsonUtils.EncodeToString (dict
 				"filterFiles" (ctx.Locale.Tr "repo.diff.filter_files")
 				"filterFilesClear" (ctx.Locale.Tr "repo.diff.filter_files_clear")

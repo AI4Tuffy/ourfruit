@@ -4,14 +4,13 @@
 package integration
 
 import (
-	"fmt"
 	"net/http"
 	"net/url"
 	"path"
 	"strings"
 	"testing"
 
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/modules/translation"
 
@@ -106,7 +105,7 @@ func testCreateBranches(t *testing.T, giteaURL *url.URL) {
 	for _, test := range tests {
 		session := loginUser(t, "user2")
 		if test.CreateRelease != "" {
-			createNewRelease(t, session, "/user2/repo1", test.CreateRelease, test.CreateRelease, false, false)
+			createNewTagUsingAPI(t, getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository), "user2", "repo1", test.CreateRelease, "master", "")
 		}
 		redirectURL := testCreateBranch(t, session, "user2", "repo1", test.OldRefSubURL, test.NewBranch, test.ExpectedStatus)
 		if test.ExpectedStatus == http.StatusSeeOther {
@@ -119,15 +118,4 @@ func testCreateBranches(t *testing.T, giteaURL *url.URL) {
 			)
 		}
 	}
-}
-
-func testCreatePullToDefaultBranch(t *testing.T, session *TestSession, baseRepo, headRepo *repo_model.Repository, headBranch, title string) string {
-	srcRef := headBranch
-	if baseRepo.ID != headRepo.ID {
-		srcRef = fmt.Sprintf("%s/%s:%s", headRepo.OwnerName, headRepo.Name, headBranch)
-	}
-	resp := testPullCreate(t, session, baseRepo.OwnerName, baseRepo.Name, false, baseRepo.DefaultBranch, srcRef, title)
-	elem := strings.Split(test.RedirectURL(resp), "/")
-	// return pull request ID
-	return elem[4]
 }

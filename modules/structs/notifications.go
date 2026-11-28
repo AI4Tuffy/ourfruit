@@ -50,7 +50,6 @@ type NotificationCount struct {
 }
 
 // NotifySubjectStateType represents the state of a notification subject
-// swagger:enum NotifySubjectStateType
 type NotifySubjectStateType string
 
 const (
@@ -63,8 +62,6 @@ const (
 )
 
 // NotifySubjectType represent type of notification subject
-//
-// swagger:enum NotifySubjectType
 type NotifySubjectType string
 
 const (

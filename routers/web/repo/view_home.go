@@ -4,7 +4,6 @@
 package repo
 
 import (
-	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -15,7 +14,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/citation"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -26,7 +24,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/svg"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/routers/web/feed"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
@@ -192,26 +189,6 @@ func prepareToRenderDirectory(ctx *context.Context) {
 	prepareToRenderReadmeFile(ctx, subfolder, readmeFile)
 }
 
-func prepareHomeSidebarLatestRelease(ctx *context.Context) {
-	if !ctx.Repo.Repository.UnitEnabled(ctx, unit_model.TypeReleases) {
-		return
-	}
-
-	release, err := repo_model.GetLatestRelease(ctx, ctx.Repo.Repository)
-	if err != nil && !repo_model.IsErrReleaseNotExist(err) {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	if release != nil {
-		if err = release.LoadAttributes(ctx); err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		ctx.Data["LatestRelease"] = release
-	}
-}
-
 func updateContextRepoEmptyAndStatus(ctx *context.Context, empty bool, status repo_model.RepositoryStatus) {
 	if ctx.Repo.Repository.IsEmpty == empty && ctx.Repo.Repository.Status == status {
 		return
@@ -327,26 +304,6 @@ func prepareToRenderDirOrFile(entry *git.TreeEntry) func(ctx *context.Context) {
 	}
 }
 
-func HandleRepoHomeFeed(ctx *context.Context) bool {
-	if !setting.Other.EnableFeed {
-		return false
-	}
-	isFeed, showFeedType := feed.GetFeedType(ctx.PathParam("reponame"), ctx.Req)
-	if !isFeed {
-		return false
-	}
-	if ctx.Link == fmt.Sprintf("%s.%s", ctx.Repo.RepoLink, showFeedType) {
-		feed.ShowRepoFeed(ctx, ctx.Repo.Repository, showFeedType)
-	} else if !ctx.Repo.Permission.CanRead(unit_model.TypeCode) && !ctx.Repo.CanWriteToBranch(ctx, ctx.Doer, ctx.Repo.BranchName) {
-		// the branch and file feeds list commits, so gate them like RequireUnitReader(TypeCode) on "/rss/branch/*",
-		// which also admits maintainers of a PR allowing maintainer edits, who can push to its head branch without code read access
-		ctx.NotFound()
-	} else {
-		feed.RenderBranchFeed(ctx, showFeedType)
-	}
-	return true
-}
-
 func prepareHomeTreeSideBarSwitch(ctx *context.Context) {
 	showFileTree := true
 	if ctx.Doer != nil {
@@ -414,9 +371,6 @@ func prepareRepoViewContent(ctx *context.Context, refTypeNameSubURL string) {
 
 // Home render repository home page
 func Home(ctx *context.Context) {
-	if HandleRepoHomeFeed(ctx) {
-		return
-	}
 	if redirectSrcToRaw(ctx) {
 		return
 	}
@@ -483,7 +437,6 @@ func Home(ctx *context.Context) {
 			checkOutdatedBranch,
 			prepareHomeSidebarLicenses,
 			prepareHomeSidebarCitationFile,
-			prepareHomeSidebarLatestRelease,
 		)
 	}
 

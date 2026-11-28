@@ -77,9 +77,6 @@ func selectedPaper(ctx *context.Context) *paper_service.Snapshot {
 }
 
 func Home(ctx *context.Context) {
-	if repo_router.HandleRepoHomeFeed(ctx) {
-		return
-	}
 	CheckPaperRead(ctx)
 	if ctx.Written() {
 		return

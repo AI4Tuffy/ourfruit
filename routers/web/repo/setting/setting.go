@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strings"
 
-	audit_model "github.com/AI4Tuffy/ourfruit/models/audit"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
@@ -18,7 +17,6 @@ import (
 	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/indexer/code"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
@@ -29,7 +27,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/validation"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	repo_router "github.com/AI4Tuffy/ourfruit/routers/web/repo"
-	"github.com/AI4Tuffy/ourfruit/services/audit"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
@@ -70,19 +67,7 @@ func SettingsCtxData(ctx *context.Context) {
 	signing, _ := git.GetSigningKey(ctx)
 	ctx.Data["SigningKeyAvailable"] = signing != nil
 	ctx.Data["SigningSettings"] = setting.Repository.Signing
-	ctx.Data["IsRepoIndexerEnabled"] = setting.Indexer.RepoIndexerEnabled
 	preparePullRequestSettings(ctx)
-
-	if ctx.Doer.IsAdmin {
-		if setting.Indexer.RepoIndexerEnabled {
-			status, err := repo_model.GetIndexerStatus(ctx, ctx.Repo.Repository, repo_model.RepoIndexerTypeCode)
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			ctx.Data["CodeIndexerStatus"] = status
-		}
-	}
 
 	repo_router.PrepareBranchList(ctx)
 	if ctx.Written() {
@@ -131,7 +116,6 @@ func SettingsPost(ctx *context.Context) {
 	signing, _ := git.GetSigningKey(ctx)
 	ctx.Data["SigningKeyAvailable"] = signing != nil
 	ctx.Data["SigningSettings"] = setting.Repository.Signing
-	ctx.Data["IsRepoIndexerEnabled"] = setting.Indexer.RepoIndexerEnabled
 
 	switch ctx.FormString("action") {
 	case "update":
@@ -142,8 +126,6 @@ func SettingsPost(ctx *context.Context) {
 		handleSettingsPostSigning(ctx)
 	case "admin":
 		handleSettingsPostAdmin(ctx)
-	case "admin_index":
-		handleSettingsPostAdminIndex(ctx)
 	case "transfer":
 		handleSettingsPostTransfer(ctx)
 	case "cancel_transfer":
@@ -358,8 +340,6 @@ func handleSettingsPostSigning(ctx *context.Context) {
 			return
 		}
 
-		audit.Record(ctx, audit_model.RepositorySigningVerification, repo, "trust_model", repo.TrustModel.String())
-
 		log.Trace("Repository signing settings updated: %s/%s", ctx.Repo.Owner.Name, repo.Name)
 	}
 
@@ -385,32 +365,6 @@ func handleSettingsPostAdmin(ctx *context.Context) {
 	}
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
-	ctx.Redirect(ctx.Repo.RepoLink + "/settings")
-}
-
-func handleSettingsPostAdminIndex(ctx *context.Context) {
-	form := web.GetForm[*forms.RepoSettingForm](ctx)
-	repo := ctx.Repo.Repository
-	if !ctx.Doer.IsAdmin {
-		ctx.HTTPError(http.StatusForbidden)
-		return
-	}
-
-	switch form.RequestReindexType {
-	case "code":
-		if !setting.Indexer.RepoIndexerEnabled {
-			ctx.HTTPError(http.StatusForbidden)
-			return
-		}
-		code.UpdateRepoIndexer(ctx.Repo.Repository)
-	default:
-		ctx.NotFound()
-		return
-	}
-
-	log.Trace("Repository reindex for %s requested: %s/%s", form.RequestReindexType, ctx.Repo.Owner.Name, repo.Name)
-
-	ctx.Flash.Success(ctx.Tr("repo.settings.reindex_requested"))
 	ctx.Redirect(ctx.Repo.RepoLink + "/settings")
 }
 
@@ -554,8 +508,6 @@ func handleSettingsPostArchive(ctx *context.Context) {
 	// update issue indexer
 	issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
 
-	audit.Record(ctx, audit_model.RepositoryArchive, repo)
-
 	ctx.Flash.Success(ctx.Tr("repo.settings.archive.success"))
 
 	log.Trace("Repository was archived: %s/%s", ctx.Repo.Owner.Name, repo.Name)
@@ -577,8 +529,6 @@ func handleSettingsPostUnarchive(ctx *context.Context) {
 
 	// update issue indexer
 	issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
-
-	audit.Record(ctx, audit_model.RepositoryUnarchive, repo)
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.unarchive.success"))
 

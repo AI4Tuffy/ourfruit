@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"math/big"
 	rand2 "math/rand/v2"
-	"slices"
 	"strconv"
 	"sync"
 
@@ -20,11 +19,6 @@ import (
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )
-
-// ParseYamlBool parses YAML 1.2 boolean values into bool
-func ParseYamlBool(s string) bool {
-	return s == "true" || s == "True" || s == "TRUE"
-}
 
 // NormalizeEOL will convert Windows (CRLF) and Mac (CR) EOLs to UNIX (LF)
 func NormalizeEOL(input []byte) []byte {
@@ -294,21 +288,6 @@ func OptionalArg[T any](optArg []T, defaultValue ...T) (ret T) {
 	return ret
 }
 
-type EnumConst[T comparable] interface {
-	comparable
-	EnumValues() []T
-}
-
-// EnumValue returns the value if it's in the enum const's values,
-// otherwise returns the first item of enums as default value.
-func EnumValue[T EnumConst[T]](val T) (ret T, valid bool) {
-	enums := val.EnumValues()
-	if slices.Contains(enums, val) {
-		return val, true
-	}
-	return enums[0], false
-}
-
 func NormalizeStringEOL(input string) string {
 	// Since the content is from a form which is a textarea, the line endings are \r\n.
 	// It's a standard behavior of HTML.
@@ -336,10 +315,4 @@ func DiffSlice[T comparable](oldSlice, newSlice []T) (added, removed []T) {
 		}
 	}
 	return added, removed
-}
-
-func MustNoError(err error) {
-	if err != nil {
-		panic(err)
-	}
 }

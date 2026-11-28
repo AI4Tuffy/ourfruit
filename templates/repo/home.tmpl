@@ -1,8 +1,8 @@
 {{template "base/head" .}}
-{{$showSidebar := and (not .TreeNames) (not .HideRepoInfo) (not .IsBlame)}}
-<main aria-label="{{.Title}}" class="page-content repository file list {{if .IsBlame}}blame{{end}}">
+{{$showSidebar := and (not .TreeNames) (not .HideRepoInfo)}}
+<main aria-label="{{.Title}}" class="page-content repository file list">
 	{{template "repo/header" .}}
-	<div class="ui container {{if or .TreeNames .IsBlame}}fluid padded{{end}}">
+	<div class="ui container {{if .TreeNames}}fluid padded{{end}}">
 		{{template "base/alert" .}}
 
 		{{if .Repository.IsArchived}}
@@ -24,7 +24,6 @@
 
 			{{if $showSidebar}}
 				{{template "repo/home_sidebar_top" .}}
-				{{template "repo/home_sidebar_bottom" .}}
 			{{end}}
 		</div>
 	</div>

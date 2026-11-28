@@ -11,15 +11,11 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	"github.com/AI4Tuffy/ourfruit/models/pull"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
 	"github.com/AI4Tuffy/ourfruit/modules/queue"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/test"
-	"github.com/AI4Tuffy/ourfruit/services/automergequeue"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -117,31 +113,13 @@ func TestMarkPullRequestAsMergeable(t *testing.T) {
 		prPatchCheckerQueue = nil
 	}()
 
-	addToQueuePullChan := make(chan automergequeue.AutoMergeItem, 1)
-	defer test.MockVariableValue(&automergequeue.AddToQueue, func(item automergequeue.AutoMergeItem) { addToQueuePullChan <- item })()
-
 	ctx := t.Context()
 	_, _ = db.GetEngine(ctx).ID(2).Update(&issues_model.PullRequest{Status: issues_model.PullRequestStatusChecking})
 	pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
 	require.False(t, pr.HasMerged)
 	require.Equal(t, issues_model.PullRequestStatusChecking, pr.Status)
 
-	err := pull.ScheduleAutoMerge(ctx, &user_model.User{ID: 99999}, pr.ID, repo_model.MergeStyleMerge, "test msg", true)
-	require.NoError(t, err)
-
-	exist, scheduleMerge, err := pull.GetScheduledMergeByPullID(ctx, pr.ID)
-	require.NoError(t, err)
-	assert.True(t, exist)
-	assert.True(t, scheduleMerge.Doer.IsGhost())
-
 	markPullRequestAsMergeable(ctx, pr)
 	pr = unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
 	require.Equal(t, issues_model.PullRequestStatusMergeable, pr.Status)
-
-	select {
-	case item := <-addToQueuePullChan:
-		assert.EqualValues(t, "pr:2:985f0301dba5e7b34be866819cd15ad3d8f508ee", item) // ref: refs/pull/3/head
-	case <-time.After(1 * time.Second):
-		assert.FailNow(t, "Timeout: nothing was added to automergequeue")
-	}
 }
