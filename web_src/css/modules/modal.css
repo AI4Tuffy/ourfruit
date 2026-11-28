@@ -1,3 +1,4 @@
+html:has(> body.modal-page-blocked),
 .modal-page-blocked {
   overflow: hidden;
 }
@@ -11,8 +12,8 @@
   border: none;
   padding: 0;
   color: inherit;
-  box-shadow: 1px 3px 3px 0 var(--color-shadow), 1px 3px 15px 2px var(--color-shadow);
-  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-modal);
+  border-radius: var(--border-radius-overlay);
   user-select: text;
 
   width: fit-content;
@@ -24,14 +25,49 @@
   min-width: min(800px, max(min(300px, 90vw), 30vw));
 }
 
+.modal-dialog[open] {
+  animation: var(--modal-enter-animation);
+}
+
+.modal-dialog.modal-drawer {
+  margin: 0 0 0 auto;
+  width: min(520px, 100vw);
+  max-width: 100vw;
+  min-width: 0;
+  height: 100%;
+  border-radius: var(--border-radius-overlay) 0 0 var(--border-radius-overlay);
+}
+
+.modal-dialog.modal-drawer[open] {
+  display: flex;
+  flex-direction: column;
+  animation: drawer-enter var(--duration-normal) var(--easing-standard);
+}
+
+.modal-dialog.modal-drawer > form:not(.content) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .modal-dialog > :first-child {
-  border-top-left-radius: var(--border-radius);
-  border-top-right-radius: var(--border-radius);
+  border-top-left-radius: var(--border-radius-overlay);
+  border-top-right-radius: var(--border-radius-overlay);
 }
 
 .modal-dialog > :last-child {
-  border-bottom-left-radius: var(--border-radius);
-  border-bottom-right-radius: var(--border-radius);
+  border-bottom-left-radius: var(--border-radius-overlay);
+  border-bottom-right-radius: var(--border-radius-overlay);
+}
+
+.modal-dialog.modal-drawer > :first-child {
+  border-top-right-radius: 0;
+}
+
+.modal-dialog.modal-drawer > :last-child,
+.modal-dialog.modal-drawer > form > :last-child {
+  border-bottom-right-radius: 0;
 }
 
 .modal-dialog .close-modal {
@@ -74,8 +110,8 @@
   box-shadow: none;
   color: var(--color-text-dark);
   border-bottom: 1px solid var(--color-secondary);
-  border-top-left-radius: var(--border-radius);
-  border-top-right-radius: var(--border-radius);
+  border-top-left-radius: var(--border-radius-overlay);
+  border-top-right-radius: var(--border-radius-overlay);
 }
 
 .modal-dialog > .content,
@@ -86,7 +122,14 @@
   line-height: 1.4;
   padding: 1.5em;
   background: var(--color-body);
-  border-radius: 0 0 var(--border-radius) var(--border-radius);
+  border-radius: 0 0 var(--border-radius-overlay) var(--border-radius-overlay);
+}
+
+.modal-dialog.modal-drawer > .content,
+.modal-dialog.modal-drawer form > .content {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  border-radius: 0;
 }
 
 .modal-dialog > .actions,
@@ -96,7 +139,7 @@
   padding: 1rem;
   border-top: 1px solid var(--color-secondary);
   text-align: right;
-  border-radius: 0 0 var(--border-radius) var(--border-radius);
+  border-radius: 0 0 var(--border-radius-overlay) var(--border-radius-overlay);
 }
 
 .modal-dialog .content > form > .actions,

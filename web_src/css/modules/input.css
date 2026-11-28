@@ -13,12 +13,14 @@
   flex: 1 0 auto;
   outline: none;
   font-family: var(--fonts-regular);
-  padding: 0.67857143em 1em;
+  height: var(--input-height);
+  padding: 0 1em;
   border: 1px solid var(--color-input-border);
   color: var(--color-input-text);
-  border-radius: 0.28571429rem;
+  border-radius: var(--border-radius-control);
   line-height: var(--line-height-default);
   text-align: start;
+  transition: var(--transition-control);
 }
 
 .ui.input:not(.disabled) input[disabled] {
@@ -49,15 +51,15 @@
   height: 100%;
   width: 2.67142857em;
   opacity: 0.5;
-  border-radius: 0 0.28571429rem 0.28571429rem 0;
+  border-radius: 0 var(--border-radius-control) var(--border-radius-control) 0;
   pointer-events: none;
   padding: 4px;
 }
 
 .ui.icon.input > i.icon.is-loading {
   position: absolute !important;
-  height: 28px;
-  top: 4px;
+  height: auto;
+  inset-block: 4px;
 }
 
 .ui.icon.input > i.icon.is-loading > * {
@@ -71,7 +73,7 @@
 .ui[class*="left icon"].input > i.icon {
   right: auto;
   left: 1px;
-  border-radius: 0.28571429rem 0 0 0.28571429rem;
+  border-radius: var(--border-radius-control) 0 0 var(--border-radius-control);
 }
 .ui.ui.ui.ui[class*="left icon"].input > input {
   padding-left: 2.67142857em;
@@ -101,9 +103,16 @@
   border-right-color: transparent;
 }
 
+/* joined parts share one height: a parent such as a toolbar row may stretch the buttons above --input-height */
+.ui.action.input > input,
+.ui.form .ui.action.input > input {
+  height: auto;
+  min-height: var(--input-height);
+}
+
 .ui.action.input > .dropdown:first-child,
 .ui.action.input > .button:first-child {
-  border-radius: 0.28571429rem 0 0 0.28571429rem;
+  border-radius: var(--border-radius-control) 0 0 var(--border-radius-control);
 }
 .ui.action.input > .dropdown:not(:first-child),
 .ui.action.input > .button:not(:first-child) {
@@ -111,7 +120,7 @@
 }
 .ui.action.input > .dropdown:last-child,
 .ui.action.input > .button:last-child {
-  border-radius: 0 0.28571429rem 0.28571429rem 0;
+  border-radius: 0 var(--border-radius-control) var(--border-radius-control) 0;
 }
 
 .ui.fluid.input {
@@ -123,9 +132,11 @@
 
 .ui.tiny.input {
   font-size: 0.85714286em;
+  --input-height: var(--button-height-tiny);
 }
 .ui.small.input {
   font-size: 0.92857143em;
+  --input-height: var(--button-height-small);
 }
 
 .ui.action.input .ui.ui.button {
@@ -135,6 +146,9 @@
 /* currently used for search bar dropdowns in repo search and explore code */
 .ui.action.input:not([class*="left action"]) > .ui.dropdown.selection {
   min-width: 10em;
+}
+.ui.action.input:not([class*="left action"]) > .ui.dropdown.selection:not(:first-child, :last-child) {
+  border-radius: 0;
 }
 .ui.action.input:not([class*="left action"]) > .ui.dropdown.selection:not(:focus) {
   border-right: none;

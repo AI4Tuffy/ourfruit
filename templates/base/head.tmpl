@@ -3,6 +3,7 @@
 <head>
 	{{ctx.HeadMetaContentSecurityPolicy}}
 	<meta name="viewport" content="width=device-width, initial-scale=1">
+	{{with ctx.CurrentWebTheme.ColorScheme}}<meta name="color-scheme" content="{{if eq . "auto"}}light dark{{else}}{{.}}{{end}}">{{end}}{{/* paints the right canvas color before the stylesheets apply */}}
 	<title>{{if .Title}}{{.Title}} - {{end}}{{.PageTitleCommon}}</title>
 	<link rel="manifest" href="{{ctx.SiteManifestURL}}">
 	<meta name="author" content="{{if .Repository}}{{.Owner.Name}}{{else}}{{MetaAuthor}}{{end}}">

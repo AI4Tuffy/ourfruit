@@ -65,7 +65,8 @@ function commonViteOpts({build, ...other}: InlineConfig): InlineConfig {
       minify: isProduction ? 'oxc' : false,
       cssMinify: isProduction ? 'esbuild' : false,
       chunkSizeWarningLimit: Infinity,
-      assetsInlineLimit: 32768,
+      // fontsource fonts are unicode-range subsets fetched on demand, inlining would put every subset into the CSS
+      assetsInlineLimit: (file, content) => !/[\\/]@fontsource/.test(file) && content.length < 32 * 1024,
       reportCompressedSize: false,
       rolldownOptions: {
         ...commonRolldownOptions,
@@ -322,7 +323,7 @@ export default defineConfig(commonViteOpts({
       match: /^((UN)?LICEN(S|C)E|COPYING).*$/i, // also defined in build/generate-go-licenses.go
       allow(dep) {
         if (dep.name === 'khroma') return true; // MIT: https://github.com/fabiospampinato/khroma/pull/33
-        return /(Apache-2\.0|0BSD|BSD-2-Clause|BSD-3-Clause|MIT|ISC|CPAL-1\.0|Unlicense|EPL-1\.0|EPL-2\.0)/.test(dep.license);
+        return /(Apache-2\.0|0BSD|BSD-2-Clause|BSD-3-Clause|MIT|ISC|CPAL-1\.0|Unlicense|EPL-1\.0|EPL-2\.0|OFL-1\.1)/.test(dep.license);
       },
     }) : {
       name: 'dev-licenses-stub',

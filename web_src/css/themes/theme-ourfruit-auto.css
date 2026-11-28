@@ -1,0 +1,8 @@
+@import "./shared/ourfruit-common.css";
+@import "./shared/ourfruit-light.css" (prefers-color-scheme: light);
+@import "./shared/ourfruit-dark.css" (prefers-color-scheme: dark);
+
+gitea-theme-meta-info {
+  --theme-display-name: "Graphite Auto";
+  --theme-color-scheme: "auto";
+}

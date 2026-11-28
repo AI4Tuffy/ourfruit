@@ -5,7 +5,7 @@
   width: 100%;
   margin: 1em 0;
   border: 1px solid var(--color-secondary);
-  border-radius: 0.28571429rem;
+  border-radius: var(--border-radius-box);
   vertical-align: middle;
   border-collapse: separate;
   border-spacing: 0;
@@ -40,14 +40,14 @@
 .ui.table > thead > tr > th:first-child {
   border-left: none;
 }
-.ui.table > thead > tr:first-child > th:first-child {
-  border-radius: 0.28571429rem 0 0;
+.ui.table:not(.attached) > thead > tr:first-child > th:first-child {
+  border-radius: calc(var(--border-radius-box) - 1px) 0 0;
 }
-.ui.table > thead > tr:first-child > th:last-child {
-  border-radius: 0 0.28571429rem 0 0;
+.ui.table:not(.attached) > thead > tr:first-child > th:last-child {
+  border-radius: 0 calc(var(--border-radius-box) - 1px) 0 0;
 }
-.ui.table > thead > tr:first-child > th:only-child {
-  border-radius: 0.28571429rem 0.28571429rem 0 0;
+.ui.table:not(.attached) > thead > tr:first-child > th:only-child {
+  border-radius: calc(var(--border-radius-box) - 1px) calc(var(--border-radius-box) - 1px) 0 0;
 }
 
 .ui.table > tfoot > tr > th {
@@ -63,10 +63,10 @@
   border-left: none;
 }
 .ui.table > tfoot > tr:first-child > th:first-child {
-  border-radius: 0 0 0 0.28571429rem;
+  border-radius: 0 0 0 var(--border-radius-box);
 }
 .ui.table > tfoot > tr:first-child > th:last-child {
-  border-radius: 0 0 0.28571429rem;
+  border-radius: 0 0 var(--border-radius-box);
 }
 
 .ui.table > tr > td,
@@ -140,8 +140,26 @@
   table-layout: fixed;
 }
 
-.ui.selectable.table > tbody > tr:hover {
+/* on cells rather than the row, a row background ignores the rounded corner cells below */
+.ui.selectable.table > tbody > tr:hover > td {
   background: var(--color-hover);
+}
+
+.ui.table:not(.attached, :has(> thead)) > tbody > tr:first-child > td:first-child {
+  border-top-left-radius: calc(var(--border-radius-box) - 1px);
+}
+.ui.table:not(.attached, :has(> thead)) > tbody > tr:first-child > td:last-child {
+  border-top-right-radius: calc(var(--border-radius-box) - 1px);
+}
+.ui.table:not(.attached, :has(> tfoot)) > tbody > tr:last-child > td:first-child,
+.ui[class*="bottom attached"].table:not(:has(> tfoot)) > tbody > tr:last-child > td:first-child,
+.ui.attached.segment.table:is(:last-child, :has(+ :not(.ui.attached.segment))):not(:has(> tfoot)) > tbody > tr:last-child > td:first-child {
+  border-bottom-left-radius: calc(var(--border-radius-box) - 1px);
+}
+.ui.table:not(.attached, :has(> tfoot)) > tbody > tr:last-child > td:last-child,
+.ui[class*="bottom attached"].table:not(:has(> tfoot)) > tbody > tr:last-child > td:last-child,
+.ui.attached.segment.table:is(:last-child, :has(+ :not(.ui.attached.segment))):not(:has(> tfoot)) > tbody > tr:last-child > td:last-child {
+  border-bottom-right-radius: calc(var(--border-radius-box) - 1px);
 }
 
 .ui.attached.table {
@@ -162,7 +180,7 @@
   margin-top: 0;
   top: 0;
   margin-bottom: 1em;
-  border-radius: 0 0 0.28571429rem 0.28571429rem;
+  border-radius: 0 0 var(--border-radius-box) var(--border-radius-box);
 }
 .ui[class*="bottom attached"].table:last-child {
   margin-bottom: 0;

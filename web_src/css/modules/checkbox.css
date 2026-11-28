@@ -142,7 +142,7 @@ input[type="checkbox"]:indeterminate::before {
   top: 1.5px;
   left: 1.5px;
   border-radius: 500rem;
-  transition: background 0.3s ease, left 0.3s ease;
+  transition: background var(--duration-slow) var(--easing-standard), left var(--duration-slow) var(--easing-standard);
 }
 .ui.toggle.checkbox input ~ label::after {
   left: 1.5px;

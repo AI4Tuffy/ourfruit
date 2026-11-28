@@ -31,7 +31,7 @@
   background-color: var(--color-menu);
   color: var(--color-text);
   border: 1px solid var(--color-secondary);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-overlay);
   font-size: 1rem;
 }
 
@@ -41,13 +41,13 @@
 }
 
 .tippy-box[data-theme="default"] {
-  box-shadow: 0 6px 18px var(--color-shadow);
+  box-shadow: var(--shadow-overlay);
 }
 
 /* bare theme, no styling at all, except box-shadow */
 .tippy-box[data-theme="bare"] {
   border: none;
-  box-shadow: 0 6px 18px var(--color-shadow);
+  box-shadow: var(--shadow-overlay);
 }
 
 .tippy-box[data-theme="bare"] .tippy-content {
@@ -77,7 +77,7 @@
 .tippy-box[data-theme="menu"] {
   background-color: var(--color-menu);
   color: var(--color-text);
-  box-shadow: 0 6px 18px var(--color-shadow);
+  box-shadow: var(--shadow-overlay);
 }
 
 .tippy-box[data-theme="menu"] .tippy-content {
@@ -93,7 +93,7 @@
   align-items: center;
   margin: 0 4px;
   padding: 9px 14px;
-  border-radius: var(--border-radius);
+  border-radius: max(var(--border-radius), calc(var(--border-radius-overlay) - 4px));
   color: inherit;
   border: none;
   text-align: left;
@@ -119,12 +119,12 @@
 /* box-with-header theme to look like .ui.attached.segment. can contain .ui.attached.header */
 
 .tippy-box[data-theme="box-with-header"] {
-  box-shadow: 0 6px 18px var(--color-shadow);
+  box-shadow: var(--shadow-overlay);
 }
 
 .tippy-box[data-theme="box-with-header"] .tippy-content {
   background: var(--color-box-body);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-overlay);
   padding: 0;
 }
 

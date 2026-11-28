@@ -27,6 +27,41 @@
   --border-radius: 4px;
   --border-radius-medium: 6px;
   --border-radius-full: 99999px; /* TODO: use calc(infinity * 1px) */
+  --border-radius-control: var(--border-radius);
+  --border-radius-label: var(--border-radius);
+  --border-radius-box: var(--border-radius);
+  --border-radius-overlay: var(--border-radius);
+  --border-radius-composer: var(--border-radius);
+  /* semantic action & status colors - themes may override independently of --color-primary */
+  --color-primary-button: var(--color-primary);
+  --color-primary-button-contrast: var(--color-primary-contrast);
+  --color-primary-button-hover: var(--color-primary-hover);
+  --color-primary-button-active: var(--color-primary-active);
+  --color-status-verified-fg: var(--color-success-text);
+  --color-status-verified-bg: var(--color-success-bg);
+  --color-status-verified-solid: var(--color-green);
+  --color-status-pending-fg: var(--color-text-light-1);
+  --color-status-pending-bg: var(--color-secondary-bg);
+  --color-status-pending-solid: var(--color-grey);
+  --color-status-challenged-fg: var(--color-warning-text);
+  --color-status-challenged-bg: var(--color-warning-bg);
+  --color-status-challenged-solid: var(--color-orange);
+  --color-status-falsified-fg: var(--color-error-text);
+  --color-status-falsified-bg: var(--color-error-bg);
+  --color-status-falsified-solid: var(--color-red);
+  --button-height-default: 38px;
+  --button-height-small: 34px;
+  --button-height-compact: 32px;
+  --button-height-tiny: 32px;
+  --button-height-mini: 30px;
+  --button-height-small-compact: 30px;
+  --button-height-tiny-compact: 28px;
+  --button-height-mini-compact: 26px;
+  --input-height: var(--button-height-default); /* text inputs and selects line up with default buttons */
+  --navbar-height: 49px;
+  --paper-reading-width: 48rem;
+  --paper-heading-font: Georgia, ui-serif, serif;
+  --paper-body-line-height: 1.75;
   --opacity-disabled: 0.55;
   --height-loading: 16rem;
   --min-height-textarea: 132px; /* padding + 6 lines + border = calc(1.57142em + 6lh + 2px), but lh is not fully supported */
@@ -35,7 +70,17 @@
   --page-spacing: 16px; /* space between page elements */
   --page-margin-x: 32px; /* minimum space on left and right side of page */
   --page-space-bottom: 64px; /* space between last page element and footer */
-  --transition-hover-fade: opacity 0.2s ease; /* fade transition for elements that show on hover */
+  --shadow-overlay: 0 6px 18px var(--color-shadow);
+  --shadow-modal: 1px 3px 3px 0 var(--color-shadow), 1px 3px 15px 2px var(--color-shadow);
+  --shadow-toast: 0 8px 24px var(--color-shadow);
+  --shadow-search: 0 2px 4px 0 var(--color-shadow), 0 2px 10px 0 var(--color-shadow);
+  --duration-fast: 0.15s;
+  --duration-normal: 0.2s;
+  --duration-slow: 0.3s;
+  --easing-standard: ease;
+  --transition-control: none; /* themes may opt into smooth control hover/focus transitions */
+  --transition-hover-fade: opacity var(--duration-normal) var(--easing-standard); /* fade transition for elements that show on hover */
+  --modal-enter-animation: none; /* themes may set e.g. modal-enter var(--duration-normal) var(--easing-standard) */
 
   /* z-index */
   --z-index-modal: 1001; /* modal dialog */
@@ -71,6 +116,10 @@
   border-width: 0;
   border-style: solid;
   border-color: currentcolor;
+}
+
+html {
+  overflow-y: scroll; /* keep centered layout steady between long and short pages without leaving a navbar right-edge cutout */
 }
 
 html, body {
@@ -353,9 +402,16 @@ button:focus-visible,
   outline-offset: -2px;
 }
 
-.ui:is(.primary, .red, .green).button:focus-visible,
-.ui:is(.primary, .red, .green).buttons .button:focus-visible {
-  outline-color: var(--color-text-dark);
+.ui.primary:not(.basic).button:focus-visible,
+.ui.primary:not(.basic).buttons .button:focus-visible {
+  outline-color: var(--color-primary-button-contrast);
+  outline-offset: -3px;
+}
+
+.ui:is(.red, .green):not(.basic).button:focus-visible,
+.ui:is(.red, .green):not(.basic).buttons .button:focus-visible {
+  outline-color: var(--color-white);
+  outline-offset: -3px;
 }
 
 a.silenced:hover {
@@ -379,10 +435,11 @@ a.label,
 
 .native-select > select {
   appearance: none; /* hide default triangle */
-  padding: 6px 26px 6px 10px;
+  height: var(--button-height-mini-compact);
+  padding: 0 26px 0 10px;
   border: 1px solid var(--color-light-border) !important;
   color: var(--color-text);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-control);
 }
 
 /* ::before and ::after pseudo elements don't work on select elements,
@@ -506,8 +563,8 @@ overflow-menu .overflow-menu-popup {
   background-color: var(--color-menu);
   color: var(--color-text);
   border: 1px solid var(--color-secondary);
-  border-radius: var(--border-radius);
-  box-shadow: 0 6px 18px var(--color-shadow);
+  border-radius: var(--border-radius-overlay);
+  box-shadow: var(--shadow-overlay);
   padding: 4px 0;
 }
 
@@ -533,7 +590,7 @@ overflow-menu.ui.menu .overflow-menu-popup > .item.item { /* doubled class beats
   margin: 0 4px;
   padding-inline: 8px !important; /* plus the margin, matches the host's tab padding */
   border: none;
-  border-radius: var(--border-radius);
+  border-radius: max(var(--border-radius), calc(var(--border-radius-overlay) - 4px));
   color: var(--color-text);
   width: calc(100% - 8px);
 }

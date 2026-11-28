@@ -1,0 +1,27 @@
+@import "@fontsource-variable/inter";
+
+:root {
+  --fonts-proportional: "Inter Variable", "Inter", -apple-system, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial;
+  --paper-heading-font: var(--fonts-regular);
+  --paper-reading-width: 44rem;
+  --paper-body-line-height: 1.8;
+  --navbar-height: 56px;
+
+  --border-radius-control: 20px; /* a pill while single-line, rounded corners once a control wraps on narrow screens */
+  --border-radius-label: var(--border-radius-full);
+  --border-radius-box: 12px;
+  --border-radius-overlay: 12px;
+  --border-radius-composer: 24px;
+
+  --button-height-default: 32px;
+  --button-height-small: 32px;
+  --button-height-compact: 32px;
+  --button-height-tiny: 28px;
+  --button-height-mini: 28px;
+  --button-height-small-compact: 28px;
+  --button-height-tiny-compact: 28px;
+  --button-height-mini-compact: 28px;
+
+  --transition-control: background-color var(--duration-fast) var(--easing-standard), border-color var(--duration-fast) var(--easing-standard), color var(--duration-fast) var(--easing-standard);
+  --modal-enter-animation: modal-enter var(--duration-normal) var(--easing-standard);
+}

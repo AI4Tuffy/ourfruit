@@ -12,7 +12,7 @@
   text-align: center;
   text-decoration: none;
   line-height: var(--line-height-default);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-control);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   justify-content: center;
@@ -20,6 +20,7 @@
   border: 1px solid var(--color-light-border);
   color: var(--color-text);
   white-space: nowrap;
+  transition: var(--transition-control);
 }
 
 @media (max-width: 767.98px) {
@@ -104,28 +105,28 @@ button:disabled,
 /* reference sizes (not exactly at the moment): normal: padding-x=21, height=38 ; compact: padding-x=15, height=32 */
 .ui.button { /* stylelint-disable-line no-duplicate-selectors -- deliberate second block for the reference sizes */
   gap: var(--gap-block);
-  min-height: 38px;
-  padding: 0.43em /* around 6px, keeps CJK text within min-height */ 1.43em /* around 20px */;
+  min-height: var(--button-height-default);
+  padding: 0.3em /* around 4px, keeps CJK text within min-height down to 32px */ 1.43em /* around 20px */;
 }
 .ui.compact.buttons .button,
 .ui.compact.button {
   gap: var(--gap-inline);
   padding: 3px 15px;
-  min-height: 32px;
+  min-height: var(--button-height-compact);
 }
 .ui.compact.icon.buttons .button,
 .ui.compact.icon.button {
-  padding: 6px 8px;
+  padding: 0 8px;
 }
 
 /* reference size: mini: padding-x=16, height=30 ; compact: padding-x=12, height=26 */
 .ui.ui.ui.ui.mini.button {
   gap: var(--gap-inline);
   font-size: 11px;
-  min-height: 30px;
+  min-height: var(--button-height-mini);
 }
 .ui.ui.ui.ui.mini.button.compact {
-  min-height: 26px;
+  min-height: var(--button-height-mini-compact);
 }
 
 /* reference size: tiny: padding-x=18, height=32 ; compact: padding-x=13, height=28 */
@@ -135,10 +136,10 @@ button:disabled,
 .ui.ui.ui.ui.tiny.button {
   gap: var(--gap-inline);
   font-size: 12px;
-  min-height: 32px;
+  min-height: var(--button-height-tiny);
 }
 .ui.ui.ui.ui.tiny.button.compact {
-  min-height: 28px;
+  min-height: var(--button-height-tiny-compact);
 }
 
 /* reference size: small: padding-x=19, height=34 ; compact: padding-x=14, height=30 */
@@ -147,10 +148,10 @@ button:disabled,
 .ui.small.buttons .button,
 .ui.ui.ui.ui.small.button {
   font-size: 13px;
-  min-height: 34px;
+  min-height: var(--button-height-small);
 }
 .ui.ui.ui.ui.small.button.compact {
-  min-height: 30px;
+  min-height: var(--button-height-small-compact);
 }
 
 .ui.icon.buttons .button,
@@ -164,7 +165,7 @@ button:disabled,
 }
 
 .ui.basic.button {
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-control);
   color: var(--color-text-light);
   background: var(--color-button);
 }
@@ -188,35 +189,35 @@ button:disabled,
 
 .ui.primary.button,
 .ui.primary.buttons .button {
-  background: var(--color-primary);
-  color: var(--color-primary-contrast);
+  background: var(--color-primary-button);
+  color: var(--color-primary-button-contrast);
 }
 
 .ui.primary.button:hover,
 .ui.primary.buttons .button:hover {
-  background: var(--color-primary-hover);
-  color: var(--color-primary-contrast);
+  background: var(--color-primary-button-hover);
+  color: var(--color-primary-button-contrast);
 }
 
 .ui.primary.button:active,
 .ui.primary.buttons .button:active {
-  background: var(--color-primary-active);
+  background: var(--color-primary-button-active);
 }
 
 .ui.basic.primary.button {
-  color: var(--color-primary);
-  border-color: var(--color-primary);
+  color: var(--color-primary-button);
+  border-color: var(--color-primary-button);
   background: none;
 }
 
 .ui.basic.primary.button:hover {
-  color: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
+  color: var(--color-primary-button-hover);
+  border-color: var(--color-primary-button-hover);
 }
 
 .ui.basic.primary.button:active {
-  color: var(--color-primary-active);
-  border-color: var(--color-primary-active);
+  color: var(--color-primary-button-active);
+  border-color: var(--color-primary-button-active);
 }
 
 .ui.red.button,
@@ -289,14 +290,14 @@ button:disabled,
   font-size: 0;
   vertical-align: baseline;
   margin: 0 0.25em 0 0;
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-control);
 }
 
 /* btn is a plain button without any opinionated styling, it only uses flex for vertical alignment like ".ui.button" in base.css */
 
 .btn {
   background: transparent;
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-control);
   border: none;
   color: inherit;
   margin: 0;
@@ -337,12 +338,12 @@ It needs some tricks to tweak the left/right borders with active state */
 .ui.buttons .button:first-child {
   border-left: none;
   margin-left: 0;
-  border-top-left-radius: var(--border-radius);
-  border-bottom-left-radius: var(--border-radius);
+  border-top-left-radius: var(--border-radius-control);
+  border-bottom-left-radius: var(--border-radius-control);
 }
 .ui.buttons .button:last-child {
-  border-top-right-radius: var(--border-radius);
-  border-bottom-right-radius: var(--border-radius);
+  border-top-right-radius: var(--border-radius-control);
+  border-bottom-right-radius: var(--border-radius-control);
 }
 
 .ui.buttons .button:hover {

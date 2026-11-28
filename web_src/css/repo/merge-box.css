@@ -91,7 +91,7 @@
 
 .merge-box-chevron {
   color: var(--color-text-light-2);
-  transition: transform 0.15s;
+  transition: transform var(--duration-fast);
 }
 
 [aria-expanded="true"] ~ .merge-box-chevron,

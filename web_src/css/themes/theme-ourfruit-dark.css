@@ -1,0 +1,7 @@
+@import "./shared/ourfruit-common.css";
+@import "./shared/ourfruit-dark.css";
+
+gitea-theme-meta-info {
+  --theme-display-name: "Graphite Dark";
+  --theme-color-scheme: "dark";
+}

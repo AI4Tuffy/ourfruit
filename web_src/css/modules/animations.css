@@ -118,3 +118,45 @@ code.language-math.is-loading::after {
     transform: rotate(360deg);
   }
 }
+
+@keyframes modal-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawer-enter {
+  0% {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* cross-fade page navigations, browsers without support keep plain navigations */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-fast);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root {
+    --duration-fast: 0s;
+    --duration-normal: 0s;
+    --duration-slow: 0s;
+    --transition-control: none;
+    --modal-enter-animation: none;
+  }
+}

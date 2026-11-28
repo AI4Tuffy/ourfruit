@@ -14,10 +14,11 @@
   font-size: var(--font-size-label);
   font-weight: var(--font-weight-medium);
   border: 0 solid transparent;
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-label);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: var(--transition-control);
 }
 
 a.ui.label {
@@ -206,7 +207,7 @@ a.ui.ui.ui.grey.label:hover {
   padding: 0.5em !important;
   line-height: 1;
   text-align: center;
-  border-radius: 500rem;
+  border-radius: var(--border-radius-full);
   justify-content: center;
 }
 

@@ -24,6 +24,7 @@ type manifestEntry struct {
 	Name    string   `json:"name"`
 	CSS     []string `json:"css"`
 	Imports []string `json:"imports"`
+	Assets  []string `json:"assets"`
 }
 
 type manifestDataStruct struct {
@@ -174,6 +175,35 @@ func entryStyleURLs(jsEntrySrc string) []string {
 	}
 	walk(jsEntrySrc)
 	return urls
+}
+
+// AssetFontPreloadURIs returns a stylesheet entry's Latin web fonts, preloaded so text is not re-laid out by a late font swap.
+// Other subsets are left to load on demand, only pages that use them need them.
+func AssetFontPreloadURIs(cssSrc string) []string {
+	data := getManifestData()
+	entry := data.entries[cssSrc]
+	if entry == nil {
+		return nil
+	}
+	var uris []string
+	for _, asset := range entry.Assets {
+		if path.Ext(asset) != ".woff2" || !strings.Contains(path.Base(asset), "-latin-") || strings.Contains(path.Base(asset), "-latin-ext-") {
+			continue
+		}
+		if !IsViteDevMode() {
+			uris = append(uris, setting.StaticURLPrefix+"/assets/"+asset)
+			continue
+		}
+		for src, e := range data.entries { // dev mode serves fonts from their source path
+			if e.File == asset {
+				if url := viteDevSourceURL(src); url != "" {
+					uris = append(uris, url)
+				}
+				break
+			}
+		}
+	}
+	return uris
 }
 
 // AssetNameFromHashedPath returns the asset entry name for a given hashed asset path.

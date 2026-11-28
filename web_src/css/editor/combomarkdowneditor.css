@@ -2,12 +2,26 @@
   width: 100%;
 }
 
+/* the toolbar and textarea share one box, so the focus ring wraps the whole composer */
+.combo-markdown-editor [data-tab-panel="markdown-writer"] {
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--border-radius-composer);
+  background: var(--color-input-background);
+  transition: var(--transition-control);
+}
+
+.combo-markdown-editor [data-tab-panel="markdown-writer"]:focus-within {
+  border-color: var(--color-primary);
+}
+
 .combo-markdown-editor markdown-toolbar {
   cursor: default;
   display: flex;
   align-items: center;
-  padding-bottom: 10px;
+  padding: 4px 8px;
   flex-wrap: wrap;
+  border-bottom: 1px solid var(--color-secondary);
+  border-radius: calc(var(--border-radius-composer) - 1px) calc(var(--border-radius-composer) - 1px) 0 0;
 }
 
 .combo-markdown-editor .markdown-toolbar-group {
@@ -65,6 +79,9 @@
   width: 100%;
   max-height: calc(100vh - var(--min-height-textarea));
   resize: vertical;
+  border: 0;
+  border-radius: 0 0 calc(var(--border-radius-composer) - 1px) calc(var(--border-radius-composer) - 1px);
+  padding: 0.75em 1em;
 }
 
 .combo-markdown-editor .CodeMirror-scroll {

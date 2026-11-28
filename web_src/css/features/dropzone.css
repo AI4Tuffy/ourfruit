@@ -10,6 +10,7 @@
 
 .dropzone.dropzone .dz-message {
   margin: 10px 0;
+  text-align: center;
 }
 
 .dropzone.dropzone .dz-preview .dz-success-mark svg,
@@ -23,8 +24,14 @@
   top: 7em;
 }
 
+/* the message is server-rendered, so it needs the library's button reset before the library's CSS loads */
 .dropzone .dz-default.dz-message .dz-button {
   color: var(--color-text-light);
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
 }
 
 .dropzone .dz-default.dz-message .dz-button:hover {

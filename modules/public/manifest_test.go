@@ -36,6 +36,13 @@ func TestViteManifest(t *testing.T) {
 		"name": "theme-gitea-dark",
 		"src": "web_src/css/themes/theme-gitea-dark.css",
 		"isEntry": true
+	},
+	"web_src/css/themes/theme-ourfruit-dark.css": {
+		"file": "css/theme-ourfruit-dark.DdDdDdDd.css",
+		"name": "theme-ourfruit-dark",
+		"src": "web_src/css/themes/theme-ourfruit-dark.css",
+		"isEntry": true,
+		"assets": ["fonts/inter-latin-wght-normal.EeEeEeEe.woff2", "fonts/inter-latin-ext-wght-normal.FfFfFfFf.woff2", "fonts/inter-greek-wght-normal.GgGgGgGg.woff2"]
 	}
 }`
 
@@ -72,5 +79,9 @@ func TestViteManifest(t *testing.T) {
 		// hashed output file -> entry name
 		assert.Equal(t, "theme-gitea-dark", AssetNameFromHashedPath("css/theme-gitea-dark.CyAaQnn5.css"))
 		assert.Empty(t, AssetNameFromHashedPath("css/no-such-file.css"))
+
+		// only the Latin subset is preloaded, themes without web fonts preload nothing
+		assert.Equal(t, []string{"/assets/fonts/inter-latin-wght-normal.EeEeEeEe.woff2"}, AssetFontPreloadURIs("web_src/css/themes/theme-ourfruit-dark.css"))
+		assert.Empty(t, AssetFontPreloadURIs("web_src/css/themes/theme-gitea-dark.css"))
 	})
 }

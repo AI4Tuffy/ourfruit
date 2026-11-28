@@ -40,7 +40,7 @@
 
 #issue-list .branches .branch {
   background-color: var(--color-secondary-alpha-50);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-label);
   padding: 0 4px;
 }
 

@@ -81,7 +81,7 @@
   flex-direction: column;
   align-items: flex-start;
   border: 1px solid var(--color-secondary);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-box);
   padding: 8px;
 }
 
@@ -179,6 +179,7 @@
   /* it should match ".repo-button-row" so the tree toggle button stays aligned */
   margin: 8px 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -187,6 +188,8 @@
 .repo-editor-header input {
   vertical-align: middle !important;
   width: auto !important;
+  max-width: 100%;
+  min-width: 0;
   height: 30px !important;
   padding: 5px 8px !important;
   margin-right: 5px !important;
@@ -207,7 +210,7 @@
   margin-bottom: 10px;
   border: 1px solid var(--color-secondary);
   background: var(--color-box-body);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-box);
 }
 
 .avatar-content-left-arrow::before,
@@ -239,6 +242,12 @@
   .avatar-content-left-arrow::after {
     display: none;
   }
+  .repository.file.editor .commit-form-wrapper {
+    padding-left: 0;
+  }
+  .repository.file.editor .commit-form-wrapper .commit-avatar {
+    display: none;
+  }
 }
 .repository.file.editor .commit-form-wrapper .commit-form .quick-pull-choice .branch-name {
   display: inline-block;
@@ -246,7 +255,7 @@
   font: 12px var(--fonts-monospace);
   color: var(--color-text);
   background: var(--color-secondary);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-label);
   margin: 0 2px;
 }
 
@@ -286,14 +295,13 @@
 
 .repository.view.issue .issue-title-buttons > .ui.button {
   margin: 0;
-  height: 35px;
 }
 
 .repository.view.issue .issue-title {
   display: flex;
   gap: 0.5em;
   margin-bottom: 8px;
-  min-height: 36px; /* avoid layout shift on edit */
+  min-height: var(--button-height-small); /* avoid layout shift on edit */
 }
 
 .repository.view.issue .issue-title h1 {
@@ -301,7 +309,7 @@
   width: 100%;
   font-weight: var(--font-weight-normal);
   font-size: 32px;
-  line-height: 36px; /* vertically center single-line text with .issue-title-buttons */
+  line-height: var(--button-height-small); /* vertically center single-line text with .issue-title-buttons */
   margin: 0;
   padding-right: 0.25rem;
   overflow-wrap: anywhere;
@@ -319,7 +327,7 @@
 
 .repository.view.issue .issue-title .ui.input {
   width: 100%;
-  height: 35px;
+  --input-height: var(--button-height-small); /* line up with the small title buttons */
 }
 
 .repository.view.issue .issue-title .ui.input input {
@@ -499,18 +507,18 @@
 }
 
 .repository.view.issue .comment-list .comment > .content > div:first-child {
-  border-top-left-radius: 4px;
-  border-top-right-radius: 4px;
+  border-top-left-radius: var(--border-radius-box);
+  border-top-right-radius: var(--border-radius-box);
 }
 
 .repository.view.issue .comment-list .comment > .content > div:last-child {
-  border-bottom-left-radius: 4px;
-  border-bottom-right-radius: 4px;
+  border-bottom-left-radius: var(--border-radius-box);
+  border-bottom-right-radius: var(--border-radius-box);
 }
 
 .repository.view.issue .comment-list .comment .comment-container {
   border: 1px solid var(--color-secondary);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-box);
   background: var(--color-box-body);
 }
 
@@ -820,7 +828,7 @@
 
 .repository .diff-file-box .file-body.file-code {
   background: var(--color-code-bg);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-box);
 }
 
 .repository .diff-file-box .file-body.file-code .lines-num {
@@ -878,7 +886,7 @@
 
 .diff-file-box {
   border: 1px solid transparent;
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-box);
   scroll-margin-top: 44px; /* .diff-detail-box height plus the :target shadow */
 }
 
@@ -972,11 +980,11 @@
 }
 
 #cite-repo-modal .action.input > :first-child {
-  border-radius: var(--border-radius) 0 0 var(--border-radius) !important;
+  border-radius: var(--border-radius-control) 0 0 var(--border-radius-control) !important;
 }
 
 #cite-repo-modal .action.input > :last-child {
-  border-radius: 0 var(--border-radius) var(--border-radius) 0 !important;
+  border-radius: 0 var(--border-radius-control) var(--border-radius-control) 0 !important;
 }
 
 #cite-repo-modal .icon.button {
@@ -1045,7 +1053,7 @@
 
 .code-comment:target {
   border-color: var(--color-primary) !important;
-  border-radius: var(--border-radius) !important;
+  border-radius: var(--border-radius-box) !important;
   box-shadow: 0 0 0 3px var(--color-primary-alpha-30) !important;
 }
 
@@ -1172,7 +1180,7 @@
 }
 
 .repo-button-row .repo-file-search-container .ui.input {
-  height: 30px;
+  --input-height: 30px;
 }
 
 .repo-button-row .ui.dropdown > .menu {
@@ -1248,7 +1256,7 @@ tbody.commit-list {
 #new-dependency-drop-list.ui.selection.dropdown {
   min-width: 0;
   width: 100%;
-  border-radius: var(--border-radius) 0 0 var(--border-radius);
+  border-radius: var(--border-radius-control) 0 0 var(--border-radius-control);
   border-right: 0;
   white-space: nowrap;
 }
@@ -1292,7 +1300,7 @@ tbody.commit-list {
   margin: 4px;
   padding: 8px;
   border: 1px solid var(--color-secondary);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-box);
   background: var(--color-box-header);
 }
 
@@ -1384,8 +1392,8 @@ tbody.commit-list {
 
 /* fomantic's last-child selector does not work with hidden last child */
 .ui.buttons .unescape-button {
-  border-top-right-radius: 0.28571429rem;
-  border-bottom-right-radius: 0.28571429rem;
+  border-top-right-radius: var(--border-radius-control);
+  border-bottom-right-radius: var(--border-radius-control);
 }
 
 .webhook-info {
@@ -1393,7 +1401,7 @@ tbody.commit-list {
   margin: 10px 0;
   background-color: var(--color-markup-code-block);
   border: 1px solid var(--color-secondary);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-box);
   font-size: 13px;
   line-height: 1.5;
   overflow: auto;
@@ -1405,7 +1413,7 @@ tbody.commit-list {
 
 .diff-file-box:target {
   border-color: var(--color-primary) !important;
-  border-radius: var(--border-radius) !important;
+  border-radius: var(--border-radius-box) !important;
   box-shadow: 0 0 0 3px var(--color-primary-alpha-30) !important;
 }
 
@@ -1455,7 +1463,7 @@ tbody.commit-list {
 }
 
 .diff-file-box[data-folded="true"] .diff-file-header {
-  border-radius: var(--border-radius) !important;
+  border-radius: var(--border-radius-box) !important;
 }
 
 .ui.attached.header.diff-file-header.sticky-2nd-row {
@@ -1574,6 +1582,7 @@ tbody.commit-list {
   padding: 0;
   margin: 0;
   gap: 0;
+  border-radius: var(--border-radius-box); /* a card, not a control */
   white-space: normal;
   line-height: var(--line-height-default);
 }

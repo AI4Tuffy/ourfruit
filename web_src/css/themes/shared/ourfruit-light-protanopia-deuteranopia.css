@@ -1,0 +1,19 @@
+@import "./ourfruit-light.css";
+
+/* red/green colorblind-friendly colors */
+:root {
+  --color-diff-added-fg: #0860cc;
+  --color-diff-added-linenum-bg: #b6e3ff;
+  --color-diff-added-row-bg: #dff5ff;
+  --color-diff-added-word-bg: #b6e3ff;
+  --color-diff-removed-fg: #a84400;
+  --color-diff-removed-linenum-bg: #fad3b0;
+  --color-diff-removed-row-bg: #fceee2;
+  --color-diff-removed-word-bg: #fad3b0;
+  --color-status-verified-fg: #0860cc;
+  --color-status-verified-bg: #dff5ff;
+  --color-status-verified-solid: #0860cc;
+  --color-status-falsified-fg: #a84400;
+  --color-status-falsified-bg: #fceee2;
+  --color-status-falsified-solid: #a84400;
+}

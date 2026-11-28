@@ -48,6 +48,10 @@ func (info *ThemeMetaInfo) PublicAssetURI() string {
 	return public.AssetURI("web_src/css/themes/theme-" + url.PathEscape(info.InternalName) + ".css")
 }
 
+func (info *ThemeMetaInfo) PreloadFontURIs() []string {
+	return public.AssetFontPreloadURIs("web_src/css/themes/theme-" + url.PathEscape(info.InternalName) + ".css")
+}
+
 func (info *ThemeMetaInfo) GetDescription() string {
 	if info.ColorblindType == "red-green" {
 		return "Red-green colorblind friendly"

@@ -1,0 +1,7 @@
+@import "./shared/ourfruit-common.css";
+@import "./shared/ourfruit-light.css";
+
+gitea-theme-meta-info {
+  --theme-display-name: "Graphite Light";
+  --theme-color-scheme: "light";
+}

@@ -1,0 +1,8 @@
+@import "./shared/ourfruit-common.css";
+@import "./shared/ourfruit-dark-tritanopia.css";
+
+gitea-theme-meta-info {
+  --theme-display-name: "Graphite Dark";
+  --theme-colorblind-type: "blue-yellow";
+  --theme-color-scheme: "dark";
+}

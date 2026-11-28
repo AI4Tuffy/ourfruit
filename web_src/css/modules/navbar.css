@@ -1,7 +1,11 @@
 #navbar {
+  position: relative;
+  z-index: 500;
   background: var(--color-nav-bg);
   border-bottom: 1px solid var(--color-secondary);
   padding: 0 10px;
+  min-height: var(--navbar-height);
+  view-transition-name: navbar; /* stays still while the page content cross-fades */
 }
 
 #navbar,
@@ -21,7 +25,8 @@
   min-height: 36px;
   min-width: 36px;
   padding: 3px 13px;
-  border-radius: 4px;
+  border-radius: var(--border-radius-control);
+  transition: var(--transition-control);
 }
 
 #navbar-logo {
@@ -40,6 +45,10 @@
 
 #navbar > .navbar-list > .item.ui.dropdown {
   padding-right: 5px;
+}
+
+#navbar > .navbar-list > .item.ui.dropdown.navbar-icon-dropdown {
+  padding: 3px 10px;
 }
 
 #navbar > .navbar-left {
@@ -73,17 +82,18 @@
   #navbar.navbar-menu-open {
     padding-bottom: 8px;
   }
+  #navbar > .navbar-list > .item.ui.dropdown.navbar-icon-dropdown {
+    padding: 3px 13px;
+  }
 }
 
 #navbar .item:hover .notification_count,
-#navbar .item:hover .header-stopwatch-dot,
 #navbar .item:hover .navbar-admin-badge,
 #navbar .item.active .navbar-admin-badge {
   border-color: var(--color-nav-hover-bg);
 }
 
 #navbar .notification_count,
-#navbar .header-stopwatch-dot,
 #navbar .navbar-admin-badge {
   color: var(--color-nav-bg);
   padding: 0 4px;
@@ -123,7 +133,50 @@
   background: var(--color-secondary-nav-bg) !important; /* important because of .ui.secondary.menu */
 }
 
+.ui.attached.menu.secondary-nav {
+  border-radius: 0; /* it spans the full page width, rounded corners would expose the page background */
+}
+
 .issue-navbar {
   display: flex;
   justify-content: space-between;
+}
+
+#navbar .ui.dropdown .theme-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+#navbar .menu.theme-menu > .item {
+  padding: 0 !important; /* remote API dropdown wraps content in .theme-menu-item */
+}
+
+#navbar .menu.theme-menu > .item > .theme-menu-item {
+  padding: 11px 16px;
+}
+
+#navbar .ui.dropdown .menu.language-menu,
+#navbar .ui.dropdown .menu.theme-menu {
+  max-height: min(500px, calc(100vh - 80px));
+  overflow-y: auto;
+}
+
+#navbar .navbar-about-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 14px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-light-2);
+  white-space: normal;
+}
+
+#navbar .navbar-about-meta a {
+  color: inherit;
+}
+
+#navbar .navbar-about-meta a:hover {
+  color: var(--color-text);
 }

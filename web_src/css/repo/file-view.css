@@ -10,7 +10,12 @@
 
 /* set correct border radius on the last active lines, to avoid border overflow */
 .file-view tr.active:last-of-type .lines-code {
-  border-bottom-right-radius: var(--border-radius);
+  border-bottom-right-radius: var(--border-radius-box);
+}
+
+.file-view tr.active:last-of-type .lines-num {
+  border-bottom-left-radius: var(--border-radius-box);
+  overflow: hidden; /* clip the active line marker to the corner */
 }
 
 .file-view tr.active .lines-num {
@@ -37,7 +42,7 @@
 /* ".code-view" is always used with ".file-view", to show the code of a file */
 .file-view.code-view {
   background: var(--color-code-bg);
-  border-radius: var(--border-radius);
+  border-radius: var(--border-radius-box);
 }
 
 .file-view.code-view table {
@@ -92,6 +97,10 @@
   width: 100%;
 }
 
+.file-view-render-container[data-render-name="pdf-viewer"] {
+  height: clamp(28rem, calc(100dvh - 10rem), 80rem);
+}
+
 .file-view-render-container :last-child {
-  border-radius: 0 0 var(--border-radius) var(--border-radius); /* to match the "ui segment" bottom radius */
+  border-radius: 0 0 var(--border-radius-box) var(--border-radius-box); /* to match the "ui segment" bottom radius */
 }

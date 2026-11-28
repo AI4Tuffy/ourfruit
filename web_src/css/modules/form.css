@@ -49,10 +49,11 @@
   margin: 0;
   outline: none;
   line-height: 1.21428571;
-  padding: 0.67857143em 1em;
+  height: var(--input-height);
+  padding: 0 1em;
   font-size: 1em;
   color: var(--color-text);
-  border-radius: 0.28571429rem;
+  border-radius: var(--border-radius-control);
 }
 
 .ui.form textarea {
@@ -60,7 +61,7 @@
   padding: 0.78571429em 1em;
   outline: none;
   color: var(--color-text);
-  border-radius: 0.28571429rem;
+  border-radius: var(--border-radius-box);
   font-size: 1em;
   font-family: var(--fonts-regular);
   line-height: 1.2857;
@@ -369,7 +370,7 @@ input:-webkit-autofill:active {
   width: 50%;
 }
 
-.ui.form.left-right-form .inline.field .ui.dropdown input.search {
+.ui.form.left-right-form .inline.field .ui.dropdown:not(.multiple) input.search {
   width: 100%;
 }
 

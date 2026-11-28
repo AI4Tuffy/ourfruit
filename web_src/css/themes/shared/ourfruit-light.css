@@ -1,0 +1,80 @@
+@import "../theme-gitea-light.css";
+
+:root {
+  --shadow-overlay: 0 8px 24px #0f101118, 0 1px 3px #0f10110d;
+  --shadow-modal: 0 16px 40px #0f101124, 0 2px 8px #0f101112;
+  --shadow-toast: 0 8px 24px #0f10111f;
+  --shadow-search: 0 8px 24px #0f101118;
+
+  --color-primary: #0a66d9;
+  --color-primary-contrast: #ffffff;
+  --color-primary-button: #0f1011;
+  --color-primary-button-contrast: #ffffff;
+  --color-primary-button-hover: #26272b;
+  --color-primary-button-active: #383a40;
+  --color-secondary: #e4e5e8;
+
+  --color-body: #ffffff;
+  --color-box-body: #ffffff;
+  --color-box-header: #f7f7f8;
+  --color-nav-bg: #f7f7f8;
+  --color-nav-hover-bg: #eeeff1;
+  --color-secondary-nav-bg: #f7f7f8;
+  --color-footer: #f7f7f8;
+  --color-card: #f7f7f8;
+  --color-secondary-bg: #f7f7f8;
+  --color-code-bg: #f7f7f8;
+  --color-menu: #ffffff;
+  --color-input-background: #ffffff;
+  --color-button: #ffffff;
+
+  --color-text-dark: #0f1011;
+  --color-text: #0f1011;
+  --color-text-light: #5e6168;
+  --color-text-light-1: #5e6168;
+  --color-text-light-2: #6c6f76;
+  --color-text-light-3: #6c6f76;
+  --color-placeholder-text: #6c6f76;
+  --color-timeline: #e4e5e8;
+  --color-light-border: #cfd1d5;
+  --color-input-border: #cfd1d5;
+  --color-input-toggle-background: #cfd1d5;
+
+  --color-light: #0f101106;
+  --color-hover: #0f101108;
+  --color-hover-opaque: #eeeff1;
+  --color-active: #0f101114;
+  --color-shadow: #0f10111f;
+
+  --color-label-text: #0f1011;
+  --color-label-bg: #eeeff1;
+  --color-label-hover-bg: #e4e5e8;
+  --color-expand-button: #eeeff1;
+  --color-markup-table-row: #0f101105;
+  --color-markup-code-block: #f7f7f8;
+  --color-markup-code-inline: #eeeff1;
+  --color-reaction-bg: #f7f7f8;
+  --color-tooltip-text: #ffffff;
+  --color-tooltip-bg: #0f1011;
+
+  --color-info-text: #0a66d9;
+  --color-success-text: #157331;
+  --color-success-bg: #dcf4e2;
+  --color-warning-text: #8d5e00;
+  --color-warning-bg: #fff1c2;
+  --color-error-text: #c41e2a;
+  --color-error-bg: #ffe3e3;
+
+  --color-status-verified-fg: #157331;
+  --color-status-verified-bg: #dcf4e2;
+  --color-status-verified-solid: #157331;
+  --color-status-pending-fg: #5e6168;
+  --color-status-pending-bg: #eeeff1;
+  --color-status-pending-solid: #5e6168;
+  --color-status-challenged-fg: #8d5e00;
+  --color-status-challenged-bg: #fff1c2;
+  --color-status-challenged-solid: #8d5e00;
+  --color-status-falsified-fg: #c41e2a;
+  --color-status-falsified-bg: #ffe3e3;
+  --color-status-falsified-solid: #c41e2a;
+}
