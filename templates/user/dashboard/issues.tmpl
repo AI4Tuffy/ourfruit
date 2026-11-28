@@ -1,37 +1,34 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content dashboard issues">
-	{{template "user/dashboard/navbar" .}}
+<main aria-label="{{.Title}}" class="page-content dashboard issues">
 	<div class="ui container">
 		{{template "base/alert" .}}
 		<div class="flex-container">
 			{{$queryLink := QueryBuild "?" "type" $.ViewType "sort" $.SortType "state" $.State "q" $.Keyword "labels" .SelectLabels "search_mode" $.SelectedSearchMode}}
 			<div class="flex-container-nav">
+				{{template "user/dashboard/navbar" .}}
 				<div class="ui secondary vertical filter menu tw-bg-transparent">
 					<a class="{{if eq .ViewType "your_repositories"}}active{{end}} item" href="{{QueryBuild $queryLink "type" "your_repositories"}}">
 						{{ctx.Locale.Tr "home.issues.in_your_repos"}}
-						<strong>{{CountFmt .IssueStats.YourRepositoriesCount}}</strong>
-					</a>
-					<a class="{{if eq .ViewType "assigned"}}active{{end}} item" href="{{QueryBuild $queryLink "type" "assigned"}}">
-						{{ctx.Locale.Tr "repo.issues.filter_type.assigned_to_you"}}
-						<strong>{{CountFmt .IssueStats.AssignCount}}</strong>
-					</a>
-					<a class="{{if eq .ViewType "created_by"}}active{{end}} item" href="{{QueryBuild $queryLink "type" "created_by"}}">
-						{{ctx.Locale.Tr "repo.issues.filter_type.created_by_you"}}
-						<strong>{{CountFmt .IssueStats.CreateCount}}</strong>
+						{{if .IssueStats.YourRepositoriesCount}}<strong>{{CountFmt .IssueStats.YourRepositoriesCount}}</strong>{{end}}
 					</a>
 					{{if .PageIsPulls}}
 						<a class="{{if eq .ViewType "review_requested"}}active{{end}} item" href="{{QueryBuild $queryLink "type" "review_requested"}}">
 							{{ctx.Locale.Tr "repo.issues.filter_type.review_requested"}}
-							<strong>{{CountFmt .IssueStats.ReviewRequestedCount}}</strong>
+							{{if .IssueStats.ReviewRequestedCount}}<strong>{{CountFmt .IssueStats.ReviewRequestedCount}}</strong>{{end}}
 						</a>
-						<a class="{{if eq .ViewType "reviewed_by"}}active{{end}} item" href="{{QueryBuild $queryLink "type" "reviewed_by"}}">
-							{{ctx.Locale.Tr "repo.issues.filter_type.reviewed_by_you"}}
-							<strong>{{CountFmt .IssueStats.ReviewedCount}}</strong>
+					{{else}}
+						<a class="{{if eq .ViewType "assigned"}}active{{end}} item" href="{{QueryBuild $queryLink "type" "assigned"}}">
+							{{ctx.Locale.Tr "repo.issues.filter_type.assigned_to_you"}}
+							{{if .IssueStats.AssignCount}}<strong>{{CountFmt .IssueStats.AssignCount}}</strong>{{end}}
 						</a>
 					{{end}}
+					<a class="{{if eq .ViewType "created_by"}}active{{end}} item" href="{{QueryBuild $queryLink "type" "created_by"}}">
+						{{ctx.Locale.Tr "repo.issues.filter_type.created_by_you"}}
+						{{if .IssueStats.CreateCount}}<strong>{{CountFmt .IssueStats.CreateCount}}</strong>{{end}}
+					</a>
 					<a class="{{if eq .ViewType "mentioned"}}active{{end}} item" href="{{QueryBuild $queryLink "type" "mentioned"}}">
 						{{ctx.Locale.Tr "repo.issues.filter_type.mentioning_you"}}
-						<strong>{{CountFmt .IssueStats.MentionCount}}</strong>
+						{{if .IssueStats.MentionCount}}<strong>{{CountFmt .IssueStats.MentionCount}}</strong>{{end}}
 					</a>
 				</div>
 			</div>
@@ -110,5 +107,5 @@
 			</div>
 		</div>
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

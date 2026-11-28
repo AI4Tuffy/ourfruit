@@ -1,10 +1,9 @@
-<div class="secondary-nav tw-border-b tw-border-b-secondary">
-	<div class="ui secondary stackable menu">
-		<div class="item">
-			<div class="ui floating dropdown jump">
+{{/* The account switcher heads the left column of every dashboard page, like GitHub's dashboard sidebar. */}}
+<div class="dashboard-context">
+			<div class="ui floating dropdown jump dashboard-context-switch">
 				<span class="text">
-					{{ctx.AvatarUtils.Avatar .ContextUser 24 "tw-mr-1"}}
-					<span class="gt-ellipsis">{{.ContextUser.ShortName 40}}</span>
+					{{ctx.AvatarUtils.Avatar .ContextUser 24}}
+					<span class="dashboard-context-name gt-ellipsis">{{.ContextUser.ShortName 40}}</span>
 					<span class="org-visibility">
 						{{if .ContextUser.Visibility.IsLimited}}<div class="ui basic tiny horizontal label">{{ctx.Locale.Tr "org.settings.visibility.limited_shortname"}}</div>{{end}}
 						{{if .ContextUser.Visibility.IsPrivate}}<div class="ui basic tiny horizontal label">{{ctx.Locale.Tr "org.settings.visibility.private_shortname"}}</div>{{end}}
@@ -16,7 +15,7 @@
 						{{ctx.Locale.Tr "home.switch_dashboard_context"}}
 					</div>
 					<div class="scrolling menu">
-						<a class="{{if eq .ContextUser.ID .SignedUser.ID}}active selected{{end}} item" href="{{AppSubUrl}}/{{if .PageIsIssues}}issues{{else if .PageIsPulls}}pulls{{else if .PageIsMilestonesDashboard}}milestones{{end}}">
+						<a class="{{if eq .ContextUser.ID .SignedUser.ID}}active selected{{end}} item" href="{{AppSubUrl}}/{{if .PageIsIssues}}issues{{else if .PageIsPulls}}pulls{{else}}dashboard{{end}}">
 							{{ctx.AvatarUtils.Avatar .SignedUser}}
 							<span class="gt-ellipsis">{{.SignedUser.ShortName 40}}</span>
 							<span class="org-visibility">
@@ -25,7 +24,7 @@
 							</span>
 						</a>
 						{{range .Orgs}}
-							<a class="{{if eq $.ContextUser.ID .ID}}active selected{{end}} item" title="{{.Name}}" href="{{.OrganisationLink}}/{{if $.PageIsIssues}}issues{{else if $.PageIsPulls}}pulls{{else if $.PageIsMilestonesDashboard}}milestones{{else}}dashboard{{end}}">
+							<a class="{{if eq $.ContextUser.ID .ID}}active selected{{end}} item" title="{{.Name}}" href="{{.OrganisationLink}}/{{if $.PageIsIssues}}issues{{else if $.PageIsPulls}}pulls{{else}}dashboard{{end}}">
 								{{ctx.AvatarUtils.Avatar .}}
 								<span class="gt-ellipsis">{{.ShortName 40}}</span>
 								<span class="org-visibility">
@@ -42,12 +41,10 @@
 					{{end}}
 				</div>
 			</div>
-		</div>
 		{{if .ContextUser.IsOrganization}}
-			<div class="item">
-				<div class="ui floating dropdown jump">
+				<div class="ui floating dropdown jump basic small fluid button dashboard-team-switch">
 					<span class="text">
-						{{svg "octicon-people" 18}}
+						{{svg "octicon-people" 16}}
 						{{if .Team}}
 							{{.Team.Name}}
 						{{else}}
@@ -60,12 +57,12 @@
 							{{ctx.Locale.Tr "home.filter_by_team_repositories"}}
 						</div>
 						<div class="scrolling menu items">
-							<a class="{{if not $.Team}}active selected{{end}} item" title="{{ctx.Locale.Tr "all"}}" href="{{$.Org.OrganisationLink}}/{{if $.PageIsIssues}}issues{{else if $.PageIsPulls}}pulls{{else if $.PageIsMilestonesDashboard}}milestones{{else}}dashboard{{end}}">
+							<a class="{{if not $.Team}}active selected{{end}} item" title="{{ctx.Locale.Tr "all"}}" href="{{$.Org.OrganisationLink}}/{{if $.PageIsIssues}}issues{{else if $.PageIsPulls}}pulls{{else}}dashboard{{end}}">
 								{{ctx.Locale.Tr "all"}}
 							</a>
 							{{range .Teams}}
 								{{if not .IncludesAllRepositories}}
-									<a class="{{if $.Team}}{{if eq $.Team.ID .ID}}active selected{{end}}{{end}} item" title="{{.Name}}" href="{{$.Org.OrganisationLink}}/{{if $.PageIsIssues}}issues{{else if $.PageIsPulls}}pulls{{else if $.PageIsMilestonesDashboard}}milestones{{else}}dashboard{{end}}/{{.Name}}">
+									<a class="{{if $.Team}}{{if eq $.Team.ID .ID}}active selected{{end}}{{end}} item" title="{{.Name}}" href="{{$.Org.OrganisationLink}}/{{if $.PageIsIssues}}issues{{else if $.PageIsPulls}}pulls{{else}}dashboard{{end}}/{{.Name}}">
 										{{.Name}}
 									</a>
 								{{end}}
@@ -73,35 +70,18 @@
 						</div>
 					</div>
 				</div>
-			</div>
 		{{end}}
-
 	{{if .ContextUser.IsOrganization}}
-		<div class="right menu tw-flex-wrap tw-justify-end">
-			<a class="{{if .PageIsNews}}active {{end}}item tw-ml-auto" href="{{.ContextUser.DashboardLink}}{{if .Team}}/{{PathEscape .Team.Name}}{{end}}">
-				{{svg "octicon-rss"}}&nbsp;{{ctx.Locale.Tr "activities"}}
-			</a>
+		{{$teamPath := ""}}{{if .Team}}{{$teamPath = printf "/%s" (PathEscape .Team.Name)}}{{end}}
+		<div class="ui secondary vertical menu tw-bg-transparent dashboard-context-links">
+			<a class="{{if .PageIsNews}}active {{end}}item" href="{{.ContextUser.DashboardLink}}{{$teamPath}}">{{svg "octicon-rss"}} {{ctx.Locale.Tr "activities"}}</a>
 			{{if not ctx.Consts.RepoUnitTypeIssues.UnitGlobalDisabled}}
-			<a class="{{if .PageIsIssues}}active {{end}}item" href="{{.ContextUser.OrganisationLink}}/issues{{if .Team}}/{{PathEscape .Team.Name}}{{end}}">
-				{{svg "octicon-issue-opened"}}&nbsp;{{ctx.Locale.Tr "issues"}}
-			</a>
+				<a class="{{if .PageIsIssues}}active {{end}}item" href="{{.ContextUser.OrganisationLink}}/issues{{$teamPath}}">{{svg "octicon-issue-opened"}} {{ctx.Locale.Tr "issues"}}</a>
 			{{end}}
 			{{if not ctx.Consts.RepoUnitTypePullRequests.UnitGlobalDisabled}}
-			<a class="{{if .PageIsPulls}}active {{end}}item" href="{{.ContextUser.OrganisationLink}}/pulls{{if .Team}}/{{PathEscape .Team.Name}}{{end}}">
-				{{svg "octicon-git-pull-request"}}&nbsp;{{ctx.Locale.Tr "pull_requests"}}
-			</a>
+				<a class="{{if .PageIsPulls}}active {{end}}item" href="{{.ContextUser.OrganisationLink}}/pulls{{$teamPath}}">{{svg "octicon-git-pull-request"}} {{ctx.Locale.Tr "pull_requests"}}</a>
 			{{end}}
-			{{if and .ShowMilestonesDashboardPage (not (and ctx.Consts.RepoUnitTypeIssues.UnitGlobalDisabled ctx.Consts.RepoUnitTypePullRequests.UnitGlobalDisabled))}}
-			<a class="{{if .PageIsMilestonesDashboard}}active {{end}}item" href="{{.ContextUser.OrganisationLink}}/milestones{{if .Team}}/{{PathEscape .Team.Name}}{{end}}">
-				{{svg "octicon-milestone"}}&nbsp;{{ctx.Locale.Tr "milestones"}}
-			</a>
-			{{end}}
-			<div class="item">
-				<a class="ui primary basic button" href="{{.ContextUser.HomeLink}}" title="{{ctx.Locale.Tr "home.view_home" .ContextUser.Name}}">
-					{{ctx.Locale.Tr "home.view_home" (.ContextUser.ShortName 20)}}
-				</a>
-			</div>
+			<a class="item" href="{{.ContextUser.HomeLink}}">{{svg "octicon-home"}} {{ctx.Locale.Tr "home.view_home" (.ContextUser.ShortName 20)}}</a>
 		</div>
 	{{end}}
-	</div>
 </div>

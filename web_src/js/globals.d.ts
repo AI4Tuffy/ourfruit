@@ -43,7 +43,6 @@ interface Window {
         login: string,
         name: string,
       }>,
-      dashboardRepoList?: Record<string, unknown>,
       projectWorkflows?: import('./components/ProjectWorkflowStore.ts').ProjectWorkflowData,
     },
     notificationSettings: {

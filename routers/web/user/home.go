@@ -8,19 +8,15 @@ import (
 	"bytes"
 	"net/http"
 	"path"
-	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
-	"sync"
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
-	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -29,7 +25,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/indexer"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
@@ -40,6 +35,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
@@ -49,10 +45,9 @@ import (
 )
 
 const (
-	tplDashboard  templates.TplName = "user/dashboard/dashboard"
-	tplIssues     templates.TplName = "user/dashboard/issues"
-	tplMilestones templates.TplName = "user/dashboard/milestones"
-	tplProfile    templates.TplName = "user/profile"
+	tplDashboard templates.TplName = "user/dashboard/dashboard"
+	tplIssues    templates.TplName = "user/dashboard/issues"
+	tplProfile   templates.TplName = "user/profile"
 )
 
 // prepareDashboardContextUserOrgTeams finds out which context user dashboard is being viewed as .
@@ -95,22 +90,7 @@ func Dashboard(ctx *context.Context) {
 	ctx.Data["Title"] = ctxUser.DisplayName() + " - " + ctx.Locale.TrString("dashboard")
 	ctx.Data["PageIsDashboard"] = true
 	ctx.Data["PageIsNews"] = true
-	cnt, _ := organization.GetOrganizationCount(ctx, ctxUser)
-	ctx.Data["UserOrgsCount"] = cnt
-	ctx.Data["MirrorsEnabled"] = setting.Mirror.Enabled
 	ctx.Data["Date"] = date
-
-	var uid int64
-	if ctxUser != nil {
-		uid = ctxUser.ID
-	}
-
-	ctx.PageData["dashboardRepoList"] = map[string]any{
-		"searchLimit": setting.UI.User.RepoPagingNum,
-		"uid":         uid,
-	}
-
-	prepareHeatmapURL(ctx)
 
 	pageSize := setting.UI.FeedPagingNum
 	feeds, count, err := feed_service.GetFeedsForDashboard(ctx, activities_model.GetFeedsOptions{
@@ -132,199 +112,95 @@ func Dashboard(ctx *context.Context) {
 	// Ideally we should query one more row to determine if there is really a next page, but it's impossible in current framework.
 	pager := context.NewPagerBuilder(ctx).TotalCount(count).PerPageLimit(pageSize).CurPage(page).Build().WithUnlimitedPaging(len(feeds), len(feeds) == pageSize)
 	ctx.Data["Page"] = pager
-	ctx.Data["Feeds"] = feeds
+	// publishing a revision also pushes its tag, the release entry already tells the story
+	ctx.Data["Feeds"] = slices.DeleteFunc(feeds, func(a *activities_model.Action) bool {
+		return a.OpType == activities_model.ActionPushTag && paper.IsPaperRevisionTag(a.GetTag())
+	})
+
+	if ctxUser.ID == ctx.Doer.ID {
+		if err := prepareDashboardTodos(ctx); err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+	}
+	if err := prepareDashboardPapers(ctx, ctxUser); err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
 
 	ctx.HTML(http.StatusOK, tplDashboard)
 }
 
-// Milestones render the user milestones page
-func Milestones(ctx *context.Context) {
-	if unit.TypeIssues.UnitGlobalDisabled() && unit.TypePullRequests.UnitGlobalDisabled() {
-		log.Debug("Milestones overview page not available as both issues and pull requests are globally disabled")
-		ctx.Status(http.StatusNotFound)
-		return
+const dashboardListSize = 6
+
+type dashboardTodo struct {
+	Issue  *issues_model.Issue
+	Review bool
+}
+
+// prepareDashboardTodos lists the open review requests and mentions waiting for the doer.
+func prepareDashboardTodos(ctx *context.Context) error {
+	accessible := builder.In("issue.repo_id", builder.Select("id").From("repository").Where(repo_model.AccessibleRepositoryCondition(ctx.Doer, unit.TypeInvalid)))
+	find := func(opts issues_model.IssuesOptions) (issues_model.IssueList, error) {
+		opts.Paginator = &db.ListOptions{PageSize: dashboardListSize}
+		opts.RepoCond = accessible
+		opts.IsClosed = optional.Some(false)
+		opts.SortType = "recentupdate"
+		return issues_model.Issues(ctx, &opts)
+	}
+	reviews, err := find(issues_model.IssuesOptions{ReviewRequestedID: ctx.Doer.ID, IsPull: optional.Some(true)})
+	if err != nil {
+		return err
+	}
+	mentions, err := find(issues_model.IssuesOptions{MentionedID: ctx.Doer.ID})
+	if err != nil {
+		return err
 	}
 
-	ctx.Data["Title"] = ctx.Tr("milestones")
-	ctx.Data["PageIsMilestonesDashboard"] = true
-
-	ctxUser := prepareDashboardContextUserOrgTeams(ctx)
-	if ctx.Written() {
-		return
+	todos := make([]*dashboardTodo, 0, len(reviews)+len(mentions))
+	seen := container.Set[int64]{}
+	for _, issue := range reviews {
+		seen.Add(issue.ID)
+		todos = append(todos, &dashboardTodo{Issue: issue, Review: true})
 	}
-
-	repoOpts := repo_model.SearchRepoOptions{
-		Actor:         ctx.Doer,
-		OwnerID:       ctxUser.ID,
-		Private:       true,
-		AllPublic:     false, // Include also all public repositories of users and public organisations
-		AllLimited:    false, // Include also all public repositories of limited organisations
-		Archived:      optional.Some(false),
-		HasMilestones: optional.Some(true), // Just needs display repos has milestones
-	}
-
-	if ctxUser.IsOrganization() && ctx.Org.Team != nil {
-		repoOpts.TeamID = ctx.Org.Team.ID
-	}
-
-	var (
-		userRepoCond = repo_model.SearchRepositoryCondition(repoOpts) // all repo condition user could visit
-		repoCond     = userRepoCond
-		repoIDs      []int64
-
-		reposQuery   = ctx.FormString("repos")
-		isShowClosed = ctx.FormString("state") == "closed"
-		sortType     = ctx.FormString("sort")
-		page         = ctx.FormInt("page")
-		keyword      = ctx.FormTrim("q")
-	)
-
-	if page <= 1 {
-		page = 1
-	}
-
-	if len(reposQuery) != 0 {
-		if issueReposQueryPattern().MatchString(reposQuery) {
-			// remove "[" and "]" from string
-			reposQuery = reposQuery[1 : len(reposQuery)-1]
-			// for each ID (delimiter ",") add to int to repoIDs
-
-			for rID := range strings.SplitSeq(reposQuery, ",") {
-				// Ensure nonempty string entries
-				if rID != "" && rID != "0" {
-					rIDint64, err := strconv.ParseInt(rID, 10, 64)
-					// If the repo id specified by query is not parseable or not accessible by user, just ignore it.
-					if err == nil {
-						repoIDs = append(repoIDs, rIDint64)
-					}
-				}
-			}
-			if len(repoIDs) > 0 {
-				// Don't just let repoCond = builder.In("id", repoIDs) because user may has no permission on repoIDs
-				// But the original repoCond has a limitation
-				repoCond = repoCond.And(builder.In("id", repoIDs))
-			}
-		} else {
-			log.Warn("issueReposQueryPattern not match with query")
+	for _, issue := range mentions {
+		if seen.Add(issue.ID) {
+			todos = append(todos, &dashboardTodo{Issue: issue})
 		}
 	}
+	todos = todos[:min(len(todos), dashboardListSize)]
+	issues := make(issues_model.IssueList, 0, len(todos))
+	for _, todo := range todos {
+		issues = append(issues, todo.Issue)
+	}
+	if _, err := issues.LoadRepositories(ctx); err != nil {
+		return err
+	}
+	ctx.Data["DashboardTodos"] = todos
+	return nil
+}
 
-	counts, err := issues_model.CountMilestonesMap(ctx, issues_model.FindMilestoneOptions{
-		RepoCond: userRepoCond,
-		Name:     keyword,
-		IsClosed: optional.Some(isShowClosed),
+// prepareDashboardPapers lists the papers the context user owns or co-authors, most recently updated first.
+func prepareDashboardPapers(ctx *context.Context, ctxUser *user_model.User) error {
+	repos, count, err := repo_model.SearchRepository(ctx, repo_model.SearchRepoOptions{
+		ListOptions: db.ListOptions{PageSize: dashboardListSize},
+		Actor:       ctx.Doer,
+		OwnerID:     ctxUser.ID,
+		Private:     true,
+		Archived:    optional.Some(false),
+		OrderBy:     db.SearchOrderByRecentUpdated,
 	})
 	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
+		return err
 	}
-
-	milestones, err := db.Find[issues_model.Milestone](ctx, issues_model.FindMilestoneOptions{
-		ListOptions: db.ListOptions{
-			Page:     page,
-			PageSize: setting.UI.IssuePagingNum,
-		},
-		RepoCond: repoCond,
-		IsClosed: optional.Some(isShowClosed),
-		SortType: sortType,
-		Name:     keyword,
-	})
+	metas, err := repo_model.GetPaperMetadataByRepoIDs(ctx, repos.IDs())
 	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
+		return err
 	}
-
-	showRepos, _, err := repo_model.SearchRepositoryByCondition(ctx, repoOpts, userRepoCond, false)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	sort.Sort(showRepos)
-
-	repoByID := make(map[int64]*repo_model.Repository, len(showRepos))
-	for _, repo := range showRepos {
-		repoByID[repo.ID] = repo
-	}
-
-	for i := 0; i < len(milestones); {
-		milestones[i].Repo = repoByID[milestones[i].RepoID]
-		if milestones[i].Repo == nil {
-			log.Warn("Cannot find milestone %d 's repository %d", milestones[i].ID, milestones[i].RepoID)
-			milestones = append(milestones[:i], milestones[i+1:]...)
-			continue
-		}
-
-		rctx := renderhelper.NewRenderContextRepoComment(ctx, milestones[i].Repo)
-		milestones[i].RenderedContent, err = markdown.RenderString(rctx, milestones[i].Content)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-
-		if milestones[i].Repo.IsTimetrackerEnabled(ctx) {
-			err := milestones[i].LoadTotalTrackedTime(ctx)
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-		}
-		i++
-	}
-
-	milestoneStats, err := issues_model.GetMilestonesStatsByRepoCondAndKw(ctx, repoCond, keyword)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	var totalMilestoneStats *issues_model.MilestonesStats
-	if len(repoIDs) == 0 {
-		totalMilestoneStats = milestoneStats
-	} else {
-		totalMilestoneStats, err = issues_model.GetMilestonesStatsByRepoCondAndKw(ctx, userRepoCond, keyword)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-	}
-
-	showRepoIDs := make(container.Set[int64], len(showRepos))
-	for _, repo := range showRepos {
-		if repo.ID > 0 {
-			showRepoIDs.Add(repo.ID)
-		}
-	}
-	if len(repoIDs) == 0 {
-		repoIDs = showRepoIDs.Values()
-	}
-	repoIDs = slices.DeleteFunc(repoIDs, func(v int64) bool {
-		return !showRepoIDs.Contains(v)
-	})
-
-	var pagerCount int64
-	if isShowClosed {
-		ctx.Data["State"] = "closed"
-		ctx.Data["Total"] = totalMilestoneStats.ClosedCount
-		pagerCount = milestoneStats.ClosedCount
-	} else {
-		ctx.Data["State"] = "open"
-		ctx.Data["Total"] = totalMilestoneStats.OpenCount
-		pagerCount = milestoneStats.OpenCount
-	}
-
-	ctx.Data["Milestones"] = milestones
-	ctx.Data["Repos"] = showRepos
-	ctx.Data["Counts"] = counts
-	ctx.Data["MilestoneStats"] = milestoneStats
-	ctx.Data["SortType"] = sortType
-	ctx.Data["Keyword"] = keyword
-	ctx.Data["RepoIDs"] = repoIDs
-	ctx.Data["IsShowClosed"] = isShowClosed
-
-	pager := context.NewPagerBuilder(ctx).TotalCount(pagerCount).PerPageLimit(setting.UI.IssuePagingNum).CurPage(page).Build()
-	ctx.Data["Page"] = pager
-
-	ctx.HTML(http.StatusOK, tplMilestones)
+	ctx.Data["DashboardPapers"] = repos
+	ctx.Data["DashboardPaperCount"] = count
+	ctx.Data["PaperMetadataMap"] = metas
+	return nil
 }
 
 // Pulls renders the user's pull request overview page
@@ -352,11 +228,6 @@ func Issues(ctx *context.Context) {
 	ctx.Data["PageIsIssues"] = true
 	buildIssueOverview(ctx, unit.TypeIssues)
 }
-
-// Regexp for repos query
-var issueReposQueryPattern = sync.OnceValue(func() *regexp.Regexp {
-	return regexp.MustCompile(`^\[\d+(,\d+)*,?\]$`)
-})
 
 func buildIssueOverview(ctx *context.Context, unitType unit.Type) {
 	// ----------------------------------------------------

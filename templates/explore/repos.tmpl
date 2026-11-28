@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content explore repositories">
+<main aria-label="{{.Title}}" class="page-content explore repositories">
 	{{template "explore/navbar" .}}
 	<div class="ui container">
 		{{template "shared/repo/search" .}}
@@ -7,5 +7,5 @@
 		{{template "shared/repo/list" .}}
 		{{template "base/paginate" .}}
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

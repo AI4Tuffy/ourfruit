@@ -1,6 +1,5 @@
 <div class="ui small secondary filter menu">
 	<form class="ui form ignore-dirty tw-w-full flex-text-block tw-flex-wrap" data-global-init="initRepositorySearch">
-		{{if .Language}}<input type="hidden" name="language" value="{{.Language}}">{{end}}
 		{{if .PageIsExploreRepositories}}<input type="hidden" name="only_show_relevant" value="{{.OnlyShowRelevant}}">{{end}}
 		{{if .TabName}}<input type="hidden" name="tab" value="{{.TabName}}">{{end}}
 		{{if .TopicOnly}}<input type="hidden" name="topic" value="{{.TopicOnly}}">{{end}}
@@ -17,15 +16,6 @@
 				<div class="divider"></div>
 				<label class="item"><input type="radio" name="archived" {{if .IsArchived.Value}}checked{{end}} value="1"> {{ctx.Locale.Tr "filter.is_archived"}}</label>
 				<label class="item"><input type="radio" name="archived" {{if (not (.IsArchived.ValueOrDefault true))}}checked{{end}} value="0"> {{ctx.Locale.Tr "filter.not_archived"}}</label>
-				<div class="divider"></div>
-				<label class="item"><input type="radio" name="fork" {{if .IsFork.Value}}checked{{end}} value="1"> {{ctx.Locale.Tr "filter.is_fork"}}</label>
-				<label class="item"><input type="radio" name="fork" {{if (not (.IsFork.ValueOrDefault true))}}checked{{end}} value="0"> {{ctx.Locale.Tr "filter.not_fork"}}</label>
-				<div class="divider"></div>
-				<label class="item"><input type="radio" name="mirror" {{if .IsMirror.Value}}checked{{end}} value="1"> {{ctx.Locale.Tr "filter.is_mirror"}}</label>
-				<label class="item"><input type="radio" name="mirror" {{if (not (.IsMirror.ValueOrDefault true))}}checked{{end}} value="0"> {{ctx.Locale.Tr "filter.not_mirror"}}</label>
-				<div class="divider"></div>
-				<label class="item"><input type="radio" name="template" {{if .IsTemplate.Value}}checked{{end}} value="1"> {{ctx.Locale.Tr "filter.is_template"}}</label>
-				<label class="item"><input type="radio" name="template" {{if (not (.IsTemplate.ValueOrDefault true))}}checked{{end}} value="0"> {{ctx.Locale.Tr "filter.not_template"}}</label>
 				<div class="divider"></div>
 				<label class="item"><input type="radio" name="private" {{if .IsPrivate.Value}}checked{{end}} value="1"> {{ctx.Locale.Tr "filter.private"}}</label>
 				<label class="item"><input type="radio" name="private" {{if (not (.IsPrivate.ValueOrDefault true))}}checked{{end}} value="0"> {{ctx.Locale.Tr "filter.public"}}</label>
@@ -66,16 +56,16 @@
 	<div class="ui message flex-text-block tw-justify-between tw-flex-wrap">
 		{{if .PaperPublishedOnly}}
 			<span>{{ctx.Locale.Tr "explore.paper.showing_published"}}</span>
-			<a href="?published=0&sort={{$.SortType}}&q={{QueryEscape $.Keyword}}&language={{QueryEscape $.Language}}{{if $.TopicOnly}}&topic=1{{end}}">{{ctx.Locale.Tr "explore.paper.show_drafts"}}</a>
+			<a href="?published=0&sort={{$.SortType}}&q={{QueryEscape $.Keyword}}{{if $.TopicOnly}}&topic=1{{end}}">{{ctx.Locale.Tr "explore.paper.show_drafts"}}</a>
 		{{else}}
 			<span>{{ctx.Locale.Tr "explore.paper.showing_all"}}</span>
-			<a href="?published=1&sort={{$.SortType}}&q={{QueryEscape $.Keyword}}&language={{QueryEscape $.Language}}{{if $.TopicOnly}}&topic=1{{end}}">{{ctx.Locale.Tr "explore.paper.show_published_only"}}</a>
+			<a href="?published=1&sort={{$.SortType}}&q={{QueryEscape $.Keyword}}{{if $.TopicOnly}}&topic=1{{end}}">{{ctx.Locale.Tr "explore.paper.show_published_only"}}</a>
 		{{end}}
 	</div>
 	{{if .OnlyShowRelevant}}
 		<div class="ui message">
 			<span data-tooltip-content="{{ctx.Locale.Tr "explore.relevant_repositories_tooltip"}}">
-				{{ctx.Locale.Tr "explore.relevant_repositories" (printf "?only_show_relevant=0&sort=%s&q=%s&language=%s" $.SortType (QueryEscape $.Keyword) (QueryEscape $.Language))}}
+				{{ctx.Locale.Tr "explore.relevant_repositories" (printf "?only_show_relevant=0&published=%s&sort=%s&q=%s%s" (Iif $.PaperPublishedOnly "1" "0") $.SortType (QueryEscape $.Keyword) (Iif $.TopicOnly "&topic=1" ""))}}
 			</span>
 		</div>
 	{{end}}

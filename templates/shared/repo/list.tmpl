@@ -14,7 +14,6 @@
 					<div class="item-title">
 						{{if $paper}}
 							<a class="tw-text-primary name" href="{{.Link}}">{{$paper.Title}}</a>
-							<span class="muted">({{if and $.ShowRepoOwnerOnList .Owner}}<a class="muted" href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a>/{{end}}<a class="muted" href="{{.Link}}">{{.Name}}</a>)</span>
 						{{else}}
 							{{if and $.ShowRepoOwnerOnList .Owner}}
 							<a class="tw-text-primary name" href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a>/
@@ -22,13 +21,6 @@
 							<a class="tw-text-primary name" href="{{.Link}}">{{.Name}}</a>
 						{{end}}
 						<span class="label-list">
-							{{if $paper}}
-								{{if gt $paper.LatestRevisionID 0}}
-									<span class="ui basic label">{{ctx.Locale.Tr "explore.paper.published_badge"}} · {{DateUtils.AbsoluteShort $paper.LatestPublishedUnix}}</span>
-								{{else}}
-									<span class="ui basic label">{{ctx.Locale.Tr "repo.paper.working_draft"}}</span>
-								{{end}}
-							{{end}}
 							{{if .IsArchived}}
 								<span class="ui basic label">{{ctx.Locale.Tr "repo.desc.archived"}}</span>
 							{{end}}
@@ -39,35 +31,24 @@
 									<span class="ui basic label">{{ctx.Locale.Tr "repo.desc.internal"}}</span>
 								{{end}}
 							{{end}}
-							{{if .IsTemplate}}
-								<span class="ui basic label">{{ctx.Locale.Tr "repo.desc.template"}}</span>
-							{{end}}
 							{{if eq .ObjectFormatName "sha256"}}
 								<span class="ui basic label">{{ctx.Locale.Tr "repo.desc.sha256"}}</span>
 							{{end}}
 						</span>
 					</div>
 					<div class="item-trailing muted-links">
-						{{if .PrimaryLanguage}}
-							<a class="flex-text-block" href="?q={{$.Keyword}}&sort={{$.SortType}}&language={{.PrimaryLanguage.Language}}{{if $.TabName}}&tab={{$.TabName}}{{end}}">
-								<i class="color-icon" style="background-color: {{.PrimaryLanguage.Color}}"></i>
-								{{.PrimaryLanguage.Language}}
-							</a>
-						{{end}}
 						{{if not $.DisableStars}}
 							<a class="flex-text-inline" href="{{.Link}}/stars">
 								<span class="tw-contents" aria-label="{{ctx.Locale.Tr "repo.stars"}}">{{svg "octicon-star" 16}}</span>
 								<span {{if ge .NumStars 1000}}data-tooltip-content="{{.NumStars}}"{{end}}>{{CountFmt .NumStars}}</span>
 							</a>
 						{{end}}
+						{{if not $paper}}
 						<a class="flex-text-inline" href="{{.Link}}/pulls">
 							<span class="tw-contents" aria-label="{{ctx.Locale.Tr "repo.pulls"}}">{{svg "octicon-git-pull-request" 16}}</span>
 							<span {{if ge .NumOpenPulls 1000}}data-tooltip-content="{{.NumOpenPulls}}"{{end}}>{{CountFmt .NumOpenPulls}}</span>
 						</a>
-						<a class="flex-text-inline" href="{{.Link}}/forks">
-							<span class="tw-contents" aria-label="{{ctx.Locale.Tr "repo.forks"}}">{{svg "octicon-repo-forked" 16}}</span>
-							<span {{if ge .NumForks 1000}}data-tooltip-content="{{.NumForks}}"{{end}}>{{CountFmt .NumForks}}</span>
-						</a>
+						{{end}}
 						{{$watch := and $.Watches (index $.Watches .ID)}}
 						{{if $watch}}
 							<button type="button" class="btn flex-text-inline show-modal"
@@ -82,9 +63,16 @@
 					</div>
 				</div>
 				{{if $paper}}
-					{{if $paper.Authors}}
-						<div class="item-body muted">{{StringUtils.Join $paper.Authors " · "}}</div>
-					{{end}}
+					<div class="item-body muted flex-text-inline tw-flex-wrap">
+						{{if $paper.Authors}}<span>{{StringUtils.Join $paper.Authors " · "}}</span><span>·</span>{{end}}
+						<span>{{if and $.ShowRepoOwnerOnList .Owner}}<a class="muted" href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a>/{{end}}<a class="muted" href="{{.Link}}">{{.Name}}</a></span>
+						<span>·</span>
+						{{if gt $paper.LatestRevisionID 0}}
+							<span>{{ctx.Locale.Tr "explore.paper.published_badge"}} {{DateUtils.AbsoluteShort $paper.LatestPublishedUnix}}</span>
+						{{else}}
+							<span>{{ctx.Locale.Tr "repo.paper.working_draft"}}</span>
+						{{end}}
+					</div>
 					{{if $paper.Abstract}}
 						<div class="item-body paper-explore-abstract">{{$paper.Abstract}}</div>
 					{{else}}
@@ -99,12 +87,12 @@
 				{{end}}
 				{{if .Topics}}
 					<div class="label-list">
-					{{range .Topics}}
-						{{if ne . ""}}<a class="ui label" href="{{AppSubUrl}}/explore/repos?q={{.}}&topic=1">{{.}}</a>{{end}}
+					{{range $i, $topic := .Topics}}
+						{{if and (ne $topic "") (or (not $paper) (lt $i 3))}}<a class="ui label" href="{{AppSubUrl}}/explore/repos?q={{QueryEscape $topic}}&topic=1">{{$topic}}</a>{{end}}
 					{{end}}
 					</div>
 				{{end}}
-				<div class="item-body">{{ctx.Locale.Tr "org.repo_updated"}} {{DateUtils.TimeSince .UpdatedUnix}}</div>
+				{{if not $paper}}<div class="item-body">{{ctx.Locale.Tr "org.repo_updated"}} {{DateUtils.TimeSince .UpdatedUnix}}</div>{{end}}
 			</div>
 		</div>
 	{{else}}

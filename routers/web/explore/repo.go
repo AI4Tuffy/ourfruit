@@ -83,20 +83,11 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 	topicOnly := ctx.FormBool("topic")
 	ctx.Data["TopicOnly"] = topicOnly
 
-	language := ctx.FormTrim("language")
-	ctx.Data["Language"] = language
-
 	archived := ctx.FormOptionalBool("archived")
 	ctx.Data["IsArchived"] = archived
 
-	fork := ctx.FormOptionalBool("fork")
-	ctx.Data["IsFork"] = fork
-
 	mirror := ctx.FormOptionalBool("mirror")
 	ctx.Data["IsMirror"] = mirror
-
-	template := ctx.FormOptionalBool("template")
-	ctx.Data["IsTemplate"] = template
 
 	private := ctx.FormOptionalBool("private")
 	ctx.Data["IsPrivate"] = private
@@ -114,15 +105,12 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 		AllPublic:            true,
 		AllLimited:           true,
 		TopicOnly:            topicOnly,
-		Language:             language,
 		IncludeDescription:   setting.UI.SearchRepoDescription,
 		OnlyShowRelevant:     opts.OnlyShowRelevant,
 		IncludePaperMetadata: opts.IncludePaperMetadata,
 		PublishedOnly:        opts.PublishedOnly,
 		Archived:             archived,
-		Fork:                 fork,
 		Mirror:               mirror,
-		Template:             template,
 		IsPrivate:            private,
 	})
 	if err != nil {
@@ -174,6 +162,11 @@ func Repos(ctx *context.Context) {
 	ctx.Data["PageIsExploreRepositories"] = true
 	ctx.Data["IsRepoIndexerEnabled"] = setting.Indexer.RepoIndexerEnabled
 
+	RenderRepoSearch(ctx, PaperSearchOptions(ctx, tplExploreRepos))
+}
+
+// PaperSearchOptions returns the options for listing the site's papers on the explore page
+func PaperSearchOptions(ctx *context.Context, tplName templates.TplName) *RepoSearchOptions {
 	var ownerID int64
 	if ctx.Doer != nil && !ctx.Doer.IsAdmin {
 		ownerID = ctx.Doer.ID
@@ -191,14 +184,14 @@ func Repos(ctx *context.Context) {
 		publishedOnly = ctx.FormBool("published")
 	}
 
-	RenderRepoSearch(ctx, &RepoSearchOptions{
+	return &RepoSearchOptions{
 		PageSize:             setting.UI.ExplorePagingNum,
 		OwnerID:              ownerID,
 		Private:              ctx.Doer != nil,
-		TplName:              tplExploreRepos,
+		TplName:              tplName,
 		OnlyShowRelevant:     onlyShowRelevant,
 		IncludePaperMetadata: true,
 		PublishedOnly:        publishedOnly,
 		DefaultSort:          "latestpublished",
-	})
+	}
 }
