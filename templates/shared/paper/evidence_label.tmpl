@@ -1,0 +1,6 @@
+{{/* Template Attributes:
+* Level: evidence level from 0 to 3
+*/}}
+{{- $desc := ctx.Locale.Tr "repo.paper.evidence_l0" -}}
+{{- if eq .Level 1}}{{$desc = ctx.Locale.Tr "repo.paper.evidence_l1"}}{{else if eq .Level 2}}{{$desc = ctx.Locale.Tr "repo.paper.evidence_l2"}}{{else if eq .Level 3}}{{$desc = ctx.Locale.Tr "repo.paper.evidence_l3"}}{{end -}}
+<span class="ui label" data-tooltip-content="{{$desc}}">{{ctx.Locale.Tr "repo.paper.evidence_level" .Level}}</span>

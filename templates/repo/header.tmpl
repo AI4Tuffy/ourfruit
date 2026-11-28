@@ -65,8 +65,8 @@
 					{{if not $.DisableStars}}
 						{{template "repo/header/star" $}}
 					{{end}}
-					{{if and $.IsSigned (or $.PageIsPaper $.PageIsPullList) (not .IsEmpty) ($.Permission.CanRead ctx.Consts.RepoUnitTypeCode)}}
-						{{template "repo/header/fork" $}}
+					{{if and (not .IsEmpty) ($.Permission.CanRead ctx.Consts.RepoUnitTypeCode)}}
+						{{template "repo/header/cite" $}}
 					{{end}}
 				</div>
 			{{end}}
@@ -91,7 +91,7 @@
 			{{if not (or .Repository.IsBeingCreated .Repository.IsBroken)}}
 				<div class="overflow-menu-items">
 					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeCode}}
-						<a class="{{if .PageIsPaper}}active{{end}} item" href="{{.RepoLink}}">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper"}}</a>
+						<a class="{{if .PageIsPaper}}active{{end}} item" href="{{.RepoLink}}" data-shortcut-keys="g h">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper"}}</a>
 						<a class="{{if .PageIsPaperMaterials}}active{{end}} item" href="{{.RepoLink}}/materials{{if .PaperRevision}}?revision={{.PaperRevision.ID}}{{else if and .PaperSnapshot .PaperCommit}}?paper_commit={{.PaperCommit}}{{else if .PaperDraft}}?draft=true{{end}}" data-shortcut-keys="g c">{{svg "octicon-file-directory"}} {{ctx.Locale.Tr "repo.paper.materials"}}</a>
 					{{end}}
 					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}

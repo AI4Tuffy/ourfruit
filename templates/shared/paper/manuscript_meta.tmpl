@@ -1,0 +1,11 @@
+{{/* Template Attributes:
+* .: paper.Metadata struct (Title, Authors, Abstract)
+*/}}
+{{with .}}
+	{{if .Title}}<h1>{{.Title}}</h1>{{end}}
+	{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
+	{{if .Abstract}}
+		<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2>
+		<p>{{.Abstract}}</p>
+	{{end}}
+{{end}}

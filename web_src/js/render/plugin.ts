@@ -10,7 +10,7 @@ import type {Promisable} from '../types.ts';
 export type InplaceRenderPlugin = {
   name: string;
   canHandle: (filename: string, mimeType: string) => boolean;
-  render: (container: HTMLElement, fileUrl: string) => Promise<void>;
+  render: (container: HTMLElement, fileUrl: string) => Promise<boolean | void>;
 };
 
 export type FrontendRenderOptions = {

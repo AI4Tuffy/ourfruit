@@ -107,13 +107,4 @@ func TestPaperCLISubcommands(t *testing.T) {
 	out, code = runPaperCLI(t, srv.URL, "secret", "--json", "publish", "lab/atlas", "--commit", "def456", "--title", "Try")
 	assert.Equal(t, ExitAuth, code)
 	assert.Contains(t, out, `"forbidden"`)
-
-	wfPath := filepath.Join(t.TempDir(), ".gitea/workflows/paper-pdf.yml")
-	_, code = runPaperCLI(t, srv.URL, "secret", "workflow", "init", "--engine", "pandoc", "--output", wfPath)
-	assert.Equal(t, ExitOK, code)
-	wfBytes, err := os.ReadFile(wfPath)
-	require.NoError(t, err)
-	assert.Contains(t, string(wfBytes), "pandoc paper.md -o paper.pdf")
-	_, code = runPaperCLI(t, srv.URL, "secret", "workflow", "init", "--output", wfPath)
-	assert.Equal(t, ExitConflict, code)
 }

@@ -571,28 +571,16 @@ type PaperCitation struct {
 	HTMLURL  string `json:"html_url"`
 }
 
-// PaperBuildRun summarizes an Actions workflow run for a paper commit.
-// swagger:model
-type PaperBuildRun struct {
-	ID         int64  `json:"id"`
-	Index      int64  `json:"index"`
-	WorkflowID string `json:"workflow_id"`
-	Title      string `json:"title"`
-	Status     string `json:"status"`
-	HTMLURL    string `json:"html_url"`
-}
-
-// PaperBuildStatus aggregates manuscript validation, Actions runs, and PDF readiness for a commit or PR.
+// PaperBuildStatus aggregates manuscript validation and PDF readiness for a commit or PR.
 // swagger:model
 type PaperBuildStatus struct {
-	Commit                string          `json:"commit"`
-	PullIndex             int64           `json:"pull_index,omitempty"`
-	OverallState          string          `json:"overall_state"`
-	ManuscriptState       string          `json:"manuscript_state,omitempty"`
-	ManuscriptDescription string          `json:"manuscript_description,omitempty"`
-	PDFReady              bool            `json:"pdf_ready"`
-	PDFSource             string          `json:"pdf_source,omitempty"`
-	PDFURL                string          `json:"pdf_url,omitempty"`
-	PreviewURL            string          `json:"preview_url,omitempty"`
-	Runs                  []PaperBuildRun `json:"runs"`
+	Commit                string `json:"commit"`
+	PullIndex             int64  `json:"pull_index,omitempty"`
+	OverallState          string `json:"overall_state"`
+	ManuscriptState       string `json:"manuscript_state,omitempty"`
+	ManuscriptDescription string `json:"manuscript_description,omitempty"`
+	PDFReady              bool   `json:"pdf_ready"`
+	PDFSource             string `json:"pdf_source,omitempty"`
+	PDFURL                string `json:"pdf_url,omitempty"`
+	PreviewURL            string `json:"preview_url,omitempty"`
 }

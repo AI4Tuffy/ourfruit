@@ -1,42 +1,52 @@
 {{template "base/head" .}}
 <main class="page-content repository" aria-label="{{.Title}}">
 	{{template "repo/header" .}}
-	<div class="ui container paper-reading-column">
-		<div class="flex-left-right tw-flex-wrap">
-			<h1>{{ctx.Locale.Tr "repo.paper.discussions"}}</h1>
-			{{if .CanDiscuss}}<a href="#new-discussion" class="ui basic button">{{ctx.Locale.Tr "repo.paper.start_discussion"}}</a>{{end}}
-		</div>
-		<div class="flex-list">
-			{{range $topic := .PaperTopics}}
-				<div class="flex-item">
-					{{svg "octicon-comment-discussion" 20}}
-					<div class="flex-item-main">
-						<div class="flex-item-title"><a href="{{$.RepoLink}}/discussions/{{$topic.Index}}">{{$topic.Title}}</a></div>
-						<div class="flex-item-body flex-text-block">{{$topic.Poster.GetDisplayName}} · {{DateUtils.TimeSince $topic.UpdatedUnix}} · {{ctx.Locale.TrN $topic.NumComments "repo.issues.num_comments_1" "repo.issues.num_comments" $topic.NumComments}}</div>
-					</div>
-				</div>
-			{{else}}
-				<p>{{ctx.Locale.Tr "repo.paper.no_discussions"}}</p>
-			{{end}}
-		</div>
-		{{template "base/paginate" .}}
-		<div id="new-discussion">
+	<div class="ui container paper-reading-column" data-global-init="initPaperDiscussions">
+		<div class="flex-left-right tw-flex-wrap tw-mb-4">
+			<h1 class="tw-m-0">{{ctx.Locale.Tr "repo.paper.discussions"}}</h1>
 			{{if .CanDiscuss}}
-				<form class="ui form form-fetch-action" method="post" action="{{.RepoLink}}/discussions">
-					<h2>{{ctx.Locale.Tr "repo.paper.start_discussion"}}</h2>
-					{{if .DiscussionCommit}}
-						<input type="hidden" name="commit" value="{{.DiscussionCommit}}">
-						<input type="hidden" name="section" value="{{.DiscussionSection}}">
-						<p><a href="{{.DiscussionPassageURL}}">{{ctx.Locale.Tr "repo.paper.original_passage"}}</a></p>
-					{{end}}
-					<div class="field"><label for="discussion-title">{{ctx.Locale.Tr "repo.paper.topic"}}</label><input id="discussion-title" name="title" required maxlength="255"></div>
-					<div class="field"><label for="discussion-content">{{ctx.Locale.Tr "repo.paper.question"}}</label><textarea id="discussion-content" name="content" rows="4"></textarea></div>
-					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "repo.paper.start_discussion"}}</button>
-				</form>
+				<button type="button" class="ui primary button show-modal" data-modal="#new-discussion">{{ctx.Locale.Tr "repo.paper.start_discussion"}}</button>
 			{{else if not .IsSigned}}
-				<a href="{{.SignInLink}}">{{ctx.Locale.Tr "sign_in"}}</a>
+				<a class="ui basic button" href="{{.SignInLink}}">{{ctx.Locale.Tr "sign_in"}}</a>
 			{{end}}
 		</div>
+		{{if .PaperTopics}}
+			<div class="flex-divided-list items-with-main paper-list-box">
+				{{range $topic := .PaperTopics}}
+					<div class="item">
+						<div class="item-leading muted">{{svg "octicon-comment-discussion" 16}}</div>
+						<div class="item-main">
+							<div class="item-title"><a class="muted" href="{{$.RepoLink}}/discussions/{{$topic.Index}}">{{$topic.Title}}</a></div>
+							<div class="item-body muted">{{$topic.Poster.GetDisplayName}} · {{DateUtils.TimeSince $topic.UpdatedUnix}}{{if $topic.NumComments}} · {{ctx.Locale.TrN $topic.NumComments "repo.issues.num_comments_1" "repo.issues.num_comments" $topic.NumComments}}{{end}}</div>
+						</div>
+					</div>
+				{{end}}
+			</div>
+		{{else}}
+			<p class="muted">{{ctx.Locale.Tr "repo.paper.no_discussions"}}</p>
+		{{end}}
+		{{template "base/paginate" .}}
 	</div>
+	{{if .CanDiscuss}}
+		<dialog id="new-discussion" class="modal-dialog modal-drawer">
+			<div class="header">{{ctx.Locale.Tr "repo.paper.start_discussion"}}</div>
+			<form class="content ui form form-fetch-action" method="post" action="{{.RepoLink}}/discussions">
+				{{if .DiscussionCommit}}
+					<input type="hidden" name="commit" value="{{.DiscussionCommit}}">
+					<input type="hidden" name="section" value="{{.DiscussionSection}}">
+					<p><a href="{{.DiscussionPassageURL}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.original_passage"}}</a></p>
+				{{end}}
+				<div class="required field">
+					<label for="discussion-title">{{ctx.Locale.Tr "repo.paper.topic"}}</label>
+					<input id="discussion-title" name="title" required maxlength="255" autofocus>
+				</div>
+				<div class="field">
+					<label for="discussion-content">{{ctx.Locale.Tr "repo.paper.question"}}</label>
+					<textarea id="discussion-content" name="content" rows="6"></textarea>
+				</div>
+				{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm" "ModalButtonOkText" (ctx.Locale.Tr "repo.paper.start_discussion"))}}
+			</form>
+		</dialog>
+	{{end}}
 </main>
 {{template "base/footer" .}}

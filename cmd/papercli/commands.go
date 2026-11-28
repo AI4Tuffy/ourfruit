@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -60,7 +59,6 @@ func NewCommand() *cli.Command {
 			newDiscussionCommand(),
 			newPRCommand(),
 			newBuildCommand(),
-			newWorkflowCommand(),
 		},
 	}
 }
@@ -701,44 +699,6 @@ func newBuildCommand() *cli.Command {
 						}
 					}
 					return &status, fmt.Sprintf("state=%s commit=%s pdf_ready=%t", status.OverallState, status.Commit, status.PDFReady), nil
-				}),
-			},
-		},
-	}
-}
-
-func newWorkflowCommand() *cli.Command {
-	return &cli.Command{
-		Name:  "workflow",
-		Usage: "Generate repository PDF build workflows",
-		Commands: []*cli.Command{
-			{
-				Name:  "init",
-				Usage: "Write an Actions workflow file to compile paper.md to paper.pdf",
-				Flags: []cli.Flag{
-					&cli.StringFlag{Name: "engine", Value: "typst", Usage: "PDF engine: typst, pandoc, or weasyprint"},
-					&cli.StringFlag{Name: "branch", Value: "main", Usage: "Default branch name"},
-					&cli.StringFlag{Name: "output", Aliases: []string{"o"}, Value: ".gitea/workflows/paper-pdf.yml", Usage: "Target workflow file path"},
-					&cli.BoolFlag{Name: "force", Usage: "Overwrite existing file if present"},
-				},
-				Action: wrapAction(func(_ context.Context, cmd *cli.Command) (any, string, error) {
-					yml, err := paper.RenderPDFWorkflow(cmd.String("engine"), cmd.String("branch"))
-					if err != nil {
-						return nil, "", &CLIError{Code: "invalid_engine", Message: err.Error(), Exit: ExitUsage}
-					}
-					outPath := cmd.String("output")
-					if !cmd.Bool("force") {
-						if _, statErr := os.Stat(outPath); statErr == nil {
-							return nil, "", &CLIError{Code: "already_exists", Message: outPath + " already exists (use --force to overwrite)", Exit: ExitConflict}
-						}
-					}
-					if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
-						return nil, "", &CLIError{Code: "write_error", Message: err.Error(), Exit: ExitError}
-					}
-					if err := os.WriteFile(outPath, []byte(yml), 0o644); err != nil {
-						return nil, "", &CLIError{Code: "write_error", Message: err.Error(), Exit: ExitError}
-					}
-					return map[string]any{"file": outPath, "engine": cmd.String("engine")}, "Wrote " + outPath, nil
 				}),
 			},
 		},

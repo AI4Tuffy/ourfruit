@@ -3,29 +3,65 @@
 	{{template "repo/header" .}}
 	<div class="ui container">{{template "base/alert" .}}</div>
 	<div class="ui container paper-reader" data-global-init="initPaperReader">
-		<nav class="paper-contents tw-hidden" aria-label="{{ctx.Locale.Tr "toc"}}">
-			<strong>{{ctx.Locale.Tr "toc"}}</strong>
-			<ul class="tw-list-none tw-p-0"></ul>
-		</nav>
+		{{if and .PaperTOC (not .PaperPDFView)}}
+			<nav class="paper-contents" aria-label="{{ctx.Locale.Tr "toc"}}">
+				<strong>{{ctx.Locale.Tr "toc"}}</strong>
+				<ul class="tw-list-none tw-p-0">
+					{{range .PaperTOC}}
+						<li{{if .Depth}} class="paper-toc-depth-{{.Depth}}"{{end}}><a href="#{{PathEscape .Fragment}}">{{.Text}}</a></li>
+					{{end}}
+				</ul>
+			</nav>
+		{{end}}
 		<div class="paper-reading-column">
 			<header class="paper-heading">
 				<div class="flex-text-block tw-flex-wrap muted">
-					{{if .PaperRevision}}
-						<a href="{{.RepoLink}}/revisions">{{if .PaperVersion}}<span>{{.PaperVersion}}</span> · {{end}}{{ctx.Locale.Tr (Iif (eq .PaperRevision.ID .FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</a>
-						{{if ne .PaperRevision.Title .PaperRevision.TagName}}<span>{{.PaperRevision.Title}}</span>{{end}}
+					{{if .PaperVersionMenu}}
+						{{template "shared/paper/version_selector" dict "RepoLink" .RepoLink "Current" .PaperRevision "CurrentVersion" .PaperVersion "Commit" .PaperCommit "Draft" .PaperDraft "Items" .PaperVersionMenu "HasMore" .PaperVersionMenuMore}}
 					{{else if .PaperSnapshot}}
 						<span>{{ctx.Locale.Tr "repo.paper.snapshot"}}</span>
-					{{else}}
+						<a href="{{.RepoLink}}?draft=true">{{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
+					{{else if not .PaperRevision}}
 						<span>{{ctx.Locale.Tr "repo.paper.working_draft"}}</span>
 					{{end}}
-				</div>
-				{{with .PaperMeta}}
-					{{if .Title}}<h1>{{.Title}}</h1>{{end}}
-					{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
-					{{if .Abstract}}
-						<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2>
-						<p>{{.Abstract}}</p>
+					{{if .PaperRevision}}
+						<span>{{ctx.Locale.Tr (Iif (eq .PaperRevision.ID .FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</span>
+						{{if ne .PaperRevision.Title .PaperRevision.TagName}}<span>{{.PaperRevision.Title}}</span>{{end}}
 					{{end}}
+				</div>
+				{{template "shared/paper/manuscript_meta" .PaperMeta}}
+				{{if .PaperCommit}}
+					{{$canDiscuss := .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}
+					{{$discussURL := printf "%s/discussions?commit=%s#new-discussion" .RepoLink .PaperCommit}}
+					<div class="flex-text-block tw-flex-wrap paper-toolbar">
+						{{if .PaperHasPDF}}
+							<div class="ui floating dropdown basic small jump button">
+								{{svg "octicon-file"}} PDF {{svg "octicon-triangle-down" 14 "dropdown icon"}}
+								<div class="menu flex-items-menu">
+									<a class="item" href="{{.PaperViewToggleURL}}">{{svg (Iif .PaperPDFView "octicon-book" "octicon-eye")}} {{ctx.Locale.Tr (Iif .PaperPDFView "repo.paper.view_manuscript" "repo.paper.view_pdf")}}</a>
+									<a class="item" href="{{.PaperPDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_pdf"}}</a>
+								</div>
+							</div>
+						{{end}}
+						<div class="ui floating dropdown basic small jump button paper-more-button" aria-label="{{ctx.Locale.Tr "repo.more_operations"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.more_operations"}}">
+							{{svg "octicon-kebab-horizontal"}}
+							<div class="menu flex-items-menu">
+								<button type="button" class="item" data-clipboard-text="{{.Repository.HTMLURL}}?paper_commit={{.PaperCommit}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.copy_link"}}</button>
+								{{if $canDiscuss}}
+									<a class="item" data-paper-discussion href="{{$discussURL}}"
+										data-section-label="{{ctx.Locale.Tr "repo.paper.discuss_section"}}" data-table-label="{{ctx.Locale.Tr "repo.paper.discuss_table"}}" data-figure-label="{{ctx.Locale.Tr "repo.paper.discuss_figure"}}">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discuss_paper"}}</a>
+								{{end}}
+								{{if and .IsSigned .PullRequestCtx.CanCreateNewPull}}
+									<a id="new-pull-request" class="item" href="{{QueryBuild (.PullRequestCtx.MakeDefaultCompareLink .BranchName) "expand" 1}}">{{svg "octicon-git-pull-request"}} {{ctx.Locale.Tr "repo.pulls.new"}}</a>
+								{{end}}
+								{{if and .IsSigned .Repository.CanContentChange (not .PaperMissing) .PaperAtBranchHead}}
+									<a class="item" href="{{.RepoLink}}/_edit/{{PathEscapeSegments .Repository.DefaultBranch}}/paper.md">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.edit_draft"}}</a>
+								{{end}}
+								<div class="divider"></div>
+								<a class="item" href="{{.RepoLink}}/src/branch/{{PathEscapeSegments .Repository.DefaultBranch}}">{{svg "octicon-code"}} {{ctx.Locale.Tr "repo.paper.browse_files"}}</a>
+							</div>
+						</div>
+					</div>
 				{{end}}
 			</header>
 			{{if .PaperMissing}}
@@ -38,49 +74,20 @@
 			{{else if .IsFileTooLarge}}
 				{{template "shared/filetoolarge" dict "RawFileLink" (printf "%s/raw/commit/%s/paper.md" .RepoLink .PaperCommit)}}
 			{{else if .PaperPDFView}}
-				<div class="file-view-container paper-pdf-viewer" data-global-init="initRepoFileView" data-raw-file-link="{{.PaperPDFURL}}" data-mime-type="application/pdf">
-					<div class="file-view-render-container">
-						<div class="file-view-raw-prompt tw-p-4">
-							<a class="ui small basic button" href="{{.PaperPDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_pdf"}}</a>
-						</div>
-					</div>
-				</div>
+				{{template "shared/paper/pdf_viewer" dict "PDFURL" .PaperPDFURL}}
 			{{else}}
 				<article class="markup markdown paper-manuscript">{{.PaperBody}}</article>
+				{{if and .PaperCommit (.Permission.CanRead ctx.Consts.RepoUnitTypeIssues)}}
+					<div class="flex-left-right tw-flex-wrap paper-end-bar">
+						<span>{{ctx.Locale.Tr "repo.paper.finished_reading"}}</span>
+						<a class="ui basic small button" href="{{.RepoLink}}/discussions?commit={{.PaperCommit}}#new-discussion">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discuss_paper"}}</a>
+					</div>
+				{{end}}
 			{{end}}
 			{{if .PaperCommit}}
-				<div class="flex-text-block tw-flex-wrap paper-actions">
-					{{if .CitationFileName}}
-						<button type="button" class="ui small basic button show-modal" data-modal="#cite-repo-modal">{{svg "octicon-quote"}} {{ctx.Locale.Tr "repo.paper.cite"}}</button>
-					{{end}}
-					{{if .PaperHasPDF}}
-						<a class="ui small basic button" href="{{.PaperViewToggleURL}}">{{svg (Iif .PaperPDFView "octicon-book" "octicon-file")}} {{ctx.Locale.Tr (Iif .PaperPDFView "repo.paper.view_manuscript" "repo.paper.view_pdf")}}</a>
-						<a class="ui small basic button" href="{{.PaperPDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} PDF</a>
-						{{if eq .PaperPDFSource "artifact"}}<span class="ui basic label">{{ctx.Locale.Tr "repo.paper.pdf_artifact_badge"}}</span>{{end}}
-					{{end}}
-					<button type="button" class="ui small basic button" data-clipboard-text="{{.Repository.HTMLURL}}?paper_commit={{.PaperCommit}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.copy_link"}}</button>
-					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}
-						<a class="ui small basic button" data-paper-discussion href="{{.RepoLink}}/discussions?commit={{.PaperCommit}}#new-discussion"
-							data-section-label="{{ctx.Locale.Tr "repo.paper.discuss_section"}}" data-table-label="{{ctx.Locale.Tr "repo.paper.discuss_table"}}" data-figure-label="{{ctx.Locale.Tr "repo.paper.discuss_figure"}}">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discuss_paper"}}</a>
-					{{end}}
-					{{if and .IsSigned .PullRequestCtx.CanCreateNewPull}}
-						<a id="new-pull-request" class="ui small basic button" href="{{QueryBuild (.PullRequestCtx.MakeDefaultCompareLink .BranchName) "expand" 1}}">{{svg "octicon-git-pull-request"}} {{ctx.Locale.Tr "repo.pulls.new"}}</a>
-					{{end}}
-					{{if and .IsSigned .Repository.CanContentChange (not .PaperMissing)}}
-						{{if .PaperAtBranchHead}}
-							<a href="{{.RepoLink}}/_edit/{{PathEscapeSegments .Repository.DefaultBranch}}/paper.md">{{ctx.Locale.Tr "repo.paper.edit_draft"}}</a>
-						{{else}}
-							<a href="{{.RepoLink}}?draft=true">{{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
-						{{end}}
-					{{end}}
-				</div>
 				<details class="paper-repo-tools">
 					<summary class="muted">{{ctx.Locale.Tr "repo.paper.git_tools"}}</summary>
 					<div class="flex-text-block tw-flex-wrap tw-mt-3">
-						<a class="ui small basic button" href="{{.RepoLink}}/src/branch/{{PathEscapeSegments .Repository.DefaultBranch}}">{{svg "octicon-code"}} {{ctx.Locale.Tr "repo.paper.browse_files"}}</a>
-						{{if and .EnableActions (.Permission.CanRead ctx.Consts.RepoUnitTypeActions)}}
-							<a class="ui small basic button" href="{{.RepoLink}}/actions">{{svg "octicon-play"}} {{ctx.Locale.Tr "actions.actions"}}</a>
-						{{end}}
 						{{template "repo/clone_buttons" dict "CloneButtonOriginLink" .CloneButtonOriginLink}}
 					</div>
 				</details>

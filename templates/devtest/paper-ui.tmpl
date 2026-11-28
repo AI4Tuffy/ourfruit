@@ -1,0 +1,61 @@
+{{template "devtest/devtest-header"}}
+<div class="page-content devtest ui container">
+	<div>
+		<h1>Paper status label</h1>
+		<div class="flex-text-block tw-flex-wrap tw-my-2">
+			{{template "shared/paper/status_label" dict "Status" "verified" "Solid" true}}
+			{{template "shared/paper/status_label" dict "Status" "pending" "Solid" true}}
+			{{template "shared/paper/status_label" dict "Status" "challenged" "Solid" true}}
+			{{template "shared/paper/status_label" dict "Status" "falsified" "Solid" true}}
+		</div>
+		<div class="flex-text-block tw-flex-wrap tw-my-2">
+			{{template "shared/paper/status_label" dict "Status" "verified" "Detail" "2 reproductions"}}
+			{{template "shared/paper/status_label" dict "Status" "pending"}}
+			{{template "shared/paper/status_label" dict "Status" "challenged" "Detail" "1 challenge"}}
+			{{template "shared/paper/status_label" dict "Status" "falsified"}}
+		</div>
+	</div>
+	<div>
+		<h1>Evidence label</h1>
+		<div class="flex-text-block tw-flex-wrap tw-my-2">
+			{{template "shared/paper/evidence_label" dict "Level" 0}}
+			{{template "shared/paper/evidence_label" dict "Level" 1}}
+			{{template "shared/paper/evidence_label" dict "Level" 2}}
+			{{template "shared/paper/evidence_label" dict "Level" 3}}
+		</div>
+	</div>
+	<div>
+		<h1>Timeline</h1>
+		<div class="paper-timeline tw-my-2">
+			<div class="paper-timeline-item">
+				<div class="paper-timeline-avatar">{{ctx.AvatarUtils.Avatar ctx.RootData.SignedUser 32}}</div>
+				<div class="paper-timeline-box">
+					<div class="paper-timeline-header">
+						<strong>Reproduced</strong>
+						{{template "shared/paper/status_label" dict "Status" "verified"}}
+						<span class="muted tw-ml-auto">2 days ago</span>
+					</div>
+					<div class="paper-timeline-body">Ubuntu 24.04 · Python 3.12. Re-ran dedup.py and got 8,906 unique questions.</div>
+				</div>
+			</div>
+			<div class="paper-timeline-item">
+				<div class="paper-timeline-avatar">{{ctx.AvatarUtils.Avatar ctx.RootData.SignedUser 32}}</div>
+				<div class="paper-timeline-box">
+					<div class="paper-timeline-header">
+						<strong>Challenged</strong>
+						{{template "shared/paper/status_label" dict "Status" "challenged"}}
+						<span class="muted tw-ml-auto">5 days ago</span>
+					</div>
+					<div class="paper-timeline-body">Table 2 counts near-duplicates twice.</div>
+				</div>
+			</div>
+			<div class="paper-timeline-item collapsed">
+				<div class="paper-timeline-avatar">{{ctx.AvatarUtils.Avatar ctx.RootData.SignedUser 32}}</div>
+				<div class="paper-timeline-box">
+					<div class="paper-timeline-header muted">Author self-checks (1), not counted as independent</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+{{template "devtest/devtest-footer"}}

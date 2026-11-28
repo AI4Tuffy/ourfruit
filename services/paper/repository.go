@@ -18,7 +18,6 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
-	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"xorm.io/builder"
@@ -31,27 +30,44 @@ const (
 )
 
 type Metadata struct {
-	Title    string   `yaml:"title" json:"title"`
-	Authors  []string `yaml:"authors,omitempty" json:"authors"`
-	Abstract string   `yaml:"abstract,omitempty" json:"abstract"`
+	Title      string      `yaml:"title" json:"title"`
+	Authors    []string    `yaml:"authors,omitempty" json:"authors"`
+	Abstract   string      `yaml:"abstract,omitempty" json:"abstract"`
+	References []Reference `yaml:"references,omitempty" json:"references,omitempty"`
+}
+
+// Reference points either to a paper revision on this instance or to an external DOI.
+type Reference struct {
+	Paper    string `yaml:"paper,omitempty" json:"paper,omitempty"`
+	Version  string `yaml:"version,omitempty" json:"version,omitempty"`
+	Relation string `yaml:"relation,omitempty" json:"relation,omitempty"`
+	DOI      string `yaml:"doi,omitempty" json:"doi,omitempty"`
 }
 
 type RevisionOptions struct {
 	repo_model.FindReleasesOptions
 }
 
+func (opts RevisionOptions) ToConds() builder.Cond {
+	return opts.FindReleasesOptions.ToConds().And(builder.In("id", repo_model.PaperRevisionReleaseIDs(opts.RepoID)))
+}
+
 func (RevisionOptions) ToOrders() string { return "published_unix DESC, id DESC" }
 
+// Revisions lists the published paper revisions of a repository; other releases never count as revisions.
 func Revisions(repoID int64) RevisionOptions {
-	return RevisionOptions{repo_model.FindReleasesOptions{
-		RepoID: repoID, IsPreRelease: optional.Some(false), HasSha1: optional.Some(true),
-	}}
+	return RevisionOptions{repo_model.FindReleasesOptions{RepoID: repoID}}
 }
 
 func FirstRevisionID(ctx context.Context, repoID int64) (int64, error) {
-	var first repo_model.Release
-	_, err := db.GetEngine(ctx).Where(Revisions(repoID).ToConds()).Asc("published_unix", "id").Cols("id").Get(&first)
-	return first.ID, err
+	first, err := repo_model.GetPaperRevisionByVersion(ctx, repoID, 1)
+	if errors.Is(err, util.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return first.ReleaseID, nil
 }
 
 func IsPaperRevisionTag(tagName string) bool {
@@ -63,15 +79,29 @@ func IsPaperRevision(rel *repo_model.Release) bool {
 	return rel != nil && !rel.IsTag && !rel.IsDraft && IsPaperRevisionTag(rel.TagName)
 }
 
-func RevisionVersion(ctx context.Context, repoID int64, rel *repo_model.Release) (string, error) {
-	olderCond := builder.Lt{"published_unix": rel.PublishedUnix}.Or(
-		builder.Eq{"published_unix": rel.PublishedUnix}.And(builder.Lt{"id": rel.ID}),
-	)
-	count, err := db.GetEngine(ctx).Where(Revisions(repoID).ToConds().And(olderCond)).Count(new(repo_model.Release))
+func FormatVersion(version int) string {
+	return fmt.Sprintf("v%d", version)
+}
+
+func RevisionVersion(ctx context.Context, rel *repo_model.Release) (string, error) {
+	rev, err := repo_model.GetPaperRevisionByReleaseID(ctx, rel.ID)
 	if err != nil {
 		return "", fmt.Errorf("RevisionVersion: %w", err)
 	}
-	return fmt.Sprintf("v%d", count+1), nil
+	return FormatVersion(rev.Version), nil
+}
+
+// RevisionVersions maps release IDs to version names like "v2".
+func RevisionVersions(ctx context.Context, releaseIDs []int64) (map[int64]string, error) {
+	numbers, err := repo_model.GetPaperRevisionVersions(ctx, releaseIDs)
+	if err != nil {
+		return nil, fmt.Errorf("RevisionVersions: %w", err)
+	}
+	versions := make(map[int64]string, len(numbers))
+	for id, n := range numbers {
+		versions[id] = FormatVersion(n)
+	}
+	return versions, nil
 }
 
 func PassageURL(baseURL, commit, section string) string {

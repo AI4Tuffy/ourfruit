@@ -8,7 +8,7 @@ import {
 import {initUnicodeEscapeButton} from './repo-unicode-escape.ts';
 import {initRepoCloneButtons} from './repo-common.ts';
 import {initRepoCitationPanel} from './citation.ts';
-import {initPaperReader} from './paper-reader.ts';
+import {initPaperDiscussions, initPaperReader} from './paper-reader.ts';
 import {initCompReactionSelector} from './comp/ReactionSelector.ts';
 import {initRepoSettings} from './repo-settings.ts';
 import {hideElem, queryElemChildren, queryElems, showElem} from '../utils/dom.ts';
@@ -42,6 +42,7 @@ export function initRepository() {
   registerGlobalInitFunc('initRepoPullMergeBox', initRepoPullMergeBox);
   registerGlobalInitFunc('initRepoCitationPanel', initRepoCitationPanel);
   registerGlobalInitFunc('initPaperReader', initPaperReader);
+  registerGlobalInitFunc('initPaperDiscussions', initPaperDiscussions);
   registerGlobalInitFunc('initRepoNew', initRepoNew);
 
   // TODO: need to refactor more legacy if-querySelector-based "init" code to "data-global-xxx" framework in the future.

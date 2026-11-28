@@ -1,0 +1,17 @@
+{{/* Template Attributes:
+* Status: "verified", "pending", "challenged" or "falsified"
+* Solid (optional): solid style for the paper header, lists use the default subtle style
+* Detail (optional): short text after the status, e.g. "2 reproductions"
+*/}}
+<span class="ui label paper-status-label paper-status-{{.Status}}{{if .Solid}} solid{{end}}">
+	{{- if eq .Status "verified" -}}
+		{{svg "octicon-check-circle" 14}}{{ctx.Locale.Tr "repo.paper.status_verified"}}
+	{{- else if eq .Status "challenged" -}}
+		{{svg "octicon-alert" 14}}{{ctx.Locale.Tr "repo.paper.status_challenged"}}
+	{{- else if eq .Status "falsified" -}}
+		{{svg "octicon-x-circle" 14}}{{ctx.Locale.Tr "repo.paper.status_falsified"}}
+	{{- else -}}
+		{{svg "octicon-circle" 14}}{{ctx.Locale.Tr "repo.paper.status_pending"}}
+	{{- end -}}
+	{{- with .Detail}}<span class="detail">{{.}}</span>{{end -}}
+</span>

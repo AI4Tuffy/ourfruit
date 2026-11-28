@@ -22,6 +22,7 @@ import octiconCircle from '../../public/assets/img/svg/octicon-circle.svg';
 import octiconClock from '../../public/assets/img/svg/octicon-clock.svg';
 import octiconCode from '../../public/assets/img/svg/octicon-code.svg';
 import octiconColumns from '../../public/assets/img/svg/octicon-columns.svg';
+import octiconCommentDiscussion from '../../public/assets/img/svg/octicon-comment-discussion.svg';
 import octiconCopy from '../../public/assets/img/svg/octicon-copy.svg';
 import octiconDash from '../../public/assets/img/svg/octicon-dash.svg';
 import octiconDiffAdded from '../../public/assets/img/svg/octicon-diff-added.svg';
@@ -115,6 +116,7 @@ const svgs = {
   'octicon-clock': octiconClock,
   'octicon-code': octiconCode,
   'octicon-columns': octiconColumns,
+  'octicon-comment-discussion': octiconCommentDiscussion,
   'octicon-copy': octiconCopy,
   'octicon-dash': octiconDash,
   'octicon-diff-added': octiconDiffAdded,

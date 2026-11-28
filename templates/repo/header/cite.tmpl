@@ -1,0 +1,13 @@
+{{$citeText := ctx.Locale.Tr "repo.paper.cite_short"}}
+<div class="ui compact small labeled button">
+	{{if and $.PageIsPaper $.CitationFileName}}
+		<button type="button" class="ui compact small basic button show-modal" data-modal="#cite-repo-modal" aria-label="{{$citeText}}">
+			{{svg "octicon-quote"}}<span class="not-mobile">{{$citeText}}</span>
+		</button>
+	{{else}}
+		<a class="ui compact small basic button" href="{{$.RepoLink}}/citations" aria-label="{{$citeText}}">
+			{{svg "octicon-quote"}}<span class="not-mobile">{{$citeText}}</span>
+		</a>
+	{{end}}
+	<a class="ui basic label" href="{{$.RepoLink}}/citations" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.cited_by_count" $.PaperCitedByCount}}">{{CountFmt $.PaperCitedByCount}}</a>
+</div>

@@ -1,0 +1,33 @@
+{{/* Template Attributes:
+* RepoLink: link of the paper repository
+* Current: the revision being read, nil for a draft or snapshot
+* CurrentVersion: version label of Current, like "v2"
+* Commit: commit ID of the manuscript being read
+* Draft: whether the working draft is being read
+* Items: newest revisions, each with .Release and .Version
+* HasMore: whether older revisions exist beyond Items
+*/}}
+<div class="ui floating dropdown jump paper-version-selector">
+	<div class="ui basic small button">
+		{{svg "octicon-versions"}}
+		{{if .Current}}<strong>{{.CurrentVersion}}</strong>{{else if .Draft}}<strong>{{ctx.Locale.Tr "repo.paper.working_draft"}}</strong>{{else}}<strong>{{ctx.Locale.Tr "repo.paper.snapshot"}}</strong>{{end}}
+		{{if .Commit}}<span class="tw-font-mono muted">{{ShortSha .Commit}}</span>{{end}}
+		{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+	</div>
+	<div class="menu flex-items-menu paper-version-menu">
+		<div class="header">{{ctx.Locale.Tr "repo.paper.revisions"}}</div>
+		{{range $item := .Items}}
+			<a class="{{if and $.Current (eq $.Current.ID $item.Release.ID)}}active selected {{end}}item" href="{{$.RepoLink}}?revision={{$item.Release.ID}}">
+				<strong>{{$item.Version}}</strong>
+				<span class="tw-font-mono muted">{{ShortSha $item.Release.Sha1}}</span>
+				{{if $item.Latest}}<span class="ui basic small label">{{ctx.Locale.Tr "repo.paper.latest_revision"}}</span>{{end}}
+				<span class="muted tw-ml-auto">{{DateUtils.AbsoluteShort $item.Release.PublishedUnix}}</span>
+			</a>
+		{{else}}
+			<div class="item disabled">{{ctx.Locale.Tr "repo.paper.no_revisions"}}</div>
+		{{end}}
+		{{if .HasMore}}<a class="item muted" href="{{.RepoLink}}/revisions">{{ctx.Locale.Tr "repo.paper.all_revisions"}}</a>{{end}}
+		<div class="divider"></div>
+		<a class="{{if .Draft}}active selected {{end}}item" href="{{.RepoLink}}?draft=true">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
+	</div>
+</div>

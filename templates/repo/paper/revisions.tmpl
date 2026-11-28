@@ -2,41 +2,55 @@
 <main class="page-content repository" aria-label="{{.Title}}">
 	{{template "repo/header" .}}
 	<div class="ui container paper-reading-column">
-		<div class="flex-left-right tw-flex-wrap">
-			<h1>{{ctx.Locale.Tr "repo.paper.revisions"}}</h1>
+		<div class="flex-left-right tw-flex-wrap tw-mb-4">
+			<h1 class="tw-m-0">{{ctx.Locale.Tr "repo.paper.revisions"}}</h1>
 			<div class="flex-text-block">
-				<a href="{{.RepoLink}}?draft=true">{{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
+				<a class="ui basic button" href="{{.RepoLink}}?draft=true">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
 				{{if .PaperPublishCommit}}
-					<details>
-						<summary class="ui primary button">{{ctx.Locale.Tr "repo.paper.publish_revision"}}</summary>
-						<form class="ui form form-fetch-action tw-mt-3" method="post" action="{{.RepoLink}}/revisions">
-							<input type="hidden" name="commit" value="{{.PaperPublishCommit}}">
-							<div class="required field">
-								<label for="revision-title">{{ctx.Locale.Tr "repo.paper.revision_summary"}}</label>
-								<input id="revision-title" name="title" maxlength="255" required>
-							</div>
-							<button class="ui primary button" type="submit">{{ctx.Locale.Tr "repo.paper.publish_revision"}}</button>
-						</form>
-					</details>
+					<button type="button" class="ui primary button show-modal" data-modal="#paper-publish-modal">{{ctx.Locale.Tr "repo.paper.publish_revision"}}</button>
 				{{end}}
 			</div>
 		</div>
-		<div class="flex-list">
-			{{range $item := .PaperRevisions}}
-				{{$release := $item.Release}}
-				<div class="flex-item">
-					{{svg "octicon-history" 20}}
-					<div class="flex-item-main">
-						<div class="flex-item-title"><a href="{{$.RepoLink}}?revision={{$release.ID}}">{{$item.Version}} · {{ctx.Locale.Tr (Iif (eq $release.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.FullTime $release.PublishedUnix}}</a></div>
-						{{if ne $release.Title $release.TagName}}<div>{{$release.Title}}</div>{{end}}
-						{{if $release.Note}}<div class="muted tw-line-clamp-2">{{$release.Note}}</div>{{end}}
+		{{if .PaperRevisions}}
+			<div class="paper-timeline">
+				{{range $item := .PaperRevisions}}
+					{{$release := $item.Release}}
+					<div class="paper-timeline-item">
+						<div class="paper-timeline-avatar">{{ctx.AvatarUtils.Avatar $release.Publisher 32}}</div>
+						<div class="paper-timeline-box">
+							<div class="paper-timeline-header">
+								<a href="{{$.RepoLink}}?revision={{$release.ID}}"><strong>{{$item.Version}}</strong></a>
+								{{if $item.Latest}}<span class="ui basic small label">{{ctx.Locale.Tr "repo.paper.latest_revision"}}</span>{{end}}
+								<span class="muted">{{ctx.Locale.Tr (Iif (eq $release.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort $release.PublishedUnix}}</span>
+								<a class="tw-ml-auto tw-font-mono muted" href="{{$.RepoLink}}/commit/{{$release.Sha1}}">{{ShortSha $release.Sha1}}</a>
+							</div>
+							{{if or (ne $release.Title $release.TagName) $release.Note}}
+								<div class="paper-timeline-body">
+									{{if ne $release.Title $release.TagName}}<div>{{$release.Title}}</div>{{end}}
+									{{if $release.Note}}<div class="muted tw-line-clamp-2">{{$release.Note}}</div>{{end}}
+								</div>
+							{{end}}
+						</div>
 					</div>
-				</div>
-			{{else}}
-				<p>{{ctx.Locale.Tr "repo.paper.no_revisions"}}</p>
-			{{end}}
-		</div>
+				{{end}}
+			</div>
+		{{else}}
+			<p class="muted">{{ctx.Locale.Tr "repo.paper.no_revisions"}}</p>
+		{{end}}
 		{{template "base/paginate" .}}
 	</div>
+	{{if .PaperPublishCommit}}
+		<dialog id="paper-publish-modal" class="modal-dialog">
+			<div class="header">{{ctx.Locale.Tr "repo.paper.publish_revision"}}</div>
+			<form class="content ui form form-fetch-action" method="post" action="{{.RepoLink}}/revisions">
+				<input type="hidden" name="commit" value="{{.PaperPublishCommit}}">
+				<div class="required field">
+					<label for="revision-title">{{ctx.Locale.Tr "repo.paper.revision_summary"}}</label>
+					<input id="revision-title" name="title" maxlength="255" required autofocus>
+				</div>
+				{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm" "ModalButtonOkText" (ctx.Locale.Tr "repo.paper.publish_revision"))}}
+			</form>
+		</dialog>
+	{{end}}
 </main>
 {{template "base/footer" .}}

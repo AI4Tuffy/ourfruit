@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
@@ -16,8 +17,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
+	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
@@ -64,7 +67,7 @@ func selectedPaper(ctx *context.Context) *paper.Snapshot {
 			ctx.ServerErrorAuto(err)
 			return nil
 		}
-		ctx.Data["PaperVersion"], err = paper.RevisionVersion(ctx, repo.Repository.ID, snapshot.Revision)
+		ctx.Data["PaperVersion"], err = paper.RevisionVersion(ctx, snapshot.Revision)
 		if err != nil {
 			ctx.ServerErrorAuto(err)
 			return nil
@@ -105,7 +108,7 @@ func PaperPDF(ctx *context.Context) {
 		HandleGitError(ctx, err)
 		return
 	}
-	src, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
+	src, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit)
 	if errors.Is(err, util.ErrNotExist) {
 		ctx.NotFound()
 		return
@@ -148,11 +151,15 @@ func renderPaper(ctx *context.Context) {
 		return
 	}
 	commit := snapshot.Commit
+	preparePaperVersionMenu(ctx)
+	if ctx.Written() {
+		return
+	}
 	prepareCitationFile(ctx, commit)
 	if ctx.Written() {
 		return
 	}
-	pdfSrc, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
+	pdfSrc, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.ServerErrorAuto(err)
 		return
@@ -200,13 +207,78 @@ func renderPaper(ctx *context.Context) {
 			ctx.ServerErrorAuto(err)
 			return
 		}
+		ctx.Data["PaperTOC"] = newPaperTOC(rctx.TocHeadingItems)
 	}
 	ctx.HTML(http.StatusOK, "repo/paper/read")
+}
+
+type paperTOCItem struct {
+	Fragment string
+	Text     string
+	Depth    int
+}
+
+// newPaperTOC is rendered server-side so the contents sidebar does not shift the page in after load
+func newPaperTOC(headings []*markup.TocHeadingItem) []paperTOCItem {
+	if len(headings) == 0 {
+		return nil
+	}
+	minLevel := headings[0].HeadingLevel
+	for _, h := range headings {
+		minLevel = min(minLevel, h.HeadingLevel)
+	}
+	items := make([]paperTOCItem, len(headings))
+	for i, h := range headings {
+		items[i] = paperTOCItem{
+			Fragment: strings.TrimPrefix(h.AnchorID, "user-content-"),
+			Text:     h.InnerText,
+			Depth:    min(3, h.HeadingLevel-minLevel),
+		}
+	}
+	return items
 }
 
 type paperRevisionItem struct {
 	Release *repo_model.Release
 	Version string
+	Latest  bool
+}
+
+func newPaperRevisionItems(ctx *context.Context, releases []*repo_model.Release, total int64) ([]paperRevisionItem, error) {
+	ids := make([]int64, len(releases))
+	for i, release := range releases {
+		ids[i] = release.ID
+	}
+	versions, err := paper.RevisionVersions(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]paperRevisionItem, len(releases))
+	for i, release := range releases {
+		items[i] = paperRevisionItem{Release: release, Version: versions[release.ID], Latest: versions[release.ID] == paper.FormatVersion(int(total))}
+	}
+	return items, nil
+}
+
+const paperVersionMenuSize = 10
+
+// preparePaperVersionMenu loads the newest revisions for the version selector on the reading page
+func preparePaperVersionMenu(ctx *context.Context) {
+	if !ctx.Repo.Permission.CanRead(unit.TypeReleases) {
+		return
+	}
+	opts := paper.Revisions(ctx.Repo.Repository.ID)
+	opts.Page, opts.PageSize = 1, paperVersionMenuSize
+	releases, total, err := db.FindAndCount[repo_model.Release](ctx, &opts)
+	if err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
+	if ctx.Data["PaperVersionMenu"], err = newPaperRevisionItems(ctx, releases, total); err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
+	ctx.Data["PaperVersionMenuMore"] = total > int64(len(releases))
 }
 
 func PaperRevisions(ctx *context.Context) {
@@ -227,15 +299,21 @@ func PaperRevisions(ctx *context.Context) {
 	if ctx.Repo.Commit != nil && ctx.Repo.Permission.CanWrite(unit.TypeReleases) && !ctx.Repo.Repository.IsArchived {
 		ctx.Data["PaperPublishCommit"] = ctx.Repo.Commit.ID.String()
 	}
-	items := make([]paperRevisionItem, len(releases))
-	baseVersion := total - int64((opts.Page-1)*opts.PageSize)
-	for i, release := range releases {
-		items[i] = paperRevisionItem{
-			Release: release,
-			Version: "v" + strconv.FormatInt(baseVersion-int64(i), 10),
+	publishers := map[int64]*user_model.User{}
+	for _, release := range releases {
+		if release.Publisher = publishers[release.PublisherID]; release.Publisher == nil {
+			_, release.Publisher, err = user_model.GetPossibleUserByID(ctx, release.PublisherID) // deleted publishers become the ghost user
+			if err != nil {
+				ctx.ServerErrorAuto(err)
+				return
+			}
+			publishers[release.PublisherID] = release.Publisher
 		}
 	}
-	ctx.Data["PaperRevisions"] = items
+	if ctx.Data["PaperRevisions"], err = newPaperRevisionItems(ctx, releases, total); err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
 	ctx.Data["Page"] = context.NewPagerBuilder(ctx).TotalCount(total).PerPageLimit(opts.PageSize).CurPage(opts.Page).Build()
 	ctx.HTML(http.StatusOK, "repo/paper/revisions")
 }

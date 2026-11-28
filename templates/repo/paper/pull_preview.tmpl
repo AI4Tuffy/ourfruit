@@ -1,5 +1,5 @@
 {{template "base/head" .}}
-<div role="main" aria-label="{{.Title}}" class="page-content repository view issue pull">
+<main aria-label="{{.Title}}" class="page-content repository view issue pull">
 	{{template "repo/header" .}}
 	<div class="ui container">
 		{{template "repo/issue/view_title" .}}
@@ -20,18 +20,6 @@
 					{{if .Base}}<span>{{ctx.Locale.Tr "repo.paper.preview_base_commit"}} <code>{{.Base.ShortSHA}}</code></span>{{end}}
 				</div>
 			</div>
-
-			{{if .BuildRuns}}
-				<div class="ui info message flex-text-block tw-flex-wrap tw-gap-3">
-					<strong>{{ctx.Locale.Tr "repo.paper.build_status_label"}}</strong>
-					{{range .BuildRuns}}
-						<a href="{{.Link}}">#{{.Index}} · {{.WorkflowID}} ({{.Status}})</a>
-					{{end}}
-					{{if eq .PDFSource "artifact"}}
-						<span class="ui basic label">{{ctx.Locale.Tr "repo.paper.pdf_artifact_badge"}}</span>
-					{{end}}
-				</div>
-			{{end}}
 
 			{{if .Head.HasErrors}}
 				<div class="ui negative message">
@@ -65,82 +53,19 @@
 
 			{{if eq .ViewMode "compare"}}
 				<div class="paper-pull-compare">
-					<section class="ui segment paper-pull-pane">
-						<div class="muted tw-mb-2">{{.Base.Label}}{{if .Base.ShortSHA}} · <code>{{.Base.ShortSHA}}</code>{{end}}</div>
-						{{if .Base.Missing}}
-							<p class="ui info message">{{ctx.Locale.Tr "repo.paper.missing"}}</p>
-						{{else if .Base.TooLarge}}
-							{{template "shared/filetoolarge" dict "RawFileLink" .Base.RawLink}}
-						{{else}}
-							<header class="paper-heading">
-								{{with .Base.Metadata}}
-									{{if .Title}}<h1>{{.Title}}</h1>{{end}}
-									{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
-									{{if .Abstract}}
-										<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2>
-										<p>{{.Abstract}}</p>
-									{{end}}
-								{{end}}
-							</header>
-							<article class="markup markdown paper-manuscript tw-pt-4">{{.Base.BodyHTML}}</article>
-						{{end}}
-					</section>
-					<section class="ui segment paper-pull-pane">
-						<div class="muted tw-mb-2">{{.Head.Label}} · <code>{{.Head.ShortSHA}}</code></div>
-						{{if .Head.Missing}}
-							<p class="ui info message">{{ctx.Locale.Tr "repo.paper.missing"}}</p>
-						{{else if .Head.TooLarge}}
-							{{template "shared/filetoolarge" dict "RawFileLink" .Head.RawLink}}
-						{{else}}
-							<header class="paper-heading">
-								{{with .Head.Metadata}}
-									{{if .Title}}<h1>{{.Title}}</h1>{{end}}
-									{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
-									{{if .Abstract}}
-										<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2>
-										<p>{{.Abstract}}</p>
-									{{end}}
-								{{end}}
-							</header>
-							<article class="markup markdown paper-manuscript tw-pt-4">{{.Head.BodyHTML}}</article>
-						{{end}}
-					</section>
+					{{template "repo/paper/pull_preview_pane" dict "Doc" .Base "AnchorScope" "base"}}
+					{{template "repo/paper/pull_preview_pane" dict "Doc" .Head "AnchorScope" "head"}}
 				</div>
 			{{else if and (eq .ViewMode "pdf") .HasPDF}}
 				<section class="ui segment paper-pull-pane">
-					<div class="file-view-container paper-pdf-viewer" data-global-init="initRepoFileView" data-raw-file-link="{{.PDFURL}}" data-mime-type="application/pdf">
-						<div class="file-view-render-container">
-							<div class="file-view-raw-prompt tw-p-4">
-								<a class="ui small basic button" href="{{.PDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_pdf"}}</a>
-							</div>
-						</div>
-					</div>
+					{{template "shared/paper/pdf_viewer" dict "PDFURL" .PDFURL}}
 				</section>
 			{{else}}
 				{{$doc := .Head}}
 				{{if eq .ViewMode "base"}}{{$doc = .Base}}{{end}}
-				<section class="ui segment paper-pull-pane">
-					<div class="muted tw-mb-2">{{$doc.Label}}{{if $doc.ShortSHA}} · <code>{{$doc.ShortSHA}}</code>{{end}}</div>
-					{{if $doc.Missing}}
-						<p class="ui info message">{{ctx.Locale.Tr "repo.paper.missing"}}</p>
-					{{else if $doc.TooLarge}}
-						{{template "shared/filetoolarge" dict "RawFileLink" $doc.RawLink}}
-					{{else}}
-						<header class="paper-heading">
-							{{with $doc.Metadata}}
-								{{if .Title}}<h1>{{.Title}}</h1>{{end}}
-								{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
-								{{if .Abstract}}
-									<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2>
-									<p>{{.Abstract}}</p>
-								{{end}}
-							{{end}}
-						</header>
-						<article class="markup markdown paper-manuscript tw-pt-4">{{$doc.BodyHTML}}</article>
-					{{end}}
-				</section>
+				{{template "repo/paper/pull_preview_pane" dict "Doc" $doc}}
 			{{end}}
 		{{end}}
 	</div>
-</div>
+</main>
 {{template "base/footer" .}}

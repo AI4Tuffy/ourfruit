@@ -1,0 +1,10 @@
+{{/* Template Attributes:
+* PDFURL: URL for viewing and downloading the rendered paper PDF
+*/}}
+<div class="file-view-container paper-pdf-viewer" data-global-init="initRepoFileView" data-raw-file-link="{{.PDFURL}}" data-mime-type="application/pdf">
+	<div class="file-view-render-container">
+		<div class="file-view-raw-prompt tw-p-4">
+			<a class="ui small basic button" href="{{.PDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_pdf"}}</a>
+		</div>
+	</div>
+</div>

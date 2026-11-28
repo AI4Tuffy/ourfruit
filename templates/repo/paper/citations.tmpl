@@ -1,0 +1,40 @@
+{{template "base/head" .}}
+<main class="page-content repository" aria-label="{{.Title}}">
+	{{template "repo/header" .}}
+	<div class="ui container paper-reading-column">
+		<div class="flex-left-right tw-flex-wrap tw-mb-4">
+			<h1 class="tw-m-0">{{ctx.Locale.Tr "repo.paper.citations"}}</h1>
+			{{if .PaperVersion}}
+				<a class="ui primary button" href="{{AppSubUrl}}/repo/create?{{QueryBuild "cite" .Repository.FullName "version" .PaperVersion "relation" "extends"}}">{{svg "octicon-repo-push"}} {{ctx.Locale.Tr "repo.paper.build_on_paper"}}</a>
+			{{end}}
+		</div>
+		<div class="ui secondary pointing menu">
+			<a class="{{if not .ShowReferences}}active {{end}}item" href="{{.RepoLink}}/citations">
+				{{ctx.Locale.Tr "repo.paper.cited_by"}}{{if .CitedByCount}}<span class="ui small label">{{.CitedByCount}}</span>{{end}}
+			</a>
+			<a class="{{if .ShowReferences}}active {{end}}item" href="{{.RepoLink}}/citations?tab=references">
+				{{ctx.Locale.Tr "repo.paper.references"}}{{if .ReferencesCount}}<span class="ui small label">{{.ReferencesCount}}</span>{{end}}
+			</a>
+		</div>
+		{{range $group := .CitationGroups}}
+			<h2 class="tw-text-lg tw-mt-6">{{ctx.Locale.Tr (printf "repo.paper.relation.%s" $group.Relation)}}</h2>
+			<div class="flex-list">
+				{{range $item := $group.Items}}
+					<div class="flex-item">
+						<div class="flex-item-main">
+							<a class="flex-item-title" href="{{$item.Repo.Link}}?revision={{$item.RevisionID}}">{{$item.Title}}</a>
+							<div class="flex-item-body">
+								{{if $item.Authors}}{{StringUtils.Join $item.Authors " · "}} · {{end}}<a class="muted" href="{{$item.Repo.Link}}">{{$item.Repo.FullName}}</a> · {{$item.Version}}
+							</div>
+						</div>
+						<div class="flex-item-trailing muted">{{ctx.Locale.Tr (Iif $.ShowReferences "repo.paper.cited_in_version" "repo.paper.cites_version") $item.OwnVersion}}</div>
+					</div>
+				{{end}}
+			</div>
+		{{else}}
+			<p class="muted tw-mt-4">{{ctx.Locale.Tr (Iif .ShowReferences "repo.paper.no_references" "repo.paper.no_cited_by")}}</p>
+		{{end}}
+		<p class="muted tw-text-sm tw-mt-6">{{ctx.Locale.Tr "repo.paper.citations_scope"}}</p>
+	</div>
+</main>
+{{template "base/footer" .}}

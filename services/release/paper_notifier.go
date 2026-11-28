@@ -73,18 +73,6 @@ func (n *paperNotifier) PushCommits(ctx context.Context, _ *user_model.User, rep
 	syncRepoPaperMetadata(ctx, repo)
 }
 
-func (n *paperNotifier) NewRelease(ctx context.Context, _ *user_model.User, rel *repo_model.Release) {
-	syncReleasePaperMetadata(ctx, rel)
-}
-
-func (n *paperNotifier) UpdateRelease(ctx context.Context, _ *user_model.User, rel, _ *repo_model.Release) {
-	syncReleasePaperMetadata(ctx, rel)
-}
-
-func (n *paperNotifier) DeleteRelease(ctx context.Context, _ *user_model.User, rel *repo_model.Release) {
-	syncReleasePaperMetadata(ctx, rel)
-}
-
 func syncRepoPaperMetadata(ctx context.Context, repo *repo_model.Repository) {
 	if repo == nil {
 		return
@@ -92,19 +80,6 @@ func syncRepoPaperMetadata(ctx context.Context, repo *repo_model.Repository) {
 	if err := paper.SyncPaperMetadata(ctx, repo, nil); err != nil {
 		log.Error("syncRepoPaperMetadata[%s]: %v", repo.FullName(), err)
 	}
-}
-
-func syncReleasePaperMetadata(ctx context.Context, rel *repo_model.Release) {
-	if rel == nil {
-		return
-	}
-	if rel.Repo == nil {
-		if err := rel.LoadAttributes(ctx); err != nil {
-			log.Error("syncReleasePaperMetadata LoadAttributes[%d]: %v", rel.ID, err)
-			return
-		}
-	}
-	syncRepoPaperMetadata(ctx, rel.Repo)
 }
 
 func autoPublishMergedPull(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest) {

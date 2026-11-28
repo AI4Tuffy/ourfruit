@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strconv"
 
-	actions_model "github.com/AI4Tuffy/ourfruit/models/actions"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
@@ -74,7 +73,7 @@ func GetPaper(ctx *context.APIContext) {
 	}
 	if s.Revision != nil {
 		result.RevisionID = s.Revision.ID
-		result.Version, err = paper.RevisionVersion(ctx, repo.ID, s.Revision)
+		result.Version, err = paper.RevisionVersion(ctx, s.Revision)
 		if err != nil {
 			ctx.APIErrorAuto(err)
 			return
@@ -102,7 +101,7 @@ func GetPaper(ctx *context.APIContext) {
 		})
 	}
 	if s.Commit != nil {
-		pdfSrc, err := paper.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, s.Commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
+		pdfSrc, err := paper.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, s.Commit)
 		if err != nil && !errors.Is(err, util.ErrNotExist) {
 			ctx.APIErrorAuto(err)
 			return
@@ -153,12 +152,20 @@ func ListPaperRevisions(ctx *context.APIContext) {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	items := make([]api.PaperRevision, 0, len(releases))
-	baseVersion := total - int64((opts.Page-1)*opts.PageSize)
+	ids := make([]int64, len(releases))
 	for i, rel := range releases {
+		ids[i] = rel.ID
+	}
+	versions, err := paper.RevisionVersions(ctx, ids)
+	if err != nil {
+		ctx.APIErrorAuto(err)
+		return
+	}
+	items := make([]api.PaperRevision, 0, len(releases))
+	for _, rel := range releases {
 		items = append(items, api.PaperRevision{
 			ID:          rel.ID,
-			Version:     "v" + strconv.FormatInt(baseVersion-int64(i), 10),
+			Version:     versions[rel.ID],
 			Title:       rel.Title,
 			Commit:      rel.Sha1,
 			URL:         ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(rel.ID, 10),
@@ -203,7 +210,7 @@ func GetPaperCitation(ctx *context.APIContext) {
 	var version string
 	pageURL := ctx.Repo.Repository.HTMLURL(ctx) + "?paper_commit=" + s.Commit.ID.String()
 	if s.Revision != nil {
-		version, err = paper.RevisionVersion(ctx, ctx.Repo.Repository.ID, s.Revision)
+		version, err = paper.RevisionVersion(ctx, s.Revision)
 		if err != nil {
 			ctx.APIErrorAuto(err)
 			return
@@ -232,7 +239,7 @@ func GetPaperCitation(ctx *context.APIContext) {
 func GetPaperPDF(ctx *context.APIContext) {
 	// swagger:operation GET /repos/{owner}/{repo}/paper/pdf repository repoGetPaperPDF
 	// ---
-	// summary: Stream paper.pdf from Git or a matching Actions artifact for the selected paper revision
+	// summary: Stream paper.pdf from Git or an archived revision for the selected paper revision
 	// produces:
 	// - application/pdf
 	// parameters:
@@ -262,7 +269,7 @@ func GetPaperPDF(ctx *context.APIContext) {
 		ctx.APIErrorNotFound()
 		return
 	}
-	src, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, s.Commit, ctx.Repo.Permission.CanRead(unit.TypeActions))
+	src, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, s.Commit)
 	if errors.Is(err, util.ErrNotExist) {
 		ctx.APIErrorNotFound()
 		return
@@ -297,7 +304,7 @@ func GetPaperPDF(ctx *context.APIContext) {
 func GetPaperBuildStatus(ctx *context.APIContext) {
 	// swagger:operation GET /repos/{owner}/{repo}/paper/builds repository repoGetPaperBuildStatus
 	// ---
-	// summary: Query manuscript validation, Actions build runs, and PDF readiness for a commit or pull request
+	// summary: Query manuscript validation and PDF readiness for a commit or pull request
 	// produces:
 	// - application/json
 	// parameters:
@@ -370,7 +377,6 @@ func GetPaperBuildStatus(ctx *context.APIContext) {
 	out := api.PaperBuildStatus{
 		Commit:    commitSHA,
 		PullIndex: pullIndex,
-		Runs:      []api.PaperBuildRun{},
 	}
 	if pullIndex > 0 {
 		out.PreviewURL = fmt.Sprintf("%s/pulls/%d/preview", repo.HTMLURL(ctx), pullIndex)
@@ -383,8 +389,7 @@ func GetPaperBuildStatus(ctx *context.APIContext) {
 		}
 	}
 
-	canReadActions := ctx.Repo.Permission.CanRead(unit.TypeActions)
-	pdfSrc, err := paper.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, commit, canReadActions)
+	pdfSrc, err := paper.ResolvePaperPDF(ctx, repo, ctx.Repo.GitRepo, commit)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.APIErrorAuto(err)
 		return
@@ -395,43 +400,12 @@ func GetPaperBuildStatus(ctx *context.APIContext) {
 		out.PDFURL = repo.APIURL(ctx) + "/paper/pdf?paper_commit=" + commitSHA
 	}
 
-	hasPendingRun := false
-	hasFailedRun := false
-	if canReadActions && setting.Actions.Enabled && repo.UnitEnabled(ctx, unit.TypeActions) {
-		runs, err := db.Find[actions_model.ActionRun](ctx, actions_model.FindRunOptions{
-			ListOptions: db.ListOptions{Page: 1, PageSize: 10},
-			RepoID:      repo.ID,
-			CommitSHA:   commitSHA,
-		})
-		if err != nil {
-			ctx.APIErrorAuto(err)
-			return
-		}
-		for _, run := range runs {
-			run.Repo = repo
-			out.Runs = append(out.Runs, api.PaperBuildRun{
-				ID:         run.ID,
-				Index:      run.Index,
-				WorkflowID: run.WorkflowID,
-				Title:      run.Title,
-				Status:     run.Status.String(),
-				HTMLURL:    run.HTMLURL(ctx),
-			})
-			switch run.Status {
-			case actions_model.StatusFailure, actions_model.StatusCancelled:
-				hasFailedRun = true
-			case actions_model.StatusWaiting, actions_model.StatusRunning, actions_model.StatusBlocked, actions_model.StatusPending, actions_model.StatusCancelling:
-				hasPendingRun = true
-			}
-		}
-	}
-
 	switch {
-	case out.ManuscriptState == "failure" || out.ManuscriptState == "error" || hasFailedRun:
+	case out.ManuscriptState == "failure" || out.ManuscriptState == "error":
 		out.OverallState = "failure"
-	case hasPendingRun || out.ManuscriptState == "pending" || out.ManuscriptState == "running":
+	case out.ManuscriptState == "pending" || out.ManuscriptState == "running":
 		out.OverallState = "pending"
-	case out.ManuscriptState == "success" || out.PDFReady || len(out.Runs) > 0:
+	case out.ManuscriptState == "success" || out.PDFReady:
 		out.OverallState = "success"
 	default:
 		out.OverallState = "pending"
@@ -466,7 +440,7 @@ func PublishPaperRevision(ctx *context.APIContext) {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	version, err := paper.RevisionVersion(ctx, ctx.Repo.Repository.ID, rel)
+	version, err := paper.RevisionVersion(ctx, rel)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
@@ -561,7 +535,7 @@ func GetPullPaperPreview(ctx *context.APIContext) {
 		}
 		preview.RenderedHTML = string(htmlBody)
 	}
-	if pdfSrc, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, headCommit, ctx.Repo.Permission.CanRead(unit.TypeActions)); err == nil && pdfSrc != nil {
+	if pdfSrc, err := paper.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, headCommit); err == nil && pdfSrc != nil {
 		preview.PDFURL = ctx.Repo.Repository.APIURL(ctx) + "/paper/pdf?paper_commit=" + headCommitID
 	}
 	ctx.JSON(http.StatusOK, preview)

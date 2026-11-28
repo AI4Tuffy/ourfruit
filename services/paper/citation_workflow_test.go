@@ -53,16 +53,3 @@ func TestResolveCitationFromCFFAndBib(t *testing.T) {
 		assert.Contains(t, cite.BibTeX, "@article{atlas2026")
 	})
 }
-
-func TestRenderPDFWorkflow(t *testing.T) {
-	for _, engine := range []string{"", "typst", "pandoc", "weasyprint"} {
-		yml, err := RenderPDFWorkflow(engine, "main")
-		require.NoError(t, err)
-		assert.Contains(t, yml, "branches: [main]")
-		assert.Contains(t, yml, "name: "+PDFArtifactName)
-		assert.Contains(t, yml, "path: paper.pdf")
-	}
-
-	_, err := RenderPDFWorkflow("unknown", "main")
-	assert.Error(t, err)
-}

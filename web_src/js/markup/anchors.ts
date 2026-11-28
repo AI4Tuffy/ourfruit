@@ -20,7 +20,7 @@ const removePrefix = (str: string): string => str.replace(/^user-content-/, '');
 const hasPrefix = (str: string): boolean => str.startsWith('user-content-');
 
 // scroll to anchor while respecting the `user-content` prefix that exists on the target
-function scrollToAnchor(encodedId?: string): void {
+export function scrollToAnchor(encodedId?: string): void {
   // FIXME: need to rewrite this function with new a better markup anchor generation logic, too many tricks here
   let elemId: string | undefined;
   try {
@@ -45,6 +45,19 @@ export function initMarkupAnchors(): void {
   if (!markupEls.length) return;
 
   for (const markupEl of markupEls) {
+    const scope = markupEl.getAttribute('data-anchor-scope');
+    if (scope) {
+      for (const el of markupEl.querySelectorAll<HTMLElement>('[id]')) {
+        if (!el.id) continue;
+        el.id = addPrefix(`${scope}-${removePrefix(el.id)}`);
+      }
+      for (const a of markupEl.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+        const href = a.getAttribute('href');
+        if (!href || href === '#') continue;
+        a.setAttribute('href', `#${scope}-${removePrefix(href.substring(1))}`);
+      }
+    }
+
     // create link icons for markup headings, the resulting link href will remove `user-content-`
     for (const heading of markupEl.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
       const a = document.createElement('a');
@@ -66,7 +79,7 @@ export function initMarkupAnchors(): void {
     for (const a of markupEl.querySelectorAll<HTMLAnchorElement>('a[name]')) {
       const name = a.getAttribute('name');
       if (!name) continue;
-      a.setAttribute('name', addPrefix(name));
+      a.setAttribute('name', addPrefix(scope ? `${scope}-${removePrefix(name)}` : name));
     }
 
     for (const a of markupEl.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {

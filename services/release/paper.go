@@ -9,14 +9,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/services/paper"
-
-	"xorm.io/builder"
 )
 
 // PublishPaper publishes the reviewed default-branch commit or returns its existing revision.
@@ -25,13 +22,25 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 	if title == "" || utf8.RuneCountInString(title) > 255 || !git.IsStringValidObjectID(git.ObjectFormatFromName(repo.ObjectFormatName), expected) {
 		return nil, util.ErrInvalidArgument
 	}
+	tag := paper.RevisionTagPrefix + expected
+	// A revision release whose registration was interrupted gets registered on retry instead of failing on its existing tag.
 	findPublished := func() (*repo_model.Release, bool, error) {
-		var rel repo_model.Release
-		found, err := db.GetEngine(ctx).Where(paper.Revisions(repo.ID).ToConds().And(builder.Eq{"sha1": expected})).Asc("published_unix", "id").Get(&rel)
-		if err != nil || !found {
+		rel, err := repo_model.GetRelease(ctx, repo.ID, tag)
+		if repo_model.IsErrReleaseNotExist(err) || err == nil && !paper.IsPaperRevision(rel) {
+			return nil, false, nil
+		}
+		if err != nil {
 			return nil, false, err
 		}
-		return &rel, true, nil
+		if rel.Sha1 != expected {
+			return nil, false, util.ErrAlreadyExist
+		}
+		_, err = repo_model.GetPaperRevisionByReleaseID(ctx, rel.ID)
+		if !errors.Is(err, util.ErrNotExist) {
+			return rel, err == nil, err
+		}
+		rel.Repo = repo
+		return rel, true, registerPaperRevision(ctx, gitRepo, rel)
 	}
 	if published, found, err := findPublished(); err != nil || found {
 		return published, err
@@ -53,7 +62,6 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 	if err != nil {
 		return nil, err
 	}
-	tag := paper.RevisionTagPrefix + expected
 	if git.IsTagExist(ctx, repo, tag) {
 		target, err := gitRepo.GetTagCommit(ctx, tag)
 		if err != nil {
@@ -70,5 +78,15 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 		}
 		return nil, err
 	}
-	return rel, nil
+	return rel, registerPaperRevision(ctx, gitRepo, rel)
+}
+
+func registerPaperRevision(ctx context.Context, gitRepo *git.Repository, rel *repo_model.Release) error {
+	if _, err := repo_model.AddPaperRevision(ctx, rel); err != nil {
+		return err
+	}
+	if err := paper.IndexRevisionCitations(ctx, rel.Repo, gitRepo, rel); err != nil {
+		return err
+	}
+	return paper.SyncPaperMetadata(ctx, rel.Repo, gitRepo)
 }

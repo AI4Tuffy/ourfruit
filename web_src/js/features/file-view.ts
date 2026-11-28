@@ -26,9 +26,8 @@ async function renderRawFileToContainer(container: HTMLElement, rawFileLink: str
     const plugin = findInplaceRenderPlugin(basename(rawFileLink), mimeType);
     if (plugin) {
       container.classList.add('is-loading');
-      container.setAttribute('data-render-name', plugin.name); // not used yet
-      await plugin.render(container, rawFileLink);
-      rendered = true;
+      container.setAttribute('data-render-name', plugin.name);
+      rendered = (await plugin.render(container, rawFileLink)) !== false;
     }
   } catch (e) {
     errorMsg = errorMessage(e);
@@ -41,6 +40,7 @@ async function renderRawFileToContainer(container: HTMLElement, rawFileLink: str
     return;
   }
 
+  container.removeAttribute('data-render-name');
   // remove all children from the container, and only show the raw file link
   container.replaceChildren(elViewRawPrompt);
 
