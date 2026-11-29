@@ -257,7 +257,6 @@ export default defineConfig(commonViteOpts({
       input: {
         index: join(import.meta.dirname, 'web_src/js/index.ts'),
         'user-events.sharedworker': join(import.meta.dirname, 'web_src/js/user-events.sharedworker.ts'),
-        devtest: join(import.meta.dirname, 'web_src/css/devtest.css'),
         ...themes,
       },
       output: {
