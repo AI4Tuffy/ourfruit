@@ -16,12 +16,7 @@ import (
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/httpcache"
-	"github.com/AI4Tuffy/ourfruit/modules/httplib"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
-	"github.com/AI4Tuffy/ourfruit/modules/lfs"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
@@ -51,86 +46,6 @@ func GetRawFile(ctx *context.APIContext) {
 	if err := common.ServeBlob(ctx.Base, ctx.Repo.Repository, ctx.Repo.TreePath, blob, lastModified); err != nil {
 		ctx.APIErrorInternal(err)
 	}
-}
-
-// GetRawFileOrLFS get a file by repo's path, redirecting to LFS if necessary.
-func GetRawFileOrLFS(ctx *context.APIContext) {
-	if ctx.Repo.Repository.IsEmpty {
-		ctx.APIErrorNotFound()
-		return
-	}
-
-	blob, entry, lastModified := getBlobForEntry(ctx)
-	if ctx.Written() {
-		return
-	}
-
-	ctx.RespHeader().Set(giteaObjectTypeHeader, string(files_service.GetObjectTypeFromTreeEntry(entry)))
-
-	// LFS Pointer files are at most 1024 bytes - so any blob greater than 1024 bytes cannot be an LFS file
-	if blob.Size(ctx) > lfs.MetaFileMaxSize {
-		// First handle caching for the blob
-		if httpcache.HandleGenericETagPrivateCache(ctx.Req, ctx.Resp, `"`+blob.ID.String()+`"`, lastModified) {
-			return
-		}
-
-		// If not cached - serve!
-		if err := common.ServeBlob(ctx.Base, ctx.Repo.Repository, ctx.Repo.TreePath, blob, lastModified); err != nil {
-			ctx.APIErrorInternal(err)
-		}
-		return
-	}
-
-	// OK, now the blob is known to have at most 1024 (lfs pointer max size) bytes,
-	// we can simply read this in one go (This saves reading it twice)
-	lfsPointerBuf, err := blob.GetBlobBytes(ctx, lfs.MetaFileMaxSize)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	// Check if the blob represents a pointer
-	pointer, _ := lfs.ReadPointerFromBuffer(lfsPointerBuf)
-
-	// if it's not a pointer, just serve the data directly
-	if !pointer.IsValid() {
-		httplib.ServeUserContentByReader(ctx.Req, ctx.Resp, int64(len(lfsPointerBuf)), bytes.NewReader(lfsPointerBuf), httplib.ServeHeaderOptions{Filename: blob.Name()})
-		return
-	}
-
-	// Now check if there is a MetaObject for this pointer
-	meta, err := git_model.GetLFSMetaObjectByOid(ctx, ctx.Repo.Repository.ID, pointer.Oid)
-
-	// If there isn't one, just serve the data directly
-	if errors.Is(err, git_model.ErrLFSObjectNotExist) {
-		httplib.ServeUserContentByReader(ctx.Req, ctx.Resp, int64(len(lfsPointerBuf)), bytes.NewReader(lfsPointerBuf), httplib.ServeHeaderOptions{Filename: blob.Name()})
-		return
-	} else if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	// Handle caching for the LFS object OID
-	if httpcache.HandleGenericETagPrivateCache(ctx.Req, ctx.Resp, `"`+pointer.Oid+`"`, meta.UpdatedUnix.AsTimePtr()) {
-		return
-	}
-
-	if setting.LFS.Storage.ServeDirect() {
-		// If we have a signed url (S3, object storage), redirect to this directly.
-		u, err := storage.LFS.ServeDirectURL(pointer.RelativePath(), blob.Name(), ctx.Req.Method, nil)
-		if u != nil && err == nil {
-			ctx.Redirect(u.String())
-			return
-		}
-	}
-
-	lfsDataFile, err := lfs.ReadMetaObject(meta.Pointer)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	defer lfsDataFile.Close()
-	httplib.ServeUserContentByFile(ctx.Base.Req, ctx.Base.Resp, lfsDataFile, httplib.ServeHeaderOptions{Filename: blob.Name()})
 }
 
 func getBlobForEntry(ctx *context.APIContext) (blob *git.Blob, entry *git.TreeEntry, lastModified *time.Time) {
@@ -405,8 +320,6 @@ func GetContentsExt(ctx *context.APIContext) {
 		switch includeOpt {
 		case "file_content":
 			opts.IncludeSingleFileContent = true
-		case "lfs_metadata":
-			opts.IncludeLfsMetadata = true
 		case "commit_metadata":
 			opts.IncludeCommitMetadata = true
 		case "commit_message":

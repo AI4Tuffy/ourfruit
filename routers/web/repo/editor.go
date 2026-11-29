@@ -256,19 +256,6 @@ func editFileOpenExisting(ctx *context.Context) (prefetch []byte, dataRc io.Read
 		return nil, nil, nil
 	}
 
-	if fInfo.isLFSFile() {
-		lfsLock, err := git_model.GetTreePathLock(ctx, ctx.Repo.Repository.ID, ctx.Repo.TreePath)
-		if err != nil {
-			_ = dataRc.Close()
-			ctx.ServerErrorAuto(err)
-			return nil, nil, nil
-		} else if lfsLock != nil && lfsLock.OwnerID != ctx.Doer.ID {
-			_ = dataRc.Close()
-			ctx.NotFound()
-			return nil, nil, nil
-		}
-	}
-
 	return buf, dataRc, fInfo
 }
 
@@ -312,14 +299,12 @@ func EditFile(ctx *context.Context) {
 		}
 		defer dataRc.Close()
 
-		ctx.Data["FileSize"] = fInfo.blobOrLfsSize
+		ctx.Data["FileSize"] = fInfo.blobSize
 
 		// Only some file types are editable online as text.
-		if fInfo.isLFSFile() {
-			ctx.Data["NotEditableReason"] = ctx.Tr("repo.editor.cannot_edit_lfs_files")
-		} else if !fInfo.st.IsRepresentableAsText() {
+		if !fInfo.st.IsRepresentableAsText() {
 			ctx.Data["NotEditableReason"] = ctx.Tr("repo.editor.cannot_edit_non_text_files")
-		} else if fInfo.blobOrLfsSize >= setting.UI.MaxDisplayFileSize {
+		} else if fInfo.blobSize >= setting.UI.MaxDisplayFileSize {
 			ctx.Data["NotEditableReason"] = ctx.Tr("repo.editor.cannot_edit_too_large_file")
 		}
 
@@ -356,7 +341,7 @@ func EditFilePost(ctx *context.Context) {
 	if isNewFile {
 		operation = "create"
 	} else if parsed.form.Content.Has() {
-		// The form content only has data if the file is representable as text, is not too large and not in lfs.
+		// The form content only has data if the file is representable as text and not too large.
 		operation = "update"
 	} else if ctx.Repo.TreePath != parsed.form.TreePath {
 		// If it doesn't have data, the only possible operation is a "rename"

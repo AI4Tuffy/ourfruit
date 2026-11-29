@@ -15,9 +15,4 @@ type GitBlobResponse struct {
 	SHA string `json:"sha"`
 	// The size of the git blob in bytes
 	Size int64 `json:"size"`
-
-	// The LFS object ID if this blob is stored in LFS
-	LfsOid *string `json:"lfs_oid,omitempty"`
-	// The size of the LFS object if this blob is stored in LFS
-	LfsSize *int64 `json:"lfs_size,omitempty"`
 }

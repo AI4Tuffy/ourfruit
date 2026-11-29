@@ -7,13 +7,10 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"strings"
 
-	"github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
@@ -79,7 +76,6 @@ func commonCheckStorage(logger log.Logger, autofix bool, opts *commonStorageChec
 type checkStorageOptions struct {
 	All          bool
 	Attachments  bool
-	LFS          bool
 	Avatars      bool
 	RepoAvatars  bool
 	RepoArchives bool
@@ -102,27 +98,6 @@ func checkStorage(opts *checkStorageOptions) func(ctx context.Context, logger lo
 						return !exists, err
 					},
 					name: "attachment",
-				}); err != nil {
-				return err
-			}
-		}
-
-		if opts.LFS || opts.All {
-			if !setting.LFS.StartServer {
-				logger.Info("LFS isn't enabled (skipped)")
-				return nil
-			}
-			if err := commonCheckStorage(logger, autofix,
-				&commonStorageCheckOptions{
-					storer: storage.LFS,
-					isOrphaned: func(path string, obj storage.Object, stat fs.FileInfo) (bool, error) {
-						// HINT: LFS-INTERNAL-PATH-PATTERN
-						// The oid of an LFS stored object is the name but with all the path.Separators removed
-						oid := strings.ReplaceAll(strings.ReplaceAll(path, "\\", ""), "/", "")
-						exists, err := git.ExistsLFSObject(ctx, oid)
-						return !exists, err
-					},
-					name: "LFS file",
 				}); err != nil {
 				return err
 			}
@@ -194,16 +169,6 @@ func init() {
 		Name:                       "storage-attachments",
 		IsDefault:                  false,
 		Run:                        checkStorage(&checkStorageOptions{Attachments: true}),
-		AbortIfFailed:              false,
-		SkipDatabaseInitialization: false,
-		Priority:                   1,
-	})
-
-	Register(&Check{
-		Title:                      "Check if there are orphaned lfs files in storage",
-		Name:                       "storage-lfs",
-		IsDefault:                  false,
-		Run:                        checkStorage(&checkStorageOptions{LFS: true}),
 		AbortIfFailed:              false,
 		SkipDatabaseInitialization: false,
 		Priority:                   1,

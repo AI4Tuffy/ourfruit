@@ -176,9 +176,6 @@ var (
 	// Attachments represents attachments storage
 	Attachments ObjectStorage = uninitializedStorage
 
-	// LFS represents lfs storage
-	LFS ObjectStorage = uninitializedStorage
-
 	// Avatars represents user avatars storage
 	Avatars ObjectStorage = uninitializedStorage
 	// RepoAvatars represents repository avatars storage
@@ -194,7 +191,6 @@ func Init() error {
 		initAttachments,
 		initAvatars,
 		initRepoAvatars,
-		initLFS,
 		initRepoArchives,
 	} {
 		if err := f(); err != nil {
@@ -230,16 +226,6 @@ func initAttachments() (err error) {
 	}
 	log.Info("Initialising Attachment storage with type: %s", setting.Attachment.Storage.Type)
 	Attachments, err = NewStorage(setting.Attachment.Storage.Type, setting.Attachment.Storage)
-	return err
-}
-
-func initLFS() (err error) {
-	if !setting.LFS.StartServer {
-		LFS = discardStorage("LFS isn't enabled")
-		return nil
-	}
-	log.Info("Initialising LFS storage with type: %s", setting.LFS.Storage.Type)
-	LFS, err = NewStorage(setting.LFS.Storage.Type, setting.LFS.Storage)
 	return err
 }
 

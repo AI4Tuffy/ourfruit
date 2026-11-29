@@ -11,13 +11,7 @@
 	{{end}}
 	{{if ne .FileSize nil}}
 		<div class="file-info-entry">
-			<span class="file-info-size">{{FormatByteSize .FileSize}}</span>{{if .IsLFSFile}}<span class="ui label">LFS</span>{{end}}
-		</div>
-	{{end}}
-	{{if .LFSLock}}
-		<div class="file-info-entry" data-tooltip-content="{{.LFSLockHint}}">
-			{{svg "octicon-lock" 16 "tw-mr-1"}}
-			<a href="{{.LFSLockOwnerHomeLink}}">{{.LFSLockOwner}}</a>
+			<span class="file-info-size">{{FormatByteSize .FileSize}}</span>
 		</div>
 	{{end}}
 	{{if .LexerName}}

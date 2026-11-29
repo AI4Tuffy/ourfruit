@@ -6,7 +6,6 @@ package paper
 import (
 	"archive/zip"
 	"bytes"
-	gocontext "context"
 	"io"
 	"net/http"
 	"path"
@@ -14,7 +13,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
-	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	repo_router "github.com/AI4Tuffy/ourfruit/routers/web/repo"
@@ -26,21 +24,6 @@ var (
 	MaxMaterialArchiveFiles       = 500
 	MaxMaterialArchiveBytes int64 = 100 * 1024 * 1024
 )
-
-func materialByteSize(ctx gocontext.Context, blob *git.Blob) int64 {
-	size := blob.Size(ctx)
-	if !setting.LFS.StartServer || size <= 0 || size > lfs.MetaFileMaxSize {
-		return size
-	}
-	raw, err := blob.GetBlobBytes(ctx, lfs.MetaFileMaxSize)
-	if err != nil {
-		return size
-	}
-	if pointer, _ := lfs.ReadPointerFromBuffer(raw); pointer.IsValid() {
-		return pointer.Size
-	}
-	return size
-}
 
 func Materials(ctx *context.Context) {
 	ctx.Data["PageIsPaperMaterials"] = true
@@ -76,7 +59,7 @@ func MaterialFile(ctx *context.Context) {
 		ctx.NotFound()
 		return
 	}
-	if err := repo_router.ServeBlobOrLFS(ctx, entry.Blob(ctx.Repo.GitRepo), &ctx.Repo.Commit.Committer.When); err != nil {
+	if err := repo_router.ServeBlob(ctx, entry.Blob(ctx.Repo.GitRepo), &ctx.Repo.Commit.Committer.When); err != nil {
 		ctx.ServerErrorAuto(err)
 	}
 }
@@ -121,7 +104,7 @@ func DownloadPaperMaterials(ctx *context.Context) {
 	}
 	var totalBytes int64
 	for _, file := range files {
-		totalBytes += materialByteSize(ctx, file.Blob(ctx.Repo.GitRepo))
+		totalBytes += file.Blob(ctx.Repo.GitRepo).Size(ctx)
 		if totalBytes > MaxMaterialArchiveBytes {
 			ctx.HTTPError(http.StatusRequestEntityTooLarge, ctx.Locale.TrString("repo.paper.materials_archive_too_large"))
 			return

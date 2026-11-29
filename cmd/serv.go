@@ -7,7 +7,6 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -15,19 +14,15 @@ import (
 	"unicode"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
-	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
-	"github.com/AI4Tuffy/ourfruit/modules/json"
-	"github.com/AI4Tuffy/ourfruit/modules/lfstransfer"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/private"
 	"github.com/AI4Tuffy/ourfruit/modules/process"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/services/lfs"
 
 	"github.com/kballard/go-shellquote"
 	"github.com/urfave/cli/v3"
@@ -108,23 +103,16 @@ func handleCliResponseExtra(extra private.ResponseExtra) error {
 	return nil
 }
 
-// getAccessMode maps an SSH git/LFS verb to the access mode it requires, with
+// getAccessMode maps an SSH git verb to the access mode it requires, with
 // ok=false for an unrecognised verb. Callers MUST reject the request when ok is
 // false: AccessModeNone would otherwise pass the `userMode < mode` permission
 // check in routers/private/serv.go and grant access.
-func getAccessMode(verb, lfsVerb string) (mode perm.AccessMode, ok bool) {
+func getAccessMode(verb string) (mode perm.AccessMode, ok bool) {
 	switch verb {
 	case git.CmdVerbUploadPack, git.CmdVerbUploadArchive:
 		return perm.AccessModeRead, true
 	case git.CmdVerbReceivePack:
 		return perm.AccessModeWrite, true
-	case git.CmdVerbLfsAuthenticate, git.CmdVerbLfsTransfer:
-		switch lfsVerb {
-		case git.CmdSubVerbLfsUpload:
-			return perm.AccessModeWrite, true
-		case git.CmdSubVerbLfsDownload:
-			return perm.AccessModeRead, true
-		}
 	}
 	return perm.AccessModeNone, false
 }
@@ -206,63 +194,22 @@ func runServ(ctx context.Context, c *cli.Command) error {
 		return fail(ctx, "Invalid repo name", "Invalid repo name: %s", reqRepoName)
 	}
 
-	verb, lfsVerb := sshCmdArgs[0], ""
+	verb := sshCmdArgs[0]
+	if verb == "git-lfs-authenticate" || verb == "git-lfs-transfer" {
+		return fail(ctx, "Git LFS is not supported", "")
+	}
 	if !git.IsAllowedVerbForServe(verb) {
 		return fail(ctx, "Unknown git command", "Unknown git command %s", verb)
 	}
 
-	if git.IsAllowedVerbForServeLfs(verb) {
-		if !setting.LFS.StartServer {
-			return fail(ctx, "LFS Server is not enabled", "")
-		}
-		if verb == git.CmdVerbLfsTransfer && !setting.LFS.AllowPureSSH {
-			return fail(ctx, "LFS SSH transfer is not enabled", "")
-		}
-		if len(sshCmdArgs) > 2 {
-			lfsVerb = sshCmdArgs[2]
-		}
-	}
-
-	requestedMode, ok := getAccessMode(verb, lfsVerb)
+	requestedMode, ok := getAccessMode(verb)
 	if !ok {
-		return fail(ctx, "Unknown git command", "Unknown git command %s %s", verb, lfsVerb)
+		return fail(ctx, "Unknown git command", "Unknown git command %s", verb)
 	}
 
-	results, extra := private.ServCommand(ctx, keyID, reqOwnerName, reqRepoName, requestedMode, verb, lfsVerb)
+	results, extra := private.ServCommand(ctx, keyID, reqOwnerName, reqRepoName, requestedMode, verb)
 	if extra.HasError() {
 		return fail(ctx, extra.UserMsg, "ServCommand failed: %s", extra.Error)
-	}
-
-	// LFS SSH protocol
-	if verb == git.CmdVerbLfsTransfer {
-		token, err := lfs.GetLFSAuthTokenWithBearer(lfs.AuthTokenOptions{Op: lfsVerb, UserID: results.UserID, UserExtDoerData: results.UserExtDoerData, RepoID: results.RepoID})
-		if err != nil {
-			return err
-		}
-		return lfstransfer.Main(ctx, results.OwnerName, results.RepoName, lfsVerb, token)
-	}
-
-	// LFS token authentication
-	if verb == git.CmdVerbLfsAuthenticate {
-		lfsTokenHref := fmt.Sprintf("%s%s/%s.git/info/lfs", setting.AppURL, url.PathEscape(results.OwnerName), url.PathEscape(results.RepoName))
-
-		token, err := lfs.GetLFSAuthTokenWithBearer(lfs.AuthTokenOptions{Op: lfsVerb, UserID: results.UserID, UserExtDoerData: results.UserExtDoerData, RepoID: results.RepoID})
-		if err != nil {
-			return err
-		}
-
-		tokenAuthentication := &git_model.LFSTokenResponse{
-			Header: make(map[string]string),
-			Href:   lfsTokenHref,
-		}
-		tokenAuthentication.Header["Authorization"] = token
-
-		enc := json.NewEncoder(os.Stdout)
-		err = enc.Encode(tokenAuthentication)
-		if err != nil {
-			return fail(ctx, "Failed to encode LFS json response", "Failed to encode LFS json response: %v", err)
-		}
-		return nil
 	}
 
 	var command *process.Cmd

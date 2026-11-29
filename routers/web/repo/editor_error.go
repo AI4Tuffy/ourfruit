@@ -42,8 +42,6 @@ func editorHandleFileOperationError(ctx *context_service.Context, targetBranchNa
 		ctx.JSONError(htmlMsg)
 	} else if errAs, ok := errorAs[git.ErrNotExist](err); ok {
 		ctx.JSONError(ctx.Tr("repo.editor.file_modifying_no_longer_exists", errAs.RelPath))
-	} else if errAs, ok := errorAs[git_model.ErrLFSFileLocked](err); ok {
-		ctx.JSONError(ctx.Tr("repo.editor.upload_file_is_locked", errAs.Path, errAs.UserName))
 	} else if errAs, ok := errorAs[files_service.ErrFilenameInvalid](err); ok {
 		ctx.JSONError(ctx.Tr("repo.editor.filename_is_invalid", errAs.Path))
 	} else if errAs, ok := errorAs[files_service.ErrFilePathInvalid](err); ok {

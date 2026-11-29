@@ -4,32 +4,16 @@
 package git
 
 const (
-	CmdVerbUploadPack      = "git-upload-pack"
-	CmdVerbUploadArchive   = "git-upload-archive"
-	CmdVerbReceivePack     = "git-receive-pack"
-	CmdVerbLfsAuthenticate = "git-lfs-authenticate"
-	CmdVerbLfsTransfer     = "git-lfs-transfer"
-
-	CmdSubVerbLfsUpload   = "upload"
-	CmdSubVerbLfsDownload = "download"
+	CmdVerbUploadPack    = "git-upload-pack"
+	CmdVerbUploadArchive = "git-upload-archive"
+	CmdVerbReceivePack   = "git-receive-pack"
 )
 
 func IsAllowedVerbForServe(verb string) bool {
 	switch verb {
 	case CmdVerbUploadPack,
 		CmdVerbUploadArchive,
-		CmdVerbReceivePack,
-		CmdVerbLfsAuthenticate,
-		CmdVerbLfsTransfer:
-		return true
-	}
-	return false
-}
-
-func IsAllowedVerbForServeLfs(verb string) bool {
-	switch verb {
-	case CmdVerbLfsAuthenticate,
-		CmdVerbLfsTransfer:
+		CmdVerbReceivePack:
 		return true
 	}
 	return false

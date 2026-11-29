@@ -11,10 +11,8 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -25,13 +23,11 @@ import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
-	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
-	"github.com/kballard/go-shellquote"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -70,7 +66,6 @@ func testGitGeneral(t *testing.T, u *url.URL) {
 
 		t.Run("Partial Clone", doPartialGitClone(dstPath2, u))
 
-		// LFS pushes run after the branch tests, a clone with LFS installed runs its hooks on every later git command
 		t.Run("CreateProtectedBranch", doCreateProtectedBranch(&httpContext, dstPath))
 		t.Run("BranchProtectMerge", doBranchProtectPRMerge(&httpContext, dstPath))
 		t.Run("CreatePRAndSetManuallyMerged", doCreatePRAndSetManuallyMerged(httpContext, httpContext, dstPath, "master", "test-manually-merge"))
@@ -78,9 +73,8 @@ func testGitGeneral(t *testing.T, u *url.URL) {
 		t.Run("CheckoutMaster", doGitCheckoutBranch(dstPath, "master"))
 		t.Run("PullMaster", doGitPull(dstPath, "--ff-only", "origin", "master"))
 		pushedFilesStandard := standardCommitAndPushTest(t, dstPath, testFileSizeSmall, testFileSizeLarge)
-		pushedFilesLFS := lfsCommitAndPushTest(t, dstPath, testFileSizeSmall, testFileSizeLarge)
-		rawTest(t, &httpContext, pushedFilesStandard[0], pushedFilesStandard[1], pushedFilesLFS[0], pushedFilesLFS[1])
-		mediaTest(t, &httpContext, pushedFilesStandard[0], pushedFilesStandard[1], pushedFilesLFS[0], pushedFilesLFS[1])
+		rawTest(t, &httpContext, pushedFilesStandard[0], pushedFilesStandard[1])
+		mediaTest(t, &httpContext, pushedFilesStandard[0], pushedFilesStandard[1])
 
 		t.Run("PushCreate", doPushCreate(httpContext, u))
 	})
@@ -98,7 +92,6 @@ func testGitGeneral(t *testing.T, u *url.URL) {
 				keyID = key.ID
 			}))
 			assert.NotZero(t, keyID)
-			t.Run("LFSAccessTest", doSSHLFSAccessTest(sshContext, keyID))
 
 			// Setup remote link
 			// TODO: get url from api
@@ -115,43 +108,12 @@ func testGitGeneral(t *testing.T, u *url.URL) {
 			t.Run("CheckoutMaster", doGitCheckoutBranch(dstPath, "master"))
 			t.Run("PullMaster", doGitPull(dstPath, "--ff-only", "origin", "master"))
 			pushedFilesStandard := standardCommitAndPushTest(t, dstPath, testFileSizeSmall, testFileSizeLarge)
-			pushedFilesLFS := lfsCommitAndPushTest(t, dstPath, testFileSizeSmall, testFileSizeLarge)
-			rawTest(t, &sshContext, pushedFilesStandard[0], pushedFilesStandard[1], pushedFilesLFS[0], pushedFilesLFS[1])
-			mediaTest(t, &sshContext, pushedFilesStandard[0], pushedFilesStandard[1], pushedFilesLFS[0], pushedFilesLFS[1])
+			rawTest(t, &sshContext, pushedFilesStandard[0], pushedFilesStandard[1])
+			mediaTest(t, &sshContext, pushedFilesStandard[0], pushedFilesStandard[1])
 
 			t.Run("PushCreate", doPushCreate(sshContext, sshURL))
 		})
 	})
-}
-
-func doSSHLFSAccessTest(_ APITestContext, keyID int64) func(*testing.T) {
-	return func(t *testing.T) {
-		sshCommand := os.Getenv("GIT_SSH_COMMAND")       // it is set in withKeyFile
-		sshCmdParts, err := shellquote.Split(sshCommand) // and parse the ssh command to construct some mocked arguments
-		require.NoError(t, err)
-
-		t.Run("User2AccessOwned", func(t *testing.T) {
-			sshCmdUser2Self := append(slices.Clone(sshCmdParts),
-				"-p", strconv.Itoa(setting.SSH.ListenPort), "git@"+setting.SSH.ListenHost,
-				"git-lfs-authenticate", "user2/repo1.git", "upload", // accessible to own repo
-			)
-			cmd := exec.CommandContext(t.Context(), sshCmdUser2Self[0], sshCmdUser2Self[1:]...)
-			_, err := cmd.Output()
-			assert.NoError(t, err) // accessible, no error
-		})
-
-		t.Run("User2AccessOther", func(t *testing.T) {
-			sshCmdUser2Other := append(slices.Clone(sshCmdParts),
-				"-p", strconv.Itoa(setting.SSH.ListenPort), "git@"+setting.SSH.ListenHost,
-				"git-lfs-authenticate", "user5/repo4.git", "upload", // inaccessible to other's (user5/repo4)
-			)
-			cmd := exec.CommandContext(t.Context(), sshCmdUser2Other[0], sshCmdUser2Other[1:]...)
-			_, err := cmd.Output()
-			var errExit *exec.ExitError
-			require.ErrorAs(t, err, &errExit) // inaccessible, error
-			assert.Contains(t, string(errExit.Stderr), `has no "write" permission for user5/repo4`)
-		})
-	}
 }
 
 func ensureAnonymousClone(t *testing.T, u *url.URL) {
@@ -167,42 +129,6 @@ func standardCommitAndPushTest(t *testing.T, dstPath string, sizes ...int) (push
 	return pushedFiles
 }
 
-func lfsCommitAndPushTest(t *testing.T, dstPath string, sizes ...int) (pushedFiles []string) {
-	t.Run("CommitAndPushLFS", func(t *testing.T) {
-		defer tests.PrintCurrentTest(t)()
-		prefix := "lfs-data-file-"
-		var err error = gitcmd.NewCommand("lfs").AddArguments("install").WithDir(dstPath).RunWithStderr(t.Context())
-		assert.NoError(t, err)
-		_, _, err = gitcmd.NewCommand("lfs").AddArguments("track").AddDynamicArguments(prefix + "*").
-			WithDir(dstPath).RunStdString(t.Context())
-		assert.NoError(t, err)
-		err = gitAddChangesDeprecated(t.Context(), dstPath, false, ".gitattributes")
-		assert.NoError(t, err)
-
-		err = gitCommitChangesDeprecated(t.Context(), dstPath, gitCommitChangesOptions{
-			Committer: &git.Signature{
-				Email: "user2@example.com",
-				Name:  "User Two",
-				When:  time.Now(),
-			},
-			Author: &git.Signature{
-				Email: "user2@example.com",
-				Name:  "User Two",
-				When:  time.Now(),
-			},
-			Message: fmt.Sprintf("Testing commit @ %v", time.Now()),
-		})
-		assert.NoError(t, err)
-
-		pushedFiles = commitAndPushTest(t, dstPath, prefix, sizes...)
-		t.Run("Locks", func(t *testing.T) {
-			defer tests.PrintCurrentTest(t)()
-			lockTest(t, dstPath)
-		})
-	})
-	return pushedFiles
-}
-
 func commitAndPushTest(t *testing.T, dstPath, prefix string, sizes ...int) (pushedFiles []string) {
 	for _, size := range sizes {
 		t.Run("PushCommit Size-"+strconv.Itoa(size), func(t *testing.T) {
@@ -213,7 +139,7 @@ func commitAndPushTest(t *testing.T, dstPath, prefix string, sizes ...int) (push
 	return pushedFiles
 }
 
-func rawTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS string) {
+func rawTest(t *testing.T, ctx *APITestContext, little, big string) {
 	t.Run("Raw", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
 		username := ctx.Username
@@ -226,34 +152,15 @@ func rawTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS s
 		resp := session.MakeRequest(t, req, http.StatusOK)
 		assert.Equal(t, testFileSizeSmall, resp.Body.Len())
 
-		if setting.LFS.StartServer {
-			req = NewRequest(t, "GET", path.Join("/", username, reponame, "/raw/branch/master/", littleLFS))
-			resp := session.MakeRequest(t, req, http.StatusOK)
-			assert.NotEqual(t, testFileSizeSmall, resp.Body.Len())
-			assert.LessOrEqual(t, resp.Body.Len(), 1024)
-			if resp.Body.Len() != testFileSizeSmall && resp.Body.Len() <= 1024 {
-				assert.Contains(t, resp.Body.String(), lfs.MetaFileIdentifier)
-			}
-		}
-
 		if !testing.Short() {
 			req = NewRequest(t, "GET", path.Join("/", username, reponame, "/raw/branch/master/", big))
 			resp := session.MakeRequest(t, req, http.StatusOK)
 			assert.Equal(t, testFileSizeLarge, resp.Body.Len())
-
-			if setting.LFS.StartServer {
-				req = NewRequest(t, "GET", path.Join("/", username, reponame, "/raw/branch/master/", bigLFS))
-				resp := session.MakeRequest(t, req, http.StatusOK)
-				assert.NotEqual(t, testFileSizeLarge, resp.Body.Len())
-				if resp.Body.Len() != testFileSizeLarge && resp.Body.Len() <= 1024 {
-					assert.Contains(t, resp.Body.String(), lfs.MetaFileIdentifier)
-				}
-			}
 		}
 	})
 }
 
-func mediaTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS string) {
+func mediaTest(t *testing.T, ctx *APITestContext, little, big string) {
 	t.Run("Media", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
 
@@ -267,37 +174,12 @@ func mediaTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS
 		resp := session.MakeRequest(t, req, http.StatusOK)
 		assert.Equal(t, testFileSizeSmall, resp.Body.Len())
 
-		req = NewRequest(t, "GET", path.Join("/", username, reponame, "/media/branch/master/", littleLFS))
-		resp = session.MakeRequest(t, req, http.StatusOK)
-		assert.Equal(t, testFileSizeSmall, resp.Body.Len())
-
 		if !testing.Short() {
 			req = NewRequest(t, "GET", path.Join("/", username, reponame, "/media/branch/master/", big))
-			resp = session.MakeRequest(t, req, http.StatusOK)
+			resp := session.MakeRequest(t, req, http.StatusOK)
 			assert.Equal(t, testFileSizeLarge, resp.Body.Len())
-
-			if setting.LFS.StartServer {
-				req = NewRequest(t, "GET", path.Join("/", username, reponame, "/media/branch/master/", bigLFS))
-				resp = session.MakeRequest(t, req, http.StatusOK)
-				assert.Equal(t, testFileSizeLarge, resp.Body.Len())
-			}
 		}
 	})
-}
-
-func lockTest(t *testing.T, repoPath string) {
-	lockFileTest(t, "README.md", repoPath)
-}
-
-func lockFileTest(t *testing.T, filename, repoPath string) {
-	_, _, err := gitcmd.NewCommand("lfs").AddArguments("locks").WithDir(repoPath).RunStdString(t.Context())
-	assert.NoError(t, err)
-	_, _, err = gitcmd.NewCommand("lfs").AddArguments("lock").AddDynamicArguments(filename).WithDir(repoPath).RunStdString(t.Context())
-	assert.NoError(t, err)
-	_, _, err = gitcmd.NewCommand("lfs").AddArguments("locks").WithDir(repoPath).RunStdString(t.Context())
-	assert.NoError(t, err)
-	_, _, err = gitcmd.NewCommand("lfs").AddArguments("unlock").AddDynamicArguments(filename).WithDir(repoPath).RunStdString(t.Context())
-	assert.NoError(t, err)
 }
 
 func doCommitAndPush(t *testing.T, size int, repoPath, prefix string) string {

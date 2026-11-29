@@ -10,12 +10,9 @@ import (
 	"io"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/lfs"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 
@@ -52,19 +49,11 @@ func ResolvePaperPDF(ctx context.Context, repo *repo_model.Repository, gitRepo *
 	}
 	if err == nil && (entry.IsRegular() || entry.IsExecutable()) {
 		blob := entry.Blob(gitRepo)
-		size := blob.Size(ctx)
-		if setting.LFS.StartServer && size > 0 && size <= lfs.MetaFileMaxSize {
-			if raw, readErr := blob.GetBlobBytes(ctx, lfs.MetaFileMaxSize); readErr == nil {
-				if pointer, _ := lfs.ReadPointerFromBuffer(raw); pointer.IsValid() {
-					size = pointer.Size
-				}
-			}
-		}
 		return &PDFSource{
 			Kind:      PDFSourceGit,
 			CommitSHA: commit.ID.String(),
 			Filename:  ManuscriptPDFPath,
-			Size:      size,
+			Size:      blob.Size(ctx),
 		}, nil
 	}
 
@@ -119,25 +108,11 @@ func OpenPaperPDF(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 			return nil, 0, util.ErrNotExist
 		}
 		blob := entry.Blob(gitRepo)
-		size := blob.Size(ctx)
-		if setting.LFS.StartServer && size > 0 && size <= lfs.MetaFileMaxSize {
-			if raw, readErr := blob.GetBlobBytes(ctx, lfs.MetaFileMaxSize); readErr == nil {
-				if pointer, _ := lfs.ReadPointerFromBuffer(raw); pointer.IsValid() {
-					if _, lfsErr := git_model.GetLFSMetaObjectByOid(ctx, repo.ID, pointer.Oid); lfsErr == nil {
-						rc, openErr := lfs.ReadMetaObject(pointer)
-						if openErr != nil {
-							return nil, 0, fmt.Errorf("OpenPaperPDF: %w", openErr)
-						}
-						return rc, pointer.Size, nil
-					}
-				}
-			}
-		}
 		rc, err := blob.DataAsync(ctx)
 		if err != nil {
 			return nil, 0, fmt.Errorf("OpenPaperPDF: %w", err)
 		}
-		return rc, size, nil
+		return rc, blob.Size(ctx), nil
 
 	case PDFSourceArchive:
 		attach, err := repo_model.GetAttachmentByID(ctx, src.AttachmentID)

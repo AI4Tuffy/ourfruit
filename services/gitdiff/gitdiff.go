@@ -20,8 +20,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
-	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -33,7 +31,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	"github.com/AI4Tuffy/ourfruit/modules/highlight"
 	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
-	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -460,7 +457,6 @@ type DiffFile struct {
 	IsCreated    bool
 	IsDeleted    bool
 	IsBin        bool
-	IsLFSFile    bool
 	IsRenamed    bool
 	IsSubmodule  bool
 	// basic fields but for render purpose only
@@ -511,10 +507,6 @@ type DiffRenderDetail struct {
 }
 
 func (diffFile *DiffFile) prepareDiffRenderDetail(ctx context.Context, gitRepo *git.Repository, leftCommit, rightCommit *git.Commit) (ret DiffRenderDetail) {
-	if diffFile.IsLFSFile {
-		return ret
-	}
-
 	// pre-fetch the blob info & content
 	// * for "bin" type: need the pre-fetched buffer to detect content type (e.g.: help to render image diff)
 	// * for "text" type: need to read up to "highlight limit size" to do full-file-highlighting
@@ -1014,9 +1006,8 @@ func tryFixTruncatedString(s string) string {
 	return s
 }
 
-func parseHunks(ctx context.Context, curFile *DiffFile, maxLines, maxLineCharacters int, input *bufio.Reader) (nextLine []byte, err error) {
+func parseHunks(_ context.Context, curFile *DiffFile, maxLines, maxLineCharacters int, input *bufio.Reader) (nextLine []byte, err error) {
 	var curSection *DiffSection
-	curFileLFSPrefix := false
 
 	lastLeftIdx := -1
 	leftLine, rightLine := 1, 1
@@ -1164,24 +1155,6 @@ func parseHunks(ctx context.Context, curFile *DiffFile, maxLines, maxLineCharact
 		if curLine.IsTruncated {
 			curFile.HasTruncatedLines = true
 			curLine.Content = tryFixTruncatedString(curLine.Content)
-		}
-
-		// handle LFS
-		if line[1:] == lfs.MetaFileIdentifier {
-			curFileLFSPrefix = true
-		} else if curFileLFSPrefix && strings.HasPrefix(line[1:], lfs.MetaFileOidPrefix) {
-			oid := strings.TrimPrefix(line[1:], lfs.MetaFileOidPrefix)
-			if len(oid) == 64 {
-				m := &git_model.LFSMetaObject{Pointer: lfs.Pointer{Oid: oid}}
-				count, err := db.CountByBean(ctx, m)
-
-				if err == nil && count > 0 {
-					curFile.IsBin = true
-					curFile.IsLFSFile = true
-					curSection.Lines = nil
-					lastLeftIdx = -1
-				}
-			}
 		}
 	}
 }
@@ -1411,7 +1384,7 @@ func GetDiffForRender(ctx context.Context, repoLink string, gitRepo *git.Reposit
 		}
 
 		// only do highlight for text files which have no custom diff command
-		shouldFullFileHighlight := !diffFile.IsBin && !diffFile.IsLFSFile && attrDiff.Value() == ""
+		shouldFullFileHighlight := !diffFile.IsBin && attrDiff.Value() == ""
 		shouldFullFileHighlight = shouldFullFileHighlight && time.Since(startTime) < MaxFullFileHighlightTimeLimit
 		if shouldFullFileHighlight {
 			if renderDetail.leftContent != nil {

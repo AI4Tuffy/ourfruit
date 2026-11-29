@@ -34,7 +34,7 @@ func newGenerateSecretCommand() *cli.Command {
 		Usage: "Generate a secret token",
 		Commands: []*cli.Command{
 			newGenerateInternalTokenCommand(),
-			newGenerateLfsJWTSecretCommand(),
+			newGenerateJWTSecretCommand(),
 			newGenerateSecretKeyCommand(),
 		},
 	}
@@ -59,12 +59,11 @@ func newGenerateInternalTokenCommand() *cli.Command {
 	}
 }
 
-func newGenerateLfsJWTSecretCommand() *cli.Command {
+func newGenerateJWTSecretCommand() *cli.Command {
 	return &cli.Command{
-		Name:    "JWT_SECRET",
-		Aliases: []string{"LFS_JWT_SECRET"},
-		Usage:   "Generate a new JWT_SECRET",
-		Action:  runGenerateLfsJwtSecret,
+		Name:   "JWT_SECRET",
+		Usage:  "Generate a new JWT_SECRET",
+		Action: runGenerateJWTSecret,
 	}
 }
 
@@ -115,7 +114,7 @@ func runGenerateInternalToken(_ context.Context, c *cli.Command) error {
 	return nil
 }
 
-func runGenerateLfsJwtSecret(_ context.Context, c *cli.Command) error {
+func runGenerateJWTSecret(_ context.Context, c *cli.Command) error {
 	_, jwtSecretBase64 := generate.NewJwtSecretWithBase64()
 	cprintf(c, "%s", jwtSecretBase64)
 

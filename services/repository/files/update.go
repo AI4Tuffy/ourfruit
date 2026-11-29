@@ -17,10 +17,7 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/git/attribute"
-	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
@@ -115,19 +112,7 @@ type LazyReadSeeker interface {
 }
 
 // ChangeRepoFiles adds, updates or removes multiple files in the given repository
-func ChangeRepoFiles(ctx context.Context, repo *repo_model.Repository, doer *user_model.User, opts *ChangeRepoFilesOptions) (_ *structs.FilesResponse, errRet error) {
-	var addedLfsPointers []lfs.Pointer
-	defer func() {
-		if errRet != nil {
-			for _, lfsPointer := range addedLfsPointers {
-				_, err := git_model.RemoveLFSMetaObjectByOid(ctx, repo.ID, lfsPointer.Oid)
-				if err != nil {
-					log.Error("ChangeRepoFiles: RemoveLFSMetaObjectByOid failed: %v", err)
-				}
-			}
-		}
-	}()
-
+func ChangeRepoFiles(ctx context.Context, repo *repo_model.Repository, doer *user_model.User, opts *ChangeRepoFilesOptions) (*structs.FilesResponse, error) {
 	err := repo.MustNotBeArchived()
 	if err != nil {
 		return nil, err
@@ -261,16 +246,11 @@ func ChangeRepoFiles(ctx context.Context, repo *repo_model.Repository, doer *use
 		}
 	}
 
-	lfsContentStore := lfs.NewContentStore()
 	for _, file := range opts.Files {
 		switch file.Operation {
 		case "create", "update", "rename", "upload":
-			addedLfsPointer, err := modifyFile(ctx, t, file, lfsContentStore, repo.ID)
-			if err != nil {
+			if err := modifyFile(ctx, t, file); err != nil {
 				return nil, err
-			}
-			if addedLfsPointer != nil {
-				addedLfsPointers = append(addedLfsPointers, *addedLfsPointer)
 			}
 		case "delete":
 			if file.DeleteRecursively {
@@ -491,10 +471,10 @@ func handleCheckErrors(ctx context.Context, file *ChangeRepoFile, gitRepo *git.R
 	return nil
 }
 
-func modifyFile(ctx context.Context, t *TemporaryUploadRepository, file *ChangeRepoFile, contentStore *lfs.ContentStore, repoID int64) (addedLfsPointer *lfs.Pointer, _ error) {
+func modifyFile(ctx context.Context, t *TemporaryUploadRepository, file *ChangeRepoFile) error {
 	if rd, ok := file.ContentReader.(LazyReadSeeker); ok {
 		if err := rd.OpenLazyReader(); err != nil {
-			return nil, fmt.Errorf("OpenLazyReader: %w", err)
+			return fmt.Errorf("OpenLazyReader: %w", err)
 		}
 		defer rd.Close()
 	}
@@ -502,12 +482,12 @@ func modifyFile(ctx context.Context, t *TemporaryUploadRepository, file *ChangeR
 	// Get the two paths (might be the same if not moving) from the index if they exist
 	filesInIndex, err := t.LsFiles(ctx, file.TreePath, file.FromTreePath)
 	if err != nil {
-		return nil, fmt.Errorf("LsFiles: %w", err)
+		return fmt.Errorf("LsFiles: %w", err)
 	}
 	// If is a new file (not updating) then the given path shouldn't exist
 	if file.Operation == "create" {
 		if slices.Contains(filesInIndex, file.TreePath) {
-			return nil, ErrRepoFileAlreadyExists{Path: file.TreePath}
+			return ErrRepoFileAlreadyExists{Path: file.TreePath}
 		}
 	}
 
@@ -516,177 +496,44 @@ func modifyFile(ctx context.Context, t *TemporaryUploadRepository, file *ChangeR
 		for _, indexFile := range filesInIndex {
 			if indexFile == file.Options.fromTreePath {
 				if err = t.RemoveFilesFromIndex(ctx, file.FromTreePath); err != nil {
-					return nil, err
+					return err
 				}
 			}
 		}
 	}
 
-	var writeObjectRet *writeRepoObjectRet
+	var objectHash string
 	switch file.Operation {
 	case "create", "update", "upload":
-		writeObjectRet, err = writeRepoObjectForModify(ctx, t, file)
+		objectHash, err = t.HashObjectAndWrite(ctx, file.ContentReader)
 	case "rename":
-		writeObjectRet, err = writeRepoObjectForRename(ctx, t, file)
+		objectHash, err = writeRepoObjectHashForRename(ctx, t, file)
 	default:
-		return nil, util.NewInvalidArgumentErrorf("unknown file modification operation: '%s'", file.Operation)
+		return util.NewInvalidArgumentErrorf("unknown file modification operation: '%s'", file.Operation)
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	// Add the object to the index, the "file.Options.executable" is set in handleCheckErrors by the caller (legacy hacky approach)
-	if err = t.AddObjectToIndex(ctx, util.Iif(file.Options.executable, "100755", "100644"), writeObjectRet.ObjectHash, file.Options.treePath); err != nil {
-		return nil, err
-	}
-
-	if writeObjectRet.LfsContent == nil {
-		return nil, nil //nolint:nilnil // No LFS pointer, so nothing to do
-	}
-	defer writeObjectRet.LfsContent.Close()
-
-	// Now we must store the content into an LFS object
-	lfsMetaObject, err := git_model.NewLFSMetaObject(ctx, repoID, writeObjectRet.LfsPointer)
-	if err != nil {
-		return nil, err
-	}
-	exist, err := contentStore.Exists(lfsMetaObject.Pointer)
-	if err != nil {
-		return nil, err
-	}
-	if !exist {
-		err = contentStore.Put(lfsMetaObject.Pointer, writeObjectRet.LfsContent)
-		if err != nil {
-			if _, errRemove := git_model.RemoveLFSMetaObjectByOid(ctx, repoID, lfsMetaObject.Oid); errRemove != nil {
-				return nil, fmt.Errorf("unable to remove failed inserted LFS object %s: %v (Prev Error: %w)", lfsMetaObject.Oid, errRemove, err)
-			}
-			return nil, err
-		}
-	}
-	return &lfsMetaObject.Pointer, nil
+	return t.AddObjectToIndex(ctx, util.Iif(file.Options.executable, "100755", "100644"), objectHash, file.Options.treePath)
 }
 
-func checkIsLfsFileInGitAttributes(ctx context.Context, t *TemporaryUploadRepository, paths []string) (ret []bool, err error) {
-	attributesMap, err := attribute.CheckAttributes(ctx, t.gitRepo, "" /* use temp repo's working dir */, attribute.CheckAttributeOpts{
-		Attributes: []string{attribute.Filter},
-		Filenames:  paths,
-	})
-	if err != nil {
-		return nil, err
-	}
-	for _, p := range paths {
-		isLFSFile := attributesMap[p] != nil && attributesMap[p].Get(attribute.Filter).ToString().Value() == "lfs"
-		ret = append(ret, isLFSFile)
-	}
-	return ret, nil
-}
-
-type writeRepoObjectRet struct {
-	ObjectHash string
-	LfsContent io.ReadCloser // if not nil, then the caller should store its content in LfsPointer, then close it
-	LfsPointer lfs.Pointer
-}
-
-// writeRepoObjectForModify hashes the git object for create or update operations
-func writeRepoObjectForModify(ctx context.Context, t *TemporaryUploadRepository, file *ChangeRepoFile) (ret *writeRepoObjectRet, err error) {
-	ret = &writeRepoObjectRet{}
-	treeObjectContentReader := file.ContentReader
-	if setting.LFS.StartServer {
-		checkIsLfsFiles, err := checkIsLfsFileInGitAttributes(ctx, t, []string{file.Options.treePath})
-		if err != nil {
-			return nil, err
-		}
-		if checkIsLfsFiles[0] {
-			// OK, so we are supposed to LFS this data!
-			ret.LfsPointer, err = lfs.GeneratePointer(file.ContentReader)
-			if err != nil {
-				return nil, err
-			}
-			if _, err = file.ContentReader.Seek(0, io.SeekStart); err != nil {
-				return nil, err
-			}
-			ret.LfsContent = io.NopCloser(file.ContentReader)
-			treeObjectContentReader = strings.NewReader(ret.LfsPointer.StringContent())
-		}
-	}
-
-	ret.ObjectHash, err = t.HashObjectAndWrite(ctx, treeObjectContentReader)
-	if err != nil {
-		return nil, err
-	}
-	return ret, nil
-}
-
-// writeRepoObjectForRename the same as writeRepoObjectForModify buf for "rename"
-func writeRepoObjectForRename(ctx context.Context, t *TemporaryUploadRepository, file *ChangeRepoFile) (ret *writeRepoObjectRet, err error) {
+// writeRepoObjectHashForRename returns the existing git object hash for "rename"
+func writeRepoObjectHashForRename(ctx context.Context, t *TemporaryUploadRepository, file *ChangeRepoFile) (string, error) {
 	lastCommitID, err := t.GetLastCommit(ctx)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	commit, err := t.GetCommit(ctx, lastCommitID)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	oldEntry, err := commit.GetTreeEntryByPath(ctx, t.gitRepo, file.Options.fromTreePath)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-
-	ret = &writeRepoObjectRet{ObjectHash: oldEntry.ID.String()}
-	if !setting.LFS.StartServer {
-		return ret, nil
-	}
-
-	checkIsLfsFiles, err := checkIsLfsFileInGitAttributes(ctx, t, []string{file.Options.fromTreePath, file.Options.treePath})
-	if err != nil {
-		return nil, err
-	}
-	oldIsLfs, newIsLfs := checkIsLfsFiles[0], checkIsLfsFiles[1]
-
-	// If the old and new paths are both in lfs or both not in lfs, the object hash of the old file can be used directly
-	// as the object doesn't change
-	if oldIsLfs == newIsLfs {
-		return ret, nil
-	}
-
-	oldEntryBlobPointerBy := func(f func(r io.Reader) (lfs.Pointer, error)) (lfsPointer lfs.Pointer, err error) {
-		r, err := oldEntry.Blob(t.gitRepo).DataAsync(ctx)
-		if err != nil {
-			return lfsPointer, err
-		}
-		defer r.Close()
-		return f(r)
-	}
-
-	var treeObjectContentReader io.ReadCloser
-	if oldIsLfs {
-		// If the old is in lfs but the new isn't, read the content from lfs and add it as a normal git object
-		pointer, err := oldEntryBlobPointerBy(lfs.ReadPointer)
-		if err != nil {
-			return nil, err
-		}
-		treeObjectContentReader, err = lfs.ReadMetaObject(pointer)
-		if err != nil {
-			return nil, err
-		}
-		defer treeObjectContentReader.Close()
-	} else {
-		// If the new is in lfs but the old isn't, read the content from the git object and generate a lfs pointer of it
-		ret.LfsPointer, err = oldEntryBlobPointerBy(lfs.GeneratePointer)
-		if err != nil {
-			return nil, err
-		}
-		ret.LfsContent, err = oldEntry.Blob(t.gitRepo).DataAsync(ctx)
-		if err != nil {
-			return nil, err
-		}
-		treeObjectContentReader = io.NopCloser(strings.NewReader(ret.LfsPointer.StringContent()))
-	}
-	ret.ObjectHash, err = t.HashObjectAndWrite(ctx, treeObjectContentReader)
-	if err != nil {
-		return nil, err
-	}
-	return ret, nil
+	return oldEntry.ID.String(), nil
 }
 
 // VerifyBranchProtection verify the branch protection for modifying the given treePath on the given branch

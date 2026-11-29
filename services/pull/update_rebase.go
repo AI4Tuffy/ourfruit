@@ -15,7 +15,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 )
 
 // updateHeadByRebaseOnToBase handles updating a PR's head branch by rebasing it on the PR current base branch
@@ -27,28 +26,9 @@ func updateHeadByRebaseOnToBase(ctx context.Context, pr *issues_model.PullReques
 	}
 	defer cancel()
 
-	// Determine the old merge-base before the rebase - we use this for LFS push later on
-	oldMergeBase, _, _ := gitcmd.NewCommand("merge-base").AddDashesAndList(tmpRepoBaseBranch, tmpRepoTrackingBranch).
-		WithRepo(mergeCtx.tmpRepo).RunStdString(ctx)
-	oldMergeBase = strings.TrimSpace(oldMergeBase)
-
 	// Rebase the tracking branch on to the base as the staging branch
 	if err := rebaseTrackingOnToBase(mergeCtx, repo_model.MergeStyleRebaseUpdate); err != nil {
 		return err
-	}
-
-	if setting.LFS.StartServer {
-		// Now we need to ensure that the head repository contains any LFS objects between the new base and the old mergebase
-		// It's questionable about where this should go - either after or before the push
-		// I think in the interests of data safety - failures to push to the lfs should prevent
-		// the push as you can always re-rebase.
-		if err := LFSPush(ctx, mergeCtx.tmpBasePath, mergeCtx.tmpRepo, tmpRepoBaseBranch, oldMergeBase, &issues_model.PullRequest{
-			HeadRepoID: pr.BaseRepoID,
-			BaseRepoID: pr.HeadRepoID,
-		}); err != nil {
-			log.Error("Unable to push lfs objects between %s and %s up to head branch in %-v: %v", tmpRepoBaseBranch, oldMergeBase, pr, err)
-			return err
-		}
 	}
 
 	// Now determine who the pushing author should be

@@ -75,22 +75,6 @@
 		</div>
 
 		<h4 class="ui top attached header">
-			{{ctx.Locale.Tr "admin.config.lfs_config"}}
-		</h4>
-		<div class="ui attached table segment">
-			<dl class="admin-dl-horizontal">
-				<dt>{{ctx.Locale.Tr "admin.config.lfs_enabled"}}</dt>
-				<dd>{{svg (Iif .LFS.StartServer "octicon-check" "octicon-x")}}</dd>
-				{{if .LFS.StartServer}}
-					<dt>{{ctx.Locale.Tr "admin.config.lfs_content_path"}}</dt>
-					<dd>{{JsonUtils.EncodeToString .LFS.Storage.ToShadowCopy}}</dd>
-					<dt>{{ctx.Locale.Tr "admin.config.lfs_http_auth_expiry"}}</dt>
-					<dd>{{.LFS.HTTPAuthExpiry}}</dd>
-				{{end}}
-			</dl>
-		</div>
-
-		<h4 class="ui top attached header">
 			{{ctx.Locale.Tr "admin.config.db_config"}}
 		</h4>
 		<div class="ui attached table segment">

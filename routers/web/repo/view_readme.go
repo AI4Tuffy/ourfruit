@@ -5,11 +5,8 @@ package repo
 
 import (
 	"bytes"
-	"encoding/base64"
-	"fmt"
 	"html/template"
 	"io"
-	"net/url"
 	"path"
 	"strings"
 
@@ -175,19 +172,13 @@ func prepareToRenderReadmeFile(ctx *context.Context, subfolder string, readmeFil
 
 	ctx.Data["FileIsText"] = fInfo.st.IsText()
 	ctx.Data["FileTreePath"] = readmeFullPath
-	ctx.Data["FileSize"] = fInfo.blobOrLfsSize
-	ctx.Data["IsLFSFile"] = fInfo.isLFSFile()
-
-	if fInfo.isLFSFile() {
-		filenameBase64 := base64.RawURLEncoding.EncodeToString([]byte(readmeFile.Name()))
-		ctx.Data["RawFileLink"] = fmt.Sprintf("%s.git/info/lfs/objects/%s/%s", ctx.Repo.Repository.Link(), url.PathEscape(fInfo.lfsMeta.Oid), url.PathEscape(filenameBase64))
-	}
+	ctx.Data["FileSize"] = fInfo.blobSize
 
 	if !fInfo.st.IsText() {
 		return
 	}
 
-	if fInfo.blobOrLfsSize >= setting.UI.MaxDisplayFileSize {
+	if fInfo.blobSize >= setting.UI.MaxDisplayFileSize {
 		// Pretend that this is a normal text file to display 'This file is too large to be shown'
 		ctx.Data["IsFileTooLarge"] = true
 		return
@@ -220,7 +211,7 @@ func prepareToRenderReadmeFile(ctx *context.Context, subfolder string, readmeFil
 		ctx.Data["EscapeStatus"], ctx.Data["FileContent"] = charset.EscapeControlHTML(template.HTML(contentEscaped), ctx.Locale)
 	}
 
-	if !fInfo.isLFSFile() && ctx.Repo.Repository.CanContentChange() {
+	if ctx.Repo.Repository.CanContentChange() {
 		ctx.Data["CanEditReadmeFile"] = true
 	}
 }

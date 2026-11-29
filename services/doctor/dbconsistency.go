@@ -147,9 +147,6 @@ func prepareDBConsistencyChecks() []consistencyCheck {
 		// find branches without existing repository
 		genericOrphanCheck("Branches without existing repository",
 			"branch", "repository", "branch.repo_id=repository.id"),
-		// find LFS locks without existing repository
-		genericOrphanCheck("LFS locks without existing repository",
-			"lfs_lock", "repository", "lfs_lock.repo_id=repository.id"),
 		// find collaborations without users
 		genericOrphanCheck("Collaborations without existing user",
 			"collaboration", "user", "collaboration.user_id=`user`.id"),

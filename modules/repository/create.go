@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 
-	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 )
@@ -19,10 +18,5 @@ func UpdateRepoSize(ctx context.Context, repo *repo_model.Repository) error {
 		return fmt.Errorf("updateSize: %w", err)
 	}
 
-	lfsSize, err := git_model.GetRepoLFSSize(ctx, repo.ID)
-	if err != nil {
-		return fmt.Errorf("updateSize: GetLFSMetaObjects: %w", err)
-	}
-
-	return repo_model.UpdateRepoSize(ctx, repo.ID, size, lfsSize)
+	return repo_model.UpdateRepoSize(ctx, repo.ID, size)
 }

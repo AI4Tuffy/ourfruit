@@ -105,11 +105,10 @@ func (err ErrRepoFilesAlreadyExist) Unwrap() error {
 }
 
 // UpdateRepoSize updates the repository size, calculating it using getDirectorySize
-func UpdateRepoSize(ctx context.Context, repoID, gitSize, lfsSize int64) error {
-	_, err := db.GetEngine(ctx).ID(repoID).Cols("size", "git_size", "lfs_size").NoAutoTime().Update(&Repository{
-		Size:    gitSize + lfsSize,
+func UpdateRepoSize(ctx context.Context, repoID, gitSize int64) error {
+	_, err := db.GetEngine(ctx).ID(repoID).Cols("size", "git_size").NoAutoTime().Update(&Repository{
+		Size:    gitSize,
 		GitSize: gitSize,
-		LFSSize: lfsSize,
 	})
 	return err
 }

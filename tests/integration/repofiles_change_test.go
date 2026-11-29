@@ -67,24 +67,6 @@ func getUpdateRepoFilesRenameOptions(repo *repo_model.Repository) *files_service
 				FromTreePath: "README.md",
 				TreePath:     "README.txt",
 			},
-			// move from in lfs
-			{
-				Operation:    "rename",
-				FromTreePath: "crypt.bin",
-				TreePath:     "crypt1.bin",
-			},
-			// move from lfs to normal
-			{
-				Operation:    "rename",
-				FromTreePath: "jpeg.jpg",
-				TreePath:     "jpeg.jpeg",
-			},
-			// move from normal to lfs
-			{
-				Operation:    "rename",
-				FromTreePath: "CONTRIBUTING.md",
-				TreePath:     "CONTRIBUTING.md.bin",
-			},
 		},
 		OldBranch: repo.DefaultBranch,
 		NewBranch: repo.DefaultBranch,
@@ -239,36 +221,12 @@ func getExpectedFileResponseForRepoFilesUpdateRename(commitID, lastCommitSHA str
 	details := []struct {
 		filename, sha, content string
 		size                   int64
-		lfsOid                 *string
-		lfsSize                *int64
 	}{
 		{
 			filename: "README.txt",
 			sha:      "8276d2a29779af982c0afa976bdb793b52d442a8",
 			size:     22,
 			content:  "IyBBbiBMRlMtZW5hYmxlZCByZXBvCg==",
-		},
-		{
-			filename: "crypt1.bin",
-			sha:      "d4a41a0d4db4949e129bd22f871171ea988103ef",
-			size:     129,
-			content:  "dmVyc2lvbiBodHRwczovL2dpdC1sZnMuZ2l0aHViLmNvbS9zcGVjL3YxCm9pZCBzaGEyNTY6MmVjY2RiNDM4MjVkMmE0OWQ5OWQ1NDJkYWEyMDA3NWNmZjFkOTdkOWQyMzQ5YTg5NzdlZmU5YzAzNjYxNzM3YwpzaXplIDIwNDgK",
-			lfsOid:   new("2eccdb43825d2a49d99d542daa20075cff1d97d9d2349a8977efe9c03661737c"),
-			lfsSize:  new(int64(2048)),
-		},
-		{
-			filename: "jpeg.jpeg",
-			sha:      "71911bf48766c7181518c1070911019fbb00b1fc",
-			size:     107,
-			content:  "/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=",
-		},
-		{
-			filename: "CONTRIBUTING.md.bin",
-			sha:      "2b6c6c4eaefa24b22f2092c3d54b263ff26feb58",
-			size:     127,
-			content:  "dmVyc2lvbiBodHRwczovL2dpdC1sZnMuZ2l0aHViLmNvbS9zcGVjL3YxCm9pZCBzaGEyNTY6N2I2YjJjODhkYmE5Zjc2MGExYTU4NDY5YjY3ZmVlMmI2OThlZjdlOTM5OWM0Y2E0ZjM0YTE0Y2NiZTM5ZjYyMwpzaXplIDI3Cg==",
-			lfsOid:   new("7b6b2c88dba9f760a1a58469b67fee2b698ef7e9399c4ca4f34a14ccbe39f623"),
-			lfsSize:  new(int64(27)),
 		},
 	}
 
@@ -298,8 +256,6 @@ func getExpectedFileResponseForRepoFilesUpdateRename(commitID, lastCommitSHA str
 				GitURL:  &gitURL,
 				HTMLURL: &htmlURL,
 			},
-			LfsOid:  detail.lfsOid,
-			LfsSize: detail.lfsSize,
 		})
 	}
 
@@ -478,7 +434,7 @@ func TestChangeRepoFilesForUpdateWithFileRename(t *testing.T) {
 		for _, file := range filesResponse.Files {
 			file.LastCommitterDate, file.LastAuthorDate = nil, nil // there might be different time in one operation, so we ignore them
 		}
-		assert.Len(t, filesResponse.Files, 4)
+		assert.Len(t, filesResponse.Files, 1)
 		assert.Equal(t, expectedFileResponse.Files, filesResponse.Files)
 	})
 }

@@ -30,10 +30,6 @@
 							{{ctx.Locale.Tr "admin.repos.size"}}
 							{{SortArrow "gitsize" "reversegitsize" $.SortType false}}
 						</th>
-						<th  data-sortt-asc="lfssize" data-sortt-desc="reverselfssize">
-							{{ctx.Locale.Tr "admin.repos.lfs_size"}}
-							{{SortArrow "lfssize" "reverselfssize" $.SortType false}}
-						</th>
 						<th>{{ctx.Locale.Tr "admin.auths.updated"}}</th>
 						<th>{{ctx.Locale.Tr "admin.users.created"}}</th>
 						<th>{{ctx.Locale.Tr "admin.notices.op"}}</th>
@@ -73,7 +69,6 @@
 							<td>{{.NumForks}}</td>
 							<td>{{.NumIssues}}</td>
 							<td>{{FormatByteSize .GitSize}}</td>
-							<td>{{FormatByteSize .LFSSize}}</td>
 							<td>{{DateUtils.AbsoluteShort .UpdatedUnix}}</td>
 							<td>{{DateUtils.AbsoluteShort .CreatedUnix}}</td>
 							<td>
@@ -84,7 +79,7 @@
 							</td>
 						</tr>
 					{{else}}
-						<tr><td class="tw-text-center" colspan="12">{{ctx.Locale.Tr "no_results_found"}}</td></tr>
+						<tr><td class="tw-text-center" colspan="11">{{ctx.Locale.Tr "no_results_found"}}</td></tr>
 					{{end}}
 				</tbody>
 			</table>

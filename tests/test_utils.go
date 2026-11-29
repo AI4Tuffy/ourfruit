@@ -4,7 +4,6 @@
 package tests
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
@@ -62,20 +61,6 @@ func PrepareGitRepoDirectory(t testing.TB) {
 	assert.NoError(t, unittest.SyncDirs(metaPath, setting.RepoRootPath))
 }
 
-func PrepareLFSStorage(t testing.TB) {
-	// load LFS object fixtures
-	// (LFS storage can be on any of several backends, including remote servers, so init it with the storage API)
-	lfsFixtures, err := storage.NewStorage(setting.LocalStorageType, &setting.Storage{
-		Path: filepath.Join(setting.GetGiteaTestSourceRoot(), "tests/gitea-lfs-meta"),
-	})
-	assert.NoError(t, err)
-	assert.NoError(t, storage.Clean(storage.LFS))
-	assert.NoError(t, lfsFixtures.IterateObjects("", func(path string, _ storage.Object) error {
-		_, err := storage.Copy(storage.LFS, path, lfsFixtures, path)
-		return err
-	}))
-}
-
 func PrepareTestEnv(t testing.TB, skip ...int) func() {
 	t.Helper()
 	deferFn := PrintCurrentTest(t, util.OptionalArg(skip)+1)
@@ -85,7 +70,6 @@ func PrepareTestEnv(t testing.TB, skip ...int) func() {
 
 	// do not add more Prepare* functions here, only call necessary ones in the related test functions
 	PrepareGitRepoDirectory(t)
-	PrepareLFSStorage(t)
 	return deferFn
 }
 

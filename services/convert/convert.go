@@ -10,8 +10,6 @@ import (
 	"maps"
 	"net/url"
 	"slices"
-	"strconv"
-	"time"
 
 	asymkey_model "github.com/AI4Tuffy/ourfruit/models/asymkey"
 	"github.com/AI4Tuffy/ourfruit/models/auth"
@@ -356,22 +354,6 @@ func ToOAuth2Application(app *auth.OAuth2Application) *api.OAuth2Application {
 		SkipSecondaryAuthorization: app.SkipSecondaryAuthorization,
 		RedirectURIs:               app.RedirectURIs,
 		Created:                    app.CreatedUnix.AsTime(),
-	}
-}
-
-// ToLFSLock convert a LFSLock to api.LFSLock
-func ToLFSLock(ctx context.Context, l *git_model.LFSLock) *api.LFSLock {
-	_, u, err := user_model.GetPossibleUserByID(ctx, l.OwnerID)
-	if err != nil {
-		return nil
-	}
-	return &api.LFSLock{
-		ID:       strconv.FormatInt(l.ID, 10),
-		Path:     l.Path,
-		LockedAt: l.Created.Round(time.Second),
-		Owner: &api.LFSLockOwner{
-			Name: u.Name,
-		},
 	}
 }
 

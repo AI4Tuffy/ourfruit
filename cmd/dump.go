@@ -69,10 +69,6 @@ func newDumpCommand() *cli.Command {
 				Usage: "Skip custom directory",
 			},
 			&cli.BoolFlag{
-				Name:  "skip-lfs-data",
-				Usage: "Skip LFS data",
-			},
-			&cli.BoolFlag{
 				Name:  "skip-attachment-data",
 				Usage: "Skip attachment data",
 			},
@@ -156,20 +152,6 @@ func runDump(ctx context.Context, cmd *cli.Command) error {
 		if err := dumper.AddRecursiveExclude("repos", setting.RepoRootPath, nil); err != nil {
 			fatal("Failed to include repositories: %v", err)
 		}
-
-		if cmd.IsSet("skip-lfs-data") && cmd.Bool("skip-lfs-data") {
-			log.Info("Skip dumping LFS data")
-		} else if !setting.LFS.StartServer {
-			log.Info("LFS isn't enabled. Skip dumping LFS data")
-		} else if err := storage.LFS.IterateObjects("", func(objPath string, object storage.Object) error {
-			info, err := object.Stat()
-			if err != nil {
-				return err
-			}
-			return dumper.AddFileByReader(object, info, path.Join("data", "lfs", objPath))
-		}); err != nil {
-			fatal("Failed to dump LFS objects: %v", err)
-		}
 	}
 
 	if cmd.Bool("skip-db") {
@@ -244,7 +226,6 @@ func runDump(ctx context.Context, cmd *cli.Command) error {
 		}
 
 		excludes = append(excludes, setting.RepoRootPath)
-		excludes = append(excludes, setting.LFS.Storage.Path)
 		excludes = append(excludes, setting.Attachment.Storage.Path)
 		excludes = append(excludes, setting.RepoArchive.Storage.Path)
 		excludes = append(excludes, setting.Log.RootPath)

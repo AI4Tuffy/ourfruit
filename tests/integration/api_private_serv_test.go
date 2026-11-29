@@ -48,7 +48,7 @@ func TestAPIPrivateServ(t *testing.T) {
 			// Cannot push to a public repo we're not associated with
 			{"user15", "big_test_public_1", perm.AccessModeWrite, 0},
 		} {
-			results, extra := private.ServCommand(ctx, 1, testCase.ownerName, testCase.repoName, testCase.mode, "git-upload-pack", "")
+			results, extra := private.ServCommand(ctx, 1, testCase.ownerName, testCase.repoName, testCase.mode, "git-upload-pack")
 			if testCase.repoID == 0 {
 				assert.Error(t, extra.Error)
 				assert.Empty(t, results)

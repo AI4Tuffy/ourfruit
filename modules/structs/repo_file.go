@@ -151,11 +151,6 @@ type ContentsResponse struct {
 	SubmoduleGitURL *string `json:"submodule_git_url"`
 	// Links contains related URLs for this file or directory
 	Links *FileLinksResponse `json:"_links"`
-
-	// LfsOid is the Git LFS object ID if this file is stored in LFS
-	LfsOid *string `json:"lfs_oid,omitempty"`
-	// LfsSize is the file size if this file is stored in LFS
-	LfsSize *int64 `json:"lfs_size,omitempty"`
 }
 
 // FileCommitResponse contains information generated from a Git commit for a repo's file.

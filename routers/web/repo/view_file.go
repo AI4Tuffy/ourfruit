@@ -12,11 +12,9 @@ import (
 	"slices"
 	"strings"
 
-	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issue_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git/attribute"
@@ -38,7 +36,7 @@ func prepareLatestCommitInfo(ctx *context.Context) bool {
 	return loadLatestCommitData(ctx, commit)
 }
 
-func prepareFileViewLfsAttrs(ctx *context.Context) (*attribute.Attributes, bool) {
+func prepareFileViewAttrs(ctx *context.Context) (*attribute.Attributes, bool) {
 	attrsMap, err := attribute.CheckAttributes(ctx, ctx.Repo.GitRepo, ctx.Repo.CommitID, attribute.CheckAttributeOpts{
 		Filenames:  []string{ctx.Repo.TreePath},
 		Attributes: []string{attribute.LinguistGenerated, attribute.LinguistVendored, attribute.LinguistLanguage, attribute.GitlabLanguage},
@@ -240,21 +238,14 @@ func prepareFileView(ctx *context.Context, entry *git.TreeEntry) {
 	}
 	defer dataRc.Close()
 
-	if fInfo.isLFSFile() {
-		ctx.Data["RawFileLink"] = ctx.Repo.RepoLink + "/media/" + ctx.Repo.RefTypeNameSubURL() + "/" + util.PathEscapeSegments(ctx.Repo.TreePath)
-	}
+	prepareFileViewEditorButtons(ctx)
 
-	if !prepareFileViewEditorButtons(ctx) {
-		return
-	}
-
-	ctx.Data["IsLFSFile"] = fInfo.isLFSFile()
-	ctx.Data["FileSize"] = fInfo.blobOrLfsSize
+	ctx.Data["FileSize"] = fInfo.blobSize
 	ctx.Data["IsRepresentableAsText"] = fInfo.st.IsRepresentableAsText()
 	ctx.Data["IsExecutable"] = entry.IsExecutable()
 	ctx.Data["CanCopyContent"] = fInfo.st.IsRepresentableAsText() || fInfo.st.IsImage()
 
-	attrs, ok := prepareFileViewLfsAttrs(ctx)
+	attrs, ok := prepareFileViewAttrs(ctx)
 	if !ok {
 		return
 	}
@@ -269,7 +260,7 @@ func prepareFileView(ctx *context.Context, entry *git.TreeEntry) {
 		contentReader = charset.ToUTF8WithFallbackReader(contentReader, charset.ConvertOpts{})
 	}
 	switch {
-	case fInfo.blobOrLfsSize >= setting.UI.MaxDisplayFileSize:
+	case fInfo.blobSize >= setting.UI.MaxDisplayFileSize:
 		ctx.Data["IsFileTooLarge"] = true
 	case handleFileViewRenderMarkup(ctx, buf, contentReader):
 	case handleFileViewRenderSource(ctx, attrs, fInfo, contentReader):
@@ -286,45 +277,25 @@ func prepareFileView(ctx *context.Context, entry *git.TreeEntry) {
 	}
 }
 
-func prepareFileViewEditorButtons(ctx *context.Context) bool {
+func prepareFileViewEditorButtons(ctx *context.Context) {
 	// archived or mirror repository, the buttons should not be shown
 	if !ctx.Repo.Repository.CanContentChange() {
-		return true
+		return
 	}
 
 	// The buttons should not be shown if it's not a branch
 	if !ctx.Repo.RefFullName.IsBranch() {
 		ctx.Data["EditFileTooltip"] = ctx.Tr("repo.editor.must_be_on_a_branch")
 		ctx.Data["DeleteFileTooltip"] = ctx.Tr("repo.editor.must_be_on_a_branch")
-		return true
+		return
 	}
 
 	if !ctx.Repo.CanWriteToBranch(ctx, ctx.Doer, ctx.Repo.BranchName) {
-		return true
+		return
 	}
 
-	lfsLock, err := git_model.GetTreePathLock(ctx, ctx.Repo.Repository.ID, ctx.Repo.TreePath)
-	ctx.Data["LFSLock"] = lfsLock
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return false
-	}
-	if lfsLock != nil {
-		u, err := user_model.GetUserByID(ctx, lfsLock.OwnerID)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return false
-		}
-		ctx.Data["LFSLockOwner"] = u.Name
-		ctx.Data["LFSLockOwnerHomeLink"] = u.HomeLink()
-		ctx.Data["LFSLockHint"] = ctx.Tr("repo.editor.this_file_locked")
-	}
-
-	// it's a lfs file and the user is not the owner of the lock
-	isLFSLocked := lfsLock != nil && lfsLock.OwnerID != ctx.Doer.ID
-	ctx.Data["CanEditFile"] = !isLFSLocked
-	ctx.Data["EditFileTooltip"] = util.Iif(isLFSLocked, ctx.Tr("repo.editor.this_file_locked"), ctx.Tr("repo.editor.edit_this_file"))
-	ctx.Data["CanDeleteFile"] = !isLFSLocked
-	ctx.Data["DeleteFileTooltip"] = util.Iif(isLFSLocked, ctx.Tr("repo.editor.this_file_locked"), ctx.Tr("repo.editor.delete_this_file"))
-	return true
+	ctx.Data["CanEditFile"] = true
+	ctx.Data["EditFileTooltip"] = ctx.Tr("repo.editor.edit_this_file")
+	ctx.Data["CanDeleteFile"] = true
+	ctx.Data["DeleteFileTooltip"] = ctx.Tr("repo.editor.delete_this_file")
 }

@@ -5,14 +5,11 @@ package files
 
 import (
 	"context"
-	"io"
 	"net/url"
 	"path"
-	"strings"
 
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -33,7 +30,6 @@ const (
 type GetContentsOrListOptions struct {
 	TreePath                 string
 	IncludeSingleFileContent bool // include the file's content when the tree path is a file
-	IncludeLfsMetadata       bool
 	IncludeCommitMetadata    bool
 	IncludeCommitMessage     bool
 }
@@ -173,12 +169,6 @@ func getFileContentsByEntryInternal(ctx context.Context, repo *repo_model.Reposi
 				return nil, err
 			}
 			contentsResponse.Encoding, contentsResponse.Content = blobResponse.Encoding, blobResponse.Content
-			contentsResponse.LfsOid, contentsResponse.LfsSize = blobResponse.LfsOid, blobResponse.LfsSize
-		} else if opts.IncludeLfsMetadata {
-			contentsResponse.LfsOid, contentsResponse.LfsSize, err = parsePossibleLfsPointerBlob(ctx, gitRepo, entry.ID.String())
-			if err != nil {
-				return nil, err
-			}
 		}
 	} else if entry.IsDir() {
 		contentsResponse.Type = string(ContentTypeDir)
@@ -234,43 +224,11 @@ func GetBlobBySHA(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 		return ret, nil
 	}
 
-	var originContent *strings.Builder
-	if 0 < blobSize && blobSize < lfs.MetaFileMaxSize {
-		originContent = &strings.Builder{}
-	}
-
-	content, err := gitBlob.GetBlobContentBase64(ctx, originContent)
+	content, err := gitBlob.GetBlobContentBase64(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
 
 	ret.Encoding, ret.Content = new("base64"), &content
-	if originContent != nil {
-		ret.LfsOid, ret.LfsSize = parsePossibleLfsPointerBuffer(strings.NewReader(originContent.String()))
-	}
 	return ret, nil
-}
-
-func parsePossibleLfsPointerBuffer(r io.Reader) (*string, *int64) {
-	p, _ := lfs.ReadPointer(r)
-	if p.IsValid() {
-		return &p.Oid, &p.Size
-	}
-	return nil, nil
-}
-
-func parsePossibleLfsPointerBlob(ctx context.Context, gitRepo *git.Repository, sha string) (*string, *int64, error) {
-	gitBlob, err := gitRepo.GetBlob(sha)
-	if err != nil {
-		return nil, nil, err
-	}
-	if gitBlob.Size(ctx) > lfs.MetaFileMaxSize {
-		return nil, nil, nil // not a LFS pointer
-	}
-	buf, err := gitBlob.GetBlobContent(ctx, lfs.MetaFileMaxSize)
-	if err != nil {
-		return nil, nil, err
-	}
-	oid, size := parsePossibleLfsPointerBuffer(strings.NewReader(buf))
-	return oid, size, nil
 }

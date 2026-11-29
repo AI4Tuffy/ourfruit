@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
@@ -31,7 +30,7 @@ func newMigrateStorageCommand() *cli.Command {
 				Name:    "type",
 				Aliases: []string{"t"},
 				Value:   "",
-				Usage:   "Type of stored files to copy.  Allowed types: 'attachments', 'lfs', 'avatars', 'repo-avatars', 'repo-archivers'",
+				Usage:   "Type of stored files to copy.  Allowed types: 'attachments', 'avatars', 'repo-avatars', 'repo-archivers'",
 			},
 			&cli.StringFlag{
 				Name:    "storage",
@@ -101,13 +100,6 @@ func newMigrateStorageCommand() *cli.Command {
 func migrateAttachments(ctx context.Context, dstStorage storage.ObjectStorage) error {
 	return db.Iterate(ctx, nil, func(ctx context.Context, attach *repo_model.Attachment) error {
 		_, err := storage.Copy(dstStorage, attach.RelativePath(), storage.Attachments, attach.RelativePath())
-		return err
-	})
-}
-
-func migrateLFS(ctx context.Context, dstStorage storage.ObjectStorage) error {
-	return db.Iterate(ctx, nil, func(ctx context.Context, mo *git_model.LFSMetaObject) error {
-		_, err := storage.Copy(dstStorage, mo.RelativePath(), storage.LFS, mo.RelativePath())
 		return err
 	})
 }
@@ -202,7 +194,6 @@ func runMigrateStorage(ctx context.Context, cmd *cli.Command) error {
 
 	migratedMethods := map[string]func(context.Context, storage.ObjectStorage) error{
 		"attachments":    migrateAttachments,
-		"lfs":            migrateLFS,
 		"avatars":        migrateAvatars,
 		"repo-avatars":   migrateRepoAvatars,
 		"repo-archivers": migrateRepoArchivers,

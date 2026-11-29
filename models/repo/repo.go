@@ -232,7 +232,6 @@ func (repo *Repository) SanitizedOriginalURL() string {
 // text representations to be returned in SizeDetail.Name
 const (
 	SizeDetailNameGit = "git"
-	SizeDetailNameLFS = "lfs"
 )
 
 type SizeDetail struct {
@@ -242,17 +241,12 @@ type SizeDetail struct {
 
 // SizeDetails forms a struct with various size details about repository
 func (repo *Repository) SizeDetails() []SizeDetail {
-	sizeDetails := []SizeDetail{
+	return []SizeDetail{
 		{
 			Name: SizeDetailNameGit,
 			Size: repo.GitSize,
 		},
-		{
-			Name: SizeDetailNameLFS,
-			Size: repo.LFSSize,
-		},
 	}
-	return sizeDetails
 }
 
 // SizeDetailsString returns a concatenation of all repository size details as a string

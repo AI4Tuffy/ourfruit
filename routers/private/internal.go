@@ -16,7 +16,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/validation"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
-	"github.com/AI4Tuffy/ourfruit/routers/common"
 	"github.com/AI4Tuffy/ourfruit/routers/web/misc"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
@@ -93,15 +92,6 @@ func Routes() *web.Router {
 	r.Post("/manager/set-log-sql", SetLogSQL)
 	r.Get("/manager/processes", Processes)
 	r.Post("/mail/send", SendEmail)
-
-	r.Group("/repo", func() {
-		// FIXME: it is not right to use context.Contexter here because all routes here should use PrivateContext
-		// Fortunately, the LFS handlers are able to handle requests without a complete web context
-		common.AddOwnerRepoGitLFSRoutes(r, func(ctx *context.PrivateContext) {
-			webContext := &context.Context{Base: ctx.Base}         // see above, it shouldn't manually construct the web context
-			ctx.SetContextValue(context.WebContextKey, webContext) // FIXME: this is not ideal but no other way at the moment
-		})
-	})
 
 	return r
 }

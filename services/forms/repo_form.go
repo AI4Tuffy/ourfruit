@@ -50,8 +50,6 @@ type MigrateRepoForm struct {
 	// required: true
 	RepoName       string `json:"repo_name" binding:"Required;AlphaDashDot;MaxSize(100)"`
 	Mirror         bool   `json:"mirror"`
-	LFS            bool   `json:"lfs"`
-	LFSEndpoint    string `json:"lfs_endpoint"`
 	Private        bool   `json:"private"`
 	Description    string `json:"description" binding:"MaxSize(2048)"`
 	Labels         bool   `json:"labels"`
@@ -74,8 +72,6 @@ type RepoSettingForm struct {
 	MirrorAddress          string
 	MirrorUsername         string
 	MirrorPassword         string
-	LFS                    bool   `form:"mirror_lfs"`
-	LFSEndpoint            string `form:"mirror_lfs_endpoint"`
 	PushMirrorID           int64
 	PushMirrorAddress      string
 	PushMirrorUsername     string

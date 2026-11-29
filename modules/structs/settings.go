@@ -15,8 +15,6 @@ type GeneralRepoSettings struct {
 	StarsDisabled bool `json:"stars_disabled"`
 	// TimeTrackingDisabled indicates if time tracking is disabled
 	TimeTrackingDisabled bool `json:"time_tracking_disabled"`
-	// LFSDisabled indicates if Git LFS support is disabled
-	LFSDisabled bool `json:"lfs_disabled"`
 }
 
 // GeneralUISettings contains global ui settings exposed by API

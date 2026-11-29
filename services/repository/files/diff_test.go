@@ -60,7 +60,6 @@ func TestGetDiffPreview(t *testing.T) {
 				IsCreated:   false,
 				IsDeleted:   false,
 				IsBin:       false,
-				IsLFSFile:   false,
 				IsRenamed:   false,
 				IsSubmodule: false,
 				Sections: []*gitdiff.DiffSection{

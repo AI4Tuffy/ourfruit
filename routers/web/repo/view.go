@@ -27,7 +27,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/fileicon"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/lfs"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -54,69 +53,29 @@ const (
 )
 
 type fileInfo struct {
-	blobOrLfsSize int64
-	lfsMeta       *lfs.Pointer
-	st            typesniffer.SniffedType
+	blobSize int64
+	st       typesniffer.SniffedType
 }
 
-func (fi *fileInfo) isLFSFile() bool {
-	return fi.lfsMeta != nil && fi.lfsMeta.Oid != ""
-}
-
-// OpenBlobReader opens a git or LFS blob and returns the prefetched header and stream.
-func OpenBlobReader(ctx gocontext.Context, repoID int64, blob *git.Blob) ([]byte, io.ReadCloser, error) {
-	buf, dataRc, _, err := getFileReader(ctx, repoID, blob)
+// OpenBlobReader opens a git blob and returns the prefetched header and stream.
+func OpenBlobReader(ctx gocontext.Context, _ int64, blob *git.Blob) ([]byte, io.ReadCloser, error) {
+	buf, dataRc, _, err := getFileReader(ctx, 0, blob)
 	return buf, dataRc, err
 }
 
-func getFileReader(ctx gocontext.Context, repoID int64, blob *git.Blob) (buf []byte, dataRc io.ReadCloser, fi *fileInfo, err error) {
+func getFileReader(ctx gocontext.Context, _ int64, blob *git.Blob) (buf []byte, dataRc io.ReadCloser, fi *fileInfo, err error) {
 	dataRc, err = blob.DataAsync(ctx)
 	if err != nil {
 		return nil, nil, nil, err
 	}
 
-	const prefetchSize = lfs.MetaFileMaxSize
+	const prefetchSize = 1024
 
 	buf = make([]byte, prefetchSize)
 	n, _ := util.ReadAtMost(dataRc, buf)
 	buf = buf[:n]
 
-	fi = &fileInfo{blobOrLfsSize: blob.Size(ctx), st: typesniffer.DetectContentType(buf)}
-
-	// FIXME: what happens when README file is an image?
-	if !fi.st.IsText() || !setting.LFS.StartServer {
-		return buf, dataRc, fi, nil
-	}
-
-	pointer, _ := lfs.ReadPointerFromBuffer(buf)
-	if !pointer.IsValid() { // fallback to a plain file
-		return buf, dataRc, fi, nil
-	}
-
-	meta, err := git_model.GetLFSMetaObjectByOid(ctx, repoID, pointer.Oid)
-	if err != nil { // fallback to a plain file
-		fi.lfsMeta = &pointer
-		log.Warn("Unable to access LFS pointer %s in repo %d: %v", pointer.Oid, repoID, err)
-		return buf, dataRc, fi, nil
-	}
-
-	// close the old dataRc and open the real LFS target
-	_ = dataRc.Close()
-	dataRc, err = lfs.ReadMetaObject(pointer)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-
-	buf = make([]byte, prefetchSize)
-	n, err = util.ReadAtMost(dataRc, buf)
-	if err != nil {
-		_ = dataRc.Close()
-		return nil, nil, fi, err
-	}
-	buf = buf[:n]
-	fi.st = typesniffer.DetectContentType(buf)
-	fi.blobOrLfsSize = meta.Pointer.Size
-	fi.lfsMeta = &meta.Pointer
+	fi = &fileInfo{blobSize: blob.Size(ctx), st: typesniffer.DetectContentType(buf)}
 	return buf, dataRc, fi, nil
 }
 

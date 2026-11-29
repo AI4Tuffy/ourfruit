@@ -12,9 +12,6 @@ import (
 
 func Test_getStorageMultipleName(t *testing.T) {
 	iniStr := `
-[lfs]
-MINIO_BUCKET = gitea-lfs
-
 [attachment]
 MINIO_BUCKET = gitea-attachment
 
@@ -29,10 +26,6 @@ MINIO_BUCKET = gitea-storage
 	assert.Equal(t, "gitea-attachment", Attachment.Storage.MinioConfig.Bucket)
 	assert.Equal(t, "attachments/", Attachment.Storage.MinioConfig.BasePath)
 
-	assert.NoError(t, loadLFSFrom(cfg))
-	assert.Equal(t, "gitea-lfs", LFS.Storage.MinioConfig.Bucket)
-	assert.Equal(t, "lfs/", LFS.Storage.MinioConfig.BasePath)
-
 	assert.NoError(t, loadAvatarsFrom(cfg))
 	assert.Equal(t, "gitea-storage", Avatar.Storage.MinioConfig.Bucket)
 	assert.Equal(t, "avatars/", Avatar.Storage.MinioConfig.BasePath)
@@ -41,9 +34,9 @@ MINIO_BUCKET = gitea-storage
 func Test_getStorageUseOtherNameAsType(t *testing.T) {
 	iniStr := `
 [attachment]
-STORAGE_TYPE = lfs
+STORAGE_TYPE = custom_minio
 
-[storage.lfs]
+[storage.custom_minio]
 STORAGE_TYPE = minio
 MINIO_BUCKET = gitea-storage
 `
@@ -53,10 +46,6 @@ MINIO_BUCKET = gitea-storage
 	assert.NoError(t, loadAttachmentFrom(cfg))
 	assert.Equal(t, "gitea-storage", Attachment.Storage.MinioConfig.Bucket)
 	assert.Equal(t, "attachments/", Attachment.Storage.MinioConfig.BasePath)
-
-	assert.NoError(t, loadLFSFrom(cfg))
-	assert.Equal(t, "gitea-storage", LFS.Storage.MinioConfig.Bucket)
-	assert.Equal(t, "lfs/", LFS.Storage.MinioConfig.BasePath)
 }
 
 func Test_getStorageInheritStorageType(t *testing.T) {
@@ -173,7 +162,6 @@ PATH = /data/gitea/archives
 		t.Run(tc.name, func(t *testing.T) {
 			testLocalStoragePath(t, "/appdata", tc.ini, []testLocalStoragePathCase{
 				{loadAttachmentFrom, &Attachment.Storage, tc.basePath + "/attachments"},
-				{loadLFSFrom, &LFS.Storage, tc.basePath + "/lfs"},
 				{loadRepoArchiveFrom, &RepoArchive.Storage, tc.archivePath},
 				{loadAvatarsFrom, &Avatar.Storage, tc.basePath + "/avatars"},
 				{loadRepoAvatarFrom, &RepoAvatar.Storage, tc.basePath + "/repo-avatars"},
@@ -324,40 +312,4 @@ MINIO_BASE_PATH = /prefix
 	assert.Equal(t, "127.0.0.1", RepoArchive.Storage.MinioConfig.IamEndpoint)
 	assert.True(t, RepoArchive.Storage.MinioConfig.UseSSL)
 	assert.Equal(t, "/prefix/repo-archive/", RepoArchive.Storage.MinioConfig.BasePath)
-
-	cfg, err = NewConfigProviderFromData(`
-[storage]
-STORAGE_TYPE = minio
-MINIO_ACCESS_KEY_ID = my_access_key
-MINIO_SECRET_ACCESS_KEY = my_secret_key
-MINIO_USE_SSL = true
-MINIO_BASE_PATH = /prefix
-
-[lfs]
-MINIO_BASE_PATH = /lfs
-`)
-	assert.NoError(t, err)
-	assert.NoError(t, loadLFSFrom(cfg))
-	assert.Equal(t, "my_access_key", LFS.Storage.MinioConfig.AccessKeyID)
-	assert.Equal(t, "my_secret_key", LFS.Storage.MinioConfig.SecretAccessKey)
-	assert.True(t, LFS.Storage.MinioConfig.UseSSL)
-	assert.Equal(t, "/lfs", LFS.Storage.MinioConfig.BasePath)
-
-	cfg, err = NewConfigProviderFromData(`
-[storage]
-STORAGE_TYPE = minio
-MINIO_ACCESS_KEY_ID = my_access_key
-MINIO_SECRET_ACCESS_KEY = my_secret_key
-MINIO_USE_SSL = true
-MINIO_BASE_PATH = /prefix
-
-[storage.lfs]
-MINIO_BASE_PATH = /lfs
-`)
-	assert.NoError(t, err)
-	assert.NoError(t, loadLFSFrom(cfg))
-	assert.Equal(t, "my_access_key", LFS.Storage.MinioConfig.AccessKeyID)
-	assert.Equal(t, "my_secret_key", LFS.Storage.MinioConfig.SecretAccessKey)
-	assert.True(t, LFS.Storage.MinioConfig.UseSSL)
-	assert.Equal(t, "/lfs", LFS.Storage.MinioConfig.BasePath)
 }
