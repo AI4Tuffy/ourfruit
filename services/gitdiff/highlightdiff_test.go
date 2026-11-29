@@ -62,8 +62,8 @@ func TestDiffWithHighlight(t *testing.T) {
 	})
 
 	t.Run("ComplexDiff1", func(t *testing.T) {
-		oldCode, _, _ := highlight.RenderCodeSlowGuess("a.go", "Go", `xxx || yyy`)
-		newCode, _, _ := highlight.RenderCodeSlowGuess("a.go", "Go", `bot&xxx || bot&yyy`)
+		oldCode, _, _ := highlight.RenderCodeByFileName("a.go", "Go", `xxx || yyy`)
+		newCode, _, _ := highlight.RenderCodeByFileName("a.go", "Go", `bot&xxx || bot&yyy`)
 		hcd := newHighlightCodeDiff()
 		_, add := hcd.diffLineWithHighlight(oldCode, newCode)
 		assert.Equal(t, strings.ReplaceAll(`

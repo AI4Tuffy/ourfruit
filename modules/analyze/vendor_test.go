@@ -14,40 +14,30 @@ func TestIsVendor(t *testing.T) {
 		path string
 		want bool
 	}{
-		// Original go-enry test cases
-		{"cache/", true},
-		{"random/cache/", true},
-		{"cache", false},
-		{"dependencies/", true},
-		{"Dependencies/", true},
-		{"dependency/", false},
-		{"dist/", true},
-		{"dist", false},
-		{"random/dist/", true},
-		{"random/dist", false},
-		{"deps/", true},
+		{"vendor/github.com/a/b.go", true},
+		{"web/node_modules/x/index.js", true},
+		{"Dependencies/lib.c", true},
+		{"dist/app.js", true},
+		{".vscode/settings.json", true},
 		{"configure", true},
-		{"a/configure", true},
-		{"config.guess", true},
-		{"config.guess/", false},
-		{".vscode/", true},
-		{"doc/_build/", true},
-		{"a/docs/_build/", true},
-		{"a/dasdocs/_build-vsdoc.js", true},
-		{"a/dasdocs/_build-vsdoc.j", false},
-
-		// Override: Git/GitHub/Gitea-related paths should NOT be detected as vendored
+		{"a/config.guess", true},
+		{"static/jquery.min.js", true},
+		{"dist", false},
+		{"cache", false},
+		{"dependency/lib.c", false},
+		{"paper/main.tex", false},
 		{".gitignore", false},
-		{".gitattributes", false},
-		{".gitmodules", false},
-		{"src/.gitignore", false},
 		{".github/workflows/ci.yml", false},
-		{".gitea/workflows/ci.yml", false},
 	}
 	for _, tt := range tests {
-		t.Run(tt.path, func(t *testing.T) {
-			got := IsVendor(tt.path)
-			assert.Equal(t, tt.want, got)
-		})
+		assert.Equal(t, tt.want, IsVendor(tt.path), tt.path)
 	}
+}
+
+func TestIsGenerated(t *testing.T) {
+	assert.True(t, IsGenerated("go.sum"))
+	assert.True(t, IsGenerated("web/pnpm-lock.yaml"))
+	assert.True(t, IsGenerated("api/foo.pb.go"))
+	assert.False(t, IsGenerated("main.go"))
+	assert.False(t, IsGenerated("paper/refs.bib"))
 }

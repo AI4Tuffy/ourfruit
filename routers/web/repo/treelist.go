@@ -10,14 +10,13 @@ import (
 	"strings"
 
 	pull_model "github.com/AI4Tuffy/ourfruit/models/pull"
+	"github.com/AI4Tuffy/ourfruit/modules/analyze"
 	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/fileicon"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 	files_service "github.com/AI4Tuffy/ourfruit/services/repository/files"
-
-	"github.com/go-enry/go-enry/v2"
 )
 
 // TreeList get all files' entries of a repository
@@ -53,7 +52,7 @@ func isExcludedEntry(entry *git.TreeEntry) bool {
 		return true
 	}
 
-	if enry.IsVendor(entry.Name()) {
+	if analyze.IsVendor(entry.Name()) {
 		return true
 	}
 

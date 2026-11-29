@@ -462,7 +462,7 @@ function initIssueTemplateCommentEditors(commentForm: HTMLFormElement) {
     const editor = await initComboMarkdownEditor(markdownEditor);
     editor.container.addEventListener(ComboMarkdownEditor.EventEditorContentChanged, () => fieldTextarea.value = editor.value());
 
-    fieldTextarea.addEventListener('focus', async () => {
+    fieldTextarea.addEventListener('focus', () => {
       // deactivate all markdown editors
       showElem(commentForm.querySelectorAll('.combo-editor-dropzone .form-field-real'));
       hideElem(commentForm.querySelectorAll('.combo-editor-dropzone .combo-markdown-editor'));
@@ -478,7 +478,6 @@ function initIssueTemplateCommentEditors(commentForm: HTMLFormElement) {
       showElem(markdownEditor);
       showElem(dropzoneContainer);
 
-      await editor.switchToUserPreference();
       editor.focus();
     });
   };

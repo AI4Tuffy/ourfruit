@@ -95,9 +95,8 @@ func normalizeLexer(lexer chroma.Lexer) chroma.Lexer {
 	return lexer
 }
 
-// RenderCodeSlowGuess tries to get a lexer by file name and language first,
-// if not found, it will try to guess the lexer by code content, which is slow (more than several hundreds of milliseconds).
-func RenderCodeSlowGuess(fileName, language, code string) (output template.HTML, lexer chroma.Lexer, lexerDisplayName string) {
+// RenderCodeByFileName renders code with a lexer detected by file name and language.
+func RenderCodeByFileName(fileName, language, code string) (output template.HTML, lexer chroma.Lexer, lexerDisplayName string) {
 	// diff view newline will be passed as empty, change to literal '\n' so it can be copied
 	// preserve literal newline in blame view
 	if code == "" || code == "\n" {
@@ -108,8 +107,7 @@ func RenderCodeSlowGuess(fileName, language, code string) (output template.HTML,
 		return htmlEscape(code), nil, ""
 	}
 
-	lexer = detectChromaLexerWithAnalyze(fileName, language, util.UnsafeStringToBytes(code)) // it is also slow
-	lexer = normalizeLexer(lexer)
+	lexer = DetectChromaLexerByFileName(fileName, language)
 	return RenderCodeByLexer(lexer, code), lexer, formatLexerName(lexer.Config().Name)
 }
 
@@ -140,8 +138,7 @@ func RenderFullFile(fileName, language string, code []byte) ([]template.HTML, st
 	if language == LanguagePlaintext || len(code) > sizeLimit {
 		return renderPlainText(code), formatLexerName(LanguagePlaintext)
 	}
-	lexer := detectChromaLexerWithAnalyze(fileName, language, code)
-	lexer = normalizeLexer(lexer)
+	lexer := DetectChromaLexerByFileName(fileName, language)
 	lexerName := formatLexerName(lexer.Config().Name)
 	rendered := RenderCodeByLexer(lexer, util.UnsafeBytesToString(code))
 	unsafeLines := UnsafeSplitHighlightedLines(rendered)

@@ -13,39 +13,36 @@ func TestDetectChromaLexer(t *testing.T) {
 	globalVars().highlightMapping[".my-html"] = "HTML"
 	t.Cleanup(func() { delete(globalVars().highlightMapping, ".my-html") })
 
-	casesWithContent := []struct {
+	casesFileLang := []struct {
 		fileName string
 		language string
-		content  string
 		expected string
 	}{
-		{"test.v", "", "", "V"},
-		{"test.v", "any-lang-name", "", "V"},
+		{"test.v", "", "V"},
+		{"test.v", "any-lang-name", "V"},
 
-		{"any-file", "javascript", "", "JavaScript"},
-		{"any-file", "", "/* vim: set filetype=python */", "Python"},
-		{"any-file", "", "", "fallback"},
+		{"any-file", "javascript", "JavaScript"},
+		{"any-file", "", "fallback"},
 
-		{"test.fs", "", "", "FSharp"},
-		{"test.fs", "F#", "", "FSharp"},
-		{"test.fs", "", "let x = 1", "FSharp"},
+		{"test.fs", "", "FSharp"},
+		{"test.fs", "F#", "FSharp"},
 
-		{"test.c", "", "", "C"},
-		{"test.C", "", "", "C++"},
-		{"OLD-CODE.PAS", "", "", "ObjectPascal"},
-		{"test.my-html", "", "", "HTML"},
+		{"test.c", "", "C"},
+		{"test.C", "", "C++"},
+		{"OLD-CODE.PAS", "", "ObjectPascal"},
+		{"test.my-html", "", "HTML"},
 
-		{"a.php", "", "", "PHP"},
-		{"a.sql", "", "", "SQL"},
-		{"dhcpd.conf", "", "", "ISCdhcpd"},
-		{".env.my-production", "", "", "Bash"},
+		{"a.php", "", "PHP"},
+		{"a.sql", "", "SQL"},
+		{"dhcpd.conf", "", "ISCdhcpd"},
+		{".env.my-production", "", "Bash"},
 
-		{"a.hcl", "", "", "HCL"}, // not the same as Chroma, enry detects "*.hcl" as "HCL"
-		{"a.hcl", "HCL", "", "HCL"},
-		{"a.hcl", "Terraform", "", "Terraform"},
+		{"a.hcl", "", "Terraform"},
+		{"a.hcl", "HCL", "HCL"},
+		{"a.hcl", "Terraform", "Terraform"},
 	}
-	for _, c := range casesWithContent {
-		lexer := detectChromaLexerWithAnalyze(c.fileName, c.language, []byte(c.content))
+	for _, c := range casesFileLang {
+		lexer := DetectChromaLexerByFileName(c.fileName, c.language)
 		if assert.NotNil(t, lexer, "case: %+v", c) {
 			assert.Equal(t, c.expected, lexer.Config().Name, "case: %+v", c)
 		}
@@ -62,7 +59,7 @@ func TestDetectChromaLexer(t *testing.T) {
 		{"a.v", "verilog", "verilog", true},
 		{"a.v", "any-lang-name", "V", false},
 
-		{"a.hcl", "", "Terraform", false}, // not the same as enry
+		{"a.hcl", "", "Terraform", false},
 		{"a.hcl", "HCL", "HCL", true},
 		{"a.hcl", "Terraform", "Terraform", true},
 	}

@@ -6,26 +6,37 @@ package analyze
 import (
 	"path"
 	"strings"
-
-	"github.com/go-enry/go-enry/v2"
 )
 
-// IsVendor returns whether the path is a vendor path.
-// It uses go-enry's IsVendor function but overrides its detection for certain
-// special cases that shouldn't be marked as vendored in the diff view.
-func IsVendor(treePath string) bool {
-	if !enry.IsVendor(treePath) {
-		return false
-	}
+var vendorDirs = map[string]bool{
+	"vendor":           true,
+	"vendors":          true,
+	"node_modules":     true,
+	"bower_components": true,
+	"third_party":      true,
+	"thirdparty":       true,
+	"3rdparty":         true,
+	"external":         true,
+	"deps":             true,
+	"dependencies":     true,
+	"dist":             true,
+	"cache":            true,
+	".vscode":          true,
+	".idea":            true,
+}
 
-	// Override detection for single files
-	basename := path.Base(treePath)
-	switch basename {
-	case ".gitignore", ".gitattributes", ".gitmodules":
-		return false
+// IsVendor reports whether treePath looks like third-party or tooling content; ".gitattributes" linguist-vendored overrides it.
+func IsVendor(treePath string) bool {
+	dirs, base := path.Split(treePath)
+	for dir := range strings.SplitSeq(strings.ToLower(dirs), "/") {
+		if vendorDirs[dir] {
+			return true
+		}
 	}
-	if strings.HasPrefix(treePath, ".github/") || strings.HasPrefix(treePath, ".gitea/") {
-		return false
+	lowerBase := strings.ToLower(base)
+	switch lowerBase {
+	case "configure", "config.guess", "config.sub", "gradlew", "gradlew.bat", "mvnw", "mvnw.cmd":
+		return true
 	}
-	return true
+	return strings.HasSuffix(lowerBase, ".min.js") || strings.HasSuffix(lowerBase, ".min.css")
 }
