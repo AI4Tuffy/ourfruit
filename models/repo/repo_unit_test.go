@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestReleasesConfig(t *testing.T) {
-	cfg := &ReleasesConfig{}
+func TestCodeConfig(t *testing.T) {
+	cfg := &CodeConfig{}
 	assert.NoError(t, cfg.FromDB(nil))
 	assert.False(t, cfg.AutoPublishOnMerge)
 
@@ -20,7 +20,7 @@ func TestReleasesConfig(t *testing.T) {
 	raw, err := cfg.ToDB()
 	assert.NoError(t, err)
 
-	decoded := &ReleasesConfig{}
+	decoded := &CodeConfig{}
 	assert.NoError(t, decoded.FromDB(raw))
 	assert.True(t, decoded.AutoPublishOnMerge)
 	assert.Equal(t, int64(42), decoded.AutoPublishEnabledByID)

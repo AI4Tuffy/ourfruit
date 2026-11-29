@@ -13,8 +13,8 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
@@ -44,7 +44,7 @@ func GetPaper(ctx *context.APIContext) {
 			return
 		}
 	}
-	s, err := paper_service.Resolve(ctx, ctx.Repo.GitRepo, repo.ID, head, ctx.Repo.Permission.CanRead(unit.TypeReleases), sel)
+	s, err := paper_service.Resolve(ctx, ctx.Repo.GitRepo, repo.ID, head, ctx.Repo.Permission.CanRead(unit.TypeCode), sel)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
@@ -55,11 +55,7 @@ func GetPaper(ctx *context.APIContext) {
 	}
 	if s.Revision != nil {
 		result.RevisionID = s.Revision.ID
-		result.Version, err = paper_service.RevisionVersion(ctx, s.Revision)
-		if err != nil {
-			ctx.APIErrorAuto(err)
-			return
-		}
+		result.Version = paper_service.FormatVersion(s.Revision.Version)
 	}
 	m, err := paper_service.ReadManuscript(ctx, ctx.Repo.GitRepo, s.Commit, setting.UI.MaxDisplayFileSize)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
@@ -108,35 +104,26 @@ func resolveAPIPaperSnapshot(ctx *context.APIContext) (*paper_service.Snapshot, 
 			return nil, err
 		}
 	}
-	return paper_service.Resolve(ctx, ctx.Repo.GitRepo, repo.ID, head, ctx.Repo.Permission.CanRead(unit.TypeReleases), sel)
+	return paper_service.Resolve(ctx, ctx.Repo.GitRepo, repo.ID, head, ctx.Repo.Permission.CanRead(unit.TypeCode), sel)
 }
 
 func ListPaperRevisions(ctx *context.APIContext) {
 	opts := paper_service.Revisions(ctx.Repo.Repository.ID)
 	opts.ListOptions = utils.GetListOptions(ctx)
-	releases, total, err := db.FindAndCount[repo_model.Release](ctx, &opts)
+	revs, total, err := paper_model.FindPaperRevisions(ctx, &opts)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	ids := make([]int64, len(releases))
-	for i, rel := range releases {
-		ids[i] = rel.ID
-	}
-	versions, err := paper_service.RevisionVersions(ctx, ids)
-	if err != nil {
-		ctx.APIErrorAuto(err)
-		return
-	}
-	items := make([]api.PaperRevision, 0, len(releases))
-	for _, rel := range releases {
+	items := make([]api.PaperRevision, 0, len(revs))
+	for _, rev := range revs {
 		items = append(items, api.PaperRevision{
-			ID:          rel.ID,
-			Version:     versions[rel.ID],
-			Title:       rel.Title,
-			Commit:      rel.Sha1,
-			URL:         ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(rel.ID, 10),
-			PublishedAt: rel.PublishedUnix.AsTime(),
+			ID:          rev.ID,
+			Version:     paper_service.FormatVersion(rev.Version),
+			Title:       rev.Title,
+			Commit:      rev.CommitID,
+			URL:         ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(rev.ID, 10),
+			PublishedAt: rev.PublishedUnix.AsTime(),
 		})
 	}
 	ctx.SetLinkHeader(total, opts.PageSize)
@@ -161,11 +148,7 @@ func GetPaperCitation(ctx *context.APIContext) {
 	var version string
 	pageURL := ctx.Repo.Repository.HTMLURL(ctx) + "?paper_commit=" + s.Commit.ID.String()
 	if s.Revision != nil {
-		version, err = paper_service.RevisionVersion(ctx, s.Revision)
-		if err != nil {
-			ctx.APIErrorAuto(err)
-			return
-		}
+		version = paper_service.FormatVersion(s.Revision.Version)
 		pageURL = ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(s.Revision.ID, 10)
 	}
 	cite, err := paper_service.ResolveCitation(ctx, ctx.Repo.GitRepo, ctx.Repo.Repository, s.Commit, version, pageURL)
@@ -333,17 +316,19 @@ func GetPaperBuildStatus(ctx *context.APIContext) {
 
 func PublishPaperRevision(ctx *context.APIContext) {
 	opt := web.GetForm[*api.PublishPaperRevisionOption](ctx)
-	rel, err := paper_service.PublishPaper(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, opt.Commit, opt.Title)
+	rev, err := paper_service.PublishPaper(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, opt.Commit, opt.Title)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	version, err := paper_service.RevisionVersion(ctx, rel)
-	if err != nil {
-		ctx.APIErrorAuto(err)
-		return
-	}
-	ctx.JSON(http.StatusOK, api.PaperRevision{ID: rel.ID, Version: version, Title: rel.Title, Commit: rel.Sha1, URL: ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(rel.ID, 10), PublishedAt: rel.PublishedUnix.AsTime()})
+	ctx.JSON(http.StatusOK, api.PaperRevision{
+		ID:          rev.ID,
+		Version:     paper_service.FormatVersion(rev.Version),
+		Title:       rev.Title,
+		Commit:      rev.CommitID,
+		URL:         ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(rev.ID, 10),
+		PublishedAt: rev.PublishedUnix.AsTime(),
+	})
 }
 
 func GetPullPaperPreview(ctx *context.APIContext) {

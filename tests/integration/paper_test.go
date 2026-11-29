@@ -19,6 +19,7 @@ import (
 	papercli "github.com/AI4Tuffy/ourfruit/cmd/paper/cli"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/queue"
@@ -112,23 +113,14 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		assert.NotContains(t, get(materialsPath), "data/counts.csv")
 		bib := base64.StdEncoding.EncodeToString([]byte("@article{study, title={Sample study}, author={Ada and Lee}}"))
 		call("POST", "/contents/CITATION.bib", &api.CreateFileOptions{ContentBase64: bib}, http.StatusCreated)
-		publish := func(tag, title string, draft bool) *repo_model.Release {
-			rel := &repo_model.Release{RepoID: createdRepo.ID, PublisherID: 2, TagName: tag, LowerTagName: strings.ToLower(tag), Title: title, IsDraft: draft, Sha1: snapshot("?draft=true").Commit}
-			require.NoError(t, db.Insert(t.Context(), rel))
-			return rel
-		}
 		editionCommit := snapshot("?draft=true").Commit
 		edition := DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", api.PublishPaperRevisionOption{Commit: editionCommit, Title: "Initial study"}).AddTokenAuth(ctx.Token), http.StatusOK), &api.PaperRevision{})
-		software := publish("v1.0", "Software release", false)
-		ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s?revision=%d", root, software.ID)), http.StatusNotFound)
 		call("PUT", "/contents/paper.md", &api.UpdateFileOptions{SHA: file.Content.SHA, ContentBase64: encode("Corrected finding")}, http.StatusOK)
 		assert.Equal(t, edition.ID, snapshot("").RevisionID)
 		assert.Contains(t, get(""), "First finding")
 		assert.Contains(t, get(""), `<li><a href="#results">Results</a></li>`, "contents are rendered with the page")
 		assert.Contains(t, get(""), "Cite this paper")
 		assert.Contains(t, get("?draft=true"), "Corrected finding")
-		draft := publish("candidate", "Unpublished revision", true)
-		ctx.Session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s?revision=%d", root, draft.ID)), http.StatusNotFound)
 		revisionBody := api.PublishPaperRevisionOption{Commit: initial.Commit, Title: "Fix sample count"}
 		revisionRequest := func(token string) *RequestWrapper {
 			return NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", revisionBody).AddTokenAuth(token)
@@ -152,7 +144,7 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		assert.Equal(t, "v1", sameEdition.Version)
 
 		// Published paper revision tags cannot be deleted.
-		ctx.Session.MakeRequest(t, NewRequest(t, "POST", fmt.Sprintf("%s/tags/delete?id=%d", root, published.ID)), http.StatusOK)
+		ctx.Session.MakeRequest(t, NewRequest(t, "POST", fmt.Sprintf("%s/tags/delete?tag=%s", root, url.QueryEscape(paper_model.RevisionTagPrefix+published.Commit))), http.StatusOK)
 		assert.Equal(t, published.Commit, snapshot(fmt.Sprintf("?revision=%d", published.ID)).Commit)
 
 		retry := ctx.Session.MakeRequest(t, NewRequestWithValues(t, "POST", root+"/revisions", map[string]string{"title": "Retry", "commit": published.Commit}), http.StatusOK)
@@ -354,7 +346,6 @@ func TestPaperAutoPublishOnMerge(t *testing.T) {
 			"enable_code":                    "on",
 			"enable_internal_tracker":        "on",
 			"issues_creation_restriction":    "reader",
-			"enable_releases":                "on",
 			"releases_auto_publish_on_merge": "on",
 			"enable_pulls":                   "on",
 			"pulls_creation_restriction":     "reader",
@@ -484,7 +475,7 @@ func TestPaperExplore(t *testing.T) {
 		createPaper("paper-explore-secret", "Classified Quantum Study", "[Eve Private]", "Confidential measurements.", true, true)
 
 		// Distinguish published timestamps deterministically without sleeping, star the older paper, and add a topic.
-		_, err := db.GetEngine(t.Context()).Where("repo_id = ?", older.ID).Cols("published_unix").Update(&repo_model.Release{PublishedUnix: timeutil.TimeStampNow().Add(-120)})
+		_, err := db.GetEngine(t.Context()).Where("repo_id = ?", older.ID).Cols("published_unix").Update(&paper_model.Revision{PublishedUnix: timeutil.TimeStampNow().Add(-120)})
 		require.NoError(t, err)
 		olderRepo, err := repo_model.GetRepositoryByID(t.Context(), older.ID)
 		require.NoError(t, err)

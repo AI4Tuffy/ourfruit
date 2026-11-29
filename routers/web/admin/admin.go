@@ -25,7 +25,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/cron"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
-	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
@@ -164,13 +163,6 @@ func DashboardPost(ctx *context.Context) {
 				}
 			}()
 			ctx.Flash.Success(ctx.Tr("admin.dashboard.sync_branch.started"))
-		case "sync_repo_tags":
-			go func() {
-				if err := release_service.AddAllRepoTagsToSyncQueue(graceful.GetManager().ShutdownContext()); err != nil {
-					log.Error("AddAllRepoTagsToSyncQueue: %v: %v", ctx.Doer.ID, err)
-				}
-			}()
-			ctx.Flash.Success(ctx.Tr("admin.dashboard.sync_tag.started"))
 		default:
 			task := cron.GetTask(form.Op)
 			if task != nil {

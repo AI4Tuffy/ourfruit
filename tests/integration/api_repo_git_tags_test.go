@@ -17,9 +17,11 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAPIGitTags(t *testing.T) {
@@ -104,6 +106,7 @@ func TestAPIDeleteTagByName(t *testing.T) {
 
 	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
 	owner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
+	require.NoError(t, repo_service.CreateNewTag(t.Context(), owner, repo, repo.DefaultBranch, "delete-tag", "tag to delete"))
 	session := loginUser(t, owner.LowerName)
 	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteRepository)
 

@@ -6,8 +6,8 @@ package convert
 import (
 	"context"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -120,16 +120,13 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 	}
 
 	hasCode := repo.UnitEnabled(ctx, unit_model.TypeCode)
-	hasReleases := repo.UnitEnabled(ctx, unit_model.TypeReleases)
 
 	if err := repo.LoadOwner(ctx); err != nil {
 		return nil
 	}
 
-	numReleases, _ := db.Count[repo_model.Release](ctx, repo_model.FindReleasesOptions{
-		IncludeDrafts: false,
-		IncludeTags:   false,
-		RepoID:        repo.ID,
+	numReleases, _ := paper_model.CountPaperRevisions(ctx, &paper_model.FindRevisionsOptions{
+		RepoID: repo.ID,
 	})
 
 	branchCount, err := git_model.CountBranches(ctx, repo.ID, false)
@@ -194,7 +191,7 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		IssuesCreationRestriction:       issuesCreationRestriction,
 		ExternalTracker:                 externalTracker,
 		InternalTracker:                 internalTracker,
-		HasReleases:                     hasReleases,
+		HasReleases:                     false,
 		HasPullRequests:                 hasPullRequests,
 		IgnoreWhitespaceConflicts:       ignoreWhitespaceConflicts,
 		AllowMerge:                      allowMerge,

@@ -18,6 +18,7 @@ import (
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestTeam_HasRepository(t *testing.T) {
@@ -64,13 +65,21 @@ func TestDeleteOwnerRepositoriesDirectly(t *testing.T) {
 func TestDeleteRepositoryDirectlyPurgesRepoScopedRows(t *testing.T) {
 	unittest.PrepareTestEnv(t)
 
+	rev := &paper_model.Revision{
+		RepoID:   1,
+		Version:  1,
+		TagName:  "paper-0000000000000000000000000000000000000001",
+		CommitID: "0000000000000000000000000000000000000001",
+	}
+	require.NoError(t, db.Insert(t.Context(), rev))
+
 	// One row per table that repository deletion used to leave behind (#38494).
 	assert.NoError(t, db.Insert(t.Context(),
 		&git_model.RenamedBranch{RepoID: 1, From: "old-name", To: "new-name"},
 		&git_model.CommitStatusSummary{RepoID: 1, SHA: "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", State: "success"},
 		&paper_model.Metadata{RepoID: 1, Title: "Draft", LowerTitle: "draft", Authors: []string{}},
 		&repo_model.RepoTransfer{RepoID: 1, DoerID: 2, RecipientID: 3},
-		&issues_model.Reaction{Type: "heart", UserID: 2, ReleaseID: 1},
+		&issues_model.Reaction{Type: "heart", UserID: 2, ReleaseID: rev.ID},
 	))
 	unittest.AssertExistsAndLoadBean(t, &git_model.CommitStatusIndex{RepoID: 1})
 
@@ -80,6 +89,7 @@ func TestDeleteRepositoryDirectlyPurgesRepoScopedRows(t *testing.T) {
 	unittest.AssertNotExistsBean(t, &git_model.CommitStatusSummary{RepoID: 1})
 	unittest.AssertNotExistsBean(t, &git_model.CommitStatusIndex{RepoID: 1})
 	unittest.AssertNotExistsBean(t, &paper_model.Metadata{RepoID: 1})
+	unittest.AssertNotExistsBean(t, &paper_model.Revision{RepoID: 1})
 	unittest.AssertNotExistsBean(t, &repo_model.RepoTransfer{RepoID: 1})
-	unittest.AssertNotExistsBean(t, &issues_model.Reaction{ReleaseID: 1})
+	unittest.AssertNotExistsBean(t, &issues_model.Reaction{ReleaseID: rev.ID})
 }

@@ -94,9 +94,9 @@ func prepareDBConsistencyChecks() []consistencyCheck {
 			Counter: issues_model.CountOrphanedIssues,
 			Fixer:   asFixer(issue_service.DeleteOrphanedIssues),
 		},
-		// find releases without existing repository
-		genericOrphanCheck("Orphaned Releases without existing repository",
-			"release", "repository", "`release`.repo_id=repository.id"),
+		// find paper revisions without existing repository
+		genericOrphanCheck("Orphaned PaperRevisions without existing repository",
+			"paper_revision", "repository", "paper_revision.repo_id=repository.id"),
 		// find pulls without existing issues
 		genericOrphanCheck("Orphaned PullRequests without existing issue",
 			"pull_request", "issue", "pull_request.issue_id=issue.id"),

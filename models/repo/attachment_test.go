@@ -8,6 +8,7 @@ import (
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 
@@ -107,12 +108,12 @@ func TestDeleteOrphanedAttachments(t *testing.T) {
 	require.NoError(t, unittest.PrepareTestDatabase())
 
 	issue := &issues_model.Issue{}
-	release := &repo_model.Release{}
+	rev := &paper_model.Revision{RepoID: 1, Version: 1, CommitID: "0000000000000000000000000000000000000001"}
 	comment := &issues_model.Comment{}
-	require.NoError(t, db.Insert(t.Context(), issue, release, comment))
+	require.NoError(t, db.Insert(t.Context(), issue, rev, comment))
 	require.NoError(t, db.Insert(t.Context(), []*repo_model.Attachment{
 		{UUID: "valid-issue", IssueID: issue.ID},
-		{UUID: "valid-release", ReleaseID: release.ID},
+		{UUID: "valid-release", ReleaseID: rev.ID},
 		{UUID: "valid-comment", CommentID: comment.ID},
 		{UUID: "unlinked"},
 		{UUID: "orphaned-issue", IssueID: unittest.NonexistentID},

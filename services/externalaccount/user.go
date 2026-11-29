@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 
@@ -82,10 +81,6 @@ func UpdateMigrationsByType(ctx context.Context, tp structs.GitServiceType, exte
 	}
 
 	if err := issues_model.UpdateCommentsMigrationsByType(ctx, tp, externalUserID, userID); err != nil {
-		return err
-	}
-
-	if err := repo_model.UpdateReleasesMigrationsByType(ctx, tp, externalUserID, userID); err != nil {
 		return err
 	}
 

@@ -472,26 +472,6 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 		ctx.Data["RepoExternalIssuesLink"] = unit.ExternalTrackerConfig().ExternalTrackerURL
 	}
 
-	ctx.Data["NumTags"], err = db.Count[repo_model.Release](ctx, repo_model.FindReleasesOptions{
-		IncludeDrafts: true,
-		IncludeTags:   true,
-		HasSha1:       optional.Some(true), // only draft releases which are created with existing tags
-		RepoID:        ctx.Repo.Repository.ID,
-	})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	ctx.Data["NumReleases"], err = db.Count[repo_model.Release](ctx, repo_model.FindReleasesOptions{
-		// only show draft releases for users who can write, read-only users shouldn't see draft releases.
-		IncludeDrafts: ctx.Repo.Permission.CanWrite(unit_model.TypeReleases),
-		RepoID:        ctx.Repo.Repository.ID,
-	})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
 	ctx.Data["Title"] = repo.Owner.Name + "/" + repo.Name
 	ctx.Data["PageTitleCommon"] = repo.Name + " - " + setting.AppName
 	ctx.Data["Repository"] = repo
@@ -568,7 +548,16 @@ func repoAssignmentPrepareGitRepo(ctx *Context, data *repoAssignmentPrepareDataS
 
 func repoAssignmentPrepareBranches(ctx *Context, data *repoAssignmentPrepareDataStruct) {
 	if data.repo.IsEmpty {
+		ctx.Data["NumTags"] = 0
 		return
+	}
+	if ctx.Repo.GitRepo != nil {
+		tags, err := ctx.Repo.GitRepo.GetTagNames(ctx)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		ctx.Data["NumTags"] = len(tags)
 	}
 	branchOpts := git_model.FindBranchOptions{
 		RepoID:          ctx.Repo.Repository.ID,
@@ -914,15 +903,6 @@ func RepoRefByType(detectRefType git.RefType) func(*Context) {
 		if err != nil {
 			ctx.ServerErrorAuto(err)
 			return
-		}
-		if ctx.Repo.RefFullName.IsTag() {
-			rel, err := repo_model.GetRelease(ctx, ctx.Repo.Repository.ID, ctx.Repo.RefFullName.TagName())
-			if err == nil && rel.NumCommits <= 0 {
-				rel.NumCommits = ctx.Repo.CommitsCount
-				if err := repo_model.UpdateReleaseNumCommits(ctx, rel); err != nil {
-					log.Error("UpdateReleaseNumCommits", err)
-				}
-			}
 		}
 		ctx.Data["CommitsCount"] = ctx.Repo.CommitsCount
 	}

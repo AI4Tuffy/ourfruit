@@ -7,10 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -20,12 +18,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/queue"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
-	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 )
 
 // pushQueue represents a queue to handle update pull request tests
@@ -83,8 +79,6 @@ func pushQueueHandleUpdates(optsList []*repo_module.PushUpdateOptions) error {
 		return fmt.Errorf("failed to update size for repository: %v", err)
 	}
 
-	addTags := make([]string, 0, len(optsList))
-	delTags := make([]string, 0, len(optsList))
 	var pusher *user_model.User
 	objectFormat := git.ObjectFormatFromName(repo.ObjectFormatName)
 
@@ -111,7 +105,6 @@ func pushQueueHandleUpdates(optsList []*repo_module.PushUpdateOptions) error {
 						NewCommitID: objectFormat.EmptyObjectID().String(),
 					}, repo_module.NewPushCommits())
 
-				delTags = append(delTags, tagName)
 				notify_service.DeleteRef(ctx, pusher, repo, opts.RefFullName)
 			} else { // is new tag
 				newCommit, err := gitRepo.GetCommit(ctx, opts.NewCommitID)
@@ -133,7 +126,6 @@ func pushQueueHandleUpdates(optsList []*repo_module.PushUpdateOptions) error {
 							NewCommitID: opts.NewCommitID,
 						}, commits)
 
-					addTags = append(addTags, tagName)
 					notify_service.CreateRef(ctx, pusher, repo, opts.RefFullName, opts.NewCommitID)
 				}
 			}
@@ -208,12 +200,6 @@ func pushQueueHandleUpdates(optsList []*repo_module.PushUpdateOptions) error {
 			}
 		} else {
 			log.Trace("Non-tag and non-branch commits pushed.")
-		}
-	}
-
-	if len(addTags)+len(delTags) > 0 {
-		if err := PushUpdateAddDeleteTags(ctx, repo, gitRepo, pusher, addTags, delTags); err != nil {
-			return fmt.Errorf("PushUpdateAddDeleteTags: %w", err)
 		}
 	}
 
@@ -302,111 +288,4 @@ func pushDeleteBranch(ctx context.Context, repo *repo_model.Repository, pusher *
 		// close all related pulls
 		log.Error("close related pull request failed: %v", err)
 	}
-}
-
-// PushUpdateAddDeleteTags updates a number of added and delete tags
-func PushUpdateAddDeleteTags(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository, pusher *user_model.User, addTags, delTags []string) error {
-	return db.WithTx(ctx, func(ctx context.Context) error {
-		if err := repo_model.PushUpdateDeleteTags(ctx, repo, delTags); err != nil {
-			return err
-		}
-		return pushUpdateAddTags(ctx, repo, gitRepo, pusher, addTags)
-	})
-}
-
-// pushUpdateAddTags updates a number of add tags
-func pushUpdateAddTags(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository, pusher *user_model.User, tags []string) error {
-	if len(tags) == 0 {
-		return nil
-	}
-
-	releases, err := db.Find[repo_model.Release](ctx, repo_model.FindReleasesOptions{
-		RepoID:        repo.ID,
-		TagNames:      tags,
-		IncludeDrafts: true,
-		IncludeTags:   true,
-	})
-	if err != nil {
-		return fmt.Errorf("db.Find[repo_model.Release]: %w", err)
-	}
-	relMap := make(map[string]*repo_model.Release)
-	for _, rel := range releases {
-		relMap[rel.LowerTagName] = rel
-	}
-
-	lowerTags := make([]string, 0, len(tags))
-	for _, tag := range tags {
-		lowerTags = append(lowerTags, strings.ToLower(tag))
-	}
-
-	newReleases := make([]*repo_model.Release, 0, len(lowerTags)-len(relMap))
-
-	for i, lowerTag := range lowerTags {
-		tag, err := gitRepo.GetTag(ctx, tags[i])
-		if err != nil {
-			return fmt.Errorf("GetTag: %w", err)
-		}
-		commit, err := gitRepo.GetTagCommit(ctx, tag.Name)
-		if err != nil {
-			return fmt.Errorf("Commit: %w", err)
-		}
-
-		createdUnix := timeutil.TimeStamp(commit.Committer.When.Unix()) // tagged whenever, but dated by its commit
-		publishedUnix := createdUnix
-		if tag.Tagger != nil {
-			publishedUnix = timeutil.TimeStamp(tag.Tagger.When.Unix())
-		}
-
-		rel, has := relMap[lowerTag]
-		title, note := git.SplitCommitTitleBody(tag.MessageUTF8(), 255)
-		if !has {
-			rel = &repo_model.Release{
-				RepoID:        repo.ID,
-				Title:         title,
-				TagName:       tags[i],
-				LowerTagName:  lowerTag,
-				Target:        "",
-				Sha1:          commit.ID.String(),
-				NumCommits:    -1, // the commits count will be updated when the UI needs it
-				Note:          note,
-				IsDraft:       false,
-				IsPrerelease:  false,
-				IsTag:         true,
-				PublisherID:   pusher.ID,
-				CreatedUnix:   createdUnix,
-				PublishedUnix: publishedUnix,
-			}
-
-			newReleases = append(newReleases, rel)
-		} else {
-			wasLatestCandidate := rel.CanBeLatest()
-			rel.Sha1 = commit.ID.String()
-			rel.CreatedUnix = createdUnix
-			if rel.IsTag {
-				rel.Title = title
-				rel.Note = note
-				rel.PublishedUnix = publishedUnix
-			} else {
-				rel.IsDraft = false
-				if rel.PublishedUnix.IsZero() {
-					rel.PublishedUnix = timeutil.TimeStampNow()
-				}
-			}
-			rel.PublisherID = pusher.ID
-			if err = repo_model.UpdateRelease(ctx, rel); err != nil {
-				return fmt.Errorf("Update: %w", err)
-			}
-			if err = release_service.UpdateLatestRelease(ctx, repo, rel, wasLatestCandidate, ""); err != nil {
-				return fmt.Errorf("pushUpdateAddTags: %w", err)
-			}
-		}
-	}
-
-	if len(newReleases) > 0 {
-		if err = db.Insert(ctx, newReleases); err != nil {
-			return fmt.Errorf("Insert: %w", err)
-		}
-	}
-
-	return nil
 }

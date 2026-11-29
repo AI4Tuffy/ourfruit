@@ -13,6 +13,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
@@ -194,11 +195,11 @@ func GetAttachmentLinkedTypeAndRepoID(ctx context.Context, a *repo_model.Attachm
 	}
 
 	if a.ReleaseID != 0 {
-		rel, err := repo_model.GetReleaseByID(ctx, a.ReleaseID)
+		rev, err := paper_model.GetPaperRevisionByID(ctx, a.ReleaseID)
 		if err != nil {
-			return unit.TypeReleases, 0, err
+			return unit.TypeCode, 0, err
 		}
-		return unit.TypeReleases, rel.RepoID, nil
+		return unit.TypeCode, rev.RepoID, nil
 	}
 	return unit.TypeInvalid, 0, nil
 }

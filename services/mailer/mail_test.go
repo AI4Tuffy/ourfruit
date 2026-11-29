@@ -444,14 +444,6 @@ func TestGenerateMessageIDForIssue(t *testing.T) {
 	}
 }
 
-func TestGenerateMessageIDForRelease(t *testing.T) {
-	msgID := generateMessageIDForRelease(&repo_model.Release{
-		ID:   1,
-		Repo: &repo_model.Repository{OwnerName: "owner", Name: "repo"},
-	})
-	assert.Equal(t, "<owner/repo/releases/1@localhost>", msgID)
-}
-
 func TestFromDisplayName(t *testing.T) {
 	tmpl, err := texttmpl.New("mailFrom").Parse("{{ .DisplayName }}")
 	assert.NoError(t, err)

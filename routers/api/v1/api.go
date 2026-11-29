@@ -892,11 +892,11 @@ func Routes() *web.Router {
 				}, reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true))
 
 				m.Get("/paper", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaper)
-				m.Get("/paper/revisions", reqRepoReader(unit.TypeCode), reqRepoReader(unit.TypeReleases), paper_api.ListPaperRevisions)
+				m.Get("/paper/revisions", reqRepoReader(unit.TypeCode), paper_api.ListPaperRevisions)
 				m.Get("/paper/citation", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperCitation)
 				m.Get("/paper/pdf", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperPDF)
 				m.Get("/paper/builds", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperBuildStatus)
-				m.Post("/paper/revisions", reqToken(), mustNotBeArchived, reqRepoReader(unit.TypeCode), reqRepoWriter(unit.TypeReleases), context.ReferencesGitRepo(), bind(api.PublishPaperRevisionOption{}), paper_api.PublishPaperRevision)
+				m.Post("/paper/revisions", reqToken(), mustNotBeArchived, reqRepoWriter(unit.TypeCode), context.ReferencesGitRepo(), bind(api.PublishPaperRevisionOption{}), paper_api.PublishPaperRevision)
 				m.Group("/pulls", func() {
 					m.Combo("").Get(repo.ListPullRequests).
 						Post(reqToken(), mustNotBeArchived, bind(api.CreatePullRequestOption{}), repo.CreatePullRequest)

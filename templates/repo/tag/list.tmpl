@@ -33,8 +33,8 @@
 									<a class="archive-link flex-text-inline" href="{{$.RepoLink}}/archive/{{.TagName | PathEscapeSegments}}.tar.gz" rel="nofollow">{{svg "octicon-file-zip"}}TAR.GZ</a>
 								{{end}}
 
-								{{if and $.Repository.CanContentChange ($.Permission.CanWrite ctx.Consts.RepoUnitTypeCode)}}
-									<button type="button" class="btn interact-fg link-action" data-url="{{$.RepoLink}}/tags/delete?id={{.ID}}" data-modal-confirm="#confirm-delete-tag-modal">
+								{{if and $.Repository.CanContentChange ($.Permission.CanWrite ctx.Consts.RepoUnitTypeCode) (not .IsPaperRevision)}}
+									<button type="button" class="btn interact-fg link-action" data-url="{{$.RepoLink}}/tags/delete?tag={{.TagName | QueryEscape}}" data-modal-confirm="#confirm-delete-tag-modal">
 										{{svg "octicon-trash"}}{{ctx.Locale.Tr "repo.release.delete_tag"}}
 									</button>
 								{{end}}

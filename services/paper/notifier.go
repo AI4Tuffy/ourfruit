@@ -91,8 +91,8 @@ func autoPublishMergedPull(ctx context.Context, doer *user_model.User, pr *issue
 	if pr.BaseRepo == nil || pr.MergedCommitID == "" || pr.BaseRepo.IsArchived || pr.BaseBranch != pr.BaseRepo.DefaultBranch {
 		return
 	}
-	relUnit, err := pr.BaseRepo.GetUnit(ctx, unit.TypeReleases)
-	if err != nil || !relUnit.ReleasesConfig().AutoPublishOnMerge {
+	codeUnit, err := pr.BaseRepo.GetUnit(ctx, unit.TypeCode)
+	if err != nil || !codeUnit.CodeConfig().AutoPublishOnMerge {
 		return
 	}
 	if err := pr.LoadIssue(ctx); err != nil {

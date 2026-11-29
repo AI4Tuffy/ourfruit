@@ -4,16 +4,17 @@
 package repo
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
-	release_service "github.com/AI4Tuffy/ourfruit/services/release"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 // ListTags list all the tags of a repository
@@ -84,12 +85,12 @@ func CreateTag(ctx *context.APIContext) {
 		return
 	}
 
-	if err := release_service.CreateNewTag(ctx, ctx.Doer, ctx.Repo.Repository, commit.ID.String(), form.TagName, form.Message); err != nil {
-		if release_service.IsErrTagAlreadyExists(err) {
+	if err := repo_service.CreateNewTag(ctx, ctx.Doer, ctx.Repo.Repository, commit.ID.String(), form.TagName, form.Message); err != nil {
+		if repo_service.IsErrTagAlreadyExists(err) {
 			ctx.APIError(http.StatusConflict, err.Error())
 			return
 		}
-		if release_service.IsErrProtectedTagName(err) {
+		if repo_service.IsErrProtectedTagName(err) {
 			ctx.APIError(http.StatusUnprocessableEntity, "user not allowed to create protected tag")
 			return
 		}
@@ -110,23 +111,16 @@ func CreateTag(ctx *context.APIContext) {
 func DeleteTag(ctx *context.APIContext) {
 	tagName := ctx.PathParam("*")
 
-	tag, err := repo_model.GetRelease(ctx, ctx.Repo.Repository.ID, tagName)
-	if err != nil {
-		if repo_model.IsErrReleaseNotExist(err) {
+	if err := repo_service.DeleteTagByName(ctx, ctx.Repo.Repository, tagName, ctx.Doer); err != nil {
+		if git.IsErrNotExist(err) {
 			ctx.APIErrorNotFound()
 			return
 		}
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	if !tag.IsTag {
-		ctx.APIError(http.StatusConflict, "a tag attached to a release cannot be deleted directly")
-		return
-	}
-
-	if err = release_service.DeleteReleaseByID(ctx, ctx.Repo.Repository, tag, ctx.Doer, true); err != nil {
-		if release_service.IsErrProtectedTagName(err) {
+		if errors.Is(err, repo_service.ErrPaperRevisionImmutable) {
+			ctx.APIError(http.StatusConflict, "a tag attached to a paper revision cannot be deleted directly")
+			return
+		}
+		if repo_service.IsErrProtectedTagName(err) {
 			ctx.APIError(http.StatusUnprocessableEntity, "user not allowed to delete protected tag")
 			return
 		}

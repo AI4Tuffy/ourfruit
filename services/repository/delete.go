@@ -93,8 +93,8 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 	}
 
 	attachments := make([]*repo_model.Attachment, 0, 20)
-	if err = sess.Join("INNER", "`release`", "`release`.id = `attachment`.release_id").
-		Where("`release`.repo_id = ?", repoID).
+	if err = sess.Join("INNER", "paper_revision", "paper_revision.id = `attachment`.release_id").
+		Where("paper_revision.repo_id = ?", repoID).
 		Find(&attachments); err != nil {
 		return err
 	}
@@ -107,7 +107,7 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		return err
 	}
 
-	if _, err := db.GetEngine(ctx).In("release_id", builder.Select("id").From("`release`").Where(builder.Eq{"repo_id": repoID})).
+	if _, err := db.GetEngine(ctx).In("release_id", builder.Select("id").From("paper_revision").Where(builder.Eq{"repo_id": repoID})).
 		Delete(&issues_model.Reaction{}); err != nil {
 		return err
 	}
@@ -130,7 +130,6 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		&paper_model.Citation{RepoID: repoID},
 		&paper_model.Citation{CitedRepoID: repoID},
 		&paper_model.Revision{RepoID: repoID},
-		&repo_model.Release{RepoID: repoID},
 		&repo_model.RepoIndexerStatus{RepoID: repoID},
 		&repo_model.Redirect{RedirectRepoID: repoID},
 		&repo_model.RepoTransfer{RepoID: repoID}, // this column doesn't have index, maybe it's fine since the table shouldn't be too large.

@@ -33,7 +33,7 @@ func TestRenderHelperIssueIconTitle(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, `<a href="/link"><span>octicon-issue-opened(16/tw-text-green)</span> issue1 (#1)</a>`, string(htm))
 
-		ctx.Repo.Permission.SetUnitsWithDefaultAccessMode([]*repo.RepoUnit{{Type: unit.TypeReleases}}, perm_model.AccessModeRead)
+		ctx.Repo.Permission.SetUnitsWithDefaultAccessMode([]*repo.RepoUnit{{Type: unit.TypeCode}}, perm_model.AccessModeRead)
 		issueA := unittest.AssertExistsAndLoadBean(t, &issue_model.Issue{}, builder.Eq{"repo_id": 1, "`index`": 1, "is_pull": false})
 		issueB := unittest.AssertExistsAndLoadBean(t, &issue_model.Issue{}, builder.Eq{"repo_id": 1, "`index`": 2, "is_pull": true})
 		for _, issueIndex := range []int64{issueA.Index, issueB.Index} {

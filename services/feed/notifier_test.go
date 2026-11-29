@@ -10,6 +10,7 @@ import (
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -52,14 +53,15 @@ func TestRenameRepoAction(t *testing.T) {
 	unittest.CheckConsistencyFor(t, &activities_model.Action{})
 }
 
-func TestNewReleaseActionCreditsDoer(t *testing.T) {
+func TestNewPaperRevisionActionCreditsDoer(t *testing.T) {
 	assert.NoError(t, unittest.PrepareTestDatabase())
 
 	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
-	rel := unittest.AssertExistsAndLoadBean(t, &repo_model.Release{ID: 1})
-	NewNotifier().NewRelease(t.Context(), doer, rel)
+	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
+	rev := &paper_model.Revision{RepoID: repo.ID, TagName: "paper-" + strings.Repeat("a", 40), Title: "v1"}
+	NewNotifier().NewPaperRevision(t.Context(), doer, repo, rev)
 
-	unittest.AssertExistsAndLoadBean(t, &activities_model.Action{OpType: activities_model.ActionPublishRelease, ActUserID: doer.ID, RepoID: rel.RepoID})
+	unittest.AssertExistsAndLoadBean(t, &activities_model.Action{OpType: activities_model.ActionPublishRelease, ActUserID: doer.ID, RepoID: repo.ID})
 }
 
 func TestPullRequestReviewActionExcerpts(t *testing.T) {

@@ -207,19 +207,19 @@ func DefaultPullRequestsUnit(repoID int64) RepoUnit {
 	return RepoUnit{RepoID: repoID, Type: unit.TypePullRequests, Config: DefaultPullRequestsConfig()}
 }
 
-// ReleasesConfig describes config for unit.TypeReleases.
-type ReleasesConfig struct {
+// CodeConfig describes config for unit.TypeCode.
+type CodeConfig struct {
 	AutoPublishOnMerge       bool
 	AutoPublishEnabledByID   int64
 	AutoPublishEnabledByName string
 }
 
-func (cfg *ReleasesConfig) FromDB(bs []byte) error {
+func (cfg *CodeConfig) FromDB(bs []byte) error {
 	db.UnmarshalFromDB(bs, cfg)
 	return nil
 }
 
-func (cfg *ReleasesConfig) ToDB() ([]byte, error) {
+func (cfg *CodeConfig) ToDB() ([]byte, error) {
 	return json.Marshal(cfg)
 }
 
@@ -239,11 +239,10 @@ func (r *RepoUnit) BeforeSet(colName string, val xorm.Cell) {
 			r.Config = new(PullRequestsConfig)
 		case unit.TypeIssues:
 			r.Config = new(IssuesConfig)
-		case unit.TypeReleases:
-			r.Config = new(ReleasesConfig)
 		case unit.TypeCode:
-			fallthrough
+			r.Config = new(CodeConfig)
 		default:
+			// Preserve backward compatibility with deprecated DB unit rows such as type=4 (TypeReleases).
 			r.Config = new(UnitConfig)
 		}
 	case "config":
@@ -272,18 +271,13 @@ func unitConfig[T interface {
 }
 
 // CodeConfig returns config for unit.TypeCode
-func (r *RepoUnit) CodeConfig() *UnitConfig {
-	return unitConfig[*UnitConfig](r)
+func (r *RepoUnit) CodeConfig() *CodeConfig {
+	return unitConfig[*CodeConfig](r)
 }
 
 // PullRequestsConfig returns config for unit.TypePullRequests
 func (r *RepoUnit) PullRequestsConfig() *PullRequestsConfig {
 	return unitConfig[*PullRequestsConfig](r)
-}
-
-// ReleasesConfig returns config for unit.TypeReleases
-func (r *RepoUnit) ReleasesConfig() *ReleasesConfig {
-	return unitConfig[*ReleasesConfig](r)
 }
 
 // IssuesConfig returns config for unit.TypeIssues

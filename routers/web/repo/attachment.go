@@ -25,7 +25,7 @@ func attachmentReadScope(unitType unit.Type) (auth_model.AccessTokenScope, bool)
 	switch unitType {
 	case unit.TypeIssues, unit.TypePullRequests:
 		return auth_model.AccessTokenScopeReadIssue, true
-	case unit.TypeReleases:
+	case unit.TypeCode:
 		return auth_model.AccessTokenScopeReadRepository, true
 	default:
 		return "", false
@@ -153,22 +153,6 @@ func ServeAttachment(ctx *context.Context, uuid string) {
 		if !perm.CanRead(unitType) {
 			ctx.HTTPError(http.StatusNotFound)
 			return
-		}
-
-		// Draft release attachments must not be exposed to anyone without write
-		// access, matching the API-side canAccessReleaseDraft gate. Otherwise the
-		// UUID-based web endpoints would leak draft attachments to any recipient of
-		// the (leaked) download URL.
-		if unitType == unit.TypeReleases && attach.ReleaseID != 0 && !perm.CanWrite(unit.TypeReleases) {
-			rel, err := repo_model.GetReleaseByID(ctx, attach.ReleaseID)
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			if rel.IsDraft {
-				ctx.HTTPError(http.StatusNotFound)
-				return
-			}
 		}
 
 		if requiredScope, ok := attachmentReadScope(unitType); ok {

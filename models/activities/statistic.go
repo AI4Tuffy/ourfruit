@@ -27,11 +27,11 @@ type Statistic struct {
 		Repo, Watch, Star, Access,
 		Issue, IssueClosed, IssueOpen,
 		Comment, Oauth, Follow,
-		Mirror, Release, AuthSource,
+		Mirror, AuthSource,
 		Milestone, Label,
 		Team, UpdateTask, Project,
 		ProjectColumn, Attachment,
-		Branches, Tags, CommitStatus int64
+		Branches, CommitStatus int64
 	}
 }
 
@@ -58,7 +58,6 @@ func GetStatistic(ctx context.Context) (stats Statistic) {
 	stats.Counter.Star, _ = e.Count(new(repo_model.Star))
 	stats.Counter.Access, _ = e.Count(new(access_model.Access))
 	stats.Counter.Branches, _ = e.Count(new(git_model.Branch))
-	stats.Counter.Tags, _ = e.Where("is_draft=?", false).Count(new(repo_model.Release))
 	stats.Counter.CommitStatus, _ = e.Count(new(git_model.CommitStatus))
 
 	type IssueCount struct {
@@ -82,7 +81,6 @@ func GetStatistic(ctx context.Context) (stats Statistic) {
 	stats.Counter.Comment, _ = e.Count(new(issues_model.Comment))
 	stats.Counter.Oauth = 0
 	stats.Counter.Follow, _ = e.Count(new(user_model.Follow))
-	stats.Counter.Release, _ = e.Count(new(repo_model.Release))
 	stats.Counter.AuthSource, _ = db.Count[auth.Source](ctx, auth.FindSourcesOptions{})
 	stats.Counter.Label, _ = e.Count(new(issues_model.Label))
 	stats.Counter.Team, _ = e.Count(new(organization.Team))

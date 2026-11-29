@@ -90,8 +90,8 @@
 							{{if .Repository.NumOpenPulls}}<span class="ui small label">{{CountFmt .Repository.NumOpenPulls}}</span>{{end}}
 						</a>
 					{{end}}
-					{{if and (.Permission.CanRead ctx.Consts.RepoUnitTypeReleases) (.Permission.CanRead ctx.Consts.RepoUnitTypeCode)}}
-						<a class="{{if or .PageIsPaperRevisions .PageIsReleaseList}}active{{end}} item" href="{{.RepoLink}}/revisions" data-shortcut-keys="g r">{{svg "octicon-history"}} {{ctx.Locale.Tr "repo.paper.revisions"}}</a>
+					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeCode}}
+						<a class="{{if .PageIsPaperRevisions}}active{{end}} item" href="{{.RepoLink}}/revisions" data-shortcut-keys="g r">{{svg "octicon-history"}} {{ctx.Locale.Tr "repo.paper.revisions"}}</a>
 					{{end}}
 					{{template "custom/extra_tabs" .}}
 

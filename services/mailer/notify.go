@@ -177,19 +177,6 @@ func (m *mailNotifier) PullReviewDismiss(ctx context.Context, doer *user_model.U
 	}
 }
 
-func (m *mailNotifier) NewRelease(ctx context.Context, _doer *user_model.User, rel *repo_model.Release) {
-	if err := rel.LoadAttributes(ctx); err != nil {
-		log.Error("LoadAttributes: %v", err)
-		return
-	}
-
-	if rel.IsDraft || rel.IsPrerelease {
-		return
-	}
-
-	MailNewRelease(ctx, rel)
-}
-
 func (m *mailNotifier) RepoPendingTransfer(ctx context.Context, doer, newOwner *user_model.User, repo *repo_model.Repository) {
 	if err := SendRepoTransferNotifyMail(ctx, doer, newOwner, repo); err != nil {
 		log.Error("SendRepoTransferNotifyMail: %v", err)

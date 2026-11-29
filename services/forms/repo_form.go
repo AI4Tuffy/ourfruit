@@ -91,7 +91,6 @@ type RepoSettingForm struct {
 	ExternalTrackerRegexpPattern          string `binding:"TrimSpace"`
 	EnableCloseIssuesViaCommitInAnyBranch bool
 
-	EnableReleases             bool
 	ReleasesAutoPublishOnMerge bool
 
 	EnablePulls                      bool

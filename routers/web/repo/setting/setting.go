@@ -221,7 +221,18 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 	}
 
 	if form.EnableCode && !unit_model.TypeCode.UnitGlobalDisabled() {
-		units = append(units, newRepoUnit(repo, unit_model.TypeCode, nil))
+		codeCfg := &repo_model.CodeConfig{AutoPublishOnMerge: form.ReleasesAutoPublishOnMerge}
+		if codeCfg.AutoPublishOnMerge {
+			existing := repo.MustGetUnit(ctx, unit_model.TypeCode).CodeConfig()
+			if existing.AutoPublishOnMerge && existing.AutoPublishEnabledByID > 0 {
+				codeCfg.AutoPublishEnabledByID = existing.AutoPublishEnabledByID
+				codeCfg.AutoPublishEnabledByName = existing.AutoPublishEnabledByName
+			} else if ctx.Doer != nil {
+				codeCfg.AutoPublishEnabledByID = ctx.Doer.ID
+				codeCfg.AutoPublishEnabledByName = ctx.Doer.Name
+			}
+		}
+		units = append(units, newRepoUnit(repo, unit_model.TypeCode, codeCfg))
 	} else if !unit_model.TypeCode.UnitGlobalDisabled() {
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeCode)
 	}
@@ -255,23 +266,6 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 		}))
 	} else {
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeIssues)
-	}
-
-	if form.EnableReleases && !unit_model.TypeReleases.UnitGlobalDisabled() {
-		relCfg := &repo_model.ReleasesConfig{AutoPublishOnMerge: form.ReleasesAutoPublishOnMerge}
-		if relCfg.AutoPublishOnMerge {
-			existing := repo.MustGetUnit(ctx, unit_model.TypeReleases).ReleasesConfig()
-			if existing.AutoPublishOnMerge && existing.AutoPublishEnabledByID > 0 {
-				relCfg.AutoPublishEnabledByID = existing.AutoPublishEnabledByID
-				relCfg.AutoPublishEnabledByName = existing.AutoPublishEnabledByName
-			} else if ctx.Doer != nil {
-				relCfg.AutoPublishEnabledByID = ctx.Doer.ID
-				relCfg.AutoPublishEnabledByName = ctx.Doer.Name
-			}
-		}
-		units = append(units, newRepoUnit(repo, unit_model.TypeReleases, relCfg))
-	} else if !unit_model.TypeReleases.UnitGlobalDisabled() {
-		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeReleases)
 	}
 
 	if form.EnablePulls && !unit_model.TypePullRequests.UnitGlobalDisabled() {

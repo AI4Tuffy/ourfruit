@@ -109,15 +109,6 @@ type uploadOptions struct {
 func AddUploadContext(ctx *context.Context, uploadType string) {
 	ctx.Data["IsAttachmentEnabled"] = setting.Attachment.Enabled
 	switch uploadType {
-	case "release":
-		ctx.Data["UploadOptions"] = uploadOptions{
-			UploadUrl:       ctx.Repo.RepoLink + "/releases/attachments",
-			UploadRemoveUrl: ctx.Repo.RepoLink + "/releases/attachments/remove",
-			UploadLinkUrl:   ctx.Repo.RepoLink + "/releases/attachments",
-			UploadAccepts:   strings.ReplaceAll(setting.Repository.Release.AllowedTypes, "|", ","),
-			UploadMaxFiles:  setting.Repository.Release.MaxFiles,
-			UploadMaxSize:   setting.Repository.Release.FileMaxSize,
-		}
 	case "comment":
 		var uploadLinkUrl string
 		if len(ctx.PathParam("index")) > 0 {

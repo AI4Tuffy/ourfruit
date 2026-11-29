@@ -82,7 +82,7 @@ func Commits(ctx *context.Context) {
 	for _, c := range commits {
 		commitIDs = append(commitIDs, c.ID.String())
 	}
-	commitsTagsMap, err := repo_model.FindTagsByCommitIDs(ctx, ctx.Repo.Repository.ID, commitIDs...)
+	commitsTagsMap, err := ctx.Repo.GitRepo.FindTagsByCommitIDs(ctx, commitIDs...)
 	if err != nil {
 		log.Error("FindTagsByCommitIDs: %v", err)
 		ctx.Flash.Error(ctx.Tr("internal_error_skipped", "FindTagsByCommitIDs"))

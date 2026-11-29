@@ -11,6 +11,7 @@ import (
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -426,20 +427,16 @@ func (a *actionNotifier) SyncDeleteRef(ctx context.Context, doer *user_model.Use
 	}
 }
 
-func (a *actionNotifier) NewRelease(ctx context.Context, doer *user_model.User, rel *repo_model.Release) {
-	if err := rel.LoadRepo(ctx); err != nil {
-		log.Error("LoadRepo: %v", err)
-		return
-	}
+func (a *actionNotifier) NewPaperRevision(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, rev *paper_model.Revision) {
 	if err := NotifyWatchers(ctx, &activities_model.Action{
 		ActUserID: doer.ID,
 		ActUser:   doer,
 		OpType:    activities_model.ActionPublishRelease,
-		RepoID:    rel.RepoID,
-		Repo:      rel.Repo,
-		IsPrivate: rel.Repo.IsPrivate,
-		Content:   rel.Title,
-		RefName:   git.RefNameFromTag(rel.TagName).String(), // Other functions in this file all use "refFullName.String()"
+		RepoID:    repo.ID,
+		Repo:      repo,
+		IsPrivate: repo.IsPrivate,
+		Content:   rev.Title,
+		RefName:   git.RefNameFromTag(rev.TagName).String(), // Other functions in this file all use "refFullName.String()"
 	}); err != nil {
 		log.Error("NotifyWatchers: %v", err)
 	}

@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -19,18 +18,13 @@ import (
 )
 
 // RevisionByVersion finds the revision named like "v2", or the latest revision when version is empty.
-func RevisionByVersion(ctx context.Context, repoID int64, version string) (*repo_model.Release, error) {
+func RevisionByVersion(ctx context.Context, repoID int64, version string) (*paper_model.Revision, error) {
 	if version == "" {
-		opts := Revisions(repoID)
-		opts.PageSize = 1
-		releases, err := db.Find[repo_model.Release](ctx, &opts)
+		rev, err := paper_model.GetLatestPaperRevision(ctx, repoID)
 		if err != nil {
 			return nil, fmt.Errorf("RevisionByVersion: %w", err)
 		}
-		if len(releases) == 0 {
-			return nil, util.ErrNotExist
-		}
-		return releases[0], nil
+		return rev, nil
 	}
 	n, err := strconv.Atoi(strings.TrimPrefix(strings.ToLower(version), "v"))
 	if err != nil || n <= 0 {
@@ -40,15 +34,11 @@ func RevisionByVersion(ctx context.Context, repoID int64, version string) (*repo
 	if err != nil {
 		return nil, fmt.Errorf("RevisionByVersion: %w", err)
 	}
-	rel, err := repo_model.GetReleaseByID(ctx, rev.ReleaseID)
-	if err != nil {
-		return nil, fmt.Errorf("RevisionByVersion: %w", err)
-	}
-	return rel, nil
+	return rev, nil
 }
 
 // ResolveReference finds the cited paper revision; references to drafts, external DOIs or unknown papers resolve to nothing.
-func ResolveReference(ctx context.Context, ref Reference) (*repo_model.Repository, *repo_model.Release, error) {
+func ResolveReference(ctx context.Context, ref Reference) (*repo_model.Repository, *paper_model.Revision, error) {
 	owner, name, ok := strings.Cut(strings.TrimSpace(ref.Paper), "/")
 	if !ok || owner == "" || name == "" {
 		return nil, nil, util.ErrNotExist
@@ -60,22 +50,22 @@ func ResolveReference(ctx context.Context, ref Reference) (*repo_model.Repositor
 		}
 		return nil, nil, err
 	}
-	rel, err := RevisionByVersion(ctx, repo.ID, strings.TrimSpace(ref.Version))
+	rev, err := RevisionByVersion(ctx, repo.ID, strings.TrimSpace(ref.Version))
 	if err != nil {
 		return nil, nil, err
 	}
-	return repo, rel, nil
+	return repo, rev, nil
 }
 
 // IndexRevisionCitations records which published paper revisions the given revision cites.
-func IndexRevisionCitations(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository, rel *repo_model.Release) error {
-	commit, err := gitRepo.GetCommit(ctx, rel.Sha1)
+func IndexRevisionCitations(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository, rev *paper_model.Revision) error {
+	commit, err := gitRepo.GetCommit(ctx, rev.CommitID)
 	if err != nil {
 		return fmt.Errorf("IndexRevisionCitations: %w", err)
 	}
 	m, err := ReadManuscript(ctx, gitRepo, commit, setting.UI.MaxDisplayFileSize)
 	if errors.Is(err, util.ErrNotExist) {
-		return paper_model.ReplacePaperCitations(ctx, rel.ID, nil)
+		return paper_model.ReplacePaperCitations(ctx, rev.ID, nil)
 	}
 	if err != nil {
 		return fmt.Errorf("IndexRevisionCitations: %w", err)
@@ -88,20 +78,20 @@ func IndexRevisionCitations(ctx context.Context, repo *repo_model.Repository, gi
 		if ref.Paper == "" || !relation.IsValid() {
 			continue
 		}
-		citedRepo, citedRel, err := ResolveReference(ctx, ref)
+		citedRepo, citedRev, err := ResolveReference(ctx, ref)
 		if errors.Is(err, util.ErrNotExist) {
 			continue
 		}
 		if err != nil {
 			return fmt.Errorf("IndexRevisionCitations: %w", err)
 		}
-		if citedRepo.ID == repo.ID || seen[citedRel.ID] {
+		if citedRepo.ID == repo.ID || seen[citedRev.ID] {
 			continue
 		}
-		seen[citedRel.ID] = true
+		seen[citedRev.ID] = true
 		citations = append(citations, &paper_model.Citation{
-			RepoID: repo.ID, ReleaseID: rel.ID, CitedRepoID: citedRepo.ID, CitedReleaseID: citedRel.ID, Relation: relation,
+			RepoID: repo.ID, ReleaseID: rev.ID, CitedRepoID: citedRepo.ID, CitedReleaseID: citedRev.ID, Relation: relation,
 		})
 	}
-	return paper_model.ReplacePaperCitations(ctx, rel.ID, citations)
+	return paper_model.ReplacePaperCitations(ctx, rev.ID, citations)
 }

@@ -31,7 +31,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
-	release_service "github.com/AI4Tuffy/ourfruit/services/release"
 
 	"xorm.io/builder"
 )
@@ -293,7 +292,7 @@ func checkBranchName(ctx context.Context, gitRepo *git.Repository, name string) 
 				BranchName: branchRefName,
 			}
 		case refName == git.TagPrefix+name:
-			return release_service.ErrTagAlreadyExists{
+			return ErrTagAlreadyExists{
 				TagName: name,
 			}
 		}

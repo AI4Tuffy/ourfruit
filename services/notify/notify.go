@@ -8,6 +8,7 @@ import (
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -195,34 +196,12 @@ func DeleteComment(ctx context.Context, doer *user_model.User, c *issues_model.C
 	}
 }
 
-// NewRelease notifies new release to notifiers
-func NewRelease(ctx context.Context, doer *user_model.User, rel *repo_model.Release) {
-	defer recoverPanic()
-
-	if err := rel.LoadAttributes(ctx); err != nil {
-		log.Error("LoadPublisher: %v", err)
-		return
-	}
-	for _, notifier := range notifiers {
-		notifier.NewRelease(ctx, doer, rel)
-	}
-}
-
-// UpdateRelease notifies update release to notifiers
-func UpdateRelease(ctx context.Context, doer *user_model.User, rel, oldRelease *repo_model.Release) {
+// NewPaperRevision notifies a newly published paper revision to notifiers
+func NewPaperRevision(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, rev *paper_model.Revision) {
 	defer recoverPanic()
 
 	for _, notifier := range notifiers {
-		notifier.UpdateRelease(ctx, doer, rel, oldRelease)
-	}
-}
-
-// DeleteRelease notifies delete release to notifiers
-func DeleteRelease(ctx context.Context, doer *user_model.User, rel *repo_model.Release) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.DeleteRelease(ctx, doer, rel)
+		notifier.NewPaperRevision(ctx, doer, repo, rev)
 	}
 }
 

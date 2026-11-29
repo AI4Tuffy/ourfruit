@@ -22,7 +22,11 @@ import (
 	"xorm.io/builder"
 )
 
-// Attachment represent a attachment of issue/comment/release.
+// LegacyAttachmentMissingRepoIDCutoff marks the date when repo_id started to be written during uploads
+// (2026-01-16T00:00:00Z). Older rows might have repo_id=0 and should be tolerated once.
+const LegacyAttachmentMissingRepoIDCutoff timeutil.TimeStamp = 1768521600
+
+// Attachment represent an attachment of issue/comment/paper revision.
 type Attachment struct {
 	ID                int64  `xorm:"pk autoincr"`
 	UUID              string `xorm:"uuid UNIQUE"`
@@ -252,7 +256,7 @@ func DeleteAttachmentsByRelease(ctx context.Context, releaseID int64) error {
 
 func sqlOrphanedAttachmentsWhereCond() string {
 	return "(issue_id > 0 and issue_id not in (select id from `issue`))" +
-		" or (release_id > 0 and release_id not in (select id from `release`))" +
+		" or (release_id > 0 and release_id not in (select id from `paper_revision`))" +
 		" or (comment_id > 0 and comment_id not in (select id from `comment`))"
 }
 

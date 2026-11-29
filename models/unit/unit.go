@@ -21,11 +21,11 @@ type Type int
 
 // Enumerate all the unit types
 const (
-	TypeInvalid         Type = 0 // invalid
-	TypeCode            Type = 1 // code
-	TypeIssues          Type = 2 // issues
-	TypePullRequests    Type = 3 // PRs
-	TypeReleases        Type = 4 // Releases
+	TypeInvalid      Type = 0 // invalid
+	TypeCode         Type = 1 // code
+	TypeIssues       Type = 2 // issues
+	TypePullRequests Type = 3 // PRs
+	// 4 was TypeReleases, reserved for backward compatibility with existing DB rows
 	TypeExternalTracker Type = 7 // ExternalTracker
 )
 
@@ -49,7 +49,6 @@ var (
 		TypeCode,
 		TypeIssues,
 		TypePullRequests,
-		TypeReleases,
 		TypeExternalTracker,
 	}
 
@@ -58,7 +57,6 @@ var (
 		TypeCode,
 		TypeIssues,
 		TypePullRequests,
-		TypeReleases,
 	}
 
 	// NotAllowedDefaultRepoUnits contains units that can't be default
@@ -201,22 +199,12 @@ var (
 		perm.AccessModeOwner,
 	}
 
-	UnitReleases = Unit{
-		TypeReleases,
-		"repo.releases",
-		"/releases",
-		"repo.releases.desc",
-		3,
-		perm.AccessModeOwner,
-	}
-
 	// Units contains all the units
 	Units = map[Type]Unit{
 		TypeCode:            UnitCode,
 		TypeIssues:          UnitIssues,
 		TypeExternalTracker: UnitExternalTracker,
 		TypePullRequests:    UnitPullRequests,
-		TypeReleases:        UnitReleases,
 	}
 )
 

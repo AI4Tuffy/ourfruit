@@ -13,35 +13,36 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	release_service "github.com/AI4Tuffy/ourfruit/services/release"
+	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 // PublishPaper publishes the reviewed default-branch commit or returns its existing revision.
-func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository, author *user_model.User, expected, title string) (*repo_model.Release, error) {
+func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository, author *user_model.User, expected, title string) (*paper_model.Revision, error) {
 	title = strings.TrimSpace(title)
 	if title == "" || utf8.RuneCountInString(title) > 255 || !git.IsStringValidObjectID(git.ObjectFormatFromName(repo.ObjectFormatName), expected) {
 		return nil, util.ErrInvalidArgument
 	}
+	if err := repo.MustNotBeArchived(); err != nil {
+		return nil, err
+	}
 	tag := RevisionTagPrefix + expected
-	// A revision release whose registration was interrupted gets registered on retry instead of failing on its existing tag.
-	findPublished := func() (*repo_model.Release, bool, error) {
-		rel, err := repo_model.GetRelease(ctx, repo.ID, tag)
-		if repo_model.IsErrReleaseNotExist(err) || err == nil && !IsPaperRevision(rel) {
+	findPublished := func() (*paper_model.Revision, bool, error) {
+		rev, err := paper_model.GetPaperRevisionByTag(ctx, repo.ID, tag)
+		if errors.Is(err, util.ErrNotExist) {
+			rev, err = paper_model.GetPaperRevisionByCommit(ctx, repo.ID, expected)
+		}
+		if errors.Is(err, util.ErrNotExist) {
 			return nil, false, nil
 		}
 		if err != nil {
 			return nil, false, err
 		}
-		if rel.Sha1 != expected {
+		if rev.CommitID != expected {
 			return nil, false, util.ErrAlreadyExist
 		}
-		_, err = paper_model.GetPaperRevisionByReleaseID(ctx, rel.ID)
-		if !errors.Is(err, util.ErrNotExist) {
-			return rel, err == nil, err
-		}
-		rel.Repo = repo
-		return rel, true, registerPaperRevision(ctx, gitRepo, rel)
+		return rev, true, nil
 	}
 	if published, found, err := findPublished(); err != nil || found {
 		return published, err
@@ -71,23 +72,42 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 		if target.ID.String() != expected {
 			return nil, util.ErrAlreadyExist
 		}
-	}
-	rel := &repo_model.Release{Repo: repo, RepoID: repo.ID, Publisher: author, PublisherID: author.ID, TagName: tag, Target: expected, Title: title}
-	if err := release_service.CreateRelease(ctx, gitRepo, rel, nil, "", ""); err != nil {
-		if published, found, lookupErr := findPublished(); lookupErr == nil && found {
-			return published, nil
+	} else {
+		if err := gitRepo.CreateTag(ctx, tag, expected); err != nil {
+			return nil, err
 		}
+		objectFormat := git.ObjectFormatFromName(repo.ObjectFormatName)
+		commits := repository.NewPushCommits()
+		commits.HeadCommit = repository.CommitToPushCommit(head)
+		commits.CompareURL = repo.ComposeCompareURL(objectFormat.EmptyObjectID().String(), head.ID.String())
+		refFullName := git.RefNameFromTag(tag)
+		notify_service.PushCommits(
+			ctx, author, repo,
+			&repository.PushUpdateOptions{
+				RefFullName: refFullName,
+				OldCommitID: objectFormat.EmptyObjectID().String(),
+				NewCommitID: head.ID.String(),
+			}, commits)
+		notify_service.CreateRef(ctx, author, repo, refFullName, head.ID.String())
+	}
+
+	rev, err := paper_model.CreatePaperRevision(ctx, &paper_model.Revision{
+		RepoID:      repo.ID,
+		TagName:     tag,
+		Title:       title,
+		CommitID:    expected,
+		PublisherID: author.ID,
+		Publisher:   author,
+	})
+	if err != nil {
 		return nil, err
 	}
-	return rel, registerPaperRevision(ctx, gitRepo, rel)
-}
-
-func registerPaperRevision(ctx context.Context, gitRepo *git.Repository, rel *repo_model.Release) error {
-	if _, err := paper_model.AddPaperRevision(ctx, rel); err != nil {
-		return err
+	notify_service.NewPaperRevision(ctx, author, repo, rev)
+	if err := IndexRevisionCitations(ctx, repo, gitRepo, rev); err != nil {
+		return nil, err
 	}
-	if err := IndexRevisionCitations(ctx, rel.Repo, gitRepo, rel); err != nil {
-		return err
+	if err := SyncPaperMetadata(ctx, repo, gitRepo); err != nil {
+		return nil, err
 	}
-	return SyncPaperMetadata(ctx, rel.Repo, gitRepo)
+	return rev, nil
 }

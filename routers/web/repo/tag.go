@@ -7,19 +7,27 @@ package repo
 import (
 	"errors"
 	"net/http"
+	"strings"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/services/context"
-	release_service "github.com/AI4Tuffy/ourfruit/services/release"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
 const (
 	tplTagsList templates.TplName = "repo/tag/list"
 )
+
+type tagListItem struct {
+	TagName         string
+	Sha1            string
+	CreatedUnix     timeutil.TimeStamp
+	IsPaperRevision bool
+}
 
 // TagsList render tags list page
 func TagsList(ctx *context.Context) {
@@ -27,66 +35,67 @@ func TagsList(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("repo.release.tags")
 
 	namePattern := ctx.FormTrim("q")
-
-	listOptions := db.ListOptions{
-		Page:     ctx.FormInt("page"),
-		PageSize: ctx.FormInt("limit"),
+	page := max(ctx.FormInt("page"), 1)
+	pageSize := ctx.FormInt("limit")
+	if pageSize == 0 {
+		pageSize = setting.Repository.Release.DefaultPagingNum
 	}
-	if listOptions.PageSize == 0 {
-		listOptions.PageSize = setting.Repository.Release.DefaultPagingNum
-	}
-	if listOptions.PageSize > setting.API.MaxResponseItems {
-		listOptions.PageSize = setting.API.MaxResponseItems
+	if pageSize > setting.API.MaxResponseItems {
+		pageSize = setting.API.MaxResponseItems
 	}
 
-	opts := repo_model.FindReleasesOptions{
-		ListOptions: listOptions,
-		// for the tags list page, show all releases with real tags (having real commit-id),
-		// the drafts should also be included because a real tag might be used as a draft.
-		IncludeDrafts: true,
-		IncludeTags:   true,
-		HasSha1:       optional.Some(true),
-		RepoID:        ctx.Repo.Repository.ID,
-		NamePattern:   optional.Some(namePattern),
-	}
-
-	releases, err := db.Find[repo_model.Release](ctx, opts)
+	allTags, _, err := ctx.Repo.GitRepo.GetTagInfos(ctx, 0, 0)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
 
-	count, err := db.Count[repo_model.Release](ctx, opts)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
+	lowerPattern := strings.ToLower(namePattern)
+	filtered := make([]tagListItem, 0, len(allTags))
+	for _, t := range allTags {
+		if lowerPattern != "" && !strings.Contains(strings.ToLower(t.Name), lowerPattern) {
+			continue
+		}
+		var createdUnix timeutil.TimeStamp
+		if !t.CommitDate.IsZero() {
+			createdUnix = timeutil.TimeStamp(t.CommitDate.Unix())
+		}
+		filtered = append(filtered, tagListItem{
+			TagName:         t.Name,
+			Sha1:            t.Object.String(),
+			CreatedUnix:     createdUnix,
+			IsPaperRevision: paper_model.IsPaperRevisionTag(t.Name),
+		})
 	}
+
+	count := int64(len(filtered))
+	paged := util.PaginateSlice(filtered, page, pageSize)
 
 	ctx.Data["Keyword"] = namePattern
-	ctx.Data["Releases"] = releases
+	ctx.Data["Releases"] = paged
 	ctx.Data["TagCount"] = count
 
-	pager := context.NewPagerBuilder(ctx).TotalCount(count).PerPageLimit(opts.PageSize).CurPage(opts.Page).Build()
+	pager := context.NewPagerBuilder(ctx).TotalCount(count).PerPageLimit(pageSize).CurPage(page).Build()
 	ctx.Data["Page"] = pager
 	ctx.Data["PageIsViewCode"] = true
 	ctx.HTML(http.StatusOK, tplTagsList)
 }
 
-// DeleteTag deletes a tag, together with the release of an existing pre-paper tag
+// DeleteTag deletes a tag
 func DeleteTag(ctx *context.Context) {
-	rel, err := repo_model.GetReleaseForRepoByID(ctx, ctx.Repo.Repository.ID, ctx.FormInt64("id"))
-	if err != nil {
-		ctx.ServerErrorAuto(err)
+	tagName := ctx.FormString("tag")
+	if tagName == "" {
+		ctx.NotFound()
 		return
 	}
 
-	if err := release_service.DeleteReleaseByID(ctx, ctx.Repo.Repository, rel, ctx.Doer, true); err != nil {
-		if release_service.IsErrProtectedTagName(err) {
+	if err := repo_service.DeleteTagByName(ctx, ctx.Repo.Repository, tagName, ctx.Doer); err != nil {
+		if repo_service.IsErrProtectedTagName(err) {
 			ctx.Flash.Error(ctx.Tr("repo.release.tag_name_protected"))
-		} else if errors.Is(err, release_service.ErrPaperRevisionImmutable) {
+		} else if errors.Is(err, repo_service.ErrPaperRevisionImmutable) {
 			ctx.Flash.Error(ctx.Tr("repo.paper.revision_immutable"))
 		} else {
-			ctx.Flash.Error("DeleteReleaseByID: " + err.Error())
+			ctx.Flash.Error("DeleteTagByName: " + err.Error())
 		}
 	} else {
 		ctx.Flash.Success(ctx.Tr("repo.release.deletion_tag_success"))

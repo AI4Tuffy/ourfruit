@@ -14,20 +14,20 @@
 		{{if .PaperRevisions}}
 			<div class="paper-timeline">
 				{{range $item := .PaperRevisions}}
-					{{$release := $item.Release}}
+					{{$rev := $item.Revision}}
 					<div class="paper-timeline-item">
-						<div class="paper-timeline-avatar">{{ctx.AvatarUtils.Avatar $release.Publisher 32}}</div>
+						<div class="paper-timeline-avatar">{{ctx.AvatarUtils.Avatar $rev.Publisher 32}}</div>
 						<div class="paper-timeline-box">
 							<div class="paper-timeline-header">
-								<a href="{{$.RepoLink}}?revision={{$release.ID}}"><strong>{{$item.Version}}</strong></a>
+								<a href="{{$.RepoLink}}?revision={{$rev.ID}}"><strong>{{$item.Version}}</strong></a>
 								{{if $item.Latest}}<span class="ui basic small label">{{ctx.Locale.Tr "repo.paper.latest_revision"}}</span>{{end}}
-								<span class="muted">{{ctx.Locale.Tr (Iif (eq $release.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort $release.PublishedUnix}}</span>
-								<a class="tw-ml-auto tw-font-mono muted" href="{{$.RepoLink}}/commit/{{$release.Sha1}}">{{ShortSha $release.Sha1}}</a>
+								<span class="muted">{{ctx.Locale.Tr (Iif (eq $rev.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort $rev.PublishedUnix}}</span>
+								<a class="tw-ml-auto tw-font-mono muted" href="{{$.RepoLink}}/commit/{{$rev.CommitID}}">{{ShortSha $rev.CommitID}}</a>
 							</div>
-							{{if or (ne $release.Title $release.TagName) $release.Note}}
+							{{if or (ne $rev.Title $rev.TagName) $rev.Note}}
 								<div class="paper-timeline-body">
-									{{if ne $release.Title $release.TagName}}<div>{{$release.Title}}</div>{{end}}
-									{{if $release.Note}}<div class="muted tw-line-clamp-2">{{$release.Note}}</div>{{end}}
+									{{if ne $rev.Title $rev.TagName}}<div>{{$rev.Title}}</div>{{end}}
+									{{if $rev.Note}}<div class="muted tw-line-clamp-2">{{$rev.Note}}</div>{{end}}
 								</div>
 							{{end}}
 						</div>

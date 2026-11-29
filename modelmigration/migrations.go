@@ -53,6 +53,7 @@ func prepareMigrationTasks() []*migration {
 		newMigration(373, "Add paper_metadata table", v1.AddPaperMetadataTable),
 		newMigration(374, "Add paper_citation table", v1.AddPaperCitationTable),
 		newMigration(375, "Add paper_revision table", v1.AddPaperRevisionTable),
+		newMigration(376, "Decouple paper_revision from release", v1.DecouplePaperRevisionFromRelease),
 	}
 	return preparedMigrations
 }

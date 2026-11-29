@@ -74,7 +74,6 @@ func getRepoEditOptionFromRepo(repo *repo_model.Repository) *api.EditRepoOption 
 	}
 	archived := repo.IsArchived
 	hasCode := repo.UnitEnabled(ctx, unit_model.TypeCode)
-	hasReleases := repo.UnitEnabled(ctx, unit_model.TypeReleases)
 	return &api.EditRepoOption{
 		Name:                      &name,
 		Description:               &description,
@@ -82,7 +81,6 @@ func getRepoEditOptionFromRepo(repo *repo_model.Repository) *api.EditRepoOption 
 		Private:                   &private,
 		HasIssues:                 &hasIssues,
 		HasCode:                   &hasCode,
-		HasReleases:               &hasReleases,
 		ExternalTracker:           externalTracker,
 		InternalTracker:           internalTracker,
 		DefaultBranch:             &defaultBranch,
@@ -110,7 +108,6 @@ func getNewRepoEditOption(opts *api.EditRepoOption) *api.EditRepoOption {
 	private := !*opts.Private
 	hasIssues := !*opts.HasIssues
 	hasCode := !*opts.HasCode
-	hasReleases := !*opts.HasReleases
 	defaultBranch := "master"
 	hasPullRequests := !*opts.HasPullRequests
 	ignoreWhitespaceConflicts := !*opts.IgnoreWhitespaceConflicts
@@ -131,7 +128,6 @@ func getNewRepoEditOption(opts *api.EditRepoOption) *api.EditRepoOption {
 		DefaultBranch:             &defaultBranch,
 		HasIssues:                 &hasIssues,
 		HasCode:                   &hasCode,
-		HasReleases:               &hasReleases,
 		HasPullRequests:           &hasPullRequests,
 		IgnoreWhitespaceConflicts: &ignoreWhitespaceConflicts,
 		AllowMerge:                &allowMerge,
@@ -167,7 +163,6 @@ func TestAPIRepoEdit(t *testing.T) {
 		// Test editing a repo1 which user2 owns, changing name and many properties
 		origRepoEditOption := getRepoEditOptionFromRepo(repo1)
 		assert.True(t, *origRepoEditOption.HasCode)
-		assert.True(t, *origRepoEditOption.HasReleases)
 		repoEditOption := getNewRepoEditOption(origRepoEditOption)
 		req := NewRequestWithJSON(t, "PATCH", fmt.Sprintf("/api/v1/repos/%s/%s", user2.Name, repo1.Name), &repoEditOption).
 			AddTokenAuth(token2)
@@ -188,12 +183,13 @@ func TestAPIRepoEdit(t *testing.T) {
 		assert.Equal(t, *repoEditOption.Archived, *repo1editedOption.Archived)
 		assert.Equal(t, *repoEditOption.Private, *repo1editedOption.Private)
 		assert.Equal(t, *repoEditOption.HasCode, *repo1editedOption.HasCode)
-		assert.Equal(t, *repoEditOption.HasReleases, *repo1editedOption.HasReleases)
 
 		// Test editing repo1 to use internal issue (default)
 		*repoEditOption.HasIssues = true
 		repoEditOption.ExternalTracker = nil
-		repoEditOption.InternalTracker = &api.InternalTracker{}
+		repoEditOption.InternalTracker = &api.InternalTracker{
+			CreationRestriction: new(repo_model.CreationRestrictionReader),
+		}
 		url := fmt.Sprintf("/api/v1/repos/%s/%s", user2.Name, *repoEditOption.Name)
 		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
 			AddTokenAuth(token2)
@@ -224,7 +220,6 @@ func TestAPIRepoEdit(t *testing.T) {
 		assert.True(t, *repo1editedOption.HasIssues)
 		assert.Equal(t, *repo1editedOption.ExternalTracker, *repoEditOption.ExternalTracker)
 		assert.False(t, *repo1editedOption.HasCode)
-		assert.False(t, *repo1editedOption.HasReleases)
 
 		repoEditOption.ExternalTracker.ExternalTrackerStyle = "regexp"
 		repoEditOption.ExternalTracker.ExternalTrackerRegexpPattern = `(\d+)`
@@ -266,7 +261,6 @@ func TestAPIRepoEdit(t *testing.T) {
 		assert.True(t, *repo1editedOption.HasIssues)
 		assert.NotNil(t, *repo1editedOption.ExternalTracker)
 		assert.False(t, *repo1editedOption.HasCode)
-		assert.False(t, *repo1editedOption.HasReleases)
 
 		// reset repo in db
 		req = NewRequestWithJSON(t, "PATCH", fmt.Sprintf("/api/v1/repos/%s/%s", user2.Name, *repoEditOption.Name), &origRepoEditOption).

@@ -40,11 +40,7 @@ func Citations(ctx *context.Context) {
 		return
 	}
 	if latest != nil {
-		ctx.Data["PaperVersion"], err = paper_service.RevisionVersion(ctx, latest)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
+		ctx.Data["PaperVersion"] = paper_service.FormatVersion(latest.Version)
 	}
 
 	citedBy, err := paper_model.FindPaperCitedBy(ctx, ctx.Doer, repoID)

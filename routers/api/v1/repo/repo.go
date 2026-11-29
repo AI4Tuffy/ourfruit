@@ -404,10 +404,14 @@ func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 
 	if opts.HasCode != nil && !unit_model.TypeCode.UnitGlobalDisabled() {
 		if *opts.HasCode {
+			codeCfg := &repo_model.CodeConfig{}
+			if unit, err := repo.GetUnit(ctx, unit_model.TypeCode); err == nil {
+				codeCfg = unit.CodeConfig()
+			}
 			units = append(units, repo_model.RepoUnit{
 				RepoID: repo.ID,
 				Type:   unit_model.TypeCode,
-				Config: &repo_model.UnitConfig{},
+				Config: codeCfg,
 			})
 		} else {
 			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeCode)
@@ -466,17 +470,6 @@ func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 					Config: config,
 				})
 			}
-		}
-	}
-
-	if opts.HasReleases != nil && !unit_model.TypeReleases.UnitGlobalDisabled() {
-		if *opts.HasReleases {
-			units = append(units, repo_model.RepoUnit{
-				RepoID: repo.ID,
-				Type:   unit_model.TypeReleases,
-			})
-		} else {
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeReleases)
 		}
 	}
 

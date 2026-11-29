@@ -114,6 +114,57 @@ func (repo *Repository) GetTagWithID(ctx context.Context, idStr, name string) (*
 	return tag, nil
 }
 
+// GetTagNames returns all tag names of the repository sorted by creator date descending.
+func (repo *Repository) GetTagNames(ctx context.Context) ([]string, error) {
+	stdout, _, err := gitcmd.NewCommand("for-each-ref", "--format=%(refname:lstrip=2)", "--sort=-*creatordate", "refs/tags").
+		WithRepo(repo).RunStdString(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var tags []string
+	for line := range strings.SplitSeq(stdout, "\n") {
+		if line != "" {
+			tags = append(tags, line)
+		}
+	}
+	return tags, nil
+}
+
+// FindTagsByCommitIDs maps each requested commit SHA to the tag names pointing at it.
+func (repo *Repository) FindTagsByCommitIDs(ctx context.Context, commitIDs ...string) (map[string][]string, error) {
+	result := make(map[string][]string)
+	if len(commitIDs) == 0 {
+		return result, nil
+	}
+	wanted := make(map[string]struct{}, len(commitIDs))
+	for _, id := range commitIDs {
+		wanted[id] = struct{}{}
+	}
+	stdout, _, err := gitcmd.NewCommand("for-each-ref", "--format=%(*objectname)\t%(objectname)\t%(refname:lstrip=2)", "refs/tags").
+		WithRepo(repo).RunStdString(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for line := range strings.SplitSeq(stdout, "\n") {
+		if line == "" {
+			continue
+		}
+		deref, obj, ok := strings.Cut(line, "\t")
+		if !ok {
+			continue
+		}
+		obj, name, ok := strings.Cut(obj, "\t")
+		if !ok {
+			continue
+		}
+		commitID := util.IfZero(deref, obj)
+		if _, found := wanted[commitID]; found {
+			result[commitID] = append(result[commitID], name)
+		}
+	}
+	return result, nil
+}
+
 // GetTagInfos returns all tag infos of the repository.
 func (repo *Repository) GetTagInfos(ctx context.Context, page, pageSize int) ([]*Tag, int, error) {
 	// Generally, refname:short should be equal to refname:lstrip=2 except core.warnAmbiguousRefs is used to select the strict abbreviation mode.

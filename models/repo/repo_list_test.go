@@ -515,18 +515,18 @@ func TestUserOrgUnitRepoCondTeamAuthorize(t *testing.T) {
 		return ids
 	}
 
-	// Owner team5 has no Releases team_unit row when deleted, still grants via authorize=owner.
-	_, err := db.GetEngine(t.Context()).Exec("DELETE FROM team_unit WHERE team_id IN (2, 5) AND type=?", unit.TypeReleases)
+	// Owner team5 has no Issues team_unit row when deleted, still grants via authorize=owner.
+	_, err := db.GetEngine(t.Context()).Exec("DELETE FROM team_unit WHERE team_id IN (2, 5) AND type=?", unit.TypeIssues)
 	require.NoError(t, err)
-	assert.Contains(t, accessibleRepoIDs(18, 17, unit.TypeReleases), int64(24))
+	assert.Contains(t, accessibleRepoIDs(18, 17, unit.TypeIssues), int64(24))
 
-	// team2 is "authorize=write" with Code team_unit but no Releases row.
+	// team2 is "authorize=write" with Code team_unit but no Issues row.
 	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeCode), int64(3))
-	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeReleases), int64(3))
+	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeIssues), int64(3))
 
-	// now team2 is "authorize=none", no Releases row.
+	// now team2 is "authorize=none", no Issues row.
 	_, err = db.GetEngine(t.Context()).Exec("UPDATE team SET authorize=0 WHERE id=2")
 	assert.NoError(t, err)
 	assert.Contains(t, accessibleRepoIDs(4, 3, unit.TypeCode), int64(3))
-	assert.NotContains(t, accessibleRepoIDs(4, 3, unit.TypeReleases), int64(3))
+	assert.NotContains(t, accessibleRepoIDs(4, 3, unit.TypeIssues), int64(3))
 }

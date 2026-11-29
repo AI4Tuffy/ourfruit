@@ -8,6 +8,7 @@ import (
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -80,16 +81,8 @@ func (*NullNotifier) UpdateComment(ctx context.Context, doer *user_model.User, c
 func (*NullNotifier) DeleteComment(ctx context.Context, doer *user_model.User, c *issues_model.Comment) {
 }
 
-// NewRelease places a place holder function
-func (*NullNotifier) NewRelease(ctx context.Context, doer *user_model.User, rel *repo_model.Release) {
-}
-
-// UpdateRelease places a place holder function
-func (*NullNotifier) UpdateRelease(ctx context.Context, doer *user_model.User, rel, oldRelease *repo_model.Release) {
-}
-
-// DeleteRelease places a place holder function
-func (*NullNotifier) DeleteRelease(ctx context.Context, doer *user_model.User, rel *repo_model.Release) {
+// NewPaperRevision places a place holder function
+func (*NullNotifier) NewPaperRevision(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, rev *paper_model.Revision) {
 }
 
 // IssueChangeContent places a place holder function

@@ -623,11 +623,10 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 
 	reqRepoAdmin := context.RequireRepoAdmin()
 	reqRepoCodeWriter := context.RequireUnitWriter(unit.TypeCode)
-	reqRepoReleaseReader := context.RequireUnitReader(unit.TypeReleases)
 
 	// the legacy names "reqRepoXxx" should be renamed to the correct name "reqUnitXxx", these permissions are for units, not repos
-	reqUnitsWithMarkdown := context.RequireUnitReader(unit.TypeCode, unit.TypeIssues, unit.TypePullRequests, unit.TypeReleases)
-	reqUnitsWithMentions := context.RequireUnitReader(unit.TypeIssues, unit.TypePullRequests, unit.TypeReleases)
+	reqUnitsWithMarkdown := context.RequireUnitReader(unit.TypeCode, unit.TypeIssues, unit.TypePullRequests)
+	reqUnitsWithMentions := context.RequireUnitReader(unit.TypeIssues, unit.TypePullRequests)
 	reqUnitCodeReader := context.RequireUnitReader(unit.TypeCode)
 	reqUnitIssuesReader := context.RequireUnitReader(unit.TypeIssues)
 	reqUnitPullsReader := context.RequireUnitReader(unit.TypePullRequests)
@@ -808,8 +807,8 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Get("/citations", paper_router.Citations)
 		m.Get("/materials/file/*", repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), paper_router.MaterialFile)
 		m.Get("/paper/pdf/{sha}/paper.pdf", repo.MustBeNotEmpty, paper_router.PDF)
-		m.Get("/revisions", context.RequireUnitReader(unit.TypeReleases), context.RepoRefByType(git.RefTypeBranch), paper_router.Revisions)
-		m.Post("/revisions", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), context.RequireUnitWriter(unit.TypeReleases), paper_router.PublishPaperRevision)
+		m.Get("/revisions", context.RepoRefByType(git.RefTypeBranch), paper_router.Revisions)
+		m.Post("/revisions", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), reqRepoCodeWriter, paper_router.PublishPaperRevision)
 		m.Get("/materials/zip/*", dlSourceEnabled, repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), paper_router.DownloadPaperMaterials)
 	}, optSignIn, context.RepoAssignment, reqUnitCodeReader, paper_router.CheckPaperRead)
 	m.Group("/{username}/{reponame}/{type:discussions}", func() {
@@ -984,10 +983,10 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	}, optSignIn, context.RepoAssignment, repo.MustBeNotEmpty, reqUnitCodeReader)
 	// end "/{username}/{reponame}": repo tags
 
-	m.Group("/{username}/{reponame}", func() { // repo releases
+	m.Group("/{username}/{reponame}", func() { // legacy release download/attachment links
 		m.Get("/releases/attachments/{uuid}", webAuth.AllowBasic, webAuth.AllowOAuth2, repo.GetAttachment)
 		m.Get("/releases/download/{vTag}/{fileName}", webAuth.AllowBasic, webAuth.AllowOAuth2, repo.RedirectDownload)
-	}, optSignIn, context.RepoAssignment, repo.MustBeNotEmpty, reqRepoReleaseReader)
+	}, optSignIn, context.RepoAssignment, repo.MustBeNotEmpty, reqUnitCodeReader)
 	// end "/{username}/{reponame}": repo releases
 
 	m.Group("/{username}/{reponame}", func() { // to maintain compatibility with old attachments

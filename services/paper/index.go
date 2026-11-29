@@ -10,7 +10,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -43,19 +42,16 @@ func SyncPaperMetadata(ctx context.Context, repo *repo_model.Repository, gitRepo
 		latestPublished  timeutil.TimeStamp
 	)
 
-	opts := Revisions(repo.ID)
-	opts.PageSize = 1
-	releases, err := db.Find[repo_model.Release](ctx, &opts)
-	if err != nil {
+	rev, err := paper_model.GetLatestPaperRevision(ctx, repo.ID)
+	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		return fmt.Errorf("SyncPaperMetadata: %w", err)
 	}
-	if len(releases) > 0 {
-		rel := releases[0]
-		if commit, err := gitRepo.GetCommit(ctx, rel.Sha1); err == nil {
+	if err == nil {
+		if commit, err := gitRepo.GetCommit(ctx, rev.CommitID); err == nil {
 			if m, err := ReadManuscript(ctx, gitRepo, commit, setting.UI.MaxDisplayFileSize); err == nil {
 				manuscript = m
-				latestRevisionID = rel.ID
-				latestPublished = rel.PublishedUnix
+				latestRevisionID = rev.ID
+				latestPublished = rev.PublishedUnix
 			} else if !errors.Is(err, util.ErrNotExist) {
 				return fmt.Errorf("SyncPaperMetadata: %w", err)
 			}

@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -56,12 +54,6 @@ func TestPaperRevisionHelpers(t *testing.T) {
 	assert.True(t, IsPaperRevisionTag(RevisionTagPrefix+sha256))
 	assert.False(t, IsPaperRevisionTag("v1"))
 	assert.False(t, IsPaperRevisionTag(RevisionTagPrefix+"not-a-sha"))
-
-	assert.True(t, IsPaperRevision(&repo_model.Release{TagName: RevisionTagPrefix + sha1}))
-	assert.False(t, IsPaperRevision(&repo_model.Release{TagName: RevisionTagPrefix + sha1, IsDraft: true}))
-	assert.False(t, IsPaperRevision(&repo_model.Release{TagName: RevisionTagPrefix + sha1, IsTag: true}))
-	assert.False(t, IsPaperRevision(&repo_model.Release{TagName: "v1"}))
-	assert.False(t, IsPaperRevision(nil))
 }
 
 func TestPassageURL(t *testing.T) {

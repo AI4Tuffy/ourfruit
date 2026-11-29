@@ -367,7 +367,7 @@ func ViewIssue(ctx *context.Context) {
 	ctx.Data["LockReasons"] = setting.Repository.Issue.LockReasons
 	ctx.Data["RefEndName"] = git.RefName(issue.Ref).ShortName()
 
-	tags, err := repo_model.GetTagNamesByRepoID(ctx, ctx.Repo.Repository.ID)
+	tags, err := ctx.Repo.GitRepo.GetTagNames(ctx)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return

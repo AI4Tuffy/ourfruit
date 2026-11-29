@@ -447,7 +447,12 @@ func getBranchesAndTagsForRepo(ctx gocontext.Context, repo *repo_model.Repositor
 	if err != nil {
 		return nil, nil, err
 	}
-	tags, err = repo_model.GetTagNamesByRepoID(ctx, repo.ID)
+	gitRepo, closer, err := git.RepositoryFromContextOrOpen(ctx, repo)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer closer.Close()
+	tags, err = gitRepo.GetTagNames(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -482,7 +487,7 @@ func CompareDiff(ctx *context.Context) {
 		return
 	}
 
-	baseTags, err := repo_model.GetTagNamesByRepoID(ctx, ctx.Repo.Repository.ID)
+	baseTags, err := ctx.Repo.GitRepo.GetTagNames(ctx)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return

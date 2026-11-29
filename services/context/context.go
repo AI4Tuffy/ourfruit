@@ -92,7 +92,6 @@ func NewTemplateContextForWeb(ctx reqctx.RequestContext, req *http.Request, loca
 		"RepoUnitTypeCode":            unit.TypeCode,
 		"RepoUnitTypeIssues":          unit.TypeIssues,
 		"RepoUnitTypePullRequests":    unit.TypePullRequests,
-		"RepoUnitTypeReleases":        unit.TypeReleases,
 		"RepoUnitTypeExternalTracker": unit.TypeExternalTracker,
 	}
 	return tmplCtx

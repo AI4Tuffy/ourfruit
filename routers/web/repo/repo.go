@@ -179,10 +179,7 @@ func prepareCreateCitation(ctx *context.Context, cite, version, relation string)
 	if !access_model.CheckRepoUnitUser(ctx, citedRepo, ctx.Doer, unit.TypeCode) {
 		return nil
 	}
-	if ref.Version, err = paper.RevisionVersion(ctx, citedRel); err != nil {
-		ctx.ServerErrorAuto(err)
-		return nil
-	}
+	ref.Version = paper.FormatVersion(citedRel.Version)
 	ref.Paper = citedRepo.FullName()
 	ctx.Data["CiteRef"] = ref
 	return &ref
@@ -278,51 +275,37 @@ func handleRepoActionError(ctx *context.Context, err error) {
 	}
 }
 
-// RedirectDownload return a file based on the following infos:
+// RedirectDownload return a paper revision attachment based on tag and fileName.
 func RedirectDownload(ctx *context.Context) {
 	var (
 		vTag     = ctx.PathParam("vTag")
 		fileName = ctx.PathParam("fileName")
 	)
-	tagNames := []string{vTag}
 	curRepo := ctx.Repo.Repository
-	releases, err := db.Find[repo_model.Release](ctx, repo_model.FindReleasesOptions{
-		IncludeDrafts: ctx.Repo.Permission.CanWrite(unit.TypeReleases),
-		RepoID:        curRepo.ID,
-		TagNames:      tagNames,
-	})
-	if err != nil {
+	rev, err := paper_model.GetPaperRevisionByTag(ctx, curRepo.ID, vTag)
+	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-	if len(releases) == 1 {
-		release := releases[0]
-		att, err := repo_model.GetAttachmentByReleaseIDFileName(ctx, release.ID, fileName)
-		if err != nil {
-			ctx.HTTPError(http.StatusNotFound)
+	if rev == nil && vTag == "latest" {
+		rev, err = paper_model.GetLatestPaperRevision(ctx, curRepo.ID)
+		if err != nil && !errors.Is(err, util.ErrNotExist) {
+			ctx.ServerErrorAuto(err)
 			return
 		}
-		if att != nil {
-			ServeAttachment(ctx, att.UUID)
-			return
-		}
-	} else if len(releases) == 0 && vTag == "latest" {
-		// GitHub supports the alias "latest" for the latest release
-		// We only fetch the latest release if the tag is "latest" and no release with the tag "latest" exists
-		release, err := repo_model.GetLatestRelease(ctx, ctx.Repo.Repository)
-		if err != nil {
-			ctx.HTTPError(http.StatusNotFound)
-			return
-		}
-		att, err := repo_model.GetAttachmentByReleaseIDFileName(ctx, release.ID, fileName)
-		if err != nil {
-			ctx.HTTPError(http.StatusNotFound)
-			return
-		}
-		if att != nil {
-			ServeAttachment(ctx, att.UUID)
-			return
-		}
+	}
+	if rev == nil {
+		ctx.HTTPError(http.StatusNotFound)
+		return
+	}
+	att, err := repo_model.GetAttachmentByReleaseIDFileName(ctx, rev.ID, fileName)
+	if err != nil {
+		ctx.HTTPError(http.StatusNotFound)
+		return
+	}
+	if att != nil {
+		ServeAttachment(ctx, att.UUID)
+		return
 	}
 	ctx.HTTPError(http.StatusNotFound)
 }
@@ -558,7 +541,7 @@ func GetBranchesList(ctx *context.Context) {
 
 // GetTagList get tag list for current repo
 func GetTagList(ctx *context.Context) {
-	tags, err := repo_model.GetTagNamesByRepoID(ctx, ctx.Repo.Repository.ID)
+	tags, err := ctx.Repo.GitRepo.GetTagNames(ctx)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, err)
 		return

@@ -75,7 +75,7 @@ func archivedRevisionPDF(ctx context.Context, repoID int64, commitID string) (*r
 	if err != nil {
 		return nil, err
 	}
-	attach, has, err := db.Get[repo_model.Attachment](ctx, builder.Eq{"release_id": rev.ReleaseID, "name": ManuscriptPDFPath})
+	attach, has, err := db.Get[repo_model.Attachment](ctx, builder.Eq{"release_id": rev.ID, "name": ManuscriptPDFPath})
 	if err != nil {
 		return nil, err
 	}

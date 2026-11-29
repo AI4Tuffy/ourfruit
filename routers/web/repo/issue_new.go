@@ -15,7 +15,6 @@ import (
 
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
-	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/base"
@@ -121,7 +120,7 @@ func NewIssue(ctx *context.Context) {
 		return
 	}
 
-	tags, err := repo_model.GetTagNamesByRepoID(ctx, ctx.Repo.Repository.ID)
+	tags, err := ctx.Repo.GitRepo.GetTagNames(ctx)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return

@@ -8,14 +8,14 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
-	"github.com/AI4Tuffy/ourfruit/services/release"
+	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
@@ -31,14 +31,14 @@ func TestCreateNewTagProtected(t *testing.T) {
 	t.Run("Code", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
 
-		err := release.CreateNewTag(t.Context(), owner, repo, "master", "t-first", "first tag")
+		err := repo_service.CreateNewTag(t.Context(), owner, repo, "master", "t-first", "first tag")
 		assert.NoError(t, err)
 
-		err = release.CreateNewTag(t.Context(), owner, repo, "master", "v-2", "second tag")
+		err = repo_service.CreateNewTag(t.Context(), owner, repo, "master", "v-2", "second tag")
 		assert.Error(t, err)
-		assert.True(t, release.IsErrProtectedTagName(err))
+		assert.True(t, repo_service.IsErrProtectedTagName(err))
 
-		err = release.CreateNewTag(t.Context(), owner, repo, "master", "v-1.1", "third tag")
+		err = repo_service.CreateNewTag(t.Context(), owner, repo, "master", "v-1.1", "third tag")
 		assert.NoError(t, err)
 	})
 
@@ -97,16 +97,10 @@ func TestCreateNewTagProtected(t *testing.T) {
 	})
 
 	// Cleanup
-	releases, err := db.Find[repo_model.Release](t.Context(), repo_model.FindReleasesOptions{
-		IncludeTags: true,
-		TagNames:    []string{"v-1", "v-1.1"},
-		RepoID:      repo.ID,
-	})
-	assert.NoError(t, err)
-
-	for _, release := range releases {
-		_, err = db.DeleteByID[repo_model.Release](t.Context(), release.ID)
-		assert.NoError(t, err)
+	for _, tagName := range []string{"t-first", "v-1", "v-1.1"} {
+		if git.IsTagExist(t.Context(), repo, tagName) {
+			assert.NoError(t, repo_service.DeleteTagByName(t.Context(), repo, tagName, owner))
+		}
 	}
 
 	protectedTags, err := git_model.GetProtectedTags(t.Context(), repo.ID)
