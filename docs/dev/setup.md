@@ -1,6 +1,6 @@
 # 开发环境准备
 
-<!-- doc-summary: Go、Node.js/pnpm、Make、Python/uv、Git LFS 安装与依赖获取 -->
+<!-- doc-summary: Go、Node.js/pnpm、Make、Python/uv 安装与依赖获取 -->
 
 本文列出从源码构建 ourfruit 所需的工具与源码获取方式。环境就绪后，请继续阅读 [日常开发工作流](workflow.md) 与 [测试指南](testing.md)，协作与提交规范见 [贡献指南](../../CONTRIBUTING.md)。
 
@@ -26,10 +26,6 @@ ourfruit 使用 [GNU Make](https://www.gnu.org/software/make/) 驱动构建、�
 ### Python 与 uv（可选）
 
 模板检查与 YAML 检查依赖 Python 工具链，由 [uv](https://docs.astral.sh/uv/) 自动创建与管理环境（`uv sync`）。仅当需要在本地执行 `make lint-templates` 或 `make lint-yaml` 时才需安装 uv。
-
-### Git LFS
-
-运行集成测试需要提前安装 [Git LFS](https://git-lfs.com/)。
 
 ## 获取源码
 

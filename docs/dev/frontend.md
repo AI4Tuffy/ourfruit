@@ -1,6 +1,6 @@
 # 前端开发规范
 
-<!-- doc-summary: Vue 3 / Tailwind / 原生 TypeScript 模块规范、数据请求封装、DOM 操作与 /devtest -->
+<!-- doc-summary: Vue 3 / Tailwind / 原生 TypeScript 模块规范、数据请求封装、DOM 操作与图标 -->
 
 本文说明 ourfruit 前端的框架选型、样式、TypeScript 及模板协作规范。常规协作流程见 [贡献指南](../../CONTRIBUTING.md)，构建与测试见 [日常开发工作流](workflow.md) 和 [测试指南](testing.md)。
 
@@ -73,6 +73,6 @@
 - 在 Vue 中使用 `v-if` 或 `v-show`（当元素内部包含非 Vue 管理的 DOM 时请用 `v-show`，避免重建导致状态丢失）。
 - 在 Go 模板与原生 JS 中，使用 `.tw-hidden` 类配合 [`web_src/js/utils/dom.ts`](../../web_src/js/utils/dom.ts) 中的 `showElem()`、`hideElem()` 和 `toggleElem()`。
 
-## UI 组件示例页
+## SVG 图标
 
-在开发模式下启动 ourfruit 后，可访问 `/devtest`（例如 `http://localhost:3000/devtest`）查看标准 UI 组件示例页。这些页面同时也会被 E2E 测试使用。
+图标由 `make svg` 生成到 `public/assets/img/svg/`。Octicons 只保留源码中引用到的图标：模板、TS 与 Go 中出现的 `octicon-<name>`，以及值等于图标名的字符串字面量（用于 `printf "octicon-%s"` 等动态拼接）。使用新图标后运行 `make svg` 并提交生成结果。

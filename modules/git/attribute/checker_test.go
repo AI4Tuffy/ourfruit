@@ -17,7 +17,7 @@ import (
 
 func Test_Checker(t *testing.T) {
 	setting.AppDataPath = t.TempDir()
-	repoPath := "../tests/repos/language_stats_repo"
+	repoPath := languageStatsRepoPath
 	gitRepo, err := git.OpenRepositoryLocal(t.Context(), repoPath)
 	require.NoError(t, err)
 	defer gitRepo.Close()

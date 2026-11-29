@@ -4,13 +4,16 @@
 package git
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 )
 
-const testReposDir = "tests/repos/"
+var testReposDir string
 
 func mockRepository(repoPath string) RepositoryFacade {
 	if !filepath.IsAbs(repoPath) {
@@ -21,5 +24,10 @@ func mockRepository(repoPath string) RepositoryFacade {
 }
 
 func TestMain(m *testing.M) {
+	var err error
+	if testReposDir, err = test.GitTestReposDir(); err != nil {
+		_, _ = fmt.Fprintf(os.Stderr, "unable to extract git test fixtures: %v\n", err)
+		os.Exit(1)
+	}
 	RunGitTests(m)
 }

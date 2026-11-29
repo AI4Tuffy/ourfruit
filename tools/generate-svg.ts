@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import {optimize} from 'svgo';
 import {dirname, parse} from 'node:path';
-import {globSync} from 'node:fs';
+import {globSync, readFileSync} from 'node:fs';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {exit} from 'node:process';
@@ -46,10 +46,32 @@ function processAssetsSvgFiles(pattern: string, opts: Opts = {}) {
   return glob(pattern).map((path) => processAssetsSvgFile(path, opts));
 }
 
+// Octicons are only kept when referenced. Besides literal "octicon-<name>", names are also built at runtime
+// from bare strings (e.g. `printf "octicon-%s" .Type.Icon`), so any quoted string equal to an icon name keeps it.
+function collectUsedOcticons(available: Set<string>) {
+  const used = new Set<string>();
+  const sources = glob('{templates,web_src/js,modules,routers,services,models,cmd,options/markup}/**/*.{tmpl,ts,vue,go}');
+  for (const file of sources) {
+    const content = readFileSync(file, 'utf8');
+    for (const [, name] of content.matchAll(/octicon-([a-z0-9-]+)/g)) used.add(name);
+    for (const [, name] of content.matchAll(/["'`]([a-z][a-z0-9-]*)["'`]/g)) {
+      if (available.has(name)) used.add(name);
+    }
+  }
+  return used;
+}
+
+function processOcticons() {
+  const files = glob('node_modules/@primer/octicons/build/svg/*-16.svg');
+  const nameOf = (path: string) => parse(path).name.replace(/-16$/, '');
+  const used = collectUsedOcticons(new Set(files.map(nameOf)));
+  return files.filter((path) => used.has(nameOf(path))).map((path) => processAssetsSvgFile(path, {prefix: 'octicon'}));
+}
+
 async function main() {
   await mkdir(fileURLToPath(new URL('../public/assets/img/svg', import.meta.url)), {recursive: true});
   await Promise.all([
-    ...processAssetsSvgFiles('node_modules/@primer/octicons/build/svg/*-16.svg', {prefix: 'octicon'}),
+    ...processOcticons(),
     ...processAssetsSvgFiles('web_src/svg/*.svg'),
     ...processAssetsSvgFiles('public/assets/img/gitea.svg', {fullName: 'gitea-gitea'}),
   ]);

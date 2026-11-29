@@ -119,7 +119,7 @@
 - **第二批（已完成）**：Packages 软件包管理中心。
 - **第三批（已完成）**：Projects 看板、Wiki、Milestones 与工时追踪（Timetracker）。
 - **第四批（已完成）**：Fork（含同步上游）、Mirror 镜像、第三方代码平台迁移器（GitHub / GitLab 等导入）、聊天工具 Webhook、代码语言统计、Deploy Key / Deploy Token 与 Repo Template（从模板生成仓库）。依赖 Fork 的跨仓 PR 集成测试一并删除，PR 合并、冲突、评审等回归覆盖需后续用同仓分支 PR 补写；`is_fork`、`fork_id`、`is_template`、`template_id` 等数据库列及 `deploy_key`、`language_stat` 表暂保留未迁移。
-- **第五批（待清理）**：传统源码 Release 流程与遗留附件入口（待 `paper_revision` 完全稳定替代后整体收口）。
+- **第五批（已完成）**：传统源码 Release 流程已移除，论文修订改由 `paper_revision` 独立保存标签、标题、说明、发布者与 PDF 附件（迁移 `#376`），合并自动发布开关迁至代码单元。
 
 > 围绕「纯论文平台 + 最小 Git 底座」的进一步极限瘦身路线（涵盖前端重依赖清理、Swagger/API v1 收敛、LFS/Webhook/GPG 移除、`paper_revision` 与 Release 解耦以及基础设施轻栈收口等 Phase 1–6），见 [深度瘦身与底座收口计划](slimming-plan.md) 与 [ADR 0002](../adr/0002-aggressive-slimming-and-core-boundaries.md)。
 

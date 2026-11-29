@@ -427,7 +427,7 @@ func TestRun(t *testing.T) {
 	base := t.TempDir()
 	exe, err := os.Executable()
 	require.NoError(t, err)
-	repos, err := filepath.Abs("../../modules/git/tests/repos")
+	repos, err := test.GitTestReposDir()
 	require.NoError(t, err)
 	defer test.MockVariableValue(&setting.Git.HomePath, base)()
 	defer test.MockVariableValue(&setting.AppPath, exe)()

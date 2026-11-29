@@ -6,53 +6,70 @@ package test
 import (
 	"archive/tar"
 	"compress/gzip"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
 // EnsureTestRepoFixturesDir extracts tests/gitea-repositories-meta.tar.gz into a cached temp directory and returns its path.
 func EnsureTestRepoFixturesDir(repoRoot string) (string, error) {
-	archivePath := filepath.Join(repoRoot, "tests", "gitea-repositories-meta.tar.gz")
-	st, err := os.Stat(archivePath)
+	dir, err := ExtractFixtureArchive(filepath.Join(repoRoot, "tests", "gitea-repositories-meta.tar.gz"))
 	if err != nil {
 		return "", fmt.Errorf("EnsureTestRepoFixturesDir: %w", err)
 	}
+	return filepath.Join(dir, "gitea-repositories-meta"), nil
+}
 
-	cacheKey := fmt.Sprintf("%d-%d", st.Size(), st.ModTime().UnixNano())
-	targetDir := filepath.Join(os.TempDir(), "ourfruit-repo-fixtures-"+cacheKey)
-	sentinel := filepath.Join(targetDir, "user2", "repo1.git")
-	if _, err := os.Stat(sentinel); err == nil {
+// GitTestReposDir returns the extracted modules/git/tests/repos.tar.gz fixture directory, usable from any package's tests.
+func GitTestReposDir() (string, error) {
+	_, file, _, _ := runtime.Caller(0)
+	dir, err := ExtractFixtureArchive(filepath.Join(filepath.Dir(file), "..", "git", "tests", "repos.tar.gz"))
+	if err != nil {
+		return "", fmt.Errorf("GitTestReposDir: %w", err)
+	}
+	return filepath.Join(dir, "repos"), nil
+}
+
+// ExtractFixtureArchive extracts a .tar.gz fixture archive once into a temp directory shared by test runs and returns that directory.
+// The cache key includes the archive size and mtime, so an updated archive is extracted again.
+func ExtractFixtureArchive(archivePath string) (string, error) {
+	absPath, err := filepath.Abs(archivePath)
+	if err != nil {
+		return "", fmt.Errorf("ExtractFixtureArchive: %w", err)
+	}
+	st, err := os.Stat(absPath)
+	if err != nil {
+		return "", fmt.Errorf("ExtractFixtureArchive: %w", err)
+	}
+
+	pathHash := sha256.Sum256([]byte(absPath))
+	cacheKey := fmt.Sprintf("%x-%d-%d", pathHash[:6], st.Size(), st.ModTime().UnixNano())
+	targetDir := filepath.Join(os.TempDir(), "ourfruit-fixtures-"+cacheKey)
+	if _, err := os.Stat(targetDir); err == nil {
 		return targetDir, nil
 	}
 
-	tmpParent, err := os.MkdirTemp(os.TempDir(), "ourfruit-repo-fixtures-tmp-*")
+	tmpDir, err := os.MkdirTemp(os.TempDir(), "ourfruit-fixtures-tmp-*")
 	if err != nil {
-		return "", fmt.Errorf("EnsureTestRepoFixturesDir: %w", err)
+		return "", fmt.Errorf("ExtractFixtureArchive: %w", err)
 	}
-	cleanupTmp := true
-	defer func() {
-		if cleanupTmp {
-			_ = os.RemoveAll(tmpParent)
-		}
-	}()
-
-	if err := extractTarGz(archivePath, tmpParent); err != nil {
-		return "", fmt.Errorf("EnsureTestRepoFixturesDir: %w", err)
+	if err := extractTarGz(absPath, tmpDir); err != nil {
+		_ = os.RemoveAll(tmpDir)
+		return "", fmt.Errorf("ExtractFixtureArchive: %w", err)
 	}
-
-	extracted := filepath.Join(tmpParent, "gitea-repositories-meta")
-	if err := os.Rename(extracted, targetDir); err != nil {
-		if _, statErr := os.Stat(sentinel); statErr == nil {
+	// rename is atomic, so an existing targetDir is always complete; a concurrent run may have won the race
+	if err := os.Rename(tmpDir, targetDir); err != nil {
+		_ = os.RemoveAll(tmpDir)
+		if _, statErr := os.Stat(targetDir); statErr == nil {
 			return targetDir, nil
 		}
-		return "", fmt.Errorf("EnsureTestRepoFixturesDir: %w", err)
+		return "", fmt.Errorf("ExtractFixtureArchive: %w", err)
 	}
-	cleanupTmp = false
-	_ = os.RemoveAll(tmpParent)
 	return targetDir, nil
 }
 

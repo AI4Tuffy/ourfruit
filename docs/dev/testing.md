@@ -31,7 +31,7 @@ pnpm exec vitest <path-filter>
 
 ## 集成测试
 
-集成测试位于 `tests/integration/`，会在真实数据库上运行完整应用链路，且依赖 [Git LFS](https://git-lfs.com/)。通过 `OURFRUIT_TEST_DATABASE` 选择数据库后端；留空则默认使用 SQLite（无需外部服务）：
+集成测试位于 `tests/integration/`，会在真实数据库上运行完整应用链路。通过 `OURFRUIT_TEST_DATABASE` 选择数据库后端；留空则默认使用 SQLite（无需外部服务）：
 
 ```bash
 make test-integration
@@ -66,9 +66,9 @@ docker run --rm -p 9000:9000 -e MINIO_ROOT_USER=123456 -e MINIO_ROOT_PASSWORD=12
 OURFRUIT_TEST_DATABASE=pgsql TEST_MINIO_ENDPOINT=localhost:9000 TEST_PGSQL_HOST=localhost:5432 TEST_PGSQL_DBNAME=postgres TEST_PGSQL_USERNAME=postgres TEST_PGSQL_PASSWORD=postgres make test-integration
 ```
 
-## 录制的 API 响应数据
+## Git 测试夹具
 
-仓库迁移相关的单元测试与集成测试会回放 `_mock_data/` 下保存的 API 响应以支持离线运行。配置测试读取的环境变量（通常是 API 凭据）后，测试会改为请求真实接口并录制响应。如需重新录制，删除对应测试的 `_mock_data` 目录，带上凭据变量运行测试并更新断言即可。
+`modules/git` 等单元测试使用的裸仓库打包在 `modules/git/tests/repos.tar.gz` 中，测试时通过 `test.GitTestReposDir()` 按需解压到系统临时目录。修改夹具时先解压归档，改完后重新打包（保留顶层 `repos/` 目录）并提交新的归档。
 
 ## 端到端（E2E）测试
 

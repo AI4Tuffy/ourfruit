@@ -54,8 +54,8 @@ PDF 构建工作流配置详见 [PDF 构建与预览](../guide/paper-pdf.md)，�
 | 建论文、找论文 | 个人和组织仓库、模板建仓、Explore 搜索、Topic。[仓库 API](../../routers/api/v1/repo/repo.go) · [Explore](../../routers/web/explore/repo.go) | 按论文标题或作者找论文 |
 | 收藏、订阅、讨论 | Star、Watch、Issue、标签、评论和通知。[Star](../../models/repo/star.go) · [Watch](../../models/repo/watch.go) · [API 路由](../../routers/api/v1/api.go) | 将单一 `Star` 拆分为私有收藏（`Bookmark`）、公开热度（沿用 `Star`）与版本级信誉背书（`Endorse`）；用「引用 / 被引用（`Cited by`）」替代 Git `Fork`；讨论支持整篇、章节、图表与行内建议修改，并可关联到修订记录 |
 | 团队修订、审核合并 | 同仓分支、PR、逐行评审、请求修改、受保护分支和状态检查。[PR 评审](../../routers/api/v1/repo/pull_review.go) · [分支保护](../../models/git/protected_branch.go) | 移除面向用户的论文 Fork；PR 专用于作者团队同仓协作与成稿预览（核对公式、图表与引用），外部协作改用行内建议修改与引用新建独立论文 |
-| 生成、发布、引用 | 仓库提交可携带 `paper.pdf` 并进行静态校验；Release 有标签和附件；仓库首页识别 `CITATION.cff`、`CITATION.bib`，有效的 CFF 可生成 APA 和 BibTeX。[PDF 解析](../../services/paper/pdf.go) · [Release](../../services/release/release.go) · [引用入口](../../routers/web/repo/view_home.go) | 提供静态校验流程与可归档的引用快照。普通 Release 及其附件支持编辑、删除，论文版本需要额外保护。[Release API](../../routers/api/v1/api.go) |
-| 让 Agent 操作 | REST API 已覆盖 Issue、PR、评审、Star、Release 等操作，访问令牌有读写范围。[API 路由](../../routers/api/v1/api.go) · [令牌范围](../../models/auth/access_token_scope.go) | 在论文 REST API 上提供专用 CLI，补充构建任务查询 |
+| 生成、发布、引用 | 仓库提交可携带 `paper.pdf` 并进行静态校验；论文修订（`paper_revision`）保存标签、说明与归档 PDF；仓库首页识别 `CITATION.cff`、`CITATION.bib`，有效的 CFF 可生成 APA 和 BibTeX。[PDF 解析](../../services/paper/pdf.go) · [论文修订](../../models/paper/paper_revision.go) · [引用入口](../../routers/web/repo/view_home.go) | 提供静态校验流程与可归档的引用快照，已发布的论文修订及其标签不可修改或删除。[论文 API](../../routers/api/v1/paper/paper.go) |
+| 让 Agent 操作 | REST API 已覆盖 Issue、PR、评审、Star、论文修订等操作，访问令牌有读写范围。[API 路由](../../routers/api/v1/api.go) · [令牌范围](../../models/auth/access_token_scope.go) | 在论文 REST API 上提供专用 CLI，补充构建任务查询 |
 
 ## 2. 首版用户流程
 

@@ -14,13 +14,13 @@ const isProduction = env.NODE_ENV !== 'development';
 
 // ENABLE_SOURCEMAP accepts the following values:
 // true - all sourcemaps enabled, the default in development
-// reduced - sourcemaps only for index.js, the default in production
-// false - all sourcemaps disabled
+// reduced - sourcemaps only for index.js
+// false - all sourcemaps disabled, the default in production
 let enableSourcemap: string;
 if ('ENABLE_SOURCEMAP' in env) {
   enableSourcemap = ['true', 'false'].includes(env.ENABLE_SOURCEMAP!) ? env.ENABLE_SOURCEMAP! : 'reduced';
 } else {
-  enableSourcemap = isProduction ? 'reduced' : 'true';
+  enableSourcemap = isProduction ? 'false' : 'true';
 }
 const outDir = join(import.meta.dirname, 'public/assets');
 

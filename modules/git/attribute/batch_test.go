@@ -86,7 +86,7 @@ func expectedAttrs() *Attributes {
 
 func Test_BatchChecker(t *testing.T) {
 	setting.AppDataPath = t.TempDir()
-	repoPath := "../tests/repos/language_stats_repo"
+	repoPath := languageStatsRepoPath
 	ctx := t.Context()
 	gitRepo, err := git.OpenRepositoryLocal(ctx, repoPath)
 	require.NoError(t, err)

@@ -30,10 +30,10 @@
 | 文档 | 说明 |
 | --- | --- |
 | [后端开发规范](dev/backend.md) | Go 包分层与单向依赖、paper 领域包、事务与 XORM 注意事项、Git 调用、模板与 API v1 规范 |
-| [前端开发规范](dev/frontend.md) | Vue 3 / Tailwind / 原生 TypeScript 模块规范、数据请求封装、DOM 操作与 /devtest |
+| [前端开发规范](dev/frontend.md) | Vue 3 / Tailwind / 原生 TypeScript 模块规范、数据请求封装、DOM 操作与图标 |
 | [代码重构规范](dev/refactoring.md) | 重构 PR 的范围控制、渐进拆分、说明要求与评审原则 |
 | [版本发布与分支管理](dev/release.md) | main 与 release/vX.Y 分支模型、Backport / Frontport 规范与发版检查清单 |
-| [开发环境准备](dev/setup.md) | Go、Node.js/pnpm、Make、Python/uv、Git LFS 安装与依赖获取 |
+| [开发环境准备](dev/setup.md) | Go、Node.js/pnpm、Make、Python/uv 安装与依赖获取 |
 | [测试指南](dev/testing.md) | 后端/前端单元测试、集成测试（SQLite/PostgreSQL）、E2E 与迁移测试 |
 | [日常开发工作流](dev/workflow.md) | 构建、热监听、代码与文档检查、SVG 生成、配置项、数据库迁移与 IDE 配置 |
 

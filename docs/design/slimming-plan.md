@@ -74,6 +74,8 @@
   - 保留 `assets/go-licenses.json`：用于发布第三方许可证声明（`/assets/licenses.txt`），随 Go 依赖裁剪自然缩小。
   - 保留仓库动态页（Pulse）及其无依赖的 SVG 作者图，是否移除随 Phase 3 一并评估。
 - **顺延**：`swagger-ui-dist` 随 Phase 2 移除 API 文档页时卸载；未引用 SVG 的裁剪顺延至 Phase 6（模板大量以 `printf "octicon-%s"` 动态拼接图标名，需在模板收口后再建立白名单）；`modules/git/tests/` 夹具随 Phase 3 中对应功能（Blame、gitproxy、钩子校验等）一并删除，不再单独打包。
+- **第二轮（2026-11-29）**：移除 EasyMDE 旧版编辑器及 `tributejs`、`@types/codemirror`；`make svg` 只生成源码引用到的 Octicons（`475` → `263` 个）；`modules/git/tests/repos/`（`195` 个文件）打包为 `repos.tar.gz`；生产构建默认不再生成 Source Map（仍可用 `ENABLE_SOURCEMAP=reduced` 开启）。
+- **第二轮范围修正**：保留 `licenseclassifier`：它只比对内置的 10 种许可证（含 CC-BY-4.0、CC0-1.0），用于仓库页展示论文许可证，且不嵌入许可证库；保留 `github.com/google/pprof/profile`：管理端进程监视器靠它解析 goroutine 标签。
 
 ### Phase 2 · 移除 Swagger 与收敛 REST API v1
 
@@ -87,6 +89,7 @@
 
 - **已完成**：删除 `templates/swagger/`、`routers/api/v1/swagger/`、`build/openapi3gen/`、API 文档页与 `/swagger.v1.json` 等端点，以及 `generate-swagger` / `swagger-check` / `swagger-validate` / `lint-swagger` 等 Make 目标、`[api] ENABLE_SWAGGER` 配置、`kin-openapi`、`swagger-ui-dist` 与 `spectral-cli-bundle` 依赖；API 错误响应不再返回指向 Swagger 的 `url` 字段；清除 300 余处 `swagger:` 注释。按白名单移除通知、设置、GPG、关注、订阅、Webhook、头像、屏蔽、转移、代码搜索、标签保护、Issue 附件 / 依赖 / 置顶 / 锁定 / 反应 / 订阅、组织标签与公开成员、活动流、热力图、管理端 Cron / 邮箱 / 徽章等端点及其处理函数、转换函数与集成测试。
 - **范围修正**：白名单额外保留端到端测试与集成测试搭建依赖的端点（管理员用户、组织与团队、分支与分支保护、协作者、文件内容、Issue 与标签、Git 标签、PR 评审），以及论文构建依赖的提交状态端点；`/repos/{owner}/{repo}/releases` 随 Phase 4 解耦后再删除。
+- **第二轮（2026-11-29）**：继续移除比较、归档下载（`archive` / `tarball` / `zipball` / `bundle`）、`contents-ext`、`file-contents`、仓库与 Issue 指派人、评审人列表、Issue 时间线、按 Issue 编辑或删除评论的旧路径，以及组织与用户改名端点，并清理 50 余个无引用的接口结构体与转换函数。保留 `/git/{commits,refs,trees,blobs,tags}` 只读端点：内容、提交与标签响应中的链接指向它们。团队单元权限会忽略已移除的单元键（如 `repo.releases`）。
 
 ### Phase 3 · 物理移除非论文业务子系统
 
@@ -108,10 +111,11 @@
 - **继续完成**：移除 Automerge（合并框「检查通过后自动合并」、调度队列与取消接口，历史时间线评论仍可显示）、Audit Log（记录调用、各级审计页面、`[audit]` 配置与清理任务）、External / Jupyter / Console 渲染器及 iframe 渲染链路（`[markup.<name>]` 外部渲染配置启动时告警并忽略，`[markup.sanitizer.*]` 继续生效）、Git Graph、Blame（保留评审评论所需的单行 blame）、GPG / X.509 签名验证与用户 GPG 密钥（提交验证与服务端签名只支持 SSH，`SIGNING_FORMAT = openpgp` 启动告警并停用签名）、AGit Flow（推送 `refs/for/*` 会被拒绝，已有 AGit PR 仍可查看与合并）、ACME 自动证书。
 - **范围修正**：
   - 保留 `services/feed/`：它生成仪表盘与个人主页的动态时间线，并非 RSS 输出。
-  - 保留 Git LFS：`paper.pdf` 与补充材料可以 LFS 存储并由论文页读取，移除会使存量论文文件不可读。
+  - ~~保留 Git LFS~~：第二轮已移除 LFS 及 `git-lfs-transfer` 依赖，论文 PDF 与补充材料直接读取 Git 对象；存量 LFS 文件需在升级前用 `git lfs migrate export` 转回普通文件。
   - 保留 `dump`、`doctor` 与 `manager`：分别承担备份、升级修复与运行时运维，且无额外依赖；ACME 改由反向代理（Caddy / nginx）签发证书。
   - 保留 `services/gitproxy/` 与 `modules/egress/`：二者为外连请求提供 SSRF 防护，属于安全控制。
-  - 保留 Devtest：`/devtest` 仅在非生产环境或端到端测试中注册，承载端到端测试与论文组件样例页。
+  - ~~保留 Devtest~~：第二轮按 [ADR 0002](../adr/0002-aggressive-slimming-and-core-boundaries.md) 移除 `/devtest` 及仅被它使用的 ANSI 终端渲染器，对应端到端用例一并删除。
+  - 第二轮同时移除 Go Get 元数据、HTTP 签名认证、Pulse 动态页与热力图、Issue 依赖、徽章、Git 钩子在线编辑、Cherry-pick / Patch 编辑器，以及 `go-enry`：代码高亮只按文件名、扩展名与 `.gitattributes` 语言选择词法分析器，Diff 中的 vendored / generated 判定改用内置规则（仍可被 `.gitattributes` 覆盖）。
 
 ### Phase 4 · 传统 Release 解耦与彻底清理
 
@@ -124,7 +128,7 @@
 **进度（2026-11-28）**：
 
 - **已完成**：采用不迁移数据的方案，`release` 表继续作为论文修订（`paper_revision.release_id`）与历史标签的存储；物理删除传统 Release 的列表 / 详情 / 新建 / 编辑 / 删除 / 发布说明生成 / 反应页面、`/repos/{owner}/{repo}/releases` API、仓库首页「最新发布」侧栏与对应模板、表单、接口结构体和测试。标签页保留，标签链接改指向源码；论文修订链接指向 `?revision=<id>`，原有附件下载地址保持可用。
-- **范围修正**：修订标题、发布者、附件等字段暂不迁入 `paper_revision`，`AutoPublishOnMerge` 仍挂在 Release 单元上；待论文修订模型需要独立演进时再做数据迁移。
+- **范围修正**：~~修订标题、发布者、附件等字段暂不迁入 `paper_revision`~~。第二轮已通过迁移 `#376` 完成解耦：`paper_revision` 直接保存标签、标题、说明、发布者与发布时间，附件与引用改为引用修订 ID，`AutoPublishOnMerge` 迁至代码单元；非论文 Release 的附件解除关联，避免与同 ID 的修订混淆。`release` 表保留不删，旧 `?revision=<release_id>` 链接仍可解析。
 
 ### Phase 5 · 基础设施轻量栈收口
 
@@ -152,15 +156,18 @@
 **进度（2026-11-28）**：
 
 - **已完成**：随各批删除同步清理集成测试、e2e 用例与夹具；删除仅被已移除代码引用的 locale 键；用 `deadcode` 与未引用类型扫描清除连带的死函数、表单与接口结构体；同步更新[部署指南](../guide/deployment.md)、[测试指南](../dev/testing.md)与[后端开发指南](../dev/backend.md)。
+- **第二轮（2026-11-29）**：`locale_en-US.json` 删除 1,304 个无引用键（`3,928` → `2,624`，单段键因模板中无法可靠判定而全部保留）；删除 Webhook 遗留夹具，用 `paper_revision` 夹具替换已删除的 `release` 夹具。
 
 ## 4. 预期量化目标
 
-| 维度 | 当前基线（2026-11-28） | 完成 Phase 1–6 目标 | 预计缩减幅度 |
-| --- | --- | --- | --- |
-| Git 跟踪文件数 | `4,022` | `≤ 1,800` | `≥ 55%` |
-| 代码与数据总行数 | 约 `49.3 万行` | `≤ 15 万行` | `~70%` |
-| Go 编译二进制（`bin/ourfruit`） | `85 MB` | `≤ 35–45 MB` | `~50%–58%` |
-| 前端产物（`public/assets`） | `22 MB` | `≤ 8 MB` | `≥ 63%` |
+| 维度 | 当前基线（2026-11-28） | 第二轮后实测（2026-11-29） | 完成 Phase 1–6 目标 | 预计缩减幅度 |
+| --- | --- | --- | --- | --- |
+| Git 跟踪文件数 | `4,022` | `3,037` | `≤ 1,800` | `≥ 55%` |
+| 代码与数据总行数 | 约 `49.3 万行` | 约 `34.8 万行`（Go `25.6 万`） | `≤ 15 万行` | `~70%` |
+| Go 编译二进制（`bin/ourfruit`） | `85 MB` | `58.5 MB` | `≤ 35–45 MB` | `~50%–58%` |
+| 前端产物（`public/assets`） | `22 MB` | `11 MB` | `≤ 8 MB` | `≥ 63%` |
+
+剩余差距主要来自继承的 Issue / PR / 组织协作链路与其集成测试，它们仍是同仓 PR 与讨论的底座，继续缩减需要先完成论文讨论模型的独立演进。
 
 ---
 

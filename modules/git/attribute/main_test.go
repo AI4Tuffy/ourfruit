@@ -6,13 +6,23 @@ package attribute
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 )
 
+var languageStatsRepoPath string
+
 func testRun(m *testing.M) error {
+	reposDir, err := test.GitTestReposDir()
+	if err != nil {
+		return err
+	}
+	languageStatsRepoPath = filepath.Join(reposDir, "language_stats_repo")
+
 	gitHomePath, err := os.MkdirTemp(os.TempDir(), "git-home")
 	if err != nil {
 		return fmt.Errorf("unable to create temp dir: %w", err)

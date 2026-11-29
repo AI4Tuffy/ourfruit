@@ -55,7 +55,9 @@ LDFLAGS='-X "github.com/AI4Tuffy/ourfruit/modules/setting.CustomConf=/etc/ourfru
 
 - **SQLite 与仓库默认路径**：新实例在 `APP_DATA_PATH` 下默认使用 `ourfruit.db` 和 `ourfruit-repositories`；若新路径不存在但旧路径 `gitea.db` / `gitea-repositories` 存在，ourfruit 会自动沿用旧路径。显式配置的 `[database] PATH` 与 `[repository] ROOT` 优先级最高。
 - **数据库**：仅支持 SQLite 与 PostgreSQL。MySQL / MSSQL 实例需先用 Gitea 自带工具迁移到 PostgreSQL 再升级。
-- **不再提供的功能**：Webhook、RSS/Atom、邮件回复、Swagger 文档、代码搜索、Git Graph、Blame、Release 页面与 API、自动合并、审计日志、GPG/X.509 签名验证、AGit 推送、外部 Markup 渲染器与 Prometheus 指标。对应配置段会被忽略，部分会在启动时输出告警。
+- **不再提供的功能**：Git LFS、Webhook、RSS/Atom、邮件回复、Swagger 文档、代码搜索、Git Graph、Blame、Release 页面与 API、自动合并、审计日志、GPG/X.509 签名验证、AGit 推送、外部 Markup 渲染器与 Prometheus 指标。对应配置段会被忽略，部分会在启动时输出告警。以 LFS 指针存储的文件在升级后只能看到指针文本，需先用 `git lfs migrate export` 把对象转回普通 Git 文件。
+- **REST API**：移除了比较（`/compare`）、归档下载（`/archive`、`/tarball`、`/zipball`、`/bundle`）、`/contents-ext`、`/file-contents`、指派人与评审人列表、Issue 时间线、按 Issue 编辑或删除评论的旧路径，以及组织与用户改名接口。
+- **团队权限**：设置团队单元权限时会忽略已移除的单元（如 `repo.releases`），旧客户端无需修改。
 - **搜索与缓存**：Issue 搜索固定使用数据库，`ISSUE_INDEXER_TYPE` 等外部索引配置及原有索引目录可删除；`[cache] ADAPTER = memcache` 会回退为内存缓存。
 - **存储**：仅支持本地与 MinIO（S3）存储，Azure Blob 需先迁移到 S3。
 - **HTTPS 证书**：内置 ACME 自动证书已移除，`ENABLE_ACME = true` 会导致启动失败；请改用反向代理（如 Caddy、nginx + certbot）签发证书，或配置 `CERT_FILE` / `KEY_FILE`。
@@ -92,5 +94,5 @@ ourfruit completion <shell>
 构建时可通过环境变量 `ENABLE_SOURCEMAP` 控制前端 Source Map 的生成级别：
 
 - `ENABLE_SOURCEMAP=true`：生成完整 Source Map（开发构建默认）
-- `ENABLE_SOURCEMAP=reduced`：仅生成精简 Source Map（生产构建默认，节省体积）
-- `ENABLE_SOURCEMAP=false`：不生成 Source Map
+- `ENABLE_SOURCEMAP=reduced`：仅为主入口 `index.js` 生成 Source Map，便于排查线上前端错误
+- `ENABLE_SOURCEMAP=false`：不生成 Source Map（生产构建默认，减小前端产物与二进制体积）
