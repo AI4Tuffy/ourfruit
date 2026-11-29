@@ -87,7 +87,8 @@ func NewComment(ctx *context.Context) {
 			branchOtherUnmergedPR, err = issues_model.GetUnmergedPullRequest(ctx, pull.HeadRepoID, pull.BaseRepoID, pull.HeadBranch, pull.BaseBranch, pull.Flow)
 			if err != nil {
 				if !issues_model.IsErrPullRequestNotExist(err) {
-					ctx.Flash.Error(ctx.Tr("repo.issues.dependency.pr_close_blocked"))
+					ctx.ServerErrorAuto(err)
+					return
 				}
 			}
 
@@ -114,13 +115,6 @@ func NewComment(ctx *context.Context) {
 		if form.Status == "close" && !issue.IsClosed {
 			if err := issue_service.CloseIssue(ctx, issue, ctx.Doer, ""); err != nil {
 				log.Error("CloseIssue: %v", err)
-				if issues_model.IsErrDependenciesLeft(err) {
-					if issue.IsPull {
-						ctx.Flash.Error(ctx.Tr("repo.issues.dependency.pr_close_blocked"))
-					} else {
-						ctx.Flash.Error(ctx.Tr("repo.issues.dependency.issue_close_blocked"))
-					}
-				}
 			} else {
 				log.Trace("Issue [%d] status changed to closed: %v", issue.ID, issue.IsClosed)
 			}

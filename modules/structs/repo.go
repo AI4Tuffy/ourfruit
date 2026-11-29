@@ -25,8 +25,6 @@ type Permission struct {
 
 // InternalTracker represents settings for internal tracker
 type InternalTracker struct {
-	// Enable dependencies for issues and pull requests (Built-in issue tracker)
-	EnableIssueDependencies bool `json:"enable_issue_dependencies"`
 	// who is allowed to create issues: "reader" (default, any user with read access), "member" (must be a collaborator with read access) or "writer" (must be a collaborator with write access).
 	CreationRestriction *string `json:"creation_restriction" binding:"In(,reader,member,writer)"`
 }

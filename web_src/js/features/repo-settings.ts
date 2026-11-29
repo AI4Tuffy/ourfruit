@@ -1,11 +1,9 @@
-import {createCodeEditor} from '../modules/codeeditor/main.ts';
 import {onInputDebounce, queryElems, toggleElem} from '../utils/dom.ts';
 import {POST} from '../modules/fetch.ts';
 import {initRepoSettingsBranchesDrag} from './repo-settings-branches.ts';
 import {initDropdown} from '../modules/dropdown.ts';
 import {attachSearchBox} from '../modules/search.ts';
 import {globMatch} from '../utils/glob.ts';
-import {registerGlobalInitFunc} from '../modules/observer.ts';
 
 const {appSubUrl} = window.config;
 
@@ -62,10 +60,6 @@ function initRepoSettingsSearchTeamBox() {
     title: item.name,
     description: `${item.permission} access`, // TODO: translate this string
   })));
-}
-
-function initRepoSettingsGitHook(form: HTMLFormElement) {
-  createCodeEditor(form.querySelector<HTMLTextAreaElement>('textarea[name=content]')!);
 }
 
 function initRepoSettingsBranches() {
@@ -136,7 +130,6 @@ function initRepoSettingsOptions() {
 }
 
 export function initRepoSettings() {
-  registerGlobalInitFunc('initRepoSettingsGitHook', initRepoSettingsGitHook);
   if (!document.querySelector('.page-content.repository.settings')) return;
   initRepoSettingsOptions();
   initRepoSettingsBranches();

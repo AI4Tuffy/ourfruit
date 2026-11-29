@@ -226,10 +226,6 @@ func CreateIssue(ctx *context.APIContext) {
 
 	if form.Closed && !issue.IsClosed {
 		if err := issue_service.CloseIssue(ctx, issue, ctx.Doer, ""); err != nil {
-			if issues_model.IsErrDependenciesLeft(err) {
-				ctx.APIError(http.StatusPreconditionFailed, "cannot close this issue because it still has open dependencies")
-				return
-			}
 			ctx.APIErrorInternal(err)
 			return
 		}
@@ -394,10 +390,6 @@ func closeOrReopenIssue(ctx *context.APIContext, issue *issues_model.Issue, stat
 
 	if state == api.StateClosed && !issue.IsClosed {
 		if err := issue_service.CloseIssue(ctx, issue, ctx.Doer, ""); err != nil {
-			if issues_model.IsErrDependenciesLeft(err) {
-				ctx.APIError(http.StatusPreconditionFailed, "cannot close this issue or pull request because it still has open dependencies")
-				return
-			}
 			ctx.APIErrorInternal(err)
 			return
 		}

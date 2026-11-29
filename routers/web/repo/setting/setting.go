@@ -251,7 +251,6 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 
 	if form.EnableInternalTracker && !unit_model.TypeIssues.UnitGlobalDisabled() {
 		units = append(units, newRepoUnit(repo, unit_model.TypeIssues, &repo_model.IssuesConfig{
-			EnableDependencies:  form.EnableIssueDependencies,
 			CreationRestriction: form.IssuesCreationRestriction,
 		}))
 	} else {

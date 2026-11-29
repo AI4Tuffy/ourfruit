@@ -60,11 +60,6 @@ func CorsHandler() func(next http.Handler) http.Handler {
 // httpBase does the common work for git http services,
 // including early response, authentication, repository lookup and permission check.
 func httpBase(ctx *context.Context, optGitService ...string) *serviceHandler {
-	if ctx.FormString("go-get") == "1" {
-		context.EarlyResponseForGoGetMeta(ctx)
-		return nil
-	}
-
 	var serviceType string
 	var isPull, receivePack bool
 	switch util.OptionalArg(optGitService) {

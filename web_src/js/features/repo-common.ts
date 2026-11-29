@@ -35,16 +35,6 @@ export function initRepoArchiveLinks() {
   queryElems(document, 'a.archive-link[href]', (el) => el.addEventListener('click', onDownloadArchive));
 }
 
-export async function initRepoActivityTopAuthorsChart() {
-  const el = document.querySelector('#repo-activity-top-authors-chart');
-  if (!el) return;
-  const [{createApp}, {default: RepoActivityTopAuthors}] = await Promise.all([
-    import('vue'),
-    import('../components/RepoActivityTopAuthors.vue'),
-  ]);
-  createApp(RepoActivityTopAuthors).mount(el);
-}
-
 export function substituteRepoOpenWithUrl(tmpl: string, url: string): string {
   const pos = tmpl.indexOf('{url}');
   if (pos === -1) return tmpl;

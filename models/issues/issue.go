@@ -603,12 +603,6 @@ func IsUserParticipantsOfIssue(ctx context.Context, user *user_model.User, issue
 	return slices.Contains(userIDs, user.ID)
 }
 
-// DependencyInfo represents high level information about an issue which is a dependency of another issue.
-type DependencyInfo struct {
-	Issue                 `xorm:"extends"`
-	repo_model.Repository `xorm:"extends"`
-}
-
 // GetParticipantIDsByIssue returns all userIDs who are participated in comments of an issue and issue author
 func (issue *Issue) GetParticipantIDsByIssue(ctx context.Context) ([]int64, error) {
 	if issue == nil {
@@ -629,45 +623,6 @@ func (issue *Issue) GetParticipantIDsByIssue(ctx context.Context) ([]int64, erro
 		return append(userIDs, issue.PosterID), nil
 	}
 	return userIDs, nil
-}
-
-// BlockedByDependencies finds all Dependencies an issue is blocked by
-func (issue *Issue) BlockedByDependencies(ctx context.Context, opts db.ListOptions) (issueDeps []*DependencyInfo, total int64, err error) {
-	sess := db.GetEngine(ctx).
-		Table("issue").
-		Join("INNER", "repository", "repository.id = issue.repo_id").
-		Join("INNER", "issue_dependency", "issue_dependency.dependency_id = issue.id").
-		Where("issue_id = ?", issue.ID).
-		// sort by repo id then created date, with the issues of the same repo at the beginning of the list
-		OrderBy("CASE WHEN issue.repo_id = ? THEN 0 ELSE issue.repo_id END, issue.created_unix DESC", issue.RepoID)
-	if opts.Page > 0 {
-		db.SetSessionPagination(sess, &opts)
-	}
-	total, err = sess.FindAndCount(&issueDeps)
-
-	for _, depInfo := range issueDeps {
-		depInfo.Issue.Repo = &depInfo.Repository
-	}
-
-	return issueDeps, total, err
-}
-
-// BlockingDependencies returns all blocking dependencies, aka all other issues a given issue blocks
-func (issue *Issue) BlockingDependencies(ctx context.Context) (issueDeps []*DependencyInfo, err error) {
-	err = db.GetEngine(ctx).
-		Table("issue").
-		Join("INNER", "repository", "repository.id = issue.repo_id").
-		Join("INNER", "issue_dependency", "issue_dependency.issue_id = issue.id").
-		Where("dependency_id = ?", issue.ID).
-		// sort by repo id then created date, with the issues of the same repo at the beginning of the list
-		OrderBy("CASE WHEN issue.repo_id = ? THEN 0 ELSE issue.repo_id END, issue.created_unix DESC", issue.RepoID).
-		Find(&issueDeps)
-
-	for _, depInfo := range issueDeps {
-		depInfo.Issue.Repo = &depInfo.Repository
-	}
-
-	return issueDeps, err
 }
 
 func migratedIssueCond(tp api.GitServiceType) builder.Cond {

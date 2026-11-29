@@ -71,20 +71,6 @@
   visibility: hidden;
 }
 
-.ui.list.issue-sidebar-project-cards > .item {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-block);
-}
-
-.ui.list.issue-sidebar-project-cards > .item.sidebar-project-card {
-  flex-direction: column;
-  align-items: flex-start;
-  border: 1px solid var(--color-secondary);
-  border-radius: var(--border-radius-box);
-  padding: 8px;
-}
-
 .issue-content-right .empty-list {
   font-size: 12px;
 }
@@ -603,15 +589,6 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-}
-
-.repository.new.milestone textarea {
-  height: 200px;
-}
-
-.milestone-progress-big {
-  width: min(420px, 96vw);
-  height: 10px;
 }
 
 .repository .choose.branch {
@@ -1396,17 +1373,6 @@ tbody.commit-list {
   border-bottom-right-radius: var(--border-radius-control);
 }
 
-.webhook-info {
-  padding: 7px 12px;
-  margin: 10px 0;
-  background-color: var(--color-markup-code-block);
-  border: 1px solid var(--color-secondary);
-  border-radius: var(--border-radius-box);
-  font-size: 13px;
-  line-height: 1.5;
-  overflow: auto;
-}
-
 .title_wip_desc {
   margin-top: 1em;
 }
@@ -1672,10 +1638,6 @@ tbody.commit-list {
   #issue-pins {
     grid-template-columns: repeat(1, 1fr);
   }
-}
-
-#cherry-pick-modal .scrolling.menu {
-  max-height: 200px;
 }
 
 .branch-selector-dropdown {

@@ -390,7 +390,6 @@ func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 				config = unit.IssuesConfig()
 			}
 			if opts.InternalTracker != nil {
-				config.EnableDependencies = opts.InternalTracker.EnableIssueDependencies
 				config.CreationRestriction = optional.FromPtr(opts.InternalTracker.CreationRestriction).ValueOrDefault(config.CreationRestriction)
 			}
 			units = append(units, repo_model.RepoUnit{RepoID: repo.ID, Type: unit_model.TypeIssues, Config: config})

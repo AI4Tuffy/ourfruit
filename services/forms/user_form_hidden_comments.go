@@ -39,10 +39,6 @@ var hiddenCommentTypeGroups = hiddenCommentTypeGroupsType{
 		/*17*/ issues_model.CommentTypeModifiedDeadline,
 		/*18*/ issues_model.CommentTypeRemovedDeadline,
 	},
-	"dependency": {
-		/*19*/ issues_model.CommentTypeAddDependency,
-		/*20*/ issues_model.CommentTypeRemoveDependency,
-	},
 	"lock": {
 		/*23*/ issues_model.CommentTypeLock,
 		/*24*/ issues_model.CommentTypeUnlock,

@@ -386,10 +386,7 @@ func handleCloseCrossReferences(ctx context.Context, pr *issues_model.PullReques
 		}
 		if ref.RefAction == references.XRefActionCloses && !ref.Issue.IsClosed {
 			if err = issue_service.CloseIssue(ctx, ref.Issue, doer, pr.MergedCommitID); err != nil {
-				// Allow ErrDependenciesLeft
-				if !issues_model.IsErrDependenciesLeft(err) {
-					return err
-				}
+				return err
 			}
 		} else if ref.RefAction == references.XRefActionReopens && ref.Issue.IsClosed {
 			if err = issue_service.ReopenIssue(ctx, ref.Issue, doer, pr.MergedCommitID); err != nil {

@@ -10,10 +10,8 @@ import (
 	"math/big"
 	"net/http"
 	"slices"
-	"sort"
 	"strconv"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
@@ -113,47 +111,6 @@ func roleDescriptor(ctx *context.Context, repo *repo_model.Repository, poster *u
 	}
 
 	return roleDesc, nil
-}
-
-// checkBlockedByIssues return canRead and notPermitted
-func checkBlockedByIssues(ctx *context.Context, blockers []*issues_model.DependencyInfo) (canRead, notPermitted []*issues_model.DependencyInfo) {
-	repoPerms := make(map[int64]access_model.Permission)
-	repoPerms[ctx.Repo.Repository.ID] = ctx.Repo.Permission
-	for _, blocker := range blockers {
-		// Get the permissions for this repository
-		// If the repo ID exists in the map, return the exist permissions
-		// else get the permission and add it to the map
-		var perm access_model.Permission
-		existPerm, ok := repoPerms[blocker.RepoID]
-		if ok {
-			perm = existPerm
-		} else {
-			var err error
-			perm, err = access_model.GetDoerRepoPermission(ctx, &blocker.Repository, ctx.Doer)
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return nil, nil
-			}
-			repoPerms[blocker.RepoID] = perm
-		}
-		if perm.CanReadIssuesOrPulls(blocker.Issue.IsPull) {
-			canRead = append(canRead, blocker)
-		} else {
-			notPermitted = append(notPermitted, blocker)
-		}
-	}
-	sortDependencyInfo(canRead)
-	sortDependencyInfo(notPermitted)
-	return canRead, notPermitted
-}
-
-func sortDependencyInfo(blockers []*issues_model.DependencyInfo) {
-	sort.Slice(blockers, func(i, j int) bool {
-		if blockers[i].RepoID == blockers[j].RepoID {
-			return blockers[i].Issue.CreatedUnix < blockers[j].Issue.CreatedUnix
-		}
-		return blockers[i].RepoID < blockers[j].RepoID
-	})
 }
 
 func addParticipant(poster *user_model.User, participants []*user_model.User) []*user_model.User {
@@ -378,7 +335,6 @@ func ViewIssue(ctx *context.Context) {
 		prepareIssueViewContent,
 		prepareIssueViewCommentsAndSidebarParticipants,
 		prepareIssueViewSidebarWatch,
-		prepareIssueViewSidebarDependency,
 		prepareIssueViewSidebarPin,
 	}
 	if issue.IsPull {
@@ -452,41 +408,6 @@ func ViewPullMergeBox(ctx *context.Context) {
 	ctx.Data["IsIssuePoster"] = ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
 	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
 	ctx.HTML(http.StatusOK, tplPullMergeBox)
-}
-
-func prepareIssueViewSidebarDependency(ctx *context.Context, issue *issues_model.Issue) {
-	if issue.IsPull && !ctx.Repo.Permission.CanRead(unit.TypeIssues) {
-		ctx.Data["IssueDependencySearchType"] = "pulls"
-	} else if !issue.IsPull && !ctx.Repo.Permission.CanRead(unit.TypePullRequests) {
-		ctx.Data["IssueDependencySearchType"] = "issues"
-	} else {
-		ctx.Data["IssueDependencySearchType"] = "all"
-	}
-
-	// Check if the user can use the dependencies
-	ctx.Data["CanCreateIssueDependencies"] = ctx.Repo.CanCreateIssueDependencies(ctx, ctx.Doer, issue.IsPull)
-
-	// check if dependencies can be created across repositories
-	ctx.Data["AllowCrossRepositoryDependencies"] = setting.Service.AllowCrossRepositoryDependencies
-
-	// Get Dependencies
-	blockedBy, _, err := issue.BlockedByDependencies(ctx, db.ListOptions{})
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	ctx.Data["BlockedByDependencies"], ctx.Data["BlockedByDependenciesNotPermitted"] = checkBlockedByIssues(ctx, blockedBy)
-	if ctx.Written() {
-		return
-	}
-
-	blocking, err := issue.BlockingDependencies(ctx)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	ctx.Data["BlockingDependencies"], ctx.Data["BlockingDependenciesNotPermitted"] = checkBlockedByIssues(ctx, blocking)
 }
 
 func (prInfo *pullRequestViewInfo) prepareMergeBoxCommitSigning(ctx *context.Context) {
@@ -827,16 +748,6 @@ func (prInfo *pullRequestViewInfo) prepareMergeBox(ctx *context.Context, issue *
 
 	prConfig := issue.Repo.MustGetUnit(ctx, unit.TypePullRequests).PullRequestsConfig()
 	data.AutodetectManualMerge = prConfig.AutodetectManualMerge
-
-	noDeps, err := issues_model.IssueNoDependenciesLeft(ctx, issue)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	data.hasOpenDependencies = !noDeps
-	if data.hasOpenDependencies {
-		data.mergeBlockers = append(data.mergeBlockers, ctx.Locale.Tr("repo.issues.dependency.pr_close_blocked"))
-	}
 
 	isRepoAdmin := ctx.Repo.Permission.IsAdmin()
 

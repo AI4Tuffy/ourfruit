@@ -281,10 +281,6 @@ func UpdateIssueStatus(ctx *context.Context) {
 		}
 		if action == "close" && !issue.IsClosed {
 			if err := issue_service.CloseIssue(ctx, issue, ctx.Doer, ""); err != nil {
-				if issues_model.IsErrDependenciesLeft(err) {
-					ctx.JSONError(ctx.Tr("repo.issues.dependency.issue_batch_close_blocked", issue.Index))
-					return
-				}
 				ctx.ServerErrorAuto(err)
 				return
 			}

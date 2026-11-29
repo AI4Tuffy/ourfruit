@@ -106,12 +106,6 @@
 				</div>
 				<div class="inline field">
 					<div class="ui checkbox">
-						<input name="dependency" type="checkbox" {{if (call .IsCommentTypeGroupChecked "dependency")}}checked{{end}}>
-						<label>{{ctx.Locale.Tr "settings.comment_type_group_dependency"}}</label>
-					</div>
-				</div>
-				<div class="inline field">
-					<div class="ui checkbox">
 						<input name="lock" type="checkbox" {{if (call .IsCommentTypeGroupChecked "lock")}}checked{{end}}>
 						<label>{{ctx.Locale.Tr "settings.comment_type_group_lock"}}</label>
 					</div>

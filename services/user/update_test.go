@@ -40,7 +40,6 @@ func TestUpdateUser(t *testing.T) {
 		Website:                      optional.Some("https://gitea.com/"),
 		Location:                     optional.Some("location"),
 		Description:                  optional.Some("description"),
-		AllowGitHook:                 optional.Some(true),
 		AllowImportLocal:             optional.Some(true),
 		MaxRepoCreation:              optional.Some(10),
 		IsRestricted:                 optional.Some(true),
@@ -63,7 +62,6 @@ func TestUpdateUser(t *testing.T) {
 		assert.Equal(t, opts.Website.Value(), user.Website)
 		assert.Equal(t, opts.Location.Value(), user.Location)
 		assert.Equal(t, opts.Description.Value(), user.Description)
-		assert.Equal(t, opts.AllowGitHook.Value(), user.AllowGitHook)
 		assert.Equal(t, opts.AllowImportLocal.Value(), user.AllowImportLocal)
 		assert.Equal(t, opts.MaxRepoCreation.Value(), user.MaxRepoCreation)
 		assert.Equal(t, opts.IsRestricted.Value(), user.IsRestricted)

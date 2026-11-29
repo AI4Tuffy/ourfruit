@@ -272,7 +272,6 @@ func Routes() *web.Router {
 	webAuth := newWebAuthMiddleware()
 	mid = append(mid, webAuth.MiddlewareHandler)
 
-	mid = append(mid, goGet)
 	mid = append(mid, common.PageGlobalData)
 	mid = append(mid, common.BlockExpensive(), common.QoS(), web.RouterMockPoint(RouterMockPointBeforeWebRoutes))
 
@@ -577,16 +576,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Post("/{userid}/orgs/remove-all", admin.RemoveUserFromAllOrgs)
 		})
 
-		m.Group("/badges", func() {
-			m.Get("", admin.Badges)
-			m.Combo("/new").Get(admin.NewBadge).Post(web.Bind[*forms.AdminCreateBadgeForm](), admin.NewBadgePost)
-			m.Get("/slug/{badge_slug}", admin.ViewBadge)
-			m.Combo("/slug/{badge_slug}/edit").Get(admin.EditBadge).Post(web.Bind[*forms.AdminEditBadgeForm](), admin.EditBadgePost)
-			m.Post("/slug/{badge_slug}/delete", admin.DeleteBadge)
-			m.Combo("/slug/{badge_slug}/users").Get(admin.BadgeUsers).Post(admin.BadgeUsersPost)
-			m.Post("/slug/{badge_slug}/users/delete", admin.DeleteBadgeUser)
-		})
-
 		m.Group("/emails", func() {
 			m.Get("", admin.Emails)
 			m.Post("/activate", admin.ActivateEmail)
@@ -689,8 +678,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Group("/{org}", func() {
 			m.Get("/dashboard", user.Dashboard)
 			m.Get("/dashboard/{team}", user.Dashboard)
-			m.Get("/dashboard/-/heatmap", context.ReqContextUserVisibleToDoer(), user.DashboardHeatmap)
-			m.Get("/dashboard/-/heatmap/{team}", context.ReqContextUserVisibleToDoer(), user.DashboardHeatmap)
 			m.Get("/issues", user.Issues)
 			m.Get("/issues/{team}", user.Issues)
 			m.Get("/pulls", user.Pulls)
@@ -765,7 +752,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Get("/mentions-in-owner", reqAnyRepoUnitAccess(unit.TypeIssues, perm.AccessModeWrite, true), org.GetMentionsInOwner)
 
 		m.Get("/repositories", org.Repositories)
-		m.Get("/heatmap", context.ReqContextUserVisibleToDoer(), user.DashboardHeatmap)
 
 		m.Group("", func() {
 		}, reqAnyRepoUnitAccess(unit.TypeCode, perm.AccessModeRead, false), individualPermsChecker)
@@ -816,12 +802,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Get("/{id}", repo_setting.EditProtectedTag)
 			m.Post("/{id}", web.Bind[*forms.ProtectTagForm](), context.RepoMustNotBeArchived(), repo_setting.EditProtectedTagPost)
 		})
-
-		m.Group("/hooks/git", func() {
-			m.Get("", repo_setting.GitHooks)
-			m.Combo("/{name}").Get(repo_setting.GitHooksEdit).
-				Post(repo_setting.GitHooksEditPost)
-		}, context.GitHookService())
 
 		m.Group("/lfs", func() {
 			m.Get("/", repo_setting.LFSFiles)
@@ -931,10 +911,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 				m.Post("/ref", repo.UpdateIssueRef)
 				m.Post("/pin", reqRepoAdmin, repo.IssuePinOrUnpin)
 				m.Post("/viewed-files", repo.UpdateViewedFiles)
-				m.Group("/dependency", func() {
-					m.Post("/add", repo.AddDependency)
-					m.Post("/delete", repo.RemoveDependency)
-				})
 				m.Combo("/comments").Post(web.Bind[*forms.CreateCommentForm](), repo.NewComment)
 				m.Post("/reactions/{action}", web.Bind[*forms.ReactionForm](), repo.ChangeIssueReaction)
 				m.Post("/lock", web.Bind[*forms.IssueLockForm](), repo.LockIssue)
@@ -1000,12 +976,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 				m.Combo("/{editor_action:_upload}/*", repo.MustBeAbleToUpload).
 					Get(repo.UploadFile).
 					Post(web.Bind[*forms.UploadRepoFileForm](), canWriteToBranch, repo.UploadFilePost)
-				m.Combo("/{editor_action:_diffpatch}/*").
-					Get(repo.NewDiffPatch).
-					Post(web.Bind[*forms.EditRepoFileForm](), canWriteToBranch, repo.NewDiffPatchPost)
-				m.Combo("/{editor_action:_cherrypick}/{sha:([a-f0-9]{7,64})}/*").
-					Get(repo.CherryPick).
-					Post(web.Bind[*forms.CherryPickForm](), canWriteToBranch, repo.CherryPickPost)
 			}, context.RepoRefByType(git.RefTypeBranch), repo.WebGitOperationCommonData)
 			m.Group("", func() {
 				m.Post("/upload-file", repo.UploadFileToServer)
@@ -1050,16 +1020,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Post("/topics", repo.TopicsPost)
 	}, optSignIn, context.RepoAssignment, reqRepoAdmin, context.RepoMustNotBeArchived())
 
-	m.Group("/{username}/{reponame}/activity", func() {
-		// activity has its own permission checks
-		m.Get("", repo.Activity)
-		m.Get("/{period}", repo.Activity)
-	},
-		optSignIn, context.RepoAssignment, repo.MustBeNotEmpty,
-		context.RequireUnitReader(unit.TypeCode, unit.TypeIssues, unit.TypePullRequests, unit.TypeReleases),
-	)
-	// end "/{username}/{reponame}/activity"
-
 	m.Group("/{username}/{reponame}", func() {
 		m.Get("/{type:pulls}", repo.Issues)
 		m.Group("/{type:pulls}/{index}", func() {
@@ -1091,11 +1051,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	// end "/{username}/{reponame}/pulls/{index}": repo pull request
 
 	m.Group("/{username}/{reponame}", func() {
-		m.Group("/activity_author_data", func() {
-			m.Get("", repo.ActivityAuthors)
-			m.Get("/{period}", repo.ActivityAuthors)
-		}, repo.MustBeNotEmpty)
-
 		m.Group("/archive", func() {
 			m.Get("/*", repo.Download)
 			m.Post("/*", repo.InitiateDownload)
@@ -1134,9 +1089,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Group("", func() {
 			m.Get("/commit/{sha:([a-f0-9]{7,64})$}", repo.SetEditorconfigIfExists, repo.SetDiffViewStyle, repo.SetWhitespaceBehavior, repo.Diff)
 			m.Get("/commit/{sha:([a-f0-9]{7,64})$}/load-branches-and-tags", repo.LoadBranchesAndTags)
-
-			// FIXME: this route `/cherry-pick/{sha}` doesn't seem useful or right, the new code always uses `/_cherrypick/` which could handle branch name correctly
-			m.Get("/cherry-pick/{sha:([a-f0-9]{7,64})$}", repo.SetEditorconfigIfExists, context.RepoRefByDefaultBranch(), repo.CherryPick)
 		}, repo.MustBeNotEmpty)
 
 		m.Group("/src", func() {

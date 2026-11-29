@@ -2,7 +2,6 @@ import '../css/index.css';
 
 import {initGlobalCopyToClipboardListener} from './modules/clipboard.ts';
 import {initCopyContent} from './features/copycontent.ts';
-import {initHeatmap} from './features/heatmap.ts';
 import {initTableSort} from './features/tablesort.ts';
 import {initAdminUserListSearchForm} from './features/admin/users.ts';
 import {initAdminConfigs} from './features/admin/config.ts';
@@ -20,11 +19,10 @@ import {initAdminCommon} from './features/admin/common.ts';
 import {initRepoCodeView} from './features/repo-code.ts';
 import {initSshKeyFormParser} from './features/sshkey-helper.ts';
 import {initUserSettings} from './features/user-settings.ts';
-import {initRepoActivityTopAuthorsChart, initRepoArchiveLinks} from './features/repo-common.ts';
+import {initRepoArchiveLinks} from './features/repo-common.ts';
 import {initRepoDiffView} from './features/repo-diff.ts';
 import {initOrgTeam} from './features/org-team.ts';
 import {initUserAuthWebAuthn, initUserAuthWebAuthnRegister} from './features/user-auth-webauthn.ts';
-import {initRepoReleaseNew} from './features/repo-release.ts';
 import {initRepoEditor} from './features/repo-editor.ts';
 import {initCompSearchUserBox} from './features/comp/SearchUserBox.ts';
 import {initInstall} from './features/install.ts';
@@ -80,7 +78,6 @@ const initPerformanceTracer = callInitFunctions([
 
   initCommmPageComponents,
 
-  initHeatmap,
   initMarkupAnchors,
   initMarkupContent,
   initRefIssueContextPopup,
@@ -98,7 +95,6 @@ const initPerformanceTracer = callInitFunctions([
 
   initOrgTeam,
 
-  initRepoActivityTopAuthorsChart,
   initRepoArchiveLinks,
   initRepoBranchButton,
   initRepoCodeView,
@@ -111,7 +107,6 @@ const initPerformanceTracer = callInitFunctions([
   initRepoIssueList,
   initRepoIssueFilterItemLabel,
   initRepoPullRequestReview,
-  initRepoReleaseNew,
   initRepoTopicBar,
   initRepoViewFileTree,
   initRepository,

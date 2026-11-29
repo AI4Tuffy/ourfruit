@@ -22,21 +22,6 @@ type AdminCreateUserForm struct {
 	Visibility         structs.VisibleType
 }
 
-// AdminCreateBadgeForm form for admin to create badge
-type AdminCreateBadgeForm struct {
-	middleware.FormDefaultValidator
-	Slug        string `binding:"Required;BadgeSlug" locale:"admin.badges.slug"`
-	Description string `binding:"Required" locale:"admin.badges.description"`
-	ImageURL    string `binding:"ValidUrl" locale:"admin.badges.image_url"`
-}
-
-// AdminEditBadgeForm form for admin to edit badge
-type AdminEditBadgeForm struct {
-	middleware.FormDefaultValidator
-	Description string `binding:"Required" locale:"admin.badges.description"`
-	ImageURL    string `binding:"ValidUrl" locale:"admin.badges.image_url"`
-}
-
 // AdminEditUserForm form for admin to create user
 type AdminEditUserForm struct {
 	middleware.FormDefaultValidator
@@ -54,7 +39,6 @@ type AdminEditUserForm struct {
 	Active                  bool
 	Admin                   bool
 	Restricted              bool
-	AllowGitHook            bool
 	AllowImportLocal        bool
 	AllowCreateOrganization bool
 	ProhibitLogin           bool

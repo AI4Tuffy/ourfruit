@@ -257,52 +257,6 @@
 					{{ctx.Locale.Tr "repo.issues.due_date_remove" $dueDate $createdStr}}
 				</span>
 			</div>
-		{{else if eq .Type 19}}
-			<div class="timeline-item event" id="{{.HashTag}}">
-				<span class="badge">{{svg "octicon-package-dependents"}}</span>
-				{{template "shared/user/avatarlink" dict "user" .Poster}}
-				<span class="comment-text-line">
-					{{template "shared/user/authorlink" .Poster}}
-					{{ctx.Locale.Tr "repo.issues.dependency.added_dependency" $createdStr}}
-				</span>
-				{{if .DependentIssue}}
-					<div class="detail flex-text-block">
-						{{svg "octicon-plus"}}
-						<span class="comment-text-line">
-							<a href="{{.DependentIssue.Link}}">
-								{{if eq .DependentIssue.RepoID .Issue.RepoID}}
-									#{{.DependentIssue.Index}} {{.DependentIssue.Title}}
-								{{else}}
-									{{.DependentIssue.Repo.FullName}}#{{.DependentIssue.Index}} - {{.DependentIssue.Title}}
-								{{end}}
-							</a>
-						</span>
-					</div>
-				{{end}}
-			</div>
-		{{else if eq .Type 20}}
-			<div class="timeline-item event" id="{{.HashTag}}">
-				<span class="badge">{{svg "octicon-package-dependents"}}</span>
-				{{template "shared/user/avatarlink" dict "user" .Poster}}
-				<span class="comment-text-line">
-					{{template "shared/user/authorlink" .Poster}}
-					{{ctx.Locale.Tr "repo.issues.dependency.removed_dependency" $createdStr}}
-				</span>
-				{{if .DependentIssue}}
-					<div class="detail flex-text-block">
-						{{svg "octicon-trash"}}
-						<span class="comment-text-line">
-							<a href="{{.DependentIssue.Link}}">
-								{{if eq .DependentIssue.RepoID .Issue.RepoID}}
-									#{{.DependentIssue.Index}} {{.DependentIssue.Title}}
-								{{else}}
-									{{.DependentIssue.Repo.FullName}}#{{.DependentIssue.Index}} - {{.DependentIssue.Title}}
-								{{end}}
-							</a>
-						</span>
-					</div>
-				{{end}}
-			</div>
 		{{else if eq .Type 22}}
 			<div class="timeline-item-group" id="{{.HashTag}}">
 				{{/* default to the "comment" type and the comment anchor if the review record is missing */}}

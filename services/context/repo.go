@@ -7,7 +7,6 @@ package context
 import (
 	"context"
 	"fmt"
-	"html"
 	"html/template"
 	"net/http"
 	"net/url"
@@ -263,20 +262,11 @@ func PrepareCommitFormOptions(ctx *Context, doer *user_model.User, targetRepo *r
 		}
 	}
 
-	if editorAction == "_cherrypick" {
-		opts.TargetFormAction = targetRepo.Link() + "/" + editorAction + "/" + ctx.PathParam("sha") + "/" + editorPathParamRemaining
-	} else {
-		opts.TargetFormAction = targetRepo.Link() + "/" + editorAction + "/" + editorPathParamRemaining
-	}
+	opts.TargetFormAction = targetRepo.Link() + "/" + editorAction + "/" + editorPathParamRemaining
 	if ctx.Req.URL.RawQuery != "" {
 		opts.TargetFormAction += util.Iif(strings.Contains(opts.TargetFormAction, "?"), "&", "?") + ctx.Req.URL.RawQuery
 	}
 	return opts, nil
-}
-
-// CanCreateIssueDependencies returns whether or not a user can create dependencies.
-func (r *Repository) CanCreateIssueDependencies(ctx context.Context, user *user_model.User, isPull bool) bool {
-	return r.Repository.IsDependenciesEnabled(ctx) && r.Permission.CanWriteIssuesOrPulls(isPull)
 }
 
 // RefTypeNameSubURL makes a sub-url for the current ref (branch/tag/commit) field, for example:
@@ -333,39 +323,6 @@ func RetrieveBaseRepo(ctx *Context, repo *repo_model.Repository) {
 	}
 }
 
-// ComposeGoGetImport returns go-get-import meta content.
-func ComposeGoGetImport(ctx context.Context, owner, repo string) string {
-	curAppURL, _ := url.Parse(httplib.GuessCurrentAppURL(ctx))
-	return path.Join(curAppURL.Host, setting.AppSubURL, url.PathEscape(owner), url.PathEscape(repo))
-}
-
-// ComposeGoGetCloneURL returns the clone URL for the go-import meta content.
-func ComposeGoGetCloneURL(ctx *Context, owner, repo string) string {
-	useSSH := setting.Repository.GoGetCloneURLProtocol == "ssh" || (setting.Repository.DisableHTTPGit && !setting.SSH.Disabled)
-	if useSSH {
-		return repo_model.ComposeSSHCloneURI(ctx.Doer, owner, repo)
-	}
-	return repo_model.ComposeHTTPSCloneURL(ctx, owner, repo)
-}
-
-// EarlyResponseForGoGetMeta responses appropriate go-get meta with status 200
-// if user does not have actual access to the requested repository,
-// or the owner or repository does not exist at all.
-// This is particular a workaround for "go get" command which does not respect
-// .netrc file.
-func EarlyResponseForGoGetMeta(ctx *Context) {
-	username := ctx.PathParam("username")
-	reponame := strings.TrimSuffix(ctx.PathParam("reponame"), ".git")
-	if username == "" || reponame == "" {
-		ctx.PlainText(http.StatusBadRequest, "invalid repository path")
-		return
-	}
-
-	goImportContent := fmt.Sprintf("%s git %s", ComposeGoGetImport(ctx, username, reponame), ComposeGoGetCloneURL(ctx, username, reponame))
-	htmlMeta := fmt.Sprintf(`<meta name="go-import" content="%s">`, html.EscapeString(goImportContent))
-	ctx.PlainText(http.StatusOK, htmlMeta)
-}
-
 // RedirectToRepo redirect to a differently-named repository
 func RedirectToRepo(ctx *Base, redirectRepoID int64) {
 	ownerName := ctx.PathParam("username")
@@ -416,10 +373,6 @@ func repoAssignmentLegacy(ctx *Context, data *repoAssignmentPrepareDataStruct) {
 	}
 
 	if !ctx.Repo.Permission.HasAnyUnitAccessOrPublicAccess() && !canWriteAsMaintainer(ctx) {
-		if ctx.FormString("go-get") == "1" {
-			EarlyResponseForGoGetMeta(ctx)
-			return
-		}
 		ctx.NotFound()
 		return
 	}
@@ -470,13 +423,6 @@ func repoAssignmentPrepareOwner(ctx *Context, data *repoAssignmentPrepareDataStr
 		ctx.Repo.Owner, err = user_model.GetUserByName(ctx, userName)
 		if err != nil {
 			if user_model.IsErrUserNotExist(err) {
-				// go-get does not support redirects
-				// https://github.com/golang/go/issues/19760
-				if ctx.FormString("go-get") == "1" {
-					EarlyResponseForGoGetMeta(ctx)
-					return
-				}
-
 				if redirectUserID, err := user_model.LookupUserRedirect(ctx, userName); err == nil {
 					RedirectToUser(ctx.Base, ctx.Doer, userName, redirectUserID)
 				} else {
@@ -502,10 +448,6 @@ func repoAssignmentPrepareRepo(ctx *Context, data *repoAssignmentPrepareDataStru
 			if err == nil {
 				RedirectToRepo(ctx.Base, redirectRepoID)
 			} else if repo_model.IsErrRedirectNotExist(err) {
-				if ctx.FormString("go-get") == "1" {
-					EarlyResponseForGoGetMeta(ctx)
-					return
-				}
 				ctx.NotFound()
 			} else {
 				ctx.ServerErrorAuto(err)
@@ -983,16 +925,6 @@ func RepoRefByType(detectRefType git.RefType) func(*Context) {
 			}
 		}
 		ctx.Data["CommitsCount"] = ctx.Repo.CommitsCount
-	}
-}
-
-// GitHookService checks if repository Git hooks service has been enabled.
-func GitHookService() func(ctx *Context) {
-	return func(ctx *Context) {
-		if !ctx.Doer.CanEditGitHook() {
-			ctx.NotFound()
-			return
-		}
 	}
 }
 

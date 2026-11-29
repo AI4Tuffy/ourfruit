@@ -117,9 +117,3 @@ type UserBadge struct {
 	BadgeID int64 `json:"badge_id"`
 	UserID  int64 `json:"user_id"`
 }
-
-// UserBadgeOption options for link between users and badges
-type UserBadgeOption struct {
-	// example: ["badge1","badge2"]
-	BadgeSlugs []string `json:"badge_slugs" binding:"Required"`
-}

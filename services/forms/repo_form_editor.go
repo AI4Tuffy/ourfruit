@@ -44,9 +44,3 @@ type UploadRepoFileForm struct {
 	CommitCommonForm
 	Files []string
 }
-
-type CherryPickForm struct {
-	middleware.FormDefaultValidator
-	CommitCommonForm
-	Revert bool
-}

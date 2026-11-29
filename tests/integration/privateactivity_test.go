@@ -81,30 +81,6 @@ func testPrivateActivityHelperHasVisibleActivitiesFromPublic(t *testing.T) bool 
 	return testPrivateActivityHelperHasVisibleActivitiesInHTMLDoc(htmlDoc)
 }
 
-// heatmap UI helpers
-
-func testPrivateActivityHelperHasVisibleHeatmapInHTMLDoc(htmlDoc *HTMLDoc) bool {
-	return htmlDoc.doc.Find("#user-heatmap").Length() > 0
-}
-
-func testPrivateActivityHelperHasVisibleProfileHeatmapFromSession(t *testing.T, session *TestSession) bool {
-	req := NewRequestf(t, "GET", "/%s?tab=activity", privateActivityTestUser)
-	resp := session.MakeRequest(t, req, http.StatusOK)
-
-	htmlDoc := NewHTMLParser(t, resp.Body)
-
-	return testPrivateActivityHelperHasVisibleHeatmapInHTMLDoc(htmlDoc)
-}
-
-func testPrivateActivityHelperHasVisibleHeatmapFromPublic(t *testing.T) bool {
-	req := NewRequestf(t, "GET", "/%s?tab=activity", privateActivityTestUser)
-	resp := MakeRequest(t, req, http.StatusOK)
-
-	htmlDoc := NewHTMLParser(t, resp.Body)
-
-	return testPrivateActivityHelperHasVisibleHeatmapInHTMLDoc(htmlDoc)
-}
-
 func TestPrivateActivityVisibility(t *testing.T) {
 	for _, test := range []struct {
 		name    string
@@ -140,46 +116,6 @@ func TestPrivateActivityVisibility(t *testing.T) {
 				assert.True(t, visible, "user should have visible activities")
 			} else {
 				assert.False(t, visible, "user should have no visible activities")
-			}
-		})
-	}
-}
-
-func TestPrivateActivityHeatmapVisibility(t *testing.T) {
-	for _, test := range []struct {
-		name    string
-		private bool
-		user    string
-		visible bool
-	}{
-		// check heatmap visibility if the visibility is enabled
-		{"NoHeatmapVisibleForPublic", false, "", true},
-		{"NoHeatmapVisibleForUserItselfAtProfile", false, privateActivityTestUser, true},
-		{"NoHeatmapVisibleForOtherUser", false, privateActivityTestOtherUser, true},
-		{"NoHeatmapVisibleForAdmin", false, privateActivityTestAdmin, true},
-		// check heatmap visibility if the visibility is disabled
-		{"YesHeatmapInvisibleForPublic", true, "", false},
-		{"YesHeatmapVisibleForUserItselfAtProfile", true, privateActivityTestUser, true},
-		{"YesHeatmapInvisibleForOtherUser", true, privateActivityTestOtherUser, false},
-		{"YesHeatmapVisibleForAdmin", true, privateActivityTestAdmin, true},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			defer tests.PrepareTestEnv(t)()
-			testPrivateActivityDoSomethingForActionEntries(t)
-			if test.private {
-				testPrivateActivityHelperEnablePrivateActivity(t)
-			}
-
-			var visible bool
-			if test.user == "" {
-				visible = testPrivateActivityHelperHasVisibleHeatmapFromPublic(t)
-			} else {
-				visible = testPrivateActivityHelperHasVisibleProfileHeatmapFromSession(t, loginUser(t, test.user))
-			}
-			if test.visible {
-				assert.True(t, visible, "user should have visible heatmap")
-			} else {
-				assert.False(t, visible, "user should have no visible heatmap")
 			}
 		})
 	}

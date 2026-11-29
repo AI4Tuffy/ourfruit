@@ -118,7 +118,6 @@ type RepoSettingForm struct {
 	PullsCreationRestriction         string `binding:"In(reader,member,writer)"`
 	EnableTimetracker                bool
 	AllowOnlyContributorsToTrackTime bool
-	EnableIssueDependencies          bool
 	IssuesCreationRestriction        string `binding:"In(reader,member,writer)"`
 
 	// Signing Settings

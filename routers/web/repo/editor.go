@@ -33,8 +33,6 @@ const (
 	tplEditDiffPreview templates.TplName = "repo/editor/diff_preview"
 	tplDeleteFile      templates.TplName = "repo/editor/delete"
 	tplUploadFile      templates.TplName = "repo/editor/upload"
-	tplPatchFile       templates.TplName = "repo/editor/patch"
-	tplCherryPick      templates.TplName = "repo/editor/cherry_pick"
 
 	editorCommitChoiceDirect    string = "direct"
 	editorCommitChoiceNewBranch string = "commit-to-new-branch"

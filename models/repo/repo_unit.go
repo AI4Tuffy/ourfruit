@@ -93,13 +93,11 @@ const (
 
 // IssuesConfig describes issues config
 type IssuesConfig struct {
-	EnableDependencies  bool
 	CreationRestriction string
 }
 
 func DefaultIssuesConfig() *IssuesConfig {
 	return &IssuesConfig{
-		EnableDependencies:  setting.Service.DefaultEnableDependencies,
 		CreationRestriction: CreationRestrictionReader,
 	}
 }

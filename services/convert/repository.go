@@ -67,8 +67,7 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		hasIssues = true
 		issuesCreationRestriction = config.CreationRestriction
 		internalTracker = &api.InternalTracker{
-			EnableIssueDependencies: config.EnableDependencies,
-			CreationRestriction:     new(config.CreationRestriction),
+			CreationRestriction: new(config.CreationRestriction),
 		}
 	} else if unit, err := repo.GetUnit(ctx, unit_model.TypeExternalTracker); err == nil {
 		config := unit.ExternalTrackerConfig()

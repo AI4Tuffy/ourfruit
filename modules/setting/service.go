@@ -54,11 +54,8 @@ var Service = struct {
 	ForceUserActivityVisibility         string
 	DefaultAllowCreateOrganization      bool
 	DefaultUserIsRestricted             bool
-	DefaultEnableDependencies           bool
-	AllowCrossRepositoryDependencies    bool
 	NoReplyAddress                      string
 	UserLocationMapURL                  string
-	EnableUserHeatmap                   bool
 	AutoWatchNewRepos                   bool
 	AutoWatchOnChanges                  bool
 	DefaultOrgMemberVisible             bool
@@ -173,11 +170,8 @@ func loadServiceFrom(rootCfg ConfigProvider) {
 	Service.ForceUserActivityVisibility = sec.Key("FORCE_USER_ACTIVITY_VISIBILITY").In("", []string{"public", "private"})
 	Service.DefaultAllowCreateOrganization = sec.Key("DEFAULT_ALLOW_CREATE_ORGANIZATION").MustBool(true)
 	Service.DefaultUserIsRestricted = sec.Key("DEFAULT_USER_IS_RESTRICTED").MustBool(false)
-	Service.DefaultEnableDependencies = sec.Key("DEFAULT_ENABLE_DEPENDENCIES").MustBool(true)
-	Service.AllowCrossRepositoryDependencies = sec.Key("ALLOW_CROSS_REPOSITORY_DEPENDENCIES").MustBool(true)
 	Service.NoReplyAddress = sec.Key("NO_REPLY_ADDRESS").MustString("noreply." + AppDomain)
 	Service.UserLocationMapURL = sec.Key("USER_LOCATION_MAP_URL").String()
-	Service.EnableUserHeatmap = sec.Key("ENABLE_USER_HEATMAP").MustBool(true)
 	Service.AutoWatchNewRepos = sec.Key("AUTO_WATCH_NEW_REPOS").MustBool(true)
 	Service.AutoWatchOnChanges = sec.Key("AUTO_WATCH_ON_CHANGES").MustBool(false)
 

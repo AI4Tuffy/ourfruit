@@ -895,39 +895,6 @@ func createDeadlineComment(ctx context.Context, doer *user_model.User, issue *Is
 	return comment, nil
 }
 
-// Creates issue dependency comment
-func createIssueDependencyComment(ctx context.Context, doer *user_model.User, issue, dependentIssue *Issue, add bool) (err error) {
-	cType := CommentTypeAddDependency
-	if !add {
-		cType = CommentTypeRemoveDependency
-	}
-	if err = issue.LoadRepo(ctx); err != nil {
-		return err
-	}
-
-	// Make two comments, one in each issue
-	opts := &CreateCommentOptions{
-		Type:             cType,
-		Doer:             doer,
-		Repo:             issue.Repo,
-		Issue:            issue,
-		DependentIssueID: dependentIssue.ID,
-	}
-	if _, err = CreateComment(ctx, opts); err != nil {
-		return err
-	}
-
-	opts = &CreateCommentOptions{
-		Type:             cType,
-		Doer:             doer,
-		Repo:             issue.Repo,
-		Issue:            dependentIssue,
-		DependentIssueID: issue.ID,
-	}
-	_, err = CreateComment(ctx, opts)
-	return err
-}
-
 // CreateCommentOptions defines options for creating comment
 type CreateCommentOptions struct {
 	Type  CommentType

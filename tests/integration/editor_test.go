@@ -336,55 +336,12 @@ func testEditorWebGitCommitEmail(t *testing.T) {
 			"/user2/repo1/_delete/master/file2", map[string]string{},
 		)
 	})
-
-	t.Run("ApplyPatchCherryPick", func(t *testing.T) {
-		patchResp1, patchResp2 := testWebGit(t,
-			"/user2/repo1/_diffpatch/master", map[string]string{
-				"tree_path": "__dummy__", // the "tree_path" should be ignored and should not affect the redirect URL
-				"content": `diff --git a/patch-file-1.txt b/patch-file-1.txt
-new file mode 100644
-index 0000000000..aaaaaaaaaa
---- /dev/null
-+++ b/patch-file-1.txt
-@@ -0,0 +1 @@
-+File 1
-`,
-			},
-			"/user2/repo1/_diffpatch/master", map[string]string{
-				"content": `diff --git a/patch-file-2.txt b/patch-file-2.txt
-new file mode 100644
-index 0000000000..bbbbbbbbbb
---- /dev/null
-+++ b/patch-file-2.txt
-@@ -0,0 +1 @@
-+File 2
-`,
-			},
-		)
-		for _, resp := range []*httptest.ResponseRecorder{patchResp1, patchResp2} {
-			assert.Equal(t, http.StatusOK, resp.Code)
-			assert.Equal(t, "/user2/repo1/src/branch/master", test.RedirectURL(resp))
-		}
-
-		commit1, err := gitRepo.GetCommitByPath(t.Context(), "patch-file-1.txt")
-		require.NoError(t, err)
-		commit2, err := gitRepo.GetCommitByPath(t.Context(), "patch-file-2.txt")
-		require.NoError(t, err)
-		resp1, _ := testWebGit(t,
-			"/user2/repo1/_cherrypick/"+commit1.ID.String()+"/master", map[string]string{"revert": "true"},
-			"/user2/repo1/_cherrypick/"+commit2.ID.String()+"/master", map[string]string{"revert": "true"},
-		)
-
-		// By the way, test the "cherrypick" page: a successful revert redirects to the main branch
-		assert.Equal(t, "/user2/repo1/src/branch/master", test.RedirectURL(resp1))
-	})
 }
 
 func testEditFileNotAllowed(t *testing.T) {
 	sessionUser1 := loginUser(t, "user1") // admin, all access
 	sessionUser4 := loginUser(t, "user4")
-	// "_cherrypick" has a different route pattern, so skip its test
-	operations := []string{"_new", "_edit", "_delete", "_upload", "_diffpatch"}
+	operations := []string{"_new", "_edit", "_delete", "_upload"}
 	for _, operation := range operations {
 		t.Run(operation, func(t *testing.T) {
 			// Branch does not exist

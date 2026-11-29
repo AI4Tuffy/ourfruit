@@ -35,7 +35,7 @@ func getRepoEditOptionFromRepo(repo *repo_model.Repository) *api.EditRepoOption 
 		config := unit.IssuesConfig()
 		hasIssues = true
 		internalTracker = &api.InternalTracker{
-			EnableIssueDependencies: config.EnableDependencies,
+			CreationRestriction: new(config.CreationRestriction),
 		}
 	}
 	if unit, err := repo.GetUnit(ctx, unit_model.TypeExternalTracker); err == nil {
@@ -193,9 +193,7 @@ func TestAPIRepoEdit(t *testing.T) {
 		// Test editing repo1 to use internal issue (default)
 		*repoEditOption.HasIssues = true
 		repoEditOption.ExternalTracker = nil
-		repoEditOption.InternalTracker = &api.InternalTracker{
-			EnableIssueDependencies: false,
-		}
+		repoEditOption.InternalTracker = &api.InternalTracker{}
 		url := fmt.Sprintf("/api/v1/repos/%s/%s", user2.Name, *repoEditOption.Name)
 		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
 			AddTokenAuth(token2)

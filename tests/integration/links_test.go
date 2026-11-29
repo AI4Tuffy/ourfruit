@@ -9,15 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AI4Tuffy/ourfruit/models/db"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func assertLinkPageComplete(t *testing.T, session *TestSession, link string, containStrings ...string) {
@@ -132,9 +129,6 @@ func testLinksAsUser(t *testing.T) {
 	apiRepos := DecodeJSON(t, respAPI, []*api.Repository{})
 	assert.NotEmpty(t, apiRepos)
 
-	defer test.MockVariableValue(&setting.DisableGitHooks, false)()
-	_, err := db.GetEngine(t.Context()).ID(2).Cols("allow_git_hook").Update(&user_model.User{AllowGitHook: true})
-	require.NoError(t, err)
 	repoLinks := []string{
 		"",
 		"/issues",
@@ -143,13 +137,6 @@ func testLinksAsUser(t *testing.T) {
 		"/settings",
 		"/settings/collaboration",
 		"/settings/branches",
-
-		"/settings/hooks/git",
-		"/settings/hooks/git/pre-receive",
-		"/settings/hooks/git/update",
-		"/settings/hooks/git/post-receive",
-
-		"/activity",
 	}
 	for _, link := range repoLinks {
 		assertLinkPageComplete(t, session, "/user2/repo1"+link)

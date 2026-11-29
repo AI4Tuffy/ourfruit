@@ -25,7 +25,6 @@ const (
 	ErrRegexPattern        = "RegexPattern"
 	ErrUsername            = "UsernameError"
 	ErrInvalidGroupTeamMap = "InvalidGroupTeamMap"
-	ErrInvalidBadgeSlug    = "InvalidBadgeSlug"
 )
 
 func newFieldError(field reflect.StructField, cls, msg string) *BindingError {
@@ -60,12 +59,6 @@ func AddBindingRules(b *binding.Binder) {
 	b.AddRuleNonZero("ValidSiteUrl", func(ctx context.Context, f *binding.ValidationField) *binding.Error {
 		if !IsValidSiteURL(f.ValueMustString()) {
 			return newFieldError(f.StructField, ErrURL, "Url")
-		}
-		return nil
-	})
-	b.AddRuleNonZero("BadgeSlug", func(ctx context.Context, f *binding.ValidationField) *binding.Error {
-		if !IsValidBadgeSlug(f.ValueMustString()) {
-			return newFieldError(f.StructField, ErrInvalidBadgeSlug, "invalid badge slug")
 		}
 		return nil
 	})
