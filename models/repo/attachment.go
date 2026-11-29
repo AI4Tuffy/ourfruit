@@ -248,12 +248,6 @@ func UpdateAttachment(ctx context.Context, atta *Attachment) error {
 	return err
 }
 
-// DeleteAttachmentsByRelease deletes all attachments associated with the given release.
-func DeleteAttachmentsByRelease(ctx context.Context, releaseID int64) error {
-	_, err := db.GetEngine(ctx).Where("release_id = ?", releaseID).Delete(&Attachment{})
-	return err
-}
-
 func sqlOrphanedAttachmentsWhereCond() string {
 	return "(issue_id > 0 and issue_id not in (select id from `issue`))" +
 		" or (release_id > 0 and release_id not in (select id from `paper_revision`))" +

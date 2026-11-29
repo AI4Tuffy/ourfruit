@@ -41,41 +41,10 @@ type MarkupOption struct {
 	FilePath string
 }
 
-// MarkupRender is a rendered markup document
-type MarkupRender string
-
-// MarkdownOption markdown options
-type MarkdownOption struct {
-	// Text markdown to render
-	//
-	// in: body
-	Text string
-	// Mode to render (markdown, comment, wiki, file)
-	//
-	// in: body
-	Mode string
-	// URL path for rendering issue, media and file links
-	// Expected format: /subpath/{user}/{repo}/src/{branch, commit, tag}/{identifier/path}/{file/dir}
-	//
-	// in: body
-	Context string
-}
-
-// MarkdownRender is a rendered markdown document
-type MarkdownRender string
-
 // ServerVersion wraps the version of the server
 type ServerVersion struct {
 	// Version is the server version string
 	Version string `json:"version"`
-}
-
-// GitignoreTemplateInfo name and text of a gitignore template
-type GitignoreTemplateInfo struct {
-	// Name is the name of the gitignore template
-	Name string `json:"name"`
-	// Source contains the content of the gitignore template
-	Source string `json:"source"`
 }
 
 // APIError is an api error with a message

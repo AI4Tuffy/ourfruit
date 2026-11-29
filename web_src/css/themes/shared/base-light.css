@@ -55,13 +55,6 @@
   --color-secondary-button: var(--color-secondary-dark-4);
   --color-secondary-hover: var(--color-secondary-dark-5);
   --color-secondary-active: var(--color-secondary-dark-6);
-  /* console colors - used for actions console and console files */
-  --color-console-fg: #0d1117;
-  --color-console-fg-subtle: color-mix(in srgb, var(--color-console-fg) 78%, var(--color-console-bg));
-  --color-console-bg: #ffffff;
-  --color-console-hover-bg: color-mix(in srgb, var(--color-secondary) 30%, white);
-  --color-console-active-bg: color-mix(in srgb, var(--color-console-fg) 17%, var(--color-console-bg));
-  --color-console-link: color-mix(in srgb, var(--color-console-fg) 65%, var(--color-console-bg));
   /* named colors */
   --color-red: #db2828;
   --color-orange: #e36501;
@@ -114,23 +107,6 @@
   --color-pink-dark-2: color-mix(in srgb, var(--color-pink) 79%, black);
   --color-brown-dark-2: color-mix(in srgb, var(--color-brown) 79%, black);
   --color-black-dark-2: color-mix(in srgb, var(--color-black) 40%, black);
-  /* ansi colors used for actions console and console files */
-  --color-ansi-black: #1e2327;
-  --color-ansi-red: #cc4848;
-  --color-ansi-green: #87ab63;
-  --color-ansi-yellow: #cc9903;
-  --color-ansi-blue: #3a8ac6;
-  --color-ansi-magenta: #d22e8b;
-  --color-ansi-cyan: #00918a;
-  --color-ansi-white: var(--color-console-fg-subtle);
-  --color-ansi-bright-black: color-mix(in srgb, var(--color-ansi-black) 83%, white);
-  --color-ansi-bright-red: color-mix(in srgb, var(--color-ansi-red) 90%, white);
-  --color-ansi-bright-green: color-mix(in srgb, var(--color-ansi-green) 90%, white);
-  --color-ansi-bright-yellow: #eaaf03;
-  --color-ansi-bright-blue: color-mix(in srgb, var(--color-ansi-blue) 90%, white);
-  --color-ansi-bright-magenta: color-mix(in srgb, var(--color-ansi-magenta) 90%, white);
-  --color-ansi-bright-cyan: #00b6ad;
-  --color-ansi-bright-white: var(--color-console-fg);
   /* 16-color series */
   --color-series-16-0: #7db233;
   --color-series-16-1: #499a37;

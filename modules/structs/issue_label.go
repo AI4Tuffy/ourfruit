@@ -60,15 +60,3 @@ type IssueLabelsOption struct {
 	// the repository label is used.
 	Labels []any `json:"labels"`
 }
-
-// LabelTemplate info of a Label template
-type LabelTemplate struct {
-	// Name is the display name of the label template
-	Name string `json:"name"`
-	// example: false
-	Exclusive bool `json:"exclusive"`
-	// example: 00aabb
-	Color string `json:"color"`
-	// Description provides additional context about the label template's purpose
-	Description string `json:"description"`
-}

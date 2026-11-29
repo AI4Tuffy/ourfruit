@@ -114,22 +114,6 @@ type EditIssueOption struct {
 	ContentVersion *int `json:"content_version"`
 }
 
-// IssueAssigneesOption options for adding/removing issue assignees
-type IssueAssigneesOption struct {
-	Assignees []string `json:"assignees"`
-}
-
-// EditDeadlineOption options for editing a deadline
-type EditDeadlineOption struct {
-	// Deadline is the updated due date for the issue or pull request, use null or empty string to remove the deadline
-	Deadline optional.Option[*string] `json:"due_date,omitzero"`
-}
-
-// IssueDeadline represents an issue deadline
-type IssueDeadline struct {
-	Deadline *time.Time `json:"due_date"`
-}
-
 // IssueFormFieldType defines issue form field type, can be "markdown", "textarea", "input", "dropdown" or "checkboxes"
 type IssueFormFieldType string
 
@@ -250,17 +234,4 @@ func (it IssueTemplate) Type() IssueTemplateType {
 		return IssueTemplateTypeYaml
 	}
 	return ""
-}
-
-// IssueMeta basic issue information
-type IssueMeta struct {
-	Index int64 `json:"index"`
-	// owner of the issue's repo
-	Owner string `json:"owner"`
-	Name  string `json:"repo"`
-}
-
-// LockIssueOption options to lock an issue
-type LockIssueOption struct {
-	Reason string `json:"lock_reason"`
 }

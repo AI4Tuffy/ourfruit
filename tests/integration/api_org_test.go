@@ -116,15 +116,6 @@ func testAPIOrgCreateRename(t *testing.T) {
 		assert.Equal(t, "user1", users[0].UserName)
 	})
 
-	t.Run("RenameOrg", func(t *testing.T) {
-		req = NewRequestWithJSON(t, "POST", "/api/v1/orgs/user1_org/rename", &api.RenameOrgOption{
-			NewName: "renamed_org",
-		}).AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusNoContent)
-		unittest.AssertExistsAndLoadBean(t, &org_model.Organization{Name: "renamed_org"})
-		org.UserName = "renamed_org" // update the variable so the following tests could still use it
-	})
-
 	t.Run("ListRepos", func(t *testing.T) {
 		// FIXME: this test is wrong, there is no repository at all, so the for-loop is empty
 		req = NewRequestf(t, "GET", "/api/v1/orgs/%s/repos", org.UserName).AddTokenAuth(token)

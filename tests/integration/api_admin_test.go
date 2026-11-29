@@ -231,30 +231,6 @@ func TestAPICreateRepoForUser(t *testing.T) {
 	MakeRequest(t, req, http.StatusCreated)
 }
 
-func TestAPIRenameUser(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	adminUsername := "user1"
-	token := getUserToken(t, adminUsername, auth_model.AccessTokenScopeWriteAdmin)
-	for _, testCase := range []struct {
-		username string
-		newName  string
-		status   int
-	}{
-		{"user2", "User2", http.StatusNoContent},
-		{"User2", "User2-2-2", http.StatusNoContent},
-		// the old user name still be used by with a redirect
-		{"User2", "user1", http.StatusTemporaryRedirect},
-		{"User2-2-2", "user1", http.StatusUnprocessableEntity},
-		{"User2-2-2", "user2", http.StatusNoContent},
-	} {
-		req := NewRequestWithValues(t, "POST", fmt.Sprintf("/api/v1/admin/users/%s/rename", testCase.username), map[string]string{
-			// required
-			"new_name": testCase.newName,
-		}).AddTokenAuth(token)
-		MakeRequest(t, req, testCase.status)
-	}
-}
-
 func TestAPICreateUser_NotAllowedEmailDomain(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	defer test.MockVariableValue(&setting.Service.EmailDomainAllowList, []glob.Glob{glob.MustCompile("example.org")})()

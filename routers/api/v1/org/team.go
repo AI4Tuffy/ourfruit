@@ -86,6 +86,9 @@ func assignTeamPermissionUnits(team *organization.Team, permission string, units
 		team.Units = make([]*organization.TeamUnit, 0, len(unitsMap))
 		for unitKey, p := range unitsMap {
 			unitType, unitPerm := unit_model.TypeFromKey(unitKey), perm.ParseAccessMode(p)
+			if unitType == unit_model.TypeInvalid {
+				continue // removed units such as "repo.releases" may still be sent by older clients
+			}
 			team.Units = append(team.Units, &organization.TeamUnit{OrgID: team.OrgID, Type: unitType, AccessMode: unitPerm})
 		}
 	} else {

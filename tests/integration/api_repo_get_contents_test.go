@@ -56,7 +56,6 @@ func TestAPIGetContents(t *testing.T) {
 	onGiteaRun(t, func(t *testing.T, u *url.URL) {
 		testAPIGetContentsRefFormats(t)
 		testAPIGetContents(t, u)
-		testAPIGetContentsExt(t)
 	})
 }
 
@@ -201,62 +200,4 @@ func testAPIGetContentsRefFormats(t *testing.T) {
 
 	// FIXME: this is an incorrect behavior, non-existing branch falls back to default branch
 	_ = MakeRequest(t, NewRequest(t, http.MethodGet, "/api/v1/repos/user2/repo1/raw/README.md?ref=no-such"), http.StatusOK)
-}
-
-func testAPIGetContentsExt(t *testing.T) {
-	t.Run("DirContents", func(t *testing.T) {
-		req := NewRequestf(t, "GET", "/api/v1/repos/user2/repo1/contents-ext?ref=sub-home-md-img-check")
-		resp := MakeRequest(t, req, http.StatusOK)
-		contentsResponse := DecodeJSON(t, resp, &api.ContentsExtResponse{})
-		assert.Nil(t, contentsResponse.FileContents)
-		assert.NotNil(t, contentsResponse.DirContents)
-
-		req = NewRequestf(t, "GET", "/api/v1/repos/user2/repo1/contents-ext/.?ref=sub-home-md-img-check")
-		resp = MakeRequest(t, req, http.StatusOK)
-		contentsResponse = DecodeJSON(t, resp, &api.ContentsExtResponse{})
-		assert.Nil(t, contentsResponse.FileContents)
-		assert.NotNil(t, contentsResponse.DirContents)
-
-		req = NewRequestf(t, "GET", "/api/v1/repos/user2/repo1/contents-ext/docs?ref=sub-home-md-img-check")
-		resp = MakeRequest(t, req, http.StatusOK)
-		contentsResponse = DecodeJSON(t, resp, &api.ContentsExtResponse{})
-		assert.Nil(t, contentsResponse.FileContents)
-		assert.Equal(t, "README.md", contentsResponse.DirContents[0].Name)
-		assert.Nil(t, contentsResponse.DirContents[0].Encoding)
-		assert.Nil(t, contentsResponse.DirContents[0].Content)
-		assert.Nil(t, contentsResponse.DirContents[0].LastCommitSHA)
-		assert.Nil(t, contentsResponse.DirContents[0].LastCommitMessage)
-
-		// "includes=file_content" shouldn't affect directory listing
-		req = NewRequestf(t, "GET", "/api/v1/repos/user2/repo1/contents-ext/docs?ref=sub-home-md-img-check&includes=file_content")
-		resp = MakeRequest(t, req, http.StatusOK)
-		contentsResponse = DecodeJSON(t, resp, &api.ContentsExtResponse{})
-		assert.Nil(t, contentsResponse.FileContents)
-		assert.Equal(t, "README.md", contentsResponse.DirContents[0].Name)
-		assert.Nil(t, contentsResponse.DirContents[0].Encoding)
-		assert.Nil(t, contentsResponse.DirContents[0].Content)
-	})
-	t.Run("FileContents", func(t *testing.T) {
-		// by default, no file content or commit info is returned
-		req := NewRequestf(t, "GET", "/api/v1/repos/user2/repo1/contents-ext/docs/README.md?ref=sub-home-md-img-check")
-		resp := MakeRequest(t, req, http.StatusOK)
-		contentsResponse := DecodeJSON(t, resp, &api.ContentsExtResponse{})
-		assert.Nil(t, contentsResponse.DirContents)
-		assert.Equal(t, "README.md", contentsResponse.FileContents.Name)
-		assert.Nil(t, contentsResponse.FileContents.Encoding)
-		assert.Nil(t, contentsResponse.FileContents.Content)
-		assert.Nil(t, contentsResponse.FileContents.LastCommitSHA)
-		assert.Nil(t, contentsResponse.FileContents.LastCommitMessage)
-
-		// file content is only returned when `includes=file_content`
-		req = NewRequestf(t, "GET", "/api/v1/repos/user2/repo1/contents-ext/docs/README.md?ref=sub-home-md-img-check&includes=file_content,commit_metadata,commit_message")
-		resp = MakeRequest(t, req, http.StatusOK)
-		contentsResponse = DecodeJSON(t, resp, &api.ContentsExtResponse{})
-		assert.Nil(t, contentsResponse.DirContents)
-		assert.Equal(t, "README.md", contentsResponse.FileContents.Name)
-		assert.NotNil(t, contentsResponse.FileContents.Encoding)
-		assert.NotNil(t, contentsResponse.FileContents.Content)
-		assert.Equal(t, "4649299398e4d39a5c09eb4f534df6f1e1eb87cc", *contentsResponse.FileContents.LastCommitSHA)
-		assert.Equal(t, "Test how READMEs render images when found in a subfolder\n", *contentsResponse.FileContents.LastCommitMessage)
-	})
 }

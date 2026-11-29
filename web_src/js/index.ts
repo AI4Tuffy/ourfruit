@@ -48,7 +48,6 @@ import {callInitFunctions} from './modules/init.ts';
 import {initRepoViewFileTree} from './features/repo-view-file-tree.ts';
 import {initRefIssueContextPopup} from './features/ref-issue.ts';
 import {initGlobalShortcut} from './modules/shortcut.ts';
-import {initDevtest} from './modules/devtest.ts';
 import {initRepoWatch} from './features/repo-watch.ts';
 import {initAsyncHashChangeListeners} from './modules/hashchange.ts';
 import {initGlobalModal} from './modules/modal.ts';
@@ -129,7 +128,6 @@ const initPerformanceTracer = callInitFunctions([
 
   initRepoFileView,
 
-  initDevtest,
 ]);
 
 // it must be the last one, then the "querySelectorAll" only needs to be executed once for global init functions.

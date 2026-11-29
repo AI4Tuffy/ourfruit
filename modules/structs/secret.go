@@ -13,16 +13,3 @@ type Secret struct {
 	Description string    `json:"description"`
 	Created     time.Time `json:"created_at"`
 }
-
-// CreateOrUpdateSecretOption options when creating or updating secret
-type CreateOrUpdateSecretOption struct {
-	// Data of the secret to update
-	//
-	// required: true
-	Data string `json:"data" binding:"Required"`
-
-	// Description of the secret to update
-	//
-	// required: false
-	Description string `json:"description"`
-}

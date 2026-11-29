@@ -108,23 +108,6 @@ func TestAPIComments(t *testing.T) {
 		assert.Equal(t, expect.Created.Unix(), apiComment.Created.Unix())
 	})
 
-	t.Run("ListIssueTimeline", func(t *testing.T) {
-		// load comment
-		issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
-		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: issue.RepoID})
-		repoOwner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
-
-		// make request
-		req := NewRequestf(t, "GET", "/api/v1/repos/%s/%s/issues/%d/timeline", repoOwner.Name, repo.Name, issue.Index)
-		resp := MakeRequest(t, req, http.StatusOK)
-
-		// check if lens of list returned by API and
-		// lists extracted directly from DB are the same
-		comments := DecodeJSON(t, resp, []*api.TimelineComment{})
-		expectedCount := unittest.GetCount(t, &issues_model.Comment{IssueID: issue.ID})
-		assert.Len(t, comments, expectedCount)
-	})
-
 	t.Run("GetSystemUserComment", func(t *testing.T) {
 		issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{})
 		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: issue.RepoID})

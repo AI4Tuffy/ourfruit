@@ -216,20 +216,6 @@ func Get(ctx *context.APIContext) {
 	ctx.JSON(http.StatusOK, org)
 }
 
-func Rename(ctx *context.APIContext) {
-	form := web.GetForm[*api.RenameOrgOption](ctx)
-	orgUser := ctx.Org.Organization.AsUser()
-	if err := user_service.RenameUser(ctx, orgUser, form.NewName, ctx.Doer); err != nil {
-		if user_model.IsErrUserAlreadyExist(err) || db.IsErrNameReserved(err) || db.IsErrNamePatternNotAllowed(err) || db.IsErrNameCharsNotAllowed(err) {
-			ctx.APIError(http.StatusUnprocessableEntity, err.Error())
-		} else {
-			ctx.APIErrorInternal(err)
-		}
-		return
-	}
-	ctx.Status(http.StatusNoContent)
-}
-
 // Edit change an organization's information
 func Edit(ctx *context.APIContext) {
 	form := web.GetForm[*api.EditOrgOption](ctx)

@@ -25,7 +25,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/common"
 	"github.com/AI4Tuffy/ourfruit/routers/web/admin"
 	"github.com/AI4Tuffy/ourfruit/routers/web/auth"
-	"github.com/AI4Tuffy/ourfruit/routers/web/devtest"
 	"github.com/AI4Tuffy/ourfruit/routers/web/explore"
 	"github.com/AI4Tuffy/ourfruit/routers/web/healthcheck"
 	"github.com/AI4Tuffy/ourfruit/routers/web/misc"
@@ -1107,17 +1106,6 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		m.Post("/purge-page", user.NotificationPurgePagePost)
 		m.Get("/new", user.NewAvailable)
 	}, reqSignIn)
-
-	if !setting.IsProd || setting.IsInE2eTesting() {
-		m.Group("/devtest", func() {
-			m.Any("", devtest.List)
-			m.Any("/fetch-action-test", devtest.FetchActionTest)
-			m.Any("/mail-preview", devtest.MailPreview)
-			m.Any("/mail-preview/*", devtest.MailPreviewRender)
-			m.Get("/pull-merge-box", repo.DevtestPullMergeBox)
-			m.Any("/{sub}", devtest.TmplCommon)
-		})
-	}
 
 	m.NotFound(func(w http.ResponseWriter, req *http.Request) {
 		ctx := context.GetWebContext(req.Context())

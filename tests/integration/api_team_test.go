@@ -218,15 +218,16 @@ func TestAPITeam(t *testing.T) {
 			Name:                    "teamtwo",
 			Description:             &editDescription,
 			IncludesAllRepositories: &editFalse,
-			UnitsMap:                map[string]string{"repo.code": "read", "repo.pulls": "read", "repo.releases": "write"},
+			UnitsMap:                map[string]string{"repo.code": "read", "repo.pulls": "read", "repo.issues": "write", "repo.releases": "write"},
 		}
+		editedUnitsMap := map[string]string{"repo.code": "read", "repo.pulls": "read", "repo.issues": "write"}
 
 		req = NewRequestWithJSON(t, "PATCH", fmt.Sprintf("/api/v1/teams/%d", teamID), teamToEdit).
 			AddTokenAuth(token)
 		resp = MakeRequest(t, req, http.StatusOK)
 		apiTeam = DecodeJSON(t, resp, &api.Team{})
-		checkTeamResponse(t, "EditTeam2", apiTeam, teamToEdit.Name, *teamToEdit.Description, *teamToEdit.IncludesAllRepositories, api.AccessLevelNameNone, teamToEdit.UnitsMap)
-		checkTeamBean(t, apiTeam.ID, teamToEdit.Name, *teamToEdit.Description, *teamToEdit.IncludesAllRepositories, api.AccessLevelNameNone, teamToEdit.UnitsMap)
+		checkTeamResponse(t, "EditTeam2", apiTeam, teamToEdit.Name, *teamToEdit.Description, *teamToEdit.IncludesAllRepositories, api.AccessLevelNameNone, editedUnitsMap)
+		checkTeamBean(t, apiTeam.ID, teamToEdit.Name, *teamToEdit.Description, *teamToEdit.IncludesAllRepositories, api.AccessLevelNameNone, editedUnitsMap)
 
 		// Edit team Description only
 		editDescription = "second team"
@@ -235,8 +236,8 @@ func TestAPITeam(t *testing.T) {
 			AddTokenAuth(token)
 		resp = MakeRequest(t, req, http.StatusOK)
 		apiTeam = DecodeJSON(t, resp, &api.Team{})
-		checkTeamResponse(t, "EditTeam2_DescOnly", apiTeam, teamToEdit.Name, *teamToEditDesc.Description, *teamToEdit.IncludesAllRepositories, api.AccessLevelNameNone, teamToEdit.UnitsMap)
-		checkTeamBean(t, apiTeam.ID, teamToEdit.Name, *teamToEditDesc.Description, *teamToEdit.IncludesAllRepositories, api.AccessLevelNameNone, teamToEdit.UnitsMap)
+		checkTeamResponse(t, "EditTeam2_DescOnly", apiTeam, teamToEdit.Name, *teamToEditDesc.Description, *teamToEdit.IncludesAllRepositories, api.AccessLevelNameNone, editedUnitsMap)
+		checkTeamBean(t, apiTeam.ID, teamToEdit.Name, *teamToEditDesc.Description, *teamToEdit.IncludesAllRepositories, api.AccessLevelNameNone, editedUnitsMap)
 
 		// Read team.
 		teamRead = unittest.AssertExistsAndLoadBean(t, &organization.Team{ID: teamID})

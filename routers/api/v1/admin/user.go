@@ -316,24 +316,3 @@ func SearchUsers(ctx *context.APIContext) {
 	ctx.SetTotalCountHeader(maxResults)
 	ctx.JSON(http.StatusOK, &results)
 }
-
-// RenameUser api for renaming a user
-func RenameUser(ctx *context.APIContext) {
-	if ctx.ContextUser.IsOrganization() {
-		ctx.APIError(http.StatusUnprocessableEntity, "target is an organization but not user")
-		return
-	}
-
-	newName := web.GetForm[*api.RenameUserOption](ctx).NewName
-
-	// Check if username has been changed
-	if err := user_service.RenameUser(ctx, ctx.ContextUser, newName, ctx.Doer); err != nil {
-		if user_model.IsErrUserAlreadyExist(err) || db.IsErrNameReserved(err) || db.IsErrNamePatternNotAllowed(err) || db.IsErrNameCharsNotAllowed(err) {
-			ctx.APIError(http.StatusUnprocessableEntity, err.Error())
-		} else {
-			ctx.APIErrorInternal(err)
-		}
-		return
-	}
-	ctx.Status(http.StatusNoContent)
-}

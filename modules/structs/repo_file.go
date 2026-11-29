@@ -189,19 +189,3 @@ type FilesResponse struct {
 	// Verification contains the commit signature verification information
 	Verification *PayloadCommitVerification `json:"verification"`
 }
-
-// FileDeleteResponse contains information about a repo's file that was deleted
-type FileDeleteResponse struct {
-	// Content is always null for delete operations
-	Content any `json:"content"` // to be set to nil
-	// Commit contains the commit information for this delete operation
-	Commit *FileCommitResponse `json:"commit"`
-	// Verification contains the commit signature verification information
-	Verification *PayloadCommitVerification `json:"verification"`
-}
-
-// GetFilesOptions options for retrieving metadate and content of multiple files
-type GetFilesOptions struct {
-	// Files is the list of file paths to retrieve
-	Files []string `json:"files" binding:"Required"`
-}

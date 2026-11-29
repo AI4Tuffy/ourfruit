@@ -100,37 +100,6 @@ func GetPaperRevisionByID(ctx context.Context, id int64) (*Revision, error) {
 	return rev, nil
 }
 
-// GetPaperRevisionByIDs returns revisions keyed by ID.
-func GetPaperRevisionByIDs(ctx context.Context, ids []int64) (map[int64]*Revision, error) {
-	result := make(map[int64]*Revision, len(ids))
-	if len(ids) == 0 {
-		return result, nil
-	}
-	var rows []*Revision
-	if err := db.GetEngine(ctx).In("id", ids).Find(&rows); err != nil {
-		return nil, fmt.Errorf("GetPaperRevisionByIDs: %w", err)
-	}
-	for _, row := range rows {
-		result[row.ID] = row
-	}
-	return result, nil
-}
-
-// GetPaperRevisionByReleaseID returns util.ErrNotExist when no revision matches legacy release_id.
-func GetPaperRevisionByReleaseID(ctx context.Context, releaseID int64) (*Revision, error) {
-	if releaseID <= 0 {
-		return nil, util.ErrNotExist
-	}
-	rev, has, err := db.Get[Revision](ctx, builder.Eq{"release_id": releaseID})
-	if err != nil {
-		return nil, fmt.Errorf("GetPaperRevisionByReleaseID: %w", err)
-	}
-	if !has {
-		return nil, util.ErrNotExist
-	}
-	return rev, nil
-}
-
 // ResolvePaperRevision looks up a repository revision by primary ID, falling back to legacy release_id.
 func ResolvePaperRevision(ctx context.Context, repoID, id int64) (*Revision, error) {
 	rev, has, err := db.Get[Revision](ctx, builder.Eq{"id": id, "repo_id": repoID})

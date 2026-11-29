@@ -8,7 +8,6 @@ import (
 	"bytes"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -16,7 +15,6 @@ import (
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/json"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
@@ -72,11 +70,6 @@ func getBlobForEntry(ctx *context.APIContext) (blob *git.Blob, entry *git.TreeEn
 	when := &latestCommit.Committer.When
 
 	return entry.Blob(ctx.Repo.GitRepo), entry, when
-}
-
-// GetArchive get archive of a repository
-func GetArchive(ctx *context.APIContext) {
-	serveRepoArchive(ctx, ctx.PathParam("*"), ctx.FormStrings("path"))
 }
 
 func base64Reader(s string) (io.ReadSeeker, error) {
@@ -308,30 +301,6 @@ func resolveRefCommit(ctx *context.APIContext, ref string, minCommitIDLen ...int
 	return refCommit
 }
 
-func GetContentsExt(ctx *context.APIContext) {
-	if treePath := ctx.PathParam("*"); treePath == "." || treePath == "/" {
-		ctx.SetPathParam("*", "") // workaround for swagger, it requires path parameter to be "required", but we need to list root directory
-	}
-	opts := files_service.GetContentsOrListOptions{TreePath: ctx.PathParam("*")}
-	for includeOpt := range strings.SplitSeq(ctx.FormString("includes"), ",") {
-		if includeOpt == "" {
-			continue
-		}
-		switch includeOpt {
-		case "file_content":
-			opts.IncludeSingleFileContent = true
-		case "commit_metadata":
-			opts.IncludeCommitMetadata = true
-		case "commit_message":
-			opts.IncludeCommitMessage = true
-		default:
-			ctx.APIError(http.StatusBadRequest, fmt.Sprintf("unknown include option %q", includeOpt))
-			return
-		}
-	}
-	ctx.JSON(http.StatusOK, getRepoContents(ctx, opts))
-}
-
 func GetContents(ctx *context.APIContext) {
 	ret := getRepoContents(ctx, files_service.GetContentsOrListOptions{
 		TreePath:                 ctx.PathParam("*"),
@@ -360,30 +329,4 @@ func getRepoContents(ctx *context.APIContext, opts files_service.GetContentsOrLi
 func GetContentsList(ctx *context.APIContext) {
 	// same as GetContents(), this function is here because swagger fails if path is empty in GetContents() interface
 	GetContents(ctx)
-}
-
-func GetFileContentsGet(ctx *context.APIContext) {
-	// The POST method requires "write" permission, so we also support this "GET" method
-	opts := &api.GetFilesOptions{}
-	if err := json.Unmarshal(util.UnsafeStringToBytes(ctx.FormString("body")), opts); err != nil {
-		ctx.APIError(http.StatusBadRequest, "invalid body parameter")
-		return
-	}
-	handleGetFileContents(ctx, opts)
-}
-
-func GetFileContentsPost(ctx *context.APIContext) {
-	// This is actually a "read" request, but we need to accept a "files" list, then POST method seems easy to use.
-	// But the permission system requires that the caller must have "write" permission to use POST method.
-	// At the moment, there is no other way to get around the permission check, so there is a "GET" workaround method above.
-	handleGetFileContents(ctx, web.GetForm[*api.GetFilesOptions](ctx))
-}
-
-func handleGetFileContents(ctx *context.APIContext, opts *api.GetFilesOptions) {
-	refCommit := resolveRefCommit(ctx, ctx.FormTrim("ref"))
-	if ctx.Written() {
-		return
-	}
-	filesResponse := files_service.GetContentsListFromTreePaths(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, refCommit, opts.Files)
-	ctx.JSON(http.StatusOK, util.SliceNilAsEmpty(filesResponse))
 }

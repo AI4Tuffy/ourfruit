@@ -18,8 +18,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
-	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
-	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
@@ -146,38 +144,4 @@ func GetRepoPermissions(ctx *context.APIContext) {
 	}
 
 	ctx.JSON(http.StatusOK, convert.ToUserAndPermission(ctx, collaborator, ctx.ContextUser, permission.AccessMode))
-}
-
-// GetReviewers return all users that can be requested to review in this repo
-func GetReviewers(ctx *context.APIContext) {
-	canChooseReviewer := issue_service.CanDoerChangeReviewRequests(ctx, ctx.Doer, ctx.Repo.Repository, 0)
-	if !canChooseReviewer {
-		ctx.APIError(http.StatusForbidden, "doer has no permission to get reviewers")
-		return
-	}
-
-	reviewers, err := pull_service.GetReviewers(ctx, ctx.Repo.Repository, ctx.Doer.ID, 0)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	ctx.JSON(http.StatusOK, convert.ToUsers(ctx, ctx.Doer, reviewers))
-}
-
-// GetAssignees return all users that have write access and can be assigned to issues
-func GetAssignees(ctx *context.APIContext) {
-	assignees, err := repo_model.GetRepoAssignees(ctx, ctx.Repo.Repository)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	ctx.JSON(http.StatusOK, convert.ToUsers(ctx, ctx.Doer, assignees))
-}
-
-// CheckRepoIssueAssignee check if a user can be assigned to issues in a repository
-func CheckRepoIssueAssignee(ctx *context.APIContext) {
-	if checkAssignableUser(ctx, ctx.PathParam("assignee"), ctx.Repo.Repository) {
-		ctx.Status(http.StatusNoContent)
-	}
 }

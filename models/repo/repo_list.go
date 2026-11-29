@@ -705,38 +705,6 @@ func AccessibleRepoIDsQuery(user *user_model.User) *builder.Builder {
 	return builder.Select("id").From("repository").Where(AccessibleRepositoryCondition(user, unit.TypeInvalid))
 }
 
-func ownerNamesCond(ownerNames []string) builder.Cond {
-	lowerNames := make([]string, 0, len(ownerNames))
-	for _, name := range ownerNames {
-		lowerNames = append(lowerNames, strings.ToLower(name))
-	}
-	return builder.In("`repository`.owner_id", builder.Select("id").From("`user`").Where(builder.In("lower_name", lowerNames)))
-}
-
-// FindCodeSearchRepoIDs returns nil for unrestricted access and an empty slice for no access.
-func FindCodeSearchRepoIDs(ctx context.Context, doer *user_model.User, fullNames, ownerNames []string) ([]int64, error) {
-	isSiteAdmin := doer != nil && doer.IsAdmin && !user_model.IsPublicOnlyDoer(doer)
-	if isSiteAdmin && len(fullNames) == 0 && len(ownerNames) == 0 {
-		return nil, nil
-	}
-	cond := builder.NewCond()
-	if !isSiteAdmin {
-		cond = cond.And(AccessibleRepositoryCondition(doer, unit.TypeCode))
-	}
-	scopeCond := builder.NewCond()
-	for _, fullName := range fullNames {
-		ownerName, repoName, _ := strings.Cut(fullName, "/")
-		scopeCond = scopeCond.Or(builder.And(
-			builder.Eq{"`repository`.lower_name": strings.ToLower(repoName)},
-			ownerNamesCond([]string{ownerName}),
-		))
-	}
-	if len(ownerNames) > 0 {
-		scopeCond = scopeCond.Or(ownerNamesCond(ownerNames))
-	}
-	return SearchRepositoryIDsByCondition(ctx, cond.And(scopeCond))
-}
-
 // PublicRepoUnderPublicOwnerCond restricts to public repos whose owner is publicly visible: the
 // "genuinely public" set a public-only token or an anonymous caller may see (a public repo under a
 // limited/private owner is not publicly reachable and must be excluded).

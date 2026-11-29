@@ -67,7 +67,7 @@ func TestDeleteRepositoryDirectlyPurgesRepoScopedRows(t *testing.T) {
 
 	rev := &paper_model.Revision{
 		RepoID:   1,
-		Version:  1,
+		Version:  2,
 		TagName:  "paper-0000000000000000000000000000000000000001",
 		CommitID: "0000000000000000000000000000000000000001",
 	}

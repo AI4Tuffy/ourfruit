@@ -103,7 +103,6 @@ func TestAPITokens(t *testing.T) {
 					{"/api/v1/repos/user1/repo1", "PATCH", auth_model.Write},
 					{"/api/v1/repos/user1/repo1", "DELETE", auth_model.Write},
 					{"/api/v1/repos/user1/repo1/branches", "GET", auth_model.Read},
-					{"/api/v1/repos/user1/repo1/archive/foo", "GET", auth_model.Read},
 				},
 			},
 			{

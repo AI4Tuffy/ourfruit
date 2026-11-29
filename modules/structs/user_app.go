@@ -26,9 +26,6 @@ type AccessToken struct {
 	Updated time.Time `json:"last_used_at"`
 }
 
-// AccessTokenList represents a list of API access token.
-type AccessTokenList []*AccessToken
-
 // CreateAccessTokenOption options when create access token
 type CreateAccessTokenOption struct {
 	// required: true

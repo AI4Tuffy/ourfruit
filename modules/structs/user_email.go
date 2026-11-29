@@ -17,15 +17,3 @@ type Email struct {
 	// username of the user
 	UserName string `json:"username"`
 }
-
-// CreateEmailOption options when creating email addresses
-type CreateEmailOption struct {
-	// email addresses to add
-	Emails []string `json:"emails"`
-}
-
-// DeleteEmailOption options when deleting email addresses
-type DeleteEmailOption struct {
-	// email addresses to delete
-	Emails []string `json:"emails"`
-}

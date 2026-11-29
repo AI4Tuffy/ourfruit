@@ -115,7 +115,7 @@ func TestAttachments(t *testing.T) {
 				publicOnlyRepoStatus:  http.StatusNotFound,
 			},
 			{
-				name:                  "PublicReleaseAttachment",
+				name:                  "PublicPaperRevisionAttachment",
 				url:                   "/attachments/a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a19",
 				repoPath:              "/user2/repo1/releases",
 				readIssueStatus:       http.StatusForbidden,
@@ -124,7 +124,7 @@ func TestAttachments(t *testing.T) {
 				publicOnlyRepoStatus:  http.StatusOK,
 			},
 			{
-				name:                  "PrivateReleaseAttachment",
+				name:                  "PrivatePaperRevisionAttachment",
 				url:                   "/attachments/a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22",
 				repoPath:              "/user2/repo2/releases",
 				readIssueStatus:       http.StatusForbidden,
@@ -225,7 +225,7 @@ func testGetAttachment(t *testing.T) {
 	}{
 		{"LinkedIssueUUID", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11", true, user2Session, http.StatusOK},
 		{"LinkedCommentUUID", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a17", true, user2Session, http.StatusOK},
-		{"linked_release_uuid", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a19", true, user2Session, http.StatusOK},
+		{"LinkedPaperRevisionUUID", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a19", true, user2Session, http.StatusOK},
 		{"NotExistingUUID", "b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a18", false, user2Session, http.StatusNotFound},
 		{"FileMissing", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a18", false, user2Session, http.StatusInternalServerError},
 		{"NotLinked", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a20", true, user2Session, http.StatusNotFound},
@@ -236,11 +236,6 @@ func testGetAttachment(t *testing.T) {
 		{"PrivateAccessibleByUser", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12", true, user2Session, http.StatusOK},
 		{"RepoNotAccessibleByUser", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12", true, user8Session, http.StatusNotFound},
 		{"OrgNotAccessibleByUser", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a21", true, user8Session, http.StatusNotFound},
-		// draft release attachments must only be reachable by users with write access, even on a public repo
-		{"DraftReleaseByOwner", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a23", true, user2Session, http.StatusOK},
-		{"DraftReleaseByAdmin", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a23", true, adminSession, http.StatusOK},
-		{"DraftReleaseByNonCollaborator", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a23", true, user8Session, http.StatusNotFound},
-		{"DraftReleaseByAnonymous", "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a23", true, emptySession, http.StatusNotFound},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {

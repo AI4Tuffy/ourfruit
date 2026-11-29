@@ -26,9 +26,3 @@ type Attachment struct {
 	// DownloadURL is the URL to download the attachment
 	DownloadURL string `json:"browser_download_url"`
 }
-
-// EditAttachmentOptions options for editing attachments
-type EditAttachmentOptions struct {
-	// Name is the new filename for the attachment
-	Name string `json:"name"`
-}

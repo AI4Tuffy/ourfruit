@@ -1,0 +1,37 @@
+# DO NOT add more test data in the fixtures, test case should prepare their own test data separately and clearly
+# these rows replace the legacy release fixtures that attachment.yml links to via release_id
+-
+  id: 1
+  repo_id: 1
+  version: 1
+  release_id: 1
+  tag_name: "paper-65f1bf27bc3bf70f64657658635e66094edbcb4d"
+  title: "testing-release"
+  commit_id: "65f1bf27bc3bf70f64657658635e66094edbcb4d"
+  publisher_id: 2
+  published_unix: 946684800
+  created_unix: 946684800
+
+-
+  id: 2
+  repo_id: 40
+  version: 1
+  release_id: 2
+  tag_name: "paper-bf19fd4707acb403c4aca44f126ab69142ac59ce"
+  title: "testing-release"
+  commit_id: "bf19fd4707acb403c4aca44f126ab69142ac59ce"
+  publisher_id: 2
+  published_unix: 946684800
+  created_unix: 946684800
+
+-
+  id: 11
+  repo_id: 2
+  version: 1
+  release_id: 11
+  tag_name: "paper-1032bbf17fbc0d9c95bb5418dabe8f8c99278700"
+  title: "testing-release"
+  commit_id: "1032bbf17fbc0d9c95bb5418dabe8f8c99278700"
+  publisher_id: 2
+  published_unix: 946684800
+  created_unix: 946684800

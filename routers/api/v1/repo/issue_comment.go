@@ -72,53 +72,6 @@ func ListIssueComments(ctx *context.APIContext) {
 	ctx.JSON(http.StatusOK, &apiComments)
 }
 
-// ListIssueCommentsAndTimeline list all the comments and events of an issue
-func ListIssueCommentsAndTimeline(ctx *context.APIContext) {
-	before, since, err := context.GetQueryBeforeSince(ctx.Base)
-	if err != nil {
-		ctx.APIError(http.StatusUnprocessableEntity, err.Error())
-		return
-	}
-	issue := getRepoIssueByIndexForDoer(ctx, ctx.PathParamInt64("index"))
-	if issue == nil {
-		return
-	}
-
-	opts := &issues_model.FindCommentsOptions{
-		ListOptions: utils.GetListOptions(ctx),
-		IssueID:     issue.ID,
-		Since:       since,
-		Before:      before,
-		Type:        issues_model.CommentTypeUndefined,
-	}
-
-	comments, err := issues_model.FindComments(ctx, opts)
-	if err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	if err := comments.LoadPosters(ctx); err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	if comments, err = issue_service.FilterReadableComments(ctx, ctx.Doer, ctx.Repo.Permission, issue, comments); err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-
-	var apiComments []*api.TimelineComment
-	for _, comment := range comments {
-		if comment.Type != issues_model.CommentTypeCode {
-			comment.Issue = issue
-			apiComments = append(apiComments, convert.ToTimelineComment(ctx, issue.Repo, comment, ctx.Doer))
-		}
-	}
-
-	ctx.SetTotalCountHeader(int64(len(apiComments)))
-	ctx.JSON(http.StatusOK, &apiComments)
-}
-
 // ListRepoIssueComments returns all issue-comments for a repo
 func ListRepoIssueComments(ctx *context.APIContext) {
 	before, since, err := context.GetQueryBeforeSince(ctx.Base)
@@ -245,12 +198,6 @@ func EditIssueComment(ctx *context.APIContext) {
 	editIssueComment(ctx, *form)
 }
 
-// EditIssueCommentDeprecated modify a comment of an issue
-func EditIssueCommentDeprecated(ctx *context.APIContext) {
-	form := web.GetForm[*api.EditIssueCommentOption](ctx)
-	editIssueComment(ctx, *form)
-}
-
 func editIssueComment(ctx *context.APIContext, form api.EditIssueCommentOption) {
 	comment, err := issues_model.GetCommentWithRepoID(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("id"))
 	if err != nil {
@@ -285,11 +232,6 @@ func editIssueComment(ctx *context.APIContext, form api.EditIssueCommentOption) 
 
 // DeleteIssueComment delete a comment from an issue
 func DeleteIssueComment(ctx *context.APIContext) {
-	deleteIssueComment(ctx)
-}
-
-// DeleteIssueCommentDeprecated delete a comment from an issue
-func DeleteIssueCommentDeprecated(ctx *context.APIContext) {
 	deleteIssueComment(ctx)
 }
 

@@ -7,12 +7,6 @@ import (
 	"time"
 )
 
-// EditReactionOption contain the reaction type
-type EditReactionOption struct {
-	// The reaction content (e.g., emoji or reaction type)
-	Reaction string `json:"content"`
-}
-
 // Reaction contain one reaction
 type Reaction struct {
 	// The user who created the reaction

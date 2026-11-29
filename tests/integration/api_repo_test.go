@@ -261,7 +261,7 @@ func TestAPIRepoFixtureReads(t *testing.T) {
 		repo := DecodeJSON(t, resp, &api.Repository{})
 		assert.EqualValues(t, 1, repo.ID)
 		assert.Equal(t, "repo1", repo.Name)
-		assert.Equal(t, 2, repo.Releases)
+		assert.Equal(t, 1, repo.Releases)
 		assert.Equal(t, 1, repo.OpenIssues)
 		assert.Equal(t, 3, repo.OpenPulls)
 
@@ -324,48 +324,6 @@ func TestAPIRepoFixtureReads(t *testing.T) {
 				assert.Equal(t, tc.privateCount, privateCount)
 			})
 		}
-	})
-
-	t.Run("RepoGetReviewers", func(t *testing.T) {
-		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-		session := loginUser(t, user.Name)
-		token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
-		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
-
-		req := NewRequestf(t, "GET", "/api/v1/repos/%s/%s/reviewers", user.Name, repo.Name).
-			AddTokenAuth(token)
-		resp := MakeRequest(t, req, http.StatusOK)
-		reviewers := DecodeJSON(t, resp, []*api.User{})
-		if assert.Len(t, reviewers, 1) {
-			assert.ElementsMatch(t, []int64{2}, []int64{reviewers[0].ID})
-		}
-	})
-
-	t.Run("RepoGetAssignees", func(t *testing.T) {
-		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-		session := loginUser(t, user.Name)
-		token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeReadRepository)
-		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 2})
-
-		req := NewRequestf(t, "GET", "/api/v1/repos/%s/%s/assignees", user.Name, repo.Name).
-			AddTokenAuth(token)
-		resp := MakeRequest(t, req, http.StatusOK)
-		assignees := DecodeJSON(t, resp, []*api.User{})
-		assert.Len(t, assignees, 1)
-
-		assignee := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
-		req = NewRequestf(t, "GET", "/api/v1/repos/%s/%s/assignees/%s", user.Name, repo.Name, assignee.Name).
-			AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusNoContent)
-
-		nonAssignee := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 5})
-		req = NewRequestf(t, "GET", "/api/v1/repos/%s/%s/assignees/%s", user.Name, repo.Name, nonAssignee.Name).
-			AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusNotFound)
-
-		req = NewRequestf(t, "GET", "/api/v1/repos/%s/%s/assignees/%s", user.Name, repo.Name, "org3").
-			AddTokenAuth(token)
-		MakeRequest(t, req, http.StatusBadRequest)
 	})
 
 	// See issue #28483. Tests to make sure we consider more than just code unit-enabled repositories.

@@ -71,29 +71,3 @@ func TestAddAssigneeIfNotAssignedBlocked(t *testing.T) {
 	assert.NoError(t, err)
 	assert.False(t, isAssigned)
 }
-
-func TestAddAssigneesBlockedIsAtomic(t *testing.T) {
-	assert.NoError(t, unittest.PrepareTestDatabase())
-
-	issue, err := issues_model.GetIssueByID(t.Context(), 1)
-	assert.NoError(t, err)
-	assert.NoError(t, issue.LoadAttributes(t.Context()))
-
-	doer, err := user_model.GetUserByID(t.Context(), 2)
-	assert.NoError(t, err)
-
-	blockedAssignee, err := user_model.GetUserByID(t.Context(), 40)
-	assert.NoError(t, err)
-
-	assert.NoError(t, db.Insert(t.Context(), &user_model.Blocking{
-		BlockerID: blockedAssignee.ID,
-		BlockeeID: doer.ID,
-	}))
-
-	err = AddAssignees(t.Context(), issue, doer, []int64{doer.ID, blockedAssignee.ID})
-	assert.ErrorIs(t, err, user_model.ErrBlockedUser)
-
-	assigneeIDs, err := issues_model.GetAssigneeIDsByIssue(t.Context(), issue.ID)
-	assert.NoError(t, err)
-	assert.ElementsMatch(t, []int64{1}, assigneeIDs)
-}

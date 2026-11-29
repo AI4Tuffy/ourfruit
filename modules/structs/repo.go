@@ -261,14 +261,6 @@ type UpdateBranchRepoOption struct {
 	Force bool `json:"force"`
 }
 
-// TransferRepoOption options when transfer a repository's ownership
-type TransferRepoOption struct {
-	// required: true
-	NewOwner string `json:"new_owner"`
-	// ID of the team or teams to add to the repository. Teams can only be added to organization-owned repositories.
-	TeamIDs *[]int64 `json:"team_ids"`
-}
-
 // GitServiceType represents a git service
 type GitServiceType int
 
@@ -335,37 +327,6 @@ func (gt GitServiceType) Variants() []GitServiceType {
 	return nil
 }
 
-// MigrateRepoOptions options for migrating repository's
-// this is used to interact with api v1
-type MigrateRepoOptions struct {
-	// required: true
-	CloneAddr string `json:"clone_addr" binding:"Required"`
-	// deprecated (only for backwards compatibility, use repo_owner instead)
-	RepoOwnerID int64 `json:"uid"`
-	// the organization's name or individual user's name who will own the migrated repository
-	RepoOwner string `json:"repo_owner"`
-	// required: true
-	RepoName string `json:"repo_name" binding:"Required;AlphaDashDot;MaxSize(100)"`
-
-	// enum: ["git","github","gitea","gitlab","gogs","onedev","gitbucket","codebase","codecommit","bitbucketserver","forgejo","bitbucket"]
-	Service      string `json:"service"`
-	AuthUsername string `json:"auth_username"`
-	AuthPassword string `json:"auth_password"`
-	AuthToken    string `json:"auth_token"`
-
-	Mirror         bool   `json:"mirror"`
-	Private        bool   `json:"private"`
-	Description    string `json:"description" binding:"MaxSize(2048)"`
-	Labels         bool   `json:"labels"`
-	Issues         bool   `json:"issues"`
-	PullRequests   bool   `json:"pull_requests"`
-	Releases       bool   `json:"releases"`
-	MirrorInterval string `json:"mirror_interval"`
-
-	AWSAccessKeyID     string `json:"aws_access_key_id"`
-	AWSSecretAccessKey string `json:"aws_secret_access_key"`
-}
-
 // TokenAuth represents whether a service type supports token-based auth
 func (gt GitServiceType) TokenAuth() bool {
 	switch gt {
@@ -396,12 +357,6 @@ type RepoTransfer struct {
 	Doer      *User   `json:"doer"`
 	Recipient *User   `json:"recipient"`
 	Teams     []*Team `json:"teams"`
-}
-
-// NewIssuePinsAllowed represents an API response that says if new Issue Pins are allowed
-type NewIssuePinsAllowed struct {
-	Issues       bool `json:"issues"`
-	PullRequests bool `json:"pull_requests"`
 }
 
 // PaperSnapshot represents a manuscript and its materials at one Git commit.

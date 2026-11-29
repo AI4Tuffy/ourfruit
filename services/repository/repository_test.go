@@ -8,7 +8,6 @@ import (
 
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	"github.com/AI4Tuffy/ourfruit/models/db"
-	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
@@ -19,21 +18,6 @@ import (
 
 func TestAttachLinkedTypeAndRepoID(t *testing.T) {
 	assert.NoError(t, unittest.PrepareTestDatabase())
-	rev := &paper_model.Revision{
-		RepoID:   1,
-		Version:  1,
-		TagName:  "paper-0000000000000000000000000000000000000001",
-		CommitID: "0000000000000000000000000000000000000001",
-	}
-	require.NoError(t, db.Insert(t.Context(), rev))
-	linkedRevAttach := &repo_model.Attachment{
-		UUID:      "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a99",
-		RepoID:    1,
-		ReleaseID: rev.ID,
-		Name:      "paper.pdf",
-	}
-	require.NoError(t, db.Insert(t.Context(), linkedRevAttach))
-
 	testCases := []struct {
 		name             string
 		attachID         int64
@@ -42,7 +26,7 @@ func TestAttachLinkedTypeAndRepoID(t *testing.T) {
 	}{
 		{"LinkedIssue", 1, unit.TypeIssues, 1},
 		{"LinkedComment", 3, unit.TypePullRequests, 1},
-		{"LinkedPaperRevision", linkedRevAttach.ID, unit.TypeCode, 1},
+		{"LinkedPaperRevision", 9, unit.TypeCode, 1},
 		{"Notlinked", 10, unit.TypeInvalid, 0},
 	}
 	for _, tc := range testCases {

@@ -108,7 +108,7 @@ func TestDeleteOrphanedAttachments(t *testing.T) {
 	require.NoError(t, unittest.PrepareTestDatabase())
 
 	issue := &issues_model.Issue{}
-	rev := &paper_model.Revision{RepoID: 1, Version: 1, CommitID: "0000000000000000000000000000000000000001"}
+	rev := &paper_model.Revision{RepoID: 1, Version: 2, CommitID: "0000000000000000000000000000000000000001"}
 	comment := &issues_model.Comment{}
 	require.NoError(t, db.Insert(t.Context(), issue, rev, comment))
 	require.NoError(t, db.Insert(t.Context(), []*repo_model.Attachment{
