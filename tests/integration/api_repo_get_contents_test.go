@@ -23,7 +23,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func getExpectedContentsResponseForContents(inputRef string, expectedRef git.RefName, lastCommitSHA string) *api.ContentsResponse {
+func getExpectedContentsResponseForContents(t *testing.T, inputRef string, expectedRef git.RefName, lastCommitSHA string) *api.ContentsResponse {
+	t.Helper()
+	date, err := time.Parse(time.RFC3339, "2017-03-19T16:47:59-04:00")
+	require.NoError(t, err)
+
 	treePath := "README.md"
 	selfURL := setting.AppURL + "api/v1/repos/user2/repo1/contents/" + treePath + "?ref=" + url.QueryEscape(inputRef)
 	htmlURL := setting.AppURL + "user2/repo1/src/" + expectedRef.RefWebLinkPath() + "/" + treePath
@@ -33,8 +37,8 @@ func getExpectedContentsResponseForContents(inputRef string, expectedRef git.Ref
 		Path:              treePath,
 		SHA:               "4b4851ad51df6a7d9f25c979345979eaeb5b349f",
 		LastCommitSHA:     new(lastCommitSHA),
-		LastCommitterDate: new(time.Date(2017, time.March, 19, 16, 47, 59, 0, time.FixedZone("", -14400))),
-		LastAuthorDate:    new(time.Date(2017, time.March, 19, 16, 47, 59, 0, time.FixedZone("", -14400))),
+		LastCommitterDate: &date,
+		LastAuthorDate:    &date,
 		Type:              "file",
 		Mode:              "100644",
 		Size:              30,
@@ -95,7 +99,7 @@ func testAPIGetContents(t *testing.T, _ *url.URL) {
 		req := NewRequestf(t, "GET", "/api/v1/repos/%s/%s/contents/%s", user2.Name, repo1.Name, treePath)
 		resp := MakeRequest(t, req, http.StatusOK)
 		contentsResponse := DecodeJSON(t, resp, &api.ContentsResponse{})
-		expectedContentsResponse := getExpectedContentsResponseForContents("master", ref, defaultBranchCommitID)
+		expectedContentsResponse := getExpectedContentsResponseForContents(t, "master", ref, defaultBranchCommitID)
 		assert.Equal(t, *expectedContentsResponse, *contentsResponse)
 	})
 
@@ -110,7 +114,7 @@ func testAPIGetContents(t *testing.T, _ *url.URL) {
 		contentsResponse := DecodeJSON(t, resp, &api.ContentsResponse{})
 		branchCommit, _ := gitRepo.GetBranchCommit(t.Context(), ref.ShortName())
 		lastCommit, _ := branchCommit.GetCommitByPath(t.Context(), gitRepo, "README.md")
-		expectedContentsResponse := getExpectedContentsResponseForContents(ref.ShortName(), ref, lastCommit.ID.String())
+		expectedContentsResponse := getExpectedContentsResponseForContents(t, ref.ShortName(), ref, lastCommit.ID.String())
 		assert.Equal(t, *expectedContentsResponse, *contentsResponse)
 	})
 
@@ -121,7 +125,7 @@ func testAPIGetContents(t *testing.T, _ *url.URL) {
 		ref := git.RefNameFromTag(newTag)
 		tagCommit, _ := gitRepo.GetTagCommit(t.Context(), ref.ShortName())
 		lastCommit, _ := tagCommit.GetCommitByPath(t.Context(), gitRepo, "README.md")
-		expectedContentsResponse := getExpectedContentsResponseForContents(ref.ShortName(), ref, lastCommit.ID.String())
+		expectedContentsResponse := getExpectedContentsResponseForContents(t, ref.ShortName(), ref, lastCommit.ID.String())
 
 		req := NewRequestf(t, "GET", "/api/v1/repos/%s/%s/contents/%s?ref=%s", user2.Name, repo1.Name, treePath, ref.ShortName())
 		resp := MakeRequest(t, req, http.StatusOK)
@@ -134,7 +138,7 @@ func testAPIGetContents(t *testing.T, _ *url.URL) {
 		req := NewRequestf(t, "GET", "/api/v1/repos/%s/%s/contents/%s?ref=%s", user2.Name, repo1.Name, treePath, ref.ShortName())
 		resp := MakeRequest(t, req, http.StatusOK)
 		contentsResponse := DecodeJSON(t, resp, &api.ContentsResponse{})
-		expectedContentsResponse := getExpectedContentsResponseForContents(ref.ShortName(), ref, defaultBranchCommitID)
+		expectedContentsResponse := getExpectedContentsResponseForContents(t, ref.ShortName(), ref, defaultBranchCommitID)
 		assert.Equal(t, *expectedContentsResponse, *contentsResponse)
 	})
 

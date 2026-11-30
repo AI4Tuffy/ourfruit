@@ -20,9 +20,14 @@ import (
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-func getExpectedContentsListResponseForContents(ref, refType, lastCommitSHA string) []*api.ContentsResponse {
+func getExpectedContentsListResponseForContents(t *testing.T, ref, refType, lastCommitSHA string) []*api.ContentsResponse {
+	t.Helper()
+	date, err := time.Parse(time.RFC3339, "2017-03-19T16:47:59-04:00")
+	require.NoError(t, err)
+
 	treePath := "README.md"
 	sha := "4b4851ad51df6a7d9f25c979345979eaeb5b349f"
 	selfURL := setting.AppURL + "api/v1/repos/user2/repo1/contents/" + treePath + "?ref=" + ref
@@ -35,8 +40,8 @@ func getExpectedContentsListResponseForContents(ref, refType, lastCommitSHA stri
 			Path:              treePath,
 			SHA:               sha,
 			LastCommitSHA:     new(lastCommitSHA),
-			LastCommitterDate: new(time.Date(2017, time.March, 19, 16, 47, 59, 0, time.FixedZone("", -14400))),
-			LastAuthorDate:    new(time.Date(2017, time.March, 19, 16, 47, 59, 0, time.FixedZone("", -14400))),
+			LastCommitterDate: &date,
+			LastAuthorDate:    &date,
 			Type:              "file",
 			Mode:              "100644",
 			Size:              30,
@@ -99,7 +104,7 @@ func testAPIGetContentsList(t *testing.T, u *url.URL) {
 	assert.NotNil(t, contentsListResponse)
 	lastCommit, err := gitRepo.GetCommitByPath(t.Context(), "README.md")
 	assert.NoError(t, err)
-	expectedContentsListResponse := getExpectedContentsListResponseForContents(ref, refType, lastCommit.ID.String())
+	expectedContentsListResponse := getExpectedContentsListResponseForContents(t, ref, refType, lastCommit.ID.String())
 	assert.Equal(t, expectedContentsListResponse, contentsListResponse)
 
 	// No ref
@@ -109,7 +114,7 @@ func testAPIGetContentsList(t *testing.T, u *url.URL) {
 	contentsListResponse = DecodeJSON(t, resp, []*api.ContentsResponse{})
 	assert.NotNil(t, contentsListResponse)
 
-	expectedContentsListResponse = getExpectedContentsListResponseForContents(repo1.DefaultBranch, refType, lastCommit.ID.String())
+	expectedContentsListResponse = getExpectedContentsListResponseForContents(t, repo1.DefaultBranch, refType, lastCommit.ID.String())
 	assert.Equal(t, expectedContentsListResponse, contentsListResponse)
 
 	// ref is the branch we created above in setup
@@ -123,7 +128,7 @@ func testAPIGetContentsList(t *testing.T, u *url.URL) {
 	assert.NoError(t, err)
 	lastCommit, err = branchCommit.GetCommitByPath(t.Context(), gitRepo, "README.md")
 	assert.NoError(t, err)
-	expectedContentsListResponse = getExpectedContentsListResponseForContents(ref, refType, lastCommit.ID.String())
+	expectedContentsListResponse = getExpectedContentsListResponseForContents(t, ref, refType, lastCommit.ID.String())
 	assert.Equal(t, expectedContentsListResponse, contentsListResponse)
 
 	// ref is the new tag we created above in setup
@@ -137,7 +142,7 @@ func testAPIGetContentsList(t *testing.T, u *url.URL) {
 	assert.NoError(t, err)
 	lastCommit, err = tagCommit.GetCommitByPath(t.Context(), gitRepo, "README.md")
 	assert.NoError(t, err)
-	expectedContentsListResponse = getExpectedContentsListResponseForContents(ref, refType, lastCommit.ID.String())
+	expectedContentsListResponse = getExpectedContentsListResponseForContents(t, ref, refType, lastCommit.ID.String())
 	assert.Equal(t, expectedContentsListResponse, contentsListResponse)
 
 	// ref is a commit
@@ -147,7 +152,7 @@ func testAPIGetContentsList(t *testing.T, u *url.URL) {
 	resp = MakeRequest(t, req, http.StatusOK)
 	contentsListResponse = DecodeJSON(t, resp, []*api.ContentsResponse{})
 	assert.NotNil(t, contentsListResponse)
-	expectedContentsListResponse = getExpectedContentsListResponseForContents(ref, refType, commitID)
+	expectedContentsListResponse = getExpectedContentsListResponseForContents(t, ref, refType, commitID)
 	assert.Equal(t, expectedContentsListResponse, contentsListResponse)
 
 	// Test file contents a file with a bad ref

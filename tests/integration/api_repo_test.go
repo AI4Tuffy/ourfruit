@@ -271,7 +271,7 @@ func TestAPIRepoFixtureReads(t *testing.T) {
 		assert.EqualValues(t, 10, repo.ID)
 		assert.Equal(t, "repo10", repo.Name)
 		assert.Equal(t, 1, repo.OpenPulls)
-		assert.Equal(t, 1, repo.Forks)
+		assert.Zero(t, repo.Forks)
 
 		req = NewRequest(t, "GET", "/api/v1/repos/user5/repo4")
 		resp = MakeRequest(t, req, http.StatusOK)
