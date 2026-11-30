@@ -20,17 +20,10 @@ func prepareRecentlyPushedNewBranches(ctx *context.Context) {
 	if ctx.Doer == nil {
 		return
 	}
-	if err := ctx.Repo.Repository.GetBaseRepo(ctx); err != nil {
-		log.Error("GetBaseRepo: %v", err)
-		return
-	}
 
 	opts := git_model.FindRecentlyPushedNewBranchesOptions{
 		Repo:     ctx.Repo.Repository,
 		BaseRepo: ctx.Repo.Repository,
-	}
-	if ctx.Repo.Repository.IsFork {
-		opts.BaseRepo = ctx.Repo.Repository.BaseRepo
 	}
 
 	baseRepoPerm, err := access_model.GetDoerRepoPermission(ctx, opts.BaseRepo, ctx.Doer)
@@ -38,7 +31,7 @@ func prepareRecentlyPushedNewBranches(ctx *context.Context) {
 		log.Error("GetDoerRepoPermission: %v", err)
 		return
 	}
-	if !opts.Repo.CanContentChange() || !opts.BaseRepo.CanContentChange() {
+	if !opts.BaseRepo.CanContentChange() {
 		return
 	}
 	if !opts.BaseRepo.UnitEnabled(ctx, unit_model.TypePullRequests) || !baseRepoPerm.CanRead(unit_model.TypePullRequests) {

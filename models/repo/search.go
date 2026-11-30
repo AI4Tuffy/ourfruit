@@ -46,7 +46,5 @@ var OrderByFlatMap = map[string]db.SearchOrderBy{
 	"gitsize":               OrderByMap["asc"]["git_size"],
 	"moststars":             OrderByMap["desc"]["stars"],
 	"feweststars":           OrderByMap["asc"]["stars"],
-	"mostforks":             OrderByMap["desc"]["forks"],
-	"fewestforks":           OrderByMap["asc"]["forks"],
 	"latestpublished":       OrderByMap["desc"]["latest_published"],
 }

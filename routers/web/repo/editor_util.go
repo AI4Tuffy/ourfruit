@@ -11,14 +11,10 @@ import (
 	"strings"
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
-	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
-	"github.com/AI4Tuffy/ourfruit/models/unit"
-	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
-	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	context_service "github.com/AI4Tuffy/ourfruit/services/context"
@@ -111,16 +107,4 @@ func getParentTreeFields(treePath string) (treeNames, treePaths []string) {
 		treePaths[i] = strings.Join(treeNames[:i+1], "/")
 	}
 	return treeNames, treePaths
-}
-
-func editorPushBranchToForkedRepository(ctx context.Context, doer *user_model.User, baseRepo *repo_model.Repository, baseBranchName string, targetRepo *repo_model.Repository, targetBranchName string) error {
-	if basePerm, err := access_model.GetDoerRepoPermission(ctx, baseRepo, doer); err != nil {
-		return err
-	} else if !basePerm.CanRead(unit.TypeCode) {
-		return util.NewPermissionDeniedErrorf("permission denied to read base repo %d", baseRepo.ID)
-	}
-	return git.PushManaged(ctx, baseRepo, targetRepo, git.PushOptions{
-		Branch: baseBranchName + ":" + targetBranchName,
-		Env:    repo_module.PushingEnvironment(doer, targetRepo),
-	})
 }

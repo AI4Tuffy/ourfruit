@@ -462,10 +462,6 @@ func SearchRepositoryCondition(opts SearchRepoOptions) builder.Cond {
 		cond = cond.And(builder.In("id", builder.Select("repo_id").From("paper_metadata").Where(builder.Gt{"latest_revision_id": 0})))
 	}
 
-	if opts.OnlyShowRelevant {
-		cond = cond.And(builder.Eq{"is_fork": false})
-	}
-
 	if opts.Mirror.Has() {
 		cond = cond.And(builder.Eq{"is_mirror": opts.Mirror.Value()})
 	}

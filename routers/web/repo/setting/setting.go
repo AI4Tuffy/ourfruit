@@ -535,11 +535,6 @@ func handleSettingsPostVisibility(ctx *context.Context) {
 	}
 
 	repo := ctx.Repo.Repository
-	if repo.IsFork {
-		ctx.JSONError(ctx.Tr("repo.settings.visibility.fork_error"))
-		return
-	}
-
 	private := ctx.FormOptionalBool("private").ValueOrDefault(true) // default to true for privacy & safety
 
 	// when ForcePrivate enabled, you could change public repo to private, only site admin users can change private to public

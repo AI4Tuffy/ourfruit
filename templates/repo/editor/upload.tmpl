@@ -7,7 +7,6 @@
 			{{template "repo/view_file_tree" .}}
 			<div class="repo-view-content">
 				<form class="ui form form-fetch-action repo-file-upload" method="post" action="{{.CommitFormOptions.TargetFormAction}}">
-					{{template "repo/editor/common_top" .}}
 					<div class="repo-editor-header">
 						{{template "repo/view_file_tree_toggle_button" .}}
 						{{template "repo/editor/common_breadcrumb" .}}

@@ -486,7 +486,6 @@ func SearchRepo(ctx *context.Context) {
 			Repository: &api.Repository{
 				ID:       repo.ID,
 				FullName: repo.FullName(),
-				Fork:     repo.IsFork,
 				Private:  repo.IsPrivate,
 				Mirror:   repo.IsMirror,
 				Stars:    repo.NumStars,

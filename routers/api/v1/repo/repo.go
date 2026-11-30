@@ -285,15 +285,6 @@ func updateBasicProperties(ctx *context.APIContext, opts api.EditRepoOption) err
 
 	visibilityChanged := false
 	if opts.Private != nil {
-		// Visibility of forked repository is forced sync with base repository.
-		if repo.IsFork {
-			if err := repo.GetBaseRepo(ctx); err != nil {
-				ctx.APIErrorInternal(err)
-				return err
-			}
-			*opts.Private = repo.BaseRepo.IsPrivate
-		}
-
 		visibilityChanged = repo.IsPrivate != *opts.Private
 		// when ForcePrivate enabled, you could change public repo to private, but only admin users can change private to public
 		if visibilityChanged && setting.Repository.ForcePrivate && !*opts.Private && !ctx.Doer.IsAdmin {

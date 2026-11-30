@@ -16,7 +16,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
-	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -63,11 +62,6 @@ func prepareEditorPageFormOptions(ctx *context.Context, editorAction string) *co
 	if commitFormOptions.NeedFork {
 		ctx.NotFound()
 		return nil
-	}
-
-	if commitFormOptions.WillSubmitToFork && !commitFormOptions.TargetRepo.CanContentChange() {
-		ctx.Data["NotFoundPrompt"] = ctx.Locale.Tr("repo.editor.fork_not_editable")
-		ctx.NotFound()
 	}
 
 	ctx.Data["BranchLink"] = ctx.Repo.RepoLink + "/src/" + ctx.Repo.RefTypeNameSubURL()
@@ -131,12 +125,11 @@ func prepareEditorCommitSubmittedForm[T forms.CommitCommonFormInterface](ctx *co
 	}
 
 	// check commit behavior
-	fromBaseBranch := ctx.FormString("from_base_branch")
-	if fromBaseBranch != "" && ctx.Repo.Repository.BaseRepo == nil {
+	if ctx.FormString("from_base_branch") != "" {
 		ctx.NotFound()
 		return nil
 	}
-	commitToNewBranch := commonForm.CommitChoice == editorCommitChoiceNewBranch || fromBaseBranch != ""
+	commitToNewBranch := commonForm.CommitChoice == editorCommitChoiceNewBranch
 	targetBranchName := util.Iif(commitToNewBranch, commonForm.NewBranchName, ctx.Repo.BranchName)
 	if targetBranchName == ctx.Repo.BranchName && !commitFormOptions.CanCommitToBranch {
 		ctx.JSONError(ctx.Tr("repo.editor.cannot_commit_to_protected_branch", targetBranchName))
@@ -162,32 +155,16 @@ func prepareEditorCommitSubmittedForm[T forms.CommitCommonFormInterface](ctx *co
 			ctx.ServerErrorAuto(err)
 			return nil
 		} else if targetBranchExists {
-			if fromBaseBranch != "" {
-				ctx.JSONError(ctx.Tr("repo.editor.fork_branch_exists", targetBranchName))
-			} else {
-				ctx.JSONError(ctx.Tr("repo.editor.branch_already_exists", targetBranchName))
-			}
+			ctx.JSONError(ctx.Tr("repo.editor.branch_already_exists", targetBranchName))
 			return nil
 		}
-	}
-
-	oldBranchName := ctx.Repo.BranchName
-	if fromBaseBranch != "" {
-		err = editorPushBranchToForkedRepository(ctx, ctx.Doer, ctx.Repo.Repository.BaseRepo, fromBaseBranch, commitFormOptions.TargetRepo, targetBranchName)
-		if err != nil {
-			log.Error("Unable to editorPushBranchToForkedRepository: %v", err)
-			ctx.JSONError(ctx.Tr("repo.editor.fork_failed_to_push_branch", targetBranchName))
-			return nil
-		}
-		// we have pushed the base branch as the new branch, now we need to commit the changes directly to the new branch
-		oldBranchName = targetBranchName
 	}
 
 	return &preparedEditorCommitForm[T]{
 		form:              form,
 		commonForm:        commonForm,
 		CommitFormOptions: commitFormOptions,
-		OldBranchName:     oldBranchName,
+		OldBranchName:     ctx.Repo.BranchName,
 		NewBranchName:     targetBranchName,
 		GitCommitter:      gitCommitter,
 	}
@@ -201,22 +178,9 @@ func redirectForCommitChoice[T any](ctx *context.Context, parsed *preparedEditor
 		return
 	}
 
-	if parsed.commonForm.CommitChoice == editorCommitChoiceNewBranch {
-		// Redirect to a pull request when possible
-		redirectToPullRequest := false
-		repo, baseBranch, headBranch := ctx.Repo.Repository, parsed.OldBranchName, parsed.NewBranchName
-		if ctx.Repo.Repository.IsFork && parsed.CommitFormOptions.CanCreateBasePullRequest {
-			redirectToPullRequest = true
-			baseBranch = repo.BaseRepo.DefaultBranch
-			headBranch = repo.Owner.Name + "/" + repo.Name + ":" + headBranch
-			repo = repo.BaseRepo
-		} else if repo.UnitEnabled(ctx, unit.TypePullRequests) {
-			redirectToPullRequest = true
-		}
-		if redirectToPullRequest {
-			ctx.JSONRedirect(repo.Link() + "/compare/" + util.PathEscapeSegments(baseBranch) + "..." + util.PathEscapeSegments(headBranch))
-			return
-		}
+	if parsed.commonForm.CommitChoice == editorCommitChoiceNewBranch && ctx.Repo.Repository.UnitEnabled(ctx, unit.TypePullRequests) {
+		ctx.JSONRedirect(ctx.Repo.RepoLink + "/compare/" + util.PathEscapeSegments(parsed.OldBranchName) + "..." + util.PathEscapeSegments(parsed.NewBranchName))
+		return
 	}
 
 	if parsed.NewBranchName == ctx.Repo.Repository.DefaultBranch {

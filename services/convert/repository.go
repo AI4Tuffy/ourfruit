@@ -19,12 +19,6 @@ import (
 
 // ToRepo converts a Repository to api.Repository
 func ToRepo(ctx context.Context, repo *repo_model.Repository, permissionInRepo access_model.Permission) *api.Repository {
-	return innerToRepo(ctx, repo, permissionInRepo, false)
-}
-
-func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInRepo access_model.Permission, isParent bool) *api.Repository {
-	var parent *api.Repository
-
 	if !permissionInRepo.HasUnits() && permissionInRepo.AccessMode > perm.AccessModeNone {
 		// If units is empty, it means that it's a hard-coded permission, like access_model.Permission{AccessMode: perm.AccessModeAdmin}
 		// So we need to load units for the repo, otherwise UnitAccessMode will just return perm.AccessModeNone.
@@ -42,21 +36,6 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		Push:  permissionInRepo.UnitAccessMode(unit_model.TypeCode) >= perm.AccessModeWrite,
 		Pull:  permissionInRepo.UnitAccessMode(unit_model.TypeCode) >= perm.AccessModeRead,
 	}
-	if !isParent {
-		err := repo.GetBaseRepo(ctx)
-		if err != nil {
-			return nil
-		}
-		if repo.BaseRepo != nil {
-			// FIXME: The permission of the parent repo is not correct.
-			//        It's the permission of the current repo, so it's probably different from the parent repo.
-			//        But there isn't a good way to get the permission of the parent repo, because the doer is not passed in.
-			//        Use the permission of the current repo to keep the behavior consistent with the old API.
-			//        Maybe the right way is setting the permission of the parent repo to nil, empty is better than wrong.
-			parent = innerToRepo(ctx, repo.BaseRepo, permissionInRepo, true)
-		}
-	}
-
 	// check enabled/disabled units
 	hasIssues := false
 	issuesCreationRestriction := repo_model.CreationRestrictionReader
@@ -165,8 +144,6 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		Empty:                           repo.IsEmpty,
 		Archived:                        repo.IsArchived,
 		Size:                            int(repo.Size / 1024),
-		Fork:                            repo.IsFork,
-		Parent:                          parent,
 		Mirror:                          repo.IsMirror,
 		HTMLURL:                         repo.HTMLURL(ctx),
 		URL:                             repoAPIURL,
@@ -175,7 +152,6 @@ func innerToRepo(ctx context.Context, repo *repo_model.Repository, permissionInR
 		OriginalURL:                     repo.SanitizedOriginalURL(),
 		Website:                         repo.Website,
 		Stars:                           repo.NumStars,
-		Forks:                           repo.NumForks,
 		Watchers:                        repo.NumWatches,
 		BranchCount:                     int(branchCount),
 		OpenIssues:                      repo.NumOpenIssues,

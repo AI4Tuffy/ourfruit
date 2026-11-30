@@ -94,7 +94,7 @@ func HookPostReceive(ctx *gitea_context.PrivateContext) {
 		log.Error("failed to push updates: %v", err)
 	}
 
-	if wasEmpty && !repo.IsFork {
+	if wasEmpty {
 		ctx.JSON(http.StatusOK, private.HookPostReceiveResult{})
 		return
 	}
@@ -103,9 +103,8 @@ func HookPostReceive(ctx *gitea_context.PrivateContext) {
 
 func hookPostReceiveUpdateRepoByOptions(ctx *gitea_context.PrivateContext, opts *private.HookOptions, repo *repo_model.Repository) {
 	isPrivate := opts.GitPushOptions.Bool(private.GitPushOptionRepoPrivate)
-	isTemplate := opts.GitPushOptions.Bool(private.GitPushOptionRepoTemplate)
 	// Handle Push Options
-	if !isPrivate.Has() && !isTemplate.Has() {
+	if !isPrivate.Has() {
 		return
 	}
 
@@ -123,35 +122,18 @@ func hookPostReceiveUpdateRepoByOptions(ctx *gitea_context.PrivateContext, opts 
 	// The repo is empty and being initialized by this push, so there is no
 	// dependent state (notifications, visibility fan-out) to reconcile
 	// yet; setting the flags directly is sufficient in this push-to-create case.
-	if isPrivate.Has() && repo.IsPrivate != isPrivate.Value() &&
+	if repo.IsPrivate != isPrivate.Value() &&
 		(isPrivate.Value() || !setting.Repository.ForcePrivate || ctx.Doer.IsAdmin) {
 		repo.IsPrivate = isPrivate.Value()
 		if err := repo_model.UpdateRepositoryColsNoAutoTime(ctx, repo, "is_private"); err != nil {
 			log.Error("failed to update repo is_private: %v", err)
 		}
 	}
-	if isTemplate.Has() && repo.IsTemplate != isTemplate.Value() {
-		repo.IsTemplate = isTemplate.Value()
-		if err := repo_model.UpdateRepositoryColsNoAutoTime(ctx, repo, "is_template"); err != nil {
-			log.Error("failed to update repo is_template: %v", err)
-		}
-	}
 }
 
 func hookPostReceiveRespondWithTrailer(ctx *gitea_context.PrivateContext, opts *private.HookOptions, repo *repo_model.Repository) {
 	results := make([]private.HookPostReceiveBranchResult, 0, len(opts.OldCommitIDs))
-	baseRepo := repo
-	if repo.IsFork {
-		if err := repo.GetBaseRepo(ctx); err != nil {
-			ctx.PrivateInternalErrorf("failed to load base repo: %v", err)
-			return
-		}
-		if repo.BaseRepo.AllowsPulls(ctx) {
-			baseRepo = repo.BaseRepo
-		}
-	}
-
-	if !baseRepo.AllowsPulls(ctx) {
+	if !repo.AllowsPulls(ctx) {
 		// We can stop there's no need to go any further
 		ctx.JSON(http.StatusOK, private.HookPostReceiveResult{})
 		return
@@ -166,30 +148,30 @@ func hookPostReceiveRespondWithTrailer(ctx *gitea_context.PrivateContext, opts *
 		if !git.IsEmptyCommitID(newCommitID) && refFullName.IsBranch() {
 			branch := refFullName.BranchName()
 
-			if branch == baseRepo.DefaultBranch && !repo.IsFork {
-				// If our branch is the default branch of an unforked repo - there's no PR to create or refer to
+			if branch == repo.DefaultBranch {
+				// If our branch is the default branch - there's no PR to create or refer to
 				results = append(results, private.HookPostReceiveBranchResult{})
 				continue
 			}
 
-			pr, err := issues_model.GetUnmergedPullRequest(ctx, repo.ID, baseRepo.ID, branch, baseRepo.DefaultBranch, issues_model.PullRequestFlowGithub)
+			pr, err := issues_model.GetUnmergedPullRequest(ctx, repo.ID, repo.ID, branch, repo.DefaultBranch, issues_model.PullRequestFlowGithub)
 			if err != nil && !errors.Is(err, util.ErrNotExist) {
 				ctx.PrivateInternalErrorf("failed to get active PR for branch %s: %v", branch, err)
 				return
 			}
 			if pr == nil {
 				results = append(results, private.HookPostReceiveBranchResult{
-					Message: setting.Git.PullRequestPushMessage && baseRepo.AllowsPulls(ctx),
+					Message: setting.Git.PullRequestPushMessage,
 					Create:  true,
 					Branch:  branch,
 					URL:     fmt.Sprintf("%s/pulls/new/%s", repo.HTMLURL(), util.PathEscapeSegments(branch)),
 				})
 			} else {
 				results = append(results, private.HookPostReceiveBranchResult{
-					Message: setting.Git.PullRequestPushMessage && baseRepo.AllowsPulls(ctx),
+					Message: setting.Git.PullRequestPushMessage,
 					Create:  false,
 					Branch:  branch,
-					URL:     fmt.Sprintf("%s/pulls/%d", baseRepo.HTMLURL(), pr.Index),
+					URL:     fmt.Sprintf("%s/pulls/%d", repo.HTMLURL(), pr.Index),
 				})
 			}
 		}

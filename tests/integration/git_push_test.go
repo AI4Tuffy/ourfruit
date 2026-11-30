@@ -169,7 +169,7 @@ func testGitPush(t *testing.T, u *url.URL) {
 		runTestGitPush(t, u, func(t *testing.T, gitPath string) (pushed, deleted []string) {
 			branchName := "branch-with-options"
 			doGitCreateBranch(gitPath, branchName)(t)
-			doGitPushTestRepository(gitPath, "origin", branchName, "-o", "repo.private=true", "-o", "repo.template=true")(t)
+			doGitPushTestRepository(gitPath, "origin", branchName, "-o", "repo.private=true")(t)
 			pushed = append(pushed, branchName)
 
 			return pushed, deleted

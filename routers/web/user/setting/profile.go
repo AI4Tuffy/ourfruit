@@ -217,14 +217,6 @@ func Repos(ctx *context.Context) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-	for i := range repos {
-		if repos[i].IsFork {
-			if err := repos[i].GetBaseRepo(ctx); err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-		}
-	}
 
 	ctx.Data["Repos"] = repos
 	pager := context.NewPagerBuilder(ctx).TotalCount(count).PerPageLimit(opts.PageSize).CurPage(opts.Page).Build()

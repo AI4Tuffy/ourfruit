@@ -166,7 +166,6 @@ type Repository struct {
 
 	NumWatches          int
 	NumStars            int
-	NumForks            int
 	NumIssues           int
 	NumClosedIssues     int
 	NumOpenIssues       int `xorm:"-"`
@@ -191,11 +190,6 @@ type Repository struct {
 
 	Units []*RepoUnit `xorm:"-"`
 
-	IsFork                          bool               `xorm:"INDEX NOT NULL DEFAULT false"`
-	ForkID                          int64              `xorm:"INDEX"`
-	BaseRepo                        *Repository        `xorm:"-"`
-	IsTemplate                      bool               `xorm:"INDEX NOT NULL DEFAULT false"`
-	TemplateID                      int64              `xorm:"INDEX"`
 	Size                            int64              `xorm:"NOT NULL DEFAULT 0"`
 	GitSize                         int64              `xorm:"NOT NULL DEFAULT 0"`
 	LFSSize                         int64              `xorm:"NOT NULL DEFAULT 0"`
@@ -487,26 +481,6 @@ func (repo *Repository) ComposeRepoFileMetas(ctx context.Context) map[string]str
 	metas["markdownNewLineHardBreak"] = strconv.FormatBool(setting.Markdown.RenderOptionsRepoFile.NewLineHardBreak)
 	metas["markupAllowShortIssuePattern"] = strconv.FormatBool(setting.Markdown.RenderOptionsRepoFile.ShortIssuePattern)
 	return metas
-}
-
-// GetBaseRepo populates repo.BaseRepo for a fork repository and
-// returns an error on failure (NOTE: no error is returned for
-// non-fork repositories, and BaseRepo will be left untouched)
-func (repo *Repository) GetBaseRepo(ctx context.Context) (err error) {
-	if !repo.IsFork {
-		return nil
-	}
-
-	if repo.BaseRepo != nil {
-		return nil
-	}
-	repo.BaseRepo, err = GetRepositoryByID(ctx, repo.ForkID)
-	return err
-}
-
-// IsGenerated returns whether _this_ repository was generated from a template
-func (repo *Repository) IsGenerated() bool {
-	return repo.TemplateID != 0
 }
 
 // Link returns the repository relative url

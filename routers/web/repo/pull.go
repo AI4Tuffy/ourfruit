@@ -1139,17 +1139,10 @@ func deleteBranchAfterMergeAndFlashMessage(ctx *context.Context, prID int64) {
 
 func PullsNewRedirect(ctx *context.Context) {
 	branchName := ctx.PathParam("*")
-	baseRepo, headRepo := ctx.Repo.Repository, ctx.Repo.Repository
-	if headRepo.IsFork {
-		if err := headRepo.GetBaseRepo(ctx); err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		baseRepo = headRepo.BaseRepo
-	}
-	ctx.Redirect(fmt.Sprintf("%s/compare/%s...%s?expand=1", baseRepo.Link(),
-		util.PathEscapeSegments(baseRepo.DefaultBranch),
-		util.PathEscapeSegments(context.CompareHeadRef(baseRepo, headRepo, branchName)),
+	repo := ctx.Repo.Repository
+	ctx.Redirect(fmt.Sprintf("%s/compare/%s...%s?expand=1", repo.Link(),
+		util.PathEscapeSegments(repo.DefaultBranch),
+		util.PathEscapeSegments(branchName),
 	))
 }
 

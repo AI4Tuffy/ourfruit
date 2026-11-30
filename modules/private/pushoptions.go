@@ -15,9 +15,8 @@ type GitPushOptions map[string]string
 
 // GitPushOptions keys
 const (
-	GitPushOptionRepoPrivate  = "repo.private"
-	GitPushOptionRepoTemplate = "repo.template"
-	GitPushOptionForcePush    = "force-push"
+	GitPushOptionRepoPrivate = "repo.private"
+	GitPushOptionForcePush   = "force-push"
 )
 
 // Bool checks for a key in the map and parses as a boolean

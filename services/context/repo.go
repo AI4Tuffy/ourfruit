@@ -157,8 +157,6 @@ type CommitFormOptions struct {
 	TargetRepo       *repo_model.Repository
 	TargetFormAction string
 
-	WillSubmitToFork bool
-
 	CanCommitToBranch        bool
 	DenyCommitToBranchReason template.HTML
 
@@ -166,8 +164,7 @@ type CommitFormOptions struct {
 	SigningKeyFormDisplay string
 	WontSignReason        string
 
-	CanCreatePullRequest     bool
-	CanCreateBasePullRequest bool
+	CanCreatePullRequest bool
 }
 
 func PrepareCommitFormOptions(ctx *Context, doer *user_model.User, targetRepo *repo_model.Repository, doerRepoPerm access_model.Permission, refName git.RefName) (*CommitFormOptions, error) {
@@ -176,17 +173,11 @@ func PrepareCommitFormOptions(ctx *Context, doer *user_model.User, targetRepo *r
 		return nil, util.NewInvalidArgumentErrorf("ref %q is not a branch", refName)
 	}
 
-	originRepo := targetRepo
 	branchName := refName.ShortName()
 	// TODO: CanMaintainerWriteToBranch is a bad name, but it really does what "CanWriteToBranch" does
 	if !issues_model.CanMaintainerWriteToBranch(ctx, doerRepoPerm, branchName, doer) {
 		// forks are not supported, so a doer without write access cannot edit
 		return &CommitFormOptions{NeedFork: true}, nil
-	}
-
-	err := targetRepo.GetBaseRepo(ctx)
-	if err != nil {
-		return nil, err
 	}
 
 	protectedBranch, err := git_model.GetFirstMatchProtectedBranchRule(ctx, targetRepo.ID, branchName)
@@ -225,46 +216,34 @@ func PrepareCommitFormOptions(ctx *Context, doer *user_model.User, targetRepo *r
 		return nil, err
 	}
 
-	canCreateBasePullRequest := targetRepo.BaseRepo != nil && targetRepo.BaseRepo.UnitEnabled(ctx, unit_model.TypePullRequests)
-	canCreatePullRequest := targetRepo.UnitEnabled(ctx, unit_model.TypePullRequests) || canCreateBasePullRequest
+	canCreatePullRequest := targetRepo.UnitEnabled(ctx, unit_model.TypePullRequests)
 
 	opts := &CommitFormOptions{
 		TargetRepo: targetRepo,
-
-		WillSubmitToFork: targetRepo.ID != originRepo.ID,
 
 		WillSign:              willSign,
 		SigningKeyFormDisplay: asymkey_model.GetDisplaySigningKey(signKey),
 		WontSignReason:        wontSignReason,
 
-		CanCreatePullRequest:     canCreatePullRequest,
-		CanCreateBasePullRequest: canCreateBasePullRequest,
+		CanCreatePullRequest: canCreatePullRequest,
 	}
 
 	editorAction := ctx.PathParam("editor_action")
 	editorPathParamRemaining := util.PathEscapeSegments(branchName) + "/" + util.PathEscapeSegments(ctx.Repo.TreePath)
 
-	opts.CanCommitToBranch = false
-	if opts.WillSubmitToFork {
-		opts.DenyCommitToBranchReason = ctx.Locale.Tr("repo.editor.no_write_permission")
-		// there is only "default branch" in forked repo, we will use "from_base_branch" to get a new branch from base repo
-		editorPathParamRemaining = util.PathEscapeSegments(targetRepo.DefaultBranch) + "/" + util.PathEscapeSegments(ctx.Repo.TreePath) + "?from_base_branch=" + url.QueryEscape(branchName)
+	if !targetRepo.CanContentChange() {
+		opts.DenyCommitToBranchReason = ctx.Locale.Tr("repo.editor.repo_not_editable")
+	} else if !canPushWithProtection {
+		opts.DenyCommitToBranchReason = ctx.Locale.Tr("repo.editor.branch_is_protected")
+	} else if protectionRequireSigned && !willSign {
+		opts.DenyCommitToBranchReason = ctx.Locale.Tr("repo.editor.require_signed_commit")
 	} else {
-		// if the user is committing to the same repo, we need to check if the branch is protected and if the user can push to it
-		if !targetRepo.CanContentChange() {
-			opts.DenyCommitToBranchReason = ctx.Locale.Tr("repo.editor.repo_not_editable")
-		} else if !canPushWithProtection {
-			opts.DenyCommitToBranchReason = ctx.Locale.Tr("repo.editor.branch_is_protected")
-		} else if protectionRequireSigned && !willSign {
-			opts.DenyCommitToBranchReason = ctx.Locale.Tr("repo.editor.require_signed_commit")
-		} else {
-			opts.CanCommitToBranch = true
-		}
+		opts.CanCommitToBranch = true
 	}
 
 	opts.TargetFormAction = targetRepo.Link() + "/" + editorAction + "/" + editorPathParamRemaining
 	if ctx.Req.URL.RawQuery != "" {
-		opts.TargetFormAction += util.Iif(strings.Contains(opts.TargetFormAction, "?"), "&", "?") + ctx.Req.URL.RawQuery
+		opts.TargetFormAction += "?" + ctx.Req.URL.RawQuery
 	}
 	return opts, nil
 }
@@ -304,23 +283,6 @@ func (r *Repository) GetEditorconfig(ctx context.Context) (cfg *editorconfig.Edi
 	}
 	defer reader.Close()
 	return editorconfig.ParseGraceful(reader)
-}
-
-// RetrieveBaseRepo retrieves base repository
-func RetrieveBaseRepo(ctx *Context, repo *repo_model.Repository) {
-	// Non-fork repository will not return error in this method.
-	if err := repo.GetBaseRepo(ctx); err != nil {
-		if repo_model.IsErrRepoNotExist(err) {
-			repo.IsFork = false
-			repo.ForkID = 0
-			return
-		}
-		ctx.ServerErrorAuto(err)
-		return
-	} else if err = repo.BaseRepo.LoadOwner(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
 }
 
 // RedirectToRepo redirect to a differently-named repository
@@ -496,13 +458,6 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 		return
 	}
 	ctx.Data["PaperCitedByCount"] = citedBy
-
-	if repo.IsFork {
-		RetrieveBaseRepo(ctx, repo)
-		if ctx.Written() {
-			return
-		}
-	}
 }
 
 func repoAssignmentIsHomeOrSettings(ctx *Context, data *repoAssignmentPrepareDataStruct) bool {
@@ -587,13 +542,7 @@ func repoAssignmentPreparePullRequests(ctx *Context, data *repoAssignmentPrepare
 	if repo.IsEmpty {
 		return
 	}
-	// Pull request is allowed if this is a fork repository, and base repository accepts pull requests.
-	if repo.BaseRepo != nil && repo.BaseRepo.AllowsPulls(ctx) {
-		// TODO: this (and below) "BaseRepo" var is not clear and should be removed in the future
-		ctx.Data["BaseRepo"] = repo.BaseRepo
-		InitRepoPullRequestCtx(ctx, repo.BaseRepo, repo)
-	} else if repo.AllowsPulls(ctx) {
-		// Or, this is repository accepts pull requests between branches.
+	if repo.AllowsPulls(ctx) {
 		ctx.Data["BaseRepo"] = repo
 		InitRepoPullRequestCtx(ctx, repo, repo)
 	}

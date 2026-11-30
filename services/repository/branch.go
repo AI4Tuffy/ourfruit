@@ -822,31 +822,9 @@ func GetBranchDivergingInfo(ctx reqctx.RequestContext, baseRepo *repo_model.Repo
 		return info, nil
 	}
 
-	// if the fork repo has new commits, this call will fail because they are not in the base repo
-	// exit status 128 - fatal: Invalid symmetric difference expression aaaaaaaaaaaa...bbbbbbbbbbbb
-	// so at the moment, we first check the update time, then check whether the fork branch has base's head
 	diff, err := git.GetDivergingCommits(ctx, baseRepo, baseGitBranch.CommitID, headGitBranch.CommitID)
 	if err != nil {
-		info.BaseHasNewCommits = baseGitBranch.UpdatedUnix > headGitBranch.UpdatedUnix
-		if headRepo.IsFork && info.BaseHasNewCommits {
-			return info, nil
-		}
-		// if the base's update time is before the fork, check whether the base's head is in the fork
-		headGitRepo, err := git.RepositoryFromRequestContextOrOpen(ctx, headRepo)
-		if err != nil {
-			return nil, err
-		}
-		headCommit, err := headGitRepo.GetCommit(ctx, headGitBranch.CommitID)
-		if err != nil {
-			return nil, err
-		}
-		baseCommitID, err := git.NewIDFromString(baseGitBranch.CommitID)
-		if err != nil {
-			return nil, err
-		}
-		hasPreviousCommit, _ := headCommit.HasPreviousCommit(ctx, headGitRepo, baseCommitID)
-		info.BaseHasNewCommits = !hasPreviousCommit
-		return info, nil
+		return nil, err
 	}
 
 	info.HeadCommitsBehind, info.HeadCommitsAhead = diff.Behind, diff.Ahead

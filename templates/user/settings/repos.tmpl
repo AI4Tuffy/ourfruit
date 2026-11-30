@@ -18,10 +18,6 @@
 								{{end}}
 								<a class="name" href="{{.Link}}">{{.OwnerName}}/{{.Name}}</a>
 								<span>{{FormatByteSize .Size}}</span>
-								{{if .IsFork}}
-									{{ctx.Locale.Tr "repo.forked_from"}}
-									<span><a href="{{.BaseRepo.Link}}">{{.BaseRepo.OwnerName}}/{{.BaseRepo.Name}}</a></span>
-								{{end}}
 							</div>
 						</div>
 					{{end}}
