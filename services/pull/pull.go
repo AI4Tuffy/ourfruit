@@ -94,7 +94,6 @@ func NewPullRequest(ctx context.Context, basePerm access_model.Permission, opts 
 
 	assigneeCommentMap := make(map[int64]*issues_model.Comment)
 	assignees := make(map[int64]*user_model.User)
-	var reviewNotifiers []*issue_service.ReviewRequestNotifier
 	err = db.WithTx(ctx, func(ctx context.Context) error {
 		err := issues_model.NewPullRequest(ctx, repo, issue, labelIDs, uuids, pr)
 		if err != nil {
@@ -136,12 +135,6 @@ func NewPullRequest(ctx context.Context, basePerm access_model.Permission, opts 
 			return err
 		}
 
-		if !pr.IsWorkInProgress(ctx) {
-			reviewNotifiers, err = issue_service.PullRequestCodeOwnersReview(ctx, pr)
-			if err != nil {
-				return err
-			}
-		}
 		return nil
 	})
 	if err != nil {
@@ -156,8 +149,6 @@ func NewPullRequest(ctx context.Context, basePerm access_model.Permission, opts 
 	} else if _, err := UpdateMergeRef(ctx, pr, baseCommitID, pr.HeadCommitID); err != nil {
 		log.Error("UpdateMergeRef for %-v: %v", pr, err)
 	}
-
-	issue_service.ReviewRequestNotify(ctx, issue, issue.Poster, reviewNotifiers)
 
 	// Request reviews, these should be requested before other notifications because they will add request reviews record
 	// on database
@@ -459,16 +450,6 @@ func AddTestPullRequestTask(opts TestPullRequestOptions) {
 						}
 						if err = syncCommitDivergence(ctx, pr); err != nil {
 							log.Error("syncCommitDivergence: %v", err)
-						}
-					}
-
-					if !pr.IsWorkInProgress(ctx) {
-						reviewNotifiers, err := issue_service.PullRequestCodeOwnersReview(ctx, pr)
-						if err != nil {
-							log.Error("PullRequestCodeOwnersReview: %v", err)
-						}
-						if len(reviewNotifiers) > 0 {
-							issue_service.ReviewRequestNotify(ctx, pr.Issue, opts.Doer, reviewNotifiers)
 						}
 					}
 

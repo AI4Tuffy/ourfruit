@@ -132,7 +132,6 @@ func CreateUserRepo(ctx *context.APIContext, owner *user_model.User, opt api.Cre
 		Name:             opt.Name,
 		Description:      opt.Description,
 		IssueLabels:      opt.IssueLabels,
-		Gitignores:       opt.Gitignores,
 		License:          opt.License,
 		Readme:           opt.Readme,
 		PaperTitle:       opt.PaperTitle,

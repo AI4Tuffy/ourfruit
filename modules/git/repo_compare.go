@@ -74,7 +74,7 @@ func (repo *Repository) GetFilesChangedBetween(ctx context.Context, base, head s
 }
 
 func getFilesChangedBetweenWithEnv(ctx context.Context, repo RepositoryFacade, base, head string, env []string) (ret []string, _ error) {
-	// don't use rename detection: when there are branch-protection or code-owner rules, old name and new name both should be checked
+	// don't use rename detection: when there are branch-protection rules, old name and new name both should be checked
 	cmd := gitcmd.NewCommand("diff-tree", "--name-only", "--root", "--no-commit-id", "-r", "-z").WithRepo(repo).WithEnv(env)
 	if IsEmptyObjectID(base) {
 		cmd.AddDynamicArguments(head)

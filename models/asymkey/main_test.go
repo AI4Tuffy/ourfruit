@@ -13,7 +13,6 @@ func TestMain(m *testing.M) {
 	unittest.MainTest(m, &unittest.TestOptions{
 		FixtureFiles: []string{
 			"public_key.yml",
-			"deploy_key.yml",
 			"user.yml",
 			"email_address.yml",
 		},

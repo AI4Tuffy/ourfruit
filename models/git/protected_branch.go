@@ -69,7 +69,6 @@ type ProtectedBranchConfig struct {
 	RequiredApprovals             int64    `json:"required_approvals,omitzero"`
 	BlockOnRejectedReviews        bool     `json:"block_on_rejected_reviews,omitzero"`
 	BlockOnOfficialReviewRequests bool     `json:"block_on_official_review_requests,omitzero"`
-	BlockOnCodeownerReviews       bool     `json:"block_on_codeowner_reviews,omitzero"`
 	BlockOnOutdatedBranch         bool     `json:"block_on_outdated_branch,omitzero"`
 	DismissStaleApprovals         bool     `json:"dismiss_stale_approvals,omitzero"`
 	IgnoreStaleApprovals          bool     `json:"ignore_stale_approvals,omitzero"`

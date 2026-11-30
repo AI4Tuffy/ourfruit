@@ -128,9 +128,6 @@ func loadCommonSettingsFrom(cfg ConfigProvider) error {
 	if err := loadAttachmentFrom(cfg); err != nil {
 		return err
 	}
-	if cfg.Section("server").Key("LFS_START_SERVER").MustBool() || len(cfg.Section("lfs").Keys()) > 0 {
-		LogStartupProblem(1, log.WARN, "Git LFS has been removed from ourfruit; `[server].LFS_START_SERVER` and `[lfs]` settings are ignored")
-	}
 	loadTimeFrom(cfg)
 	loadRepositoryFrom(cfg)
 	if err := loadAvatarsFrom(cfg); err != nil {

@@ -23,9 +23,6 @@ type OptionFile struct {
 }
 
 var (
-	// Gitignores contains the gitiginore files
-	Gitignores []string
-
 	// Licenses contains the license files
 	Licenses []string
 
@@ -66,7 +63,7 @@ func mergeCustomLabelFiles(fl optionFileList) []string {
 
 // LoadRepoConfig loads the repository config
 func LoadRepoConfig() error {
-	types := []string{"gitignore", "license", "readme", "label"} // option file directories
+	types := []string{"license", "readme", "label"} // option file directories
 	typeFiles := make([]optionFileList, len(types))
 	for i, t := range types {
 		var err error
@@ -84,14 +81,13 @@ func LoadRepoConfig() error {
 		}
 	}
 
-	Gitignores = typeFiles[0].all
-	Licenses = typeFiles[1].all
-	Readmes = typeFiles[2].all
+	Licenses = typeFiles[0].all
+	Readmes = typeFiles[1].all
 
 	// Load label templates
 	LabelTemplateFiles = nil
 	labelTemplateFileMap = map[string]string{}
-	for _, file := range mergeCustomLabelFiles(typeFiles[3]) {
+	for _, file := range mergeCustomLabelFiles(typeFiles[2]) {
 		description, err := label.LoadTemplateDescription(file)
 		if err != nil {
 			return fmt.Errorf("failed to load labels: %w", err)

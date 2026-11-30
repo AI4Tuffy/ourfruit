@@ -129,7 +129,6 @@ func getRepoPrivate(ctx *context.Context) bool {
 
 func createCommon(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("new_repo")
-	ctx.Data["Gitignores"] = repo_module.Gitignores
 	ctx.Data["LabelTemplateFiles"] = repo_module.LabelTemplateFiles
 	ctx.Data["Licenses"] = repo_module.Licenses
 	ctx.Data["IsForcedPrivate"] = setting.Repository.ForcePrivate
@@ -240,7 +239,6 @@ func CreatePost(ctx *context.Context) {
 		Name:             form.RepoName,
 		PaperReferences:  references,
 		Description:      form.Description,
-		Gitignores:       form.Gitignores,
 		IssueLabels:      form.IssueLabels,
 		License:          form.License,
 		Readme:           form.Readme,

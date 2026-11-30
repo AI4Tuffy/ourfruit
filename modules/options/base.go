@@ -26,11 +26,6 @@ func Readme(name string) ([]byte, error) {
 	return AssetFS().ReadFile("readme", name)
 }
 
-// Gitignore reads the content of a gitignore locale from static/bindata or custom path.
-func Gitignore(name string) ([]byte, error) {
-	return AssetFS().ReadFile("gitignore", name)
-}
-
 // License reads the content of a specific license from static/bindata or custom path.
 func License(name string) ([]byte, error) {
 	return AssetFS().ReadFile("license", name)

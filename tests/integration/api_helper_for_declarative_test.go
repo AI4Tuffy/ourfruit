@@ -57,7 +57,6 @@ func doAPICreateRepository(ctx APITestContext, empty bool, callback ...func(*tes
 			Description: "Temporary repo",
 			Name:        ctx.Reponame,
 			Private:     true,
-			Gitignores:  "",
 			License:     "MIT",
 			Readme:      "Default",
 		}

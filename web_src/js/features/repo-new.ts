@@ -24,13 +24,11 @@ function initRepoNewOwnerCheck(form: HTMLFormElement) {
 }
 
 export function initRepoNew(form: HTMLFormElement) {
-  const inputGitIgnores = form.querySelector<HTMLInputElement>('input[name="gitignores"]')!;
   const inputLicense = form.querySelector<HTMLInputElement>('input[name="license"]')!;
   const inputAutoInit = form.querySelector<HTMLInputElement>('input[name="auto_init"]')!;
   const updateUiAutoInit = () => {
-    if (inputGitIgnores.value || inputLicense.value) inputAutoInit.checked = true;
+    if (inputLicense.value) inputAutoInit.checked = true;
   };
-  inputGitIgnores.addEventListener('change', updateUiAutoInit);
   inputLicense.addEventListener('change', updateUiAutoInit);
   updateUiAutoInit();
 

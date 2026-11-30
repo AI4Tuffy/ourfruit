@@ -130,8 +130,6 @@ type CreateRepoOption struct {
 	IssueLabels string `json:"issue_labels" binding:"MaxSize(255)"`
 	// Initialize a working manuscript. Defaults to true. Set false for an empty repository before the first push.
 	AutoInit bool `json:"auto_init"`
-	// Gitignores to use
-	Gitignores string `json:"gitignores" binding:"MaxSize(1024)"`
 	// License to use
 	License string `json:"license" binding:"MaxSize(100)"`
 	// Readme of the repository to create

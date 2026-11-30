@@ -555,10 +555,6 @@ lockfile-check:
 		exit 1; \
 	fi
 
-.PHONY: generate-gitignore
-generate-gitignore: ## update gitignore files
-	$(GO) run build/generate-gitignores.go
-
 .PHONY: generate-emoji
 generate-emoji: ## update emoji data from Unicode
 	$(GO) run build/generate-emoji.go

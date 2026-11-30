@@ -4,7 +4,6 @@
 package repository
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -44,7 +43,6 @@ type CreateRepoOptions struct {
 	Website          string
 	OriginalURL      string
 	GitServiceType   api.GitServiceType
-	Gitignores       string
 	IssueLabels      string
 	License          string
 	Readme           string
@@ -90,27 +88,6 @@ func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir 
 	if opts.Readme != "" {
 		if err := writeInitialReadme(ctx, repo, tmpDir, opts); err != nil {
 			return err
-		}
-	}
-
-	// .gitignore
-	if len(opts.Gitignores) > 0 {
-		var buf bytes.Buffer
-		names := strings.SplitSeq(opts.Gitignores, ",")
-		for name := range names {
-			data, err := options.Gitignore(name)
-			if err != nil {
-				return fmt.Errorf("GetRepoInitFile[%s]: %w", name, err)
-			}
-			buf.WriteString("# ---> " + name + "\n")
-			buf.Write(data)
-			buf.WriteString("\n")
-		}
-
-		if buf.Len() > 0 {
-			if err = os.WriteFile(filepath.Join(tmpDir, ".gitignore"), buf.Bytes(), 0o644); err != nil {
-				return fmt.Errorf("write .gitignore: %w", err)
-			}
 		}
 	}
 

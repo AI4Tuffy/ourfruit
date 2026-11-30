@@ -9,17 +9,13 @@ import (
 	"image"
 	"io"
 	"path"
-	"slices"
 	"strings"
 
-	issue_model "github.com/AI4Tuffy/ourfruit/models/issues"
-	org_model "github.com/AI4Tuffy/ourfruit/models/organization"
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git/attribute"
 	"github.com/AI4Tuffy/ourfruit/modules/highlight"
-	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -147,54 +143,9 @@ func handleFileViewRenderImage(ctx *context.Context, fInfo *fileInfo, prefetchBu
 	return true
 }
 
-type fileCodeOwner struct {
-	CodeOwnerName string
-	CodeOwnerLink string
-	IsUser        bool
-}
-
-func prepareFileCodeOwners(ctx *context.Context) {
-	rules, warnings1, err := issue_service.GetCodeOwnerRules(ctx, ctx.Repo.GitRepo, ctx.Repo.Commit)
-	if msg, _ := util.ErrorUnwrapForHTML(err, ctx.Locale); msg != "" {
-		ctx.Flash.Error(msg, true)
-		return
-	} else if err != nil {
-		log.Error("GetCodeOwnerRules: failed to read CODEOWNERS file at repo %s commit %s: %v", ctx.Repo.Repository.LogString(), ctx.Repo.CommitID, err)
-		return
-	}
-	matching, warnings2 := issue_service.MatchCodeOwnerRules(rules, []string{ctx.Repo.TreePath})
-	warnings := slices.Concat(warnings1, warnings2)
-	if len(warnings) > 0 {
-		ctx.Flash.Warning(strings.Join(warnings, "\n"), true)
-	}
-
-	var owners []fileCodeOwner
-	seen := make(map[string]bool)
-	add := func(name, link string, isUser bool) {
-		if !seen[link] {
-			owners = append(owners, fileCodeOwner{name, link, isUser})
-			seen[link] = true
-		}
-	}
-	for _, rule := range matching {
-		for _, user := range rule.Users {
-			add("@"+user.Name, user.HomeLink(), true)
-		}
-		for _, team := range rule.Teams {
-			org, err := org_model.GetOrgByID(ctx, team.OrgID)
-			if err != nil {
-				continue
-			}
-			add("@"+org.Name+"/"+team.Name, org.HomeLink()+"/teams/"+util.PathEscapeSegments(team.LowerName), false)
-		}
-	}
-	ctx.Data["FileCodeOwners"] = owners
-}
-
 func prepareFileView(ctx *context.Context, entry *git.TreeEntry) {
 	ctx.Data["IsViewFile"] = true
 	ctx.Data["HideRepoInfo"] = true
-	prepareFileCodeOwners(ctx)
 
 	if !prepareLatestCommitInfo(ctx) {
 		return
@@ -219,13 +170,6 @@ func prepareFileView(ctx *context.Context, entry *git.TreeEntry) {
 		_, issueConfigErr := issue_service.GetTemplateConfig(ctx, ctx.Repo.GitRepo, ctx.Repo.TreePath, ctx.Repo.Commit)
 		if issueConfigErr != nil {
 			ctx.Data["FileError"] = strings.TrimSpace(issueConfigErr.Error())
-		}
-	} else if issue_service.IsCodeOwnerFile(ctx.Repo.TreePath) {
-		if data, err := blob.GetBlobContent(ctx, setting.UI.MaxDisplayFileSize); err == nil {
-			_, warnings := issue_model.GetCodeOwnersFromContent(ctx, data)
-			if len(warnings) > 0 {
-				ctx.Data["FileWarning"] = strings.Join(warnings, "\n")
-			}
 		}
 	}
 

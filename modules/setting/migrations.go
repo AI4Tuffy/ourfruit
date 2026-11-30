@@ -7,22 +7,15 @@ import "strings"
 
 // Migrations settings
 var Migrations = struct {
-	MaxAttempts     int
-	RetryBackoff    int
 	EgressMode      string
 	AllowedHostList string
 	BlockedHostList string
-	SkipTLSVerify   bool
 }{
-	MaxAttempts:  3,
-	RetryBackoff: 3,
-	EgressMode:   "lax",
+	EgressMode: "lax",
 }
 
 func loadMigrationsFrom(rootCfg ConfigProvider) {
 	sec := rootCfg.Section("migrations")
-	Migrations.MaxAttempts = sec.Key("MAX_ATTEMPTS").MustInt(Migrations.MaxAttempts)
-	Migrations.RetryBackoff = sec.Key("RETRY_BACKOFF").MustInt(Migrations.RetryBackoff)
 
 	egressModeSet := sec.HasKey("EGRESS_MODE")
 	Migrations.EgressMode = normalizePolicyMode(sec.Key("EGRESS_MODE").String())
@@ -49,6 +42,4 @@ func loadMigrationsFrom(rootCfg ConfigProvider) {
 	Migrations.BlockedHostList = ConfigSectionKeyString(sec, "BLOCKED_HOST_LIST", ConfigSectionKeyString(sec, "BLOCKED_DOMAINS"))
 	checkHostList("[migrations] ALLOWED_HOST_LIST", Migrations.AllowedHostList, false)
 	checkHostList("[migrations] BLOCKED_HOST_LIST", Migrations.BlockedHostList, true)
-
-	Migrations.SkipTLSVerify = sec.Key("SKIP_TLS_VERIFY").MustBool(false)
 }

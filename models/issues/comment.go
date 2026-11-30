@@ -759,17 +759,6 @@ func (c *Comment) TimelineRequestedReviewTr(locale translation.Locale, createdSt
 	return locale.Tr("repo.issues.review.add_review_request", assigneePrompt, createdStr)
 }
 
-func buildCreateCommentMetaData(opts *CreateCommentOptions) *CommentMetaData {
-	var meta CommentMetaData
-	if opts.SpecialDoerName != "" {
-		meta.SpecialDoerName = opts.SpecialDoerName
-	}
-	if meta == (CommentMetaData{}) {
-		return nil
-	}
-	return &meta
-}
-
 // CreateComment creates comment with context
 func CreateComment(ctx context.Context, opts *CreateCommentOptions) (_ *Comment, err error) {
 	return db.WithTx2(ctx, func(ctx context.Context) (*Comment, error) {
@@ -805,7 +794,6 @@ func CreateComment(ctx context.Context, opts *CreateCommentOptions) (_ *Comment,
 			RefIsPull:        opts.RefIsPull,
 			IsForcePush:      opts.IsForcePush,
 			Invalidated:      opts.Invalidated,
-			CommentMetaData:  buildCreateCommentMetaData(opts),
 		}
 		if err = db.Insert(ctx, comment); err != nil {
 			return nil, err
@@ -925,7 +913,6 @@ type CreateCommentOptions struct {
 	RefIsPull        bool
 	IsForcePush      bool
 	Invalidated      bool
-	SpecialDoerName  SpecialDoerNameType // e.g. "CODEOWNERS" for CODEOWNERS-triggered review requests
 }
 
 // GetCommentByID returns the comment by given ID.
