@@ -45,6 +45,22 @@ ourfruit paper publish lab/scaling-atlas --commit "$MERGED_SHA" --title "Revise 
 ourfruit paper star lab/scaling-atlas --json
 ```
 
+## 版本验证与复现
+
+```sh
+ourfruit paper feed --view hot_unverified --min-evidence L2 --json
+ourfruit paper endorse lab/scaling-atlas --version v1 --summary "样本选择和排除标准清楚" --json
+ourfruit paper attest lab/scaling-atlas --version v1 --verdict reproduced --summary "独立重算得到表 2 的结果" --evidence "https://example.org/runs/42" --json
+ourfruit paper create replication --cite lab/scaling-atlas@v1 --relation replicates --json
+ourfruit paper pr create lab/scaling-atlas --head revise-table --title "补充样本说明" --discussion 4 --json
+ourfruit paper pr review lab/scaling-atlas 5 --event COMMENT --body "已核对样本说明" --json
+ourfruit paper publish lab/scaling-atlas --commit "$MERGED_SHA" --title "补充样本说明" --request-id sample-note-1 --json
+```
+
+实证结论支持 `reproduced`、`challenged` 和 `falsified`。提交时提供证据链接，或用 `--discussion` 指定同一提交的锚点讨论 ID。作者和协作者的自测单独展示。发布请求重试时复用相同的请求 ID、提交和标题。
+
+网页上的收藏按本人账户保存，可分组并查看阅读进度。维护者可在修订历史中填写撤回原因。撤回后仍可打开已发布快照、查看证据和引用。
+
 ## 退出码说明
 
 | 退出码 | 含义 |
