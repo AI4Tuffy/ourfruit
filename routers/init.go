@@ -151,6 +151,8 @@ func InitWebInstalled(ctx context.Context) {
 
 	mustInit(repo_service.InitLicenseClassifier)
 
+	go paper.BackfillEvidence(ctx)
+
 	// Finally start up the cron
 	cron.Init(ctx)
 }

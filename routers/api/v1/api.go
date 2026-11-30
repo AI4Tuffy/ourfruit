@@ -806,6 +806,7 @@ func Routes() *web.Router {
 		contextRealOrSystemUser := authenticatedUserAsContextUser(true)
 		m.Get("/user", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryUser), reqToken(), contextRealOrSystemUser, user.GetAuthenticatedUser)
 		m.Group("/user", func() {
+			m.Get("/bookmarks", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryUser), reqToken(), rejectPublicOnly(), paper_api.ListBookmarks)
 			m.Get("/orgs", reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization), org.ListMyOrgs)
 			// (admin:public_key scope)
 			m.Group("/keys", func() {
@@ -884,6 +885,15 @@ func Routes() *web.Router {
 					m.Delete("/*", reqToken(), reqRepoWriter(unit.TypeCode), mustNotBeArchived, repo.DeleteTag)
 				}, reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true))
 
+				m.Group("/paper", func() {
+					for _, signal := range []struct{ path, kind string }{{"/endorsements", "endorsement"}, {"/attestations", "attestation"}} {
+						m.Get(signal.path, paper_api.ListSignals(signal.kind))
+						m.Post(signal.path, reqToken(), mustNotBeArchived, context.ReferencesGitRepo(), bind(api.PaperSignalOption{}), paper_api.RecordSignal(signal.kind))
+					}
+					m.Combo("/bookmark", reqToken(), rejectPublicOnly()).Put(bind(api.PaperBookmarkOption{}), paper_api.SaveBookmark).Delete(paper_api.RemoveBookmark)
+					m.Post("/revisions/{id}/retract", reqToken(), mustNotBeArchived, reqRepoWriter(unit.TypeCode), bind(api.RetractPaperOption{}), paper_api.Retract)
+					m.Get("/citations", paper_api.ListCitations)
+				}, reqRepoReader(unit.TypeCode))
 				m.Get("/paper", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaper)
 				m.Get("/paper/revisions", reqRepoReader(unit.TypeCode), paper_api.ListPaperRevisions)
 				m.Get("/paper/citation", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperCitation)

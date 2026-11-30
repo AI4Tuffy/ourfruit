@@ -1,0 +1,63 @@
+{{template "base/head" .}}
+<main class="page-content repository">
+	{{template "repo/header" .}}
+	<div class="ui container paper-reading-column">
+		<h1>{{.Title}}</h1>
+		{{with .PaperRevision}}
+			{{$rev := .}}
+			<nav class="flex-text-block tw-flex-wrap">
+				{{range $.Revisions}}<a class="{{if eq .ID $rev.ID}}text primary{{end}}" href="?revision={{.ID}}">v{{.Version}}</a>{{end}}
+				{{template "paper/shared/evidence_label" dict "Level" .EvidenceLevel}}
+				{{template "paper/shared/status_label" dict "Status" $.Status}}
+			</nav>
+			{{with .RetractionReason}}<p class="ui warning message">{{.}}</p>{{end}}
+			<div class="flex-text-block tw-my-3">
+				{{range $key, $count := $.Counts}}<span>{{ctx.Locale.Tr (printf "repo.paper.verdict_%s" $key)}} · {{$count}}</span>{{end}}
+			</div>
+			{{if and $.IsSigned (not $.Repository.IsArchived) (not .RetractedUnix)}}
+				{{range $kind := StringUtils.Split "endorsement attestation" " "}}
+					{{if not (and $.SelfReport (eq $kind "endorsement"))}}
+						<button type="button" class="ui basic button show-modal" data-modal="#signal-{{$kind}}">{{ctx.Locale.Tr (printf "repo.paper.submit_%s" $kind)}}</button>
+						<dialog id="signal-{{$kind}}" class="modal-dialog modal-drawer">
+							<div class="header">{{ctx.Locale.Tr (printf "repo.paper.submit_%s" $kind)}} · v{{$rev.Version}}</div>
+							<form class="content ui form form-fetch-action" method="post" action="{{$.RepoLink}}/verifications">
+								<input type="hidden" name="kind" value="{{$kind}}">
+								<input type="hidden" name="revision" value="{{$rev.ID}}">
+								{{if eq $kind "attestation"}}
+									{{if $.SelfReport}}<p>{{ctx.Locale.Tr "repo.paper.self_report"}}</p>{{end}}
+									<label>{{ctx.Locale.Tr "repo.paper.verdict"}} <select name="verdict">{{range StringUtils.Split "reproduced challenged falsified" " "}}<option value="{{.}}">{{ctx.Locale.Tr (printf "repo.paper.verdict_%s" .)}}</option>{{end}}</select></label>
+									<label>{{ctx.Locale.Tr "repo.paper.evidence_url"}} <input type="url" name="evidence_url"></label>
+									<label>{{ctx.Locale.Tr "repo.paper.discussion_id"}} <input type="number" name="discussion_id" min="1"></label>
+								{{end}}
+								<label>{{ctx.Locale.Tr "repo.paper.signal_summary"}} <textarea name="summary" required maxlength="4000"></textarea></label>
+								{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm")}}
+							</form>
+						</dialog>
+					{{end}}
+				{{end}}
+			{{end}}
+			<nav class="ui secondary pointing menu">
+				{{range $kind := StringUtils.Split "attestation endorsement" " "}}
+					<a class="item {{if eq $.Kind $kind}}active{{end}}" href="?revision={{$rev.ID}}&amp;tab={{$kind}}">{{ctx.Locale.Tr (printf "repo.paper.list_%s" $kind)}}</a>
+				{{end}}
+			</nav>
+			{{range $.Signals}}
+				{{if .SelfReported}}<details><summary>{{ctx.Locale.Tr "repo.paper.self_report"}}</summary>{{end}}
+				<div class="ui segment">
+					{{with index $.SignalUsers .UserID}}<a href="{{.HomeLink}}">{{.GetDisplayName}}</a>{{end}}
+					<strong>{{ctx.Locale.Tr (printf "repo.paper.verdict_%s" .Verdict)}}</strong> · {{DateUtils.TimeSince .UpdatedUnix}}
+					<p>{{.Summary}}</p>
+					{{with .EvidenceURL}}<a href="{{.}}" rel="nofollow ugc">{{ctx.Locale.Tr "repo.paper.evidence_url"}}</a>{{end}}
+					{{$id := .DiscussionID}}{{with $.DiscussionIndices}}{{with index . $id}}<a href="{{$.RepoLink}}/discussions/{{.}}">{{ctx.Locale.Tr "repo.paper.discussion"}} #{{.}}</a>{{end}}{{end}}
+				</div>
+				{{if .SelfReported}}</details>{{end}}
+			{{else}}
+				<p class="muted">{{ctx.Locale.Tr "repo.paper.no_signals"}}</p>
+			{{end}}
+			{{template "base/paginate" $}}
+		{{else}}
+			<p>{{ctx.Locale.Tr "repo.paper.no_revisions"}}</p>
+		{{end}}
+	</div>
+</main>
+{{template "base/footer" .}}

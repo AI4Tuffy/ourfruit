@@ -56,6 +56,7 @@ func NewCommand() *cli.Command {
 			newCiteCommand(),
 			newPDFCommand(),
 			newStarCommand(),
+			newFeedCommand(), newSignalCommand(false), newSignalCommand(true),
 			newDiscussionCommand(),
 			newPRCommand(),
 			newBuildCommand(),
@@ -142,13 +143,13 @@ func requireOwnerRepo(cmd *cli.Command) (string, string, error) {
 	return parseOwnerRepo(raw)
 }
 
-func requireIndexArg(cmd *cli.Command, pos int) (int64, error) {
-	if cmd.NArg() <= pos {
+func requireIndexArg(cmd *cli.Command) (int64, error) {
+	if cmd.NArg() <= 1 {
 		return 0, &CLIError{Code: "missing_arg", Message: "missing required index argument", Exit: ExitUsage}
 	}
-	idx, err := strconv.ParseInt(cmd.Args().Get(pos), 10, 64)
+	idx, err := strconv.ParseInt(cmd.Args().Get(1), 10, 64)
 	if err != nil || idx <= 0 {
-		return 0, &CLIError{Code: "invalid_index", Message: fmt.Sprintf("invalid index %q", cmd.Args().Get(pos)), Exit: ExitUsage}
+		return 0, &CLIError{Code: "invalid_index", Message: fmt.Sprintf("invalid index %q", cmd.Args().Get(1)), Exit: ExitUsage}
 	}
 	return idx, nil
 }
@@ -157,9 +158,11 @@ func newCreateCommand() *cli.Command {
 	return &cli.Command{
 		Name:      "create",
 		Usage:     "Create a paper repository",
-		ArgsUsage: "<name>",
+		ArgsUsage: "<[owner/]name>",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "title", Usage: "Paper title"},
+			&cli.StringFlag{Name: "cite", Usage: "Cite owner/repo@vN in the new manuscript"},
+			&cli.StringFlag{Name: "relation", Value: "extends", Usage: "cites, extends, replicates, or challenges"},
 			&cli.StringFlag{Name: "org", Usage: "Organization owner (defaults to authenticated user)"},
 			&cli.BoolFlag{Name: "private", Usage: "Create as private repository"},
 			&cli.BoolFlag{Name: "no-init", Usage: "Skip initial commit with paper.md"},
@@ -173,14 +176,38 @@ func newCreateCommand() *cli.Command {
 			if err != nil {
 				return nil, "", err
 			}
+			org := strings.TrimSpace(cmd.String("org"))
+			if strings.Contains(name, "/") {
+				var owner string
+				owner, name, err = parseOwnerRepo(name)
+				if err != nil {
+					return nil, "", err
+				}
+				if org != "" && !strings.EqualFold(org, owner) {
+					return nil, "", &CLIError{Code: "invalid_owner", Message: "owner must match --org", Exit: ExitUsage}
+				}
+				if org == "" {
+					var me api.User
+					if err := c.doJSON(ctx, http.MethodGet, "/api/v1/user", nil, &me); err != nil {
+						return nil, "", err
+					}
+					if !strings.EqualFold(owner, me.UserName) {
+						org = owner
+					}
+				}
+			}
 			endpoint := "/api/v1/user/repos"
-			if org := strings.TrimSpace(cmd.String("org")); org != "" {
+			if org != "" {
 				endpoint = fmt.Sprintf("/api/v1/orgs/%s/repos", url.PathEscape(org))
 			}
 			payload := map[string]any{
 				"name":      name,
 				"private":   cmd.Bool("private"),
 				"auto_init": !cmd.Bool("no-init"),
+			}
+			if cite := cmd.String("cite"); cite != "" {
+				payload["cite"] = cite
+				payload["relation"] = cmd.String("relation")
 			}
 			if title := strings.TrimSpace(cmd.String("title")); title != "" {
 				payload["paper_title"] = title
@@ -264,6 +291,7 @@ func newPublishCommand() *cli.Command {
 		Usage:     "Publish the current working draft or reviewed commit",
 		ArgsUsage: "<owner/repo>",
 		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "request-id", Usage: "Idempotency key for this commit and title"},
 			&cli.StringFlag{Name: "commit", Usage: "Commit SHA at default branch HEAD (defaults to current working draft)"},
 			&cli.StringFlag{Name: "title", Usage: "Revision summary title"},
 		},
@@ -295,8 +323,8 @@ func newPublishCommand() *cli.Command {
 			}
 			var rev api.PaperRevision
 			if err := c.doJSON(ctx, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/paper/revisions", url.PathEscape(owner), url.PathEscape(repo)), api.PublishPaperRevisionOption{
-				Commit: commit,
-				Title:  title,
+				RequestID: cmd.String("request-id"), Commit: commit,
+				Title: title,
 			}, &rev); err != nil {
 				return nil, "", err
 			}
@@ -496,7 +524,7 @@ func newDiscussionCommand() *cli.Command {
 					if err != nil {
 						return nil, "", err
 					}
-					idx, err := requireIndexArg(cmd, 1)
+					idx, err := requireIndexArg(cmd)
 					if err != nil {
 						return nil, "", err
 					}
@@ -522,6 +550,7 @@ func newPRCommand() *cli.Command {
 		Name:  "pr",
 		Usage: "Create, preview, and safely merge paper pull requests",
 		Commands: []*cli.Command{
+			newPRReviewCommand(),
 			{
 				Name:      "preview",
 				Usage:     "Fetch rendered HTML and static validation checks for a PR",
@@ -531,7 +560,7 @@ func newPRCommand() *cli.Command {
 					if err != nil {
 						return nil, "", err
 					}
-					idx, err := requireIndexArg(cmd, 1)
+					idx, err := requireIndexArg(cmd)
 					if err != nil {
 						return nil, "", err
 					}
@@ -555,6 +584,7 @@ func newPRCommand() *cli.Command {
 					&cli.StringFlag{Name: "base", Usage: "Target base branch (defaults to repo default branch)"},
 					&cli.StringFlag{Name: "title", Required: true, Usage: "Pull request title"},
 					&cli.StringFlag{Name: "body", Usage: "Pull request description"},
+					&cli.Int64Flag{Name: "discussion", Usage: "Link a paper discussion by number"},
 				},
 				Action: wrapAction(func(ctx context.Context, cmd *cli.Command) (any, string, error) {
 					owner, repo, err := requireOwnerRepo(cmd)
@@ -573,12 +603,23 @@ func newPRCommand() *cli.Command {
 						}
 						baseBranch = r.DefaultBranch
 					}
+					body := cmd.String("body")
+					if idx := cmd.Int64("discussion"); idx > 0 {
+						var topic api.Issue
+						if err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/api/v1/repos/%s/%s/issues/%d", url.PathEscape(owner), url.PathEscape(repo), idx), nil, &topic); err != nil {
+							return nil, "", err
+						}
+						if topic.PullRequest != nil {
+							return nil, "", &CLIError{Code: "invalid_discussion", Message: "expected a discussion", Exit: ExitUsage}
+						}
+						body = strings.TrimSpace(fmt.Sprintf("%s\n\n[Discussion #%d](%s/%s/%s/discussions/%d)", body, idx, c.BaseURL, url.PathEscape(owner), url.PathEscape(repo), idx))
+					}
 					var pr api.PullRequest
 					if err := c.doJSON(ctx, http.MethodPost, fmt.Sprintf("/api/v1/repos/%s/%s/pulls", url.PathEscape(owner), url.PathEscape(repo)), api.CreatePullRequestOption{
 						Head:  cmd.String("head"),
 						Base:  baseBranch,
 						Title: cmd.String("title"),
-						Body:  cmd.String("body"),
+						Body:  body,
 					}, &pr); err != nil {
 						return nil, "", err
 					}
@@ -600,7 +641,7 @@ func newPRCommand() *cli.Command {
 					if err != nil {
 						return nil, "", err
 					}
-					idx, err := requireIndexArg(cmd, 1)
+					idx, err := requireIndexArg(cmd)
 					if err != nil {
 						return nil, "", err
 					}

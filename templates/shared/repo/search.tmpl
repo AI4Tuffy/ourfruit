@@ -1,6 +1,6 @@
 <div class="ui small secondary filter menu">
 	<form class="ui form ignore-dirty tw-w-full flex-text-block tw-flex-wrap" data-global-init="initRepositorySearch">
-		{{if .PageIsExploreRepositories}}<input type="hidden" name="only_show_relevant" value="{{.OnlyShowRelevant}}">{{end}}
+		{{if .PageIsExploreRepositories}}<input type="hidden" name="view" value="{{.PaperView}}"><label>{{ctx.Locale.Tr "repo.paper.minimum_evidence"}} <select name="min_evidence">{{range StringUtils.Split "L0 L1 L2" " "}}<option value="{{.}}" {{if eq . $.MinEvidence}}selected{{end}}>{{.}}</option>{{end}}</select></label>{{end}}
 		{{if .TabName}}<input type="hidden" name="tab" value="{{.TabName}}">{{end}}
 		{{if .TopicOnly}}<input type="hidden" name="topic" value="{{.TopicOnly}}">{{end}}
 		<div class="ui small fluid action input tw-flex-1">
@@ -16,14 +16,12 @@
 				<div class="divider"></div>
 				<label class="item"><input type="radio" name="archived" {{if .IsArchived.Value}}checked{{end}} value="1"> {{ctx.Locale.Tr "filter.is_archived"}}</label>
 				<label class="item"><input type="radio" name="archived" {{if (not (.IsArchived.ValueOrDefault true))}}checked{{end}} value="0"> {{ctx.Locale.Tr "filter.not_archived"}}</label>
+				{{if not .PageIsExploreRepositories}}
 				<div class="divider"></div>
 				<label class="item"><input type="radio" name="private" {{if .IsPrivate.Value}}checked{{end}} value="1"> {{ctx.Locale.Tr "filter.private"}}</label>
 				<label class="item"><input type="radio" name="private" {{if (not (.IsPrivate.ValueOrDefault true))}}checked{{end}} value="0"> {{ctx.Locale.Tr "filter.public"}}</label>
-				{{if .PageIsExploreRepositories}}
-					<div class="divider"></div>
-					<label class="item"><input type="radio" name="published" {{if $.PaperPublishedOnly}}checked{{end}} value="1"> {{ctx.Locale.Tr "explore.paper.filter_published"}}</label>
-					<label class="item"><input type="radio" name="published" {{if not $.PaperPublishedOnly}}checked{{end}} value="0"> {{ctx.Locale.Tr "explore.paper.filter_include_drafts"}}</label>
 				{{end}}
+
 			</div>
 		</div>
 		<!-- Sort -->
@@ -50,21 +48,3 @@
 		</div>
 	</form>
 </div>
-{{if .PageIsExploreRepositories}}
-	<div class="ui message flex-text-block tw-justify-between tw-flex-wrap">
-		{{if .PaperPublishedOnly}}
-			<span>{{ctx.Locale.Tr "explore.paper.showing_published"}}</span>
-			<a href="?published=0&sort={{$.SortType}}&q={{QueryEscape $.Keyword}}{{if $.TopicOnly}}&topic=1{{end}}">{{ctx.Locale.Tr "explore.paper.show_drafts"}}</a>
-		{{else}}
-			<span>{{ctx.Locale.Tr "explore.paper.showing_all"}}</span>
-			<a href="?published=1&sort={{$.SortType}}&q={{QueryEscape $.Keyword}}{{if $.TopicOnly}}&topic=1{{end}}">{{ctx.Locale.Tr "explore.paper.show_published_only"}}</a>
-		{{end}}
-	</div>
-	{{if .OnlyShowRelevant}}
-		<div class="ui message">
-			<span data-tooltip-content="{{ctx.Locale.Tr "explore.relevant_repositories_tooltip"}}">
-				{{ctx.Locale.Tr "explore.relevant_repositories" (printf "?only_show_relevant=0&published=%s&sort=%s&q=%s%s" (Iif $.PaperPublishedOnly "1" "0") $.SortType (QueryEscape $.Keyword) (Iif $.TopicOnly "&topic=1" ""))}}
-			</span>
-		</div>
-	{{end}}
-{{end}}

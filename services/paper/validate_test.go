@@ -75,7 +75,7 @@ func TestResolveLocalAssetPath(t *testing.T) {
 func TestValidateManuscript(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		gitRepo, head := commitPaperTree(t, map[string]string{
-			"paper.md": "---\ntitle: Empirical Study\nauthors: [Ada]\n---\n" +
+			"paper.md": "---\ntitle: Empirical Study\nauthors: [Ada]\nabstract: Test data\n---\n" +
 				"![Figure 1](figures/fig1.png?raw=1#fig1)\n" +
 				"<img src=\"./figures/fig2.svg\" alt=\"Figure 2\">\n" +
 				"[Dataset](materials/data.csv)\n" +
@@ -94,7 +94,7 @@ func TestValidateManuscript(t *testing.T) {
 
 	t.Run("MissingImageAndHTMLImage", func(t *testing.T) {
 		gitRepo, head := commitPaperTree(t, map[string]string{
-			"paper.md": "---\ntitle: Study\n---\n![Fig](figures/missing.png)\n<img src=\"figures/missing-html.png\">\n",
+			"paper.md": "---\ntitle: Study\nauthors: [Ada]\nabstract: Test data\n---\n![Fig](figures/missing.png)\n<img src=\"figures/missing-html.png\">\n",
 		})
 		res, err := ValidateManuscript(t.Context(), gitRepo, head, 1024*1024)
 		require.NoError(t, err)
@@ -108,7 +108,7 @@ func TestValidateManuscript(t *testing.T) {
 
 	t.Run("MissingMaterialAndPathTraversal", func(t *testing.T) {
 		gitRepo, head := commitPaperTree(t, map[string]string{
-			"paper.md": "---\ntitle: Study\n---\n![Traversal](../secret.png)\n[Data](materials/missing.csv)\n",
+			"paper.md": "---\ntitle: Study\nauthors: [Ada]\nabstract: Test data\n---\n![Traversal](../secret.png)\n[Data](materials/missing.csv)\n",
 		})
 		res, err := ValidateManuscript(t.Context(), gitRepo, head, 1024*1024)
 		require.NoError(t, err)
@@ -127,6 +127,17 @@ func TestValidateManuscript(t *testing.T) {
 		assert.False(t, res.Valid)
 		require.Len(t, res.Issues, 1)
 		assert.Equal(t, "invalid_frontmatter", res.Issues[0].Code)
+	})
+
+	t.Run("IncompleteMetadata", func(t *testing.T) {
+		repo, head := commitPaperTree(t, map[string]string{"paper.md": "---\ntitle: Study\n---\nFindings"})
+		res, err := ValidateManuscript(t.Context(), repo, head, 1024)
+		require.NoError(t, err)
+		assert.True(t, res.Valid)
+		assert.Zero(t, res.EvidenceLevel)
+		require.Len(t, res.Issues, 2)
+		assert.Equal(t, "missing_authors", res.Issues[0].Code)
+		assert.Equal(t, "missing_abstract", res.Issues[1].Code)
 	})
 
 	t.Run("MissingManuscript", func(t *testing.T) {

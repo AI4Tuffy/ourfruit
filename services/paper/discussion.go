@@ -5,15 +5,19 @@ package paper
 
 import (
 	"context"
+	"errors"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
@@ -33,7 +37,17 @@ func (o DiscussionOptions) ToConds() builder.Cond {
 func (DiscussionOptions) ToOrders() string { return "updated_unix DESC, id DESC" }
 
 func NewDiscussion(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository, permission access_model.Permission, author *user_model.User, opt api.CreateDiscussionOption) (*issues_model.Issue, error) {
-	content := strings.TrimSpace(opt.Body)
+	var anchor *paper_model.DiscussionAnchor
+	kind := util.IfZero(opt.TopicType, "discussion")
+	if kind != "discussion" && kind != "challenge" && kind != "suggested_edit" {
+		return nil, util.ErrInvalidArgument
+	}
+	if utf8.RuneCountInString(opt.Section) > 255 || strings.ContainsAny(opt.Section, "\r\n") {
+		return nil, util.ErrInvalidArgument
+	}
+	if kind == "suggested_edit" && (strings.TrimSpace(opt.OriginalText) == "" || opt.OriginalText == opt.SuggestedText) {
+		return nil, util.ErrInvalidArgument
+	}
 	if opt.Commit != "" {
 		if !permission.CanRead(unit.TypeCode) {
 			return nil, util.ErrPermissionDenied
@@ -44,17 +58,71 @@ func NewDiscussion(ctx context.Context, repo *repo_model.Repository, gitRepo *gi
 		if gitRepo == nil {
 			return nil, util.ErrNotExist
 		}
-		if _, err := gitRepo.GetCommit(ctx, opt.Commit); err != nil {
+		commit, err := gitRepo.GetCommit(ctx, opt.Commit)
+		if err != nil {
 			return nil, err
 		}
-		source := PassageURL(repo.HTMLURL(ctx), opt.Commit, opt.Section)
-		content = strings.TrimSpace(content + "\n\n<" + source + ">")
-	} else if opt.Section != "" {
+		anchorKind := "paper"
+		if opt.Section != "" {
+			manuscript, err := ReadManuscript(ctx, gitRepo, commit, setting.UI.MaxDisplayFileSize)
+			if err != nil {
+				return nil, err
+			}
+			rendered, err := RenderManuscript(ctx, repo, opt.Commit, manuscript.Body, nil)
+			if err != nil {
+				return nil, err
+			}
+			if _, ok := rendered.Anchors[opt.Section]; !ok {
+				opt.Section = "user-content-" + opt.Section
+			}
+			anchorKind = rendered.Anchors[opt.Section]
+			if anchorKind == "" {
+				return nil, util.ErrInvalidArgument
+			}
+		}
+		anchor = &paper_model.DiscussionAnchor{CommitID: opt.Commit, Section: opt.Section, AnchorKind: anchorKind, TopicType: kind}
+		if kind == "challenge" {
+			rev, err := paper_model.GetPaperRevisionByCommit(ctx, repo.ID, opt.Commit)
+			if errors.Is(err, util.ErrNotExist) {
+				rev = &paper_model.Revision{CommitID: opt.Commit}
+			} else if err != nil {
+				return nil, err
+			}
+			anchor.SelfReported, err = IsRevisionAuthor(ctx, gitRepo, permission, author, rev)
+			if err != nil {
+				return nil, err
+			}
+		}
+	} else if opt.Section != "" || kind != "discussion" {
 		return nil, util.ErrInvalidArgument
 	}
-	topic := &issues_model.Issue{RepoID: repo.ID, Repo: repo, PosterID: author.ID, Poster: author, Title: opt.Title, Content: content}
-	if err := issue_service.NewIssue(ctx, repo, permission, topic, nil, nil, nil); err != nil {
+	topic := &issues_model.Issue{RepoID: repo.ID, Repo: repo, PosterID: author.ID, Poster: author, Title: opt.Title, Content: strings.TrimSpace(opt.Body)}
+	var edit *paper_model.SuggestedEdit
+	if kind == "suggested_edit" {
+		edit = &paper_model.SuggestedEdit{UserID: author.ID, OriginalText: opt.OriginalText, SuggestedText: opt.SuggestedText}
+	}
+	if err := issue_service.NewDiscussionIssue(ctx, repo, permission, topic, anchor, edit); err != nil {
 		return nil, err
 	}
 	return topic, nil
+}
+
+func AttachAnchors(ctx context.Context, repoURL string, items []*api.Issue) error {
+	if len(items) == 0 {
+		return nil
+	}
+	byID := make(map[int64]*api.Issue, len(items))
+	ids := make([]int64, 0, len(items))
+	for _, item := range items {
+		byID[item.ID] = item
+		ids = append(ids, item.ID)
+	}
+	var anchors []paper_model.DiscussionAnchor
+	if err := db.GetEngine(ctx).In("issue_id", ids).Find(&anchors); err != nil {
+		return err
+	}
+	for _, a := range anchors {
+		byID[a.IssueID].Anchor = &api.PaperAnchor{Commit: a.CommitID, Section: a.Section, AnchorKind: a.AnchorKind, TopicType: a.TopicType, ResolvedRevisionID: a.ResolvedRevisionID, PassageURL: PassageURL(repoURL, a.CommitID, a.Section)}
+	}
+	return nil
 }

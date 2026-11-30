@@ -1,0 +1,3 @@
+<nav class="ui secondary pointing menu">
+	{{range .PaperViews}}<a class="item {{if eq . $.PaperView}}active{{end}}" href="?view={{.}}{{with $.Keyword}}&amp;q={{QueryEscape .}}{{end}}{{with $.MinEvidence}}&amp;min_evidence={{.}}{{end}}{{if $.TopicOnly}}&amp;topic=1{{end}}">{{ctx.Locale.Tr (printf "repo.paper.feed_%s" .)}}</a>{{end}}
+</nav>

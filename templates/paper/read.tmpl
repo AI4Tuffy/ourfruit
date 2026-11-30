@@ -25,15 +25,29 @@
 						<span>{{ctx.Locale.Tr "repo.paper.working_draft"}}</span>
 					{{end}}
 					{{if .PaperRevision}}
+						<a href="{{.RepoLink}}/verifications?revision={{.PaperRevision.ID}}" data-tooltip-content="{{ctx.Locale.Tr (printf "repo.paper.evidence_l%d" .PaperRevision.EvidenceLevel)}}">{{template "paper/shared/status_label" dict "Status" .Status "Solid" true}}</a>
 						<span>{{ctx.Locale.Tr (Iif (eq .PaperRevision.ID .FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</span>
 						{{if ne .PaperRevision.Title .PaperRevision.TagName}}<span>{{.PaperRevision.Title}}</span>{{end}}
 					{{end}}
 				</div>
+				{{if and .PaperRevision .PaperRevision.RetractedUnix}}<p class="ui warning message">{{ctx.Locale.Tr "repo.paper.retracted"}} · {{.PaperRevision.RetractionReason}}</p>{{else if or (eq .Status "challenged") (eq .Status "falsified")}}<a class="ui warning message" href="{{.RepoLink}}/verifications?revision={{.PaperRevision.ID}}">{{ctx.Locale.Tr "repo.paper.list_attestation"}}</a>{{end}}
 				{{template "paper/shared/manuscript_meta" .PaperMeta}}
 				{{if .PaperCommit}}
 					{{$canDiscuss := .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}
 					{{$discussURL := printf "%s/discussions?commit=%s#new-discussion" .RepoLink .PaperCommit}}
 					<div class="flex-text-block tw-flex-wrap paper-toolbar">
+						{{if .IsSigned}}
+							<button type="button" class="ui basic small button show-modal" data-modal="#paper-bookmark">{{ctx.Locale.Tr "repo.paper.bookmark"}}</button>
+							<dialog id="paper-bookmark" class="modal-dialog">
+								<div class="header">{{ctx.Locale.Tr "repo.paper.bookmark"}}</div>
+								<form class="content ui form form-fetch-action" method="post" action="{{.RepoLink}}/bookmark">
+									{{with .PaperRevision}}<input type="hidden" name="revision" value="{{.ID}}">{{end}}
+									<label>{{ctx.Locale.Tr "repo.paper.collection"}} <input name="collection" maxlength="100" value="{{with .Bookmark}}{{.Collection}}{{end}}"></label>
+									{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm")}}
+								</form>
+							</dialog>
+						{{end}}
+						{{if and .PaperRevision (not .PaperRevision.RetractedUnix)}}<a class="ui basic small button" href="{{.RepoLink}}/verifications?revision={{.PaperRevision.ID}}&amp;tab=endorsement">{{ctx.Locale.Tr "repo.paper.submit_endorsement"}}</a>{{end}}
 						{{if .PaperHasPDF}}
 							<div class="ui floating dropdown basic small jump button">
 								{{svg "octicon-file"}} PDF {{svg "octicon-triangle-down" 14 "dropdown icon"}}
@@ -80,6 +94,7 @@
 				{{if and .PaperCommit (.Permission.CanRead ctx.Consts.RepoUnitTypeIssues)}}
 					<div class="flex-left-right tw-flex-wrap paper-end-bar">
 						<span>{{ctx.Locale.Tr "repo.paper.finished_reading"}}</span>
+						{{with .PaperRevision}}<a href="{{$.RepoLink}}/verifications?revision={{.ID}}">{{ctx.Locale.Tr "repo.paper.submit_attestation"}}</a>{{end}}
 						<a class="ui basic small button" href="{{.RepoLink}}/discussions?commit={{.PaperCommit}}#new-discussion">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discuss_paper"}}</a>
 					</div>
 				{{end}}

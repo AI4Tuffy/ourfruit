@@ -70,9 +70,13 @@ func accessibleRepoIDs(doer *user_model.User) *builder.Builder {
 	return builder.Select("id").From("repository").Where(repo_model.AccessibleRepositoryCondition(doer, unit.TypeCode))
 }
 
+func currentCitingRevisions() builder.Cond {
+	return builder.In("release_id", builder.Select("MAX(id)").From("paper_revision").Where(builder.Eq{"retracted_unix": 0}).GroupBy("repo_id"))
+}
+
 // CountPaperCitedBy counts the distinct papers visible to doer that cite repoID.
 func CountPaperCitedBy(ctx context.Context, doer *user_model.User, repoID int64) (int64, error) {
-	count, err := db.GetEngine(ctx).Where(builder.Eq{"cited_repo_id": repoID}.And(builder.In("repo_id", accessibleRepoIDs(doer)))).
+	count, err := db.GetEngine(ctx).Where(builder.Eq{"cited_repo_id": repoID}.And(builder.In("repo_id", accessibleRepoIDs(doer)), currentCitingRevisions())).
 		Distinct("repo_id").Count(new(Citation))
 	if err != nil {
 		return 0, fmt.Errorf("CountPaperCitedBy: %w", err)
@@ -83,7 +87,7 @@ func CountPaperCitedBy(ctx context.Context, doer *user_model.User, repoID int64)
 // FindPaperCitedBy lists citations of repoID made by papers visible to doer, newest first.
 func FindPaperCitedBy(ctx context.Context, doer *user_model.User, repoID int64) ([]*Citation, error) {
 	var rows []*Citation
-	err := db.GetEngine(ctx).Where(builder.Eq{"cited_repo_id": repoID}.And(builder.In("repo_id", accessibleRepoIDs(doer)))).
+	err := db.GetEngine(ctx).Where(builder.Eq{"cited_repo_id": repoID}.And(builder.In("repo_id", accessibleRepoIDs(doer)), currentCitingRevisions())).
 		Desc("id").Find(&rows)
 	if err != nil {
 		return nil, fmt.Errorf("FindPaperCitedBy: %w", err)
@@ -93,13 +97,20 @@ func FindPaperCitedBy(ctx context.Context, doer *user_model.User, repoID int64) 
 
 // FindPaperReferences lists the citations made by one revision to papers visible to doer.
 func FindPaperReferences(ctx context.Context, doer *user_model.User, releaseID int64) ([]*Citation, error) {
-	var rows []*Citation
-	err := db.GetEngine(ctx).Where(builder.Eq{"release_id": releaseID}.And(builder.In("cited_repo_id", accessibleRepoIDs(doer)))).
-		Asc("id").Find(&rows)
-	if err != nil {
-		return nil, fmt.Errorf("FindPaperReferences: %w", err)
+	rows, _, err := FindPaperReferencesPage(ctx, doer, releaseID, db.ListOptionsAll)
+	return rows, err
+}
+
+func FindPaperReferencesPage(ctx context.Context, doer *user_model.User, releaseID int64, page db.ListOptions) ([]*Citation, int64, error) {
+	rows := make([]*Citation, 0)
+	q := db.GetEngine(ctx).Where(builder.Eq{"release_id": releaseID}.And(builder.In("cited_repo_id", accessibleRepoIDs(doer)))).Asc("id")
+	if page.IsListAll() {
+		err := q.Find(&rows)
+		return rows, int64(len(rows)), err
 	}
-	return rows, nil
+	skip, take := page.GetSkipTake()
+	n, err := q.Limit(take, skip).FindAndCount(&rows)
+	return rows, n, err
 }
 
 // CitedCount is the number of distinct papers citing a paper.
@@ -111,9 +122,10 @@ type CitedCount struct {
 // FindMostCitedPapers ranks papers visible to doer by how many visible papers cite them.
 func FindMostCitedPapers(ctx context.Context, doer *user_model.User, limit int) ([]*CitedCount, error) {
 	visible := accessibleRepoIDs(doer)
+	published := builder.Select("m.repo_id").From("paper_metadata", "m").Join("INNER", "paper_revision r", "r.id = m.latest_revision_id").Where(builder.Eq{"r.retracted_unix": 0})
 	var rows []*CitedCount
 	err := db.GetEngine(ctx).Table("paper_citation").Select("cited_repo_id, COUNT(DISTINCT repo_id) AS count").
-		Where(builder.In("repo_id", visible).And(builder.In("cited_repo_id", visible))).
+		Where(builder.In("repo_id", visible).And(builder.In("cited_repo_id", visible), builder.In("cited_repo_id", published), currentCitingRevisions())).
 		GroupBy("cited_repo_id").OrderBy("count DESC, cited_repo_id DESC").Limit(limit).Find(&rows)
 	if err != nil {
 		return nil, fmt.Errorf("FindMostCitedPapers: %w", err)

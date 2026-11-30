@@ -55,13 +55,23 @@ type homeCitedPaper struct {
 
 // prepareHomePapers loads the public papers shown on the home page, which is the same for every visitor.
 func prepareHomePapers(ctx *context.Context) error {
-	repos, _, err := repo_model.SearchRepository(ctx, repo_model.SearchRepoOptions{
+	opts := repo_model.SearchRepoOptions{
 		ListOptions:          db.ListOptions{PageSize: homeListSize},
 		OrderBy:              repo_model.OrderByFlatMap["latestpublished"],
 		AllPublic:            true,
 		IncludePaperMetadata: true,
 		PublishedOnly:        true,
-	})
+	}
+	view := ctx.FormString("view")
+	if view == "" {
+		view = "latest"
+	}
+	if err := opts.SetPaperView(view, ctx.FormString("min_evidence")); err != nil {
+		return err
+	}
+	ctx.Data["PaperView"] = view
+	ctx.Data["PaperViews"] = repo_model.PaperViews
+	repos, _, err := repo_model.SearchRepository(ctx, opts)
 	if err != nil {
 		return err
 	}

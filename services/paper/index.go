@@ -10,9 +10,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/AI4Tuffy/ourfruit/models/db"
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -102,4 +104,49 @@ func SyncPaperMetadata(ctx context.Context, repo *repo_model.Repository, gitRepo
 		LatestRevisionID:    latestRevisionID,
 		LatestPublishedUnix: latestPublished,
 	})
+}
+
+func BackfillEvidence(ctx context.Context) {
+	var cursor int64
+	for ctx.Err() == nil {
+		var rows []paper_model.Revision
+		if err := db.GetEngine(ctx).Where("id > ? AND evidence_assessed = ?", cursor, false).Asc("id").Limit(50).Find(&rows); err != nil {
+			log.Error("Reading unassessed paper revisions: %v", err)
+			return
+		}
+		if len(rows) == 0 {
+			return
+		}
+		for _, rev := range rows {
+			if ctx.Err() != nil {
+				return
+			}
+			cursor = rev.ID
+			if err := assessRevision(ctx, &rev); err != nil {
+				log.Warn("Assessing paper revision %d: %v", rev.ID, err)
+			}
+		}
+	}
+}
+
+func assessRevision(ctx context.Context, rev *paper_model.Revision) error {
+	repo, err := repo_model.GetRepositoryByID(ctx, rev.RepoID)
+	if err != nil {
+		return err
+	}
+	gitRepo, closer, err := git.RepositoryFromContextOrOpen(ctx, repo)
+	if err != nil {
+		return err
+	}
+	defer closer.Close()
+	commit, err := gitRepo.GetCommit(ctx, rev.CommitID)
+	if err != nil {
+		return err
+	}
+	check, err := ValidateManuscript(ctx, gitRepo, commit, setting.UI.MaxDisplayFileSize)
+	if err != nil {
+		return err
+	}
+	_, err = db.GetEngine(ctx).ID(rev.ID).Where("evidence_assessed = ?", false).Cols("evidence_assessed", "evidence_level").Update(&paper_model.Revision{EvidenceAssessed: true, EvidenceLevel: check.EvidenceLevel})
+	return err
 }

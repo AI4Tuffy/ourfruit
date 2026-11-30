@@ -150,7 +150,7 @@ func ResolveCitation(ctx context.Context, gitRepo *git.Repository, repo *repo_mo
 func sanitizeBibKey(s string) string {
 	var b strings.Builder
 	for _, r := range strings.ToLower(s) {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
 			b.WriteRune(r)
 		} else if unicode.IsSpace(r) || r == '-' || r == '_' {
 			if b.Len() > 0 {
@@ -165,7 +165,10 @@ func sanitizeBibKey(s string) string {
 }
 
 func escapeBibValue(s string) string {
-	s = strings.ReplaceAll(s, "\r\n", " ")
-	s = strings.ReplaceAll(s, "\n", " ")
-	return strings.TrimSpace(s)
+	return strings.TrimSpace(strings.NewReplacer(
+		"\r\n", " ", "\n", " ", "\r", " ",
+		`\`, `\textbackslash{}`, "{", `\{`, "}", `\}`,
+		"&", `\&`, "%", `\%`, "#", `\#`, "_", `\_`, "$", `\$`,
+		"^", `\textasciicircum{}`, "~", `\textasciitilde{}`,
+	).Replace(s))
 }

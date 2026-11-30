@@ -24,6 +24,15 @@
 								<span class="muted">{{ctx.Locale.Tr (Iif (eq $rev.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort $rev.PublishedUnix}}</span>
 								<a class="tw-ml-auto tw-font-mono muted" href="{{$.RepoLink}}/commit/{{$rev.CommitID}}">{{ShortSha $rev.CommitID}}</a>
 							</div>
+							{{if $rev.RetractedUnix}}<p>{{ctx.Locale.Tr "repo.paper.retracted"}} · {{$rev.RetractionReason}}</p>{{else if and $.IsSigned (not $.Repository.IsArchived) ($.Permission.CanWrite ctx.Consts.RepoUnitTypeCode)}}
+								<details>
+									<summary>{{ctx.Locale.Tr "repo.paper.retract"}}</summary>
+									<form method="post" class="ui form form-fetch-action" action="{{$.RepoLink}}/revisions/{{$rev.ID}}/retract">
+										<label>{{ctx.Locale.Tr "repo.paper.reason"}} <input name="reason" maxlength="4000" required></label>
+										<button type="submit" class="ui basic red button">{{ctx.Locale.Tr "repo.paper.retract"}}</button>
+									</form>
+								</details>
+							{{end}}
 							{{if or (ne $rev.Title $rev.TagName) $rev.Note}}
 								<div class="paper-timeline-body">
 									{{if ne $rev.Title $rev.TagName}}<div>{{$rev.Title}}</div>{{end}}

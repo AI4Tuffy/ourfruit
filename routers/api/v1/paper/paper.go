@@ -54,6 +54,14 @@ func GetPaper(ctx *context.APIContext) {
 		result.Commit = s.Commit.ID.String()
 	}
 	if s.Revision != nil {
+		counts, err := paper_model.VerificationCounts(ctx, s.Revision, ctx.Repo.Permission.CanRead(unit.TypeIssues))
+		if err != nil {
+			ctx.APIErrorAuto(err)
+			return
+		}
+		result.EvidenceLevel = s.Revision.EvidenceLevel
+		result.Status = paper_service.Status(s.Revision, counts)
+		result.RetractionReason = s.Revision.RetractionReason
 		result.RevisionID = s.Revision.ID
 		result.Version = paper_service.FormatVersion(s.Revision.Version)
 	}
@@ -75,7 +83,7 @@ func GetPaper(ctx *context.APIContext) {
 	}
 	for _, file := range files {
 		result.Materials = append(result.Materials, api.PaperMaterial{
-			Path: file.Name(), DownloadURL: repo.APIURL(ctx) + "/media/" + paper_service.MaterialsDir + "/" + util.PathEscapeSegments(file.Name()) + "?ref=" + result.Commit,
+			Path: file.Name(), DownloadURL: repo.APIURL(ctx) + "/raw/" + paper_service.MaterialsDir + "/" + util.PathEscapeSegments(file.Name()) + "?ref=" + result.Commit,
 		})
 	}
 	if s.Commit != nil {
@@ -316,7 +324,7 @@ func GetPaperBuildStatus(ctx *context.APIContext) {
 
 func PublishPaperRevision(ctx *context.APIContext) {
 	opt := web.GetForm[*api.PublishPaperRevisionOption](ctx)
-	rev, err := paper_service.PublishPaper(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, opt.Commit, opt.Title)
+	rev, err := paper_service.PublishWithRequest(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, *opt)
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return
@@ -423,7 +431,14 @@ func ListPaperDiscussions(ctx *context.APIContext) {
 	}
 	ctx.SetLinkHeader(total, opts.PageSize)
 	ctx.SetTotalCountHeader(total)
-	ctx.JSON(http.StatusOK, convert.ToAPIIssueList(ctx, ctx.Doer, topics))
+	items := convert.ToAPIIssueList(ctx, ctx.Doer, topics)
+	if ctx.Repo.Permission.CanRead(unit.TypeCode) {
+		if err := paper_service.AttachAnchors(ctx, ctx.Repo.Repository.HTMLURL(ctx), items); err != nil {
+			ctx.APIErrorAuto(err)
+			return
+		}
+	}
+	ctx.JSON(http.StatusOK, items)
 }
 
 func CreatePaperDiscussion(ctx *context.APIContext) {
@@ -433,5 +448,10 @@ func CreatePaperDiscussion(ctx *context.APIContext) {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	ctx.JSON(http.StatusCreated, convert.ToAPIIssue(ctx, ctx.Doer, topic))
+	item := convert.ToAPIIssue(ctx, ctx.Doer, topic)
+	if err := paper_service.AttachAnchors(ctx, ctx.Repo.Repository.HTMLURL(ctx), []*api.Issue{item}); err != nil {
+		ctx.APIErrorAuto(err)
+		return
+	}
+	ctx.JSON(http.StatusCreated, item)
 }

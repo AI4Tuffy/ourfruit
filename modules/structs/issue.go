@@ -46,6 +46,7 @@ type RepositoryMeta struct {
 
 // Issue represents an issue in a repository
 type Issue struct {
+	Anchor      *PaperAnchor  `json:"anchor,omitempty"`
 	ID          int64         `json:"id"`
 	URL         string        `json:"url"`
 	HTMLURL     string        `json:"html_url"`
@@ -77,10 +78,13 @@ type Issue struct {
 
 // CreateDiscussionOption starts a paper discussion, optionally anchored to a manuscript.
 type CreateDiscussionOption struct {
-	Title   string `json:"title" binding:"Required;MaxSize(255)"`
-	Body    string `json:"body"`
-	Commit  string `json:"commit,omitempty"`
-	Section string `json:"section,omitempty"`
+	TopicType     string `json:"topic_type,omitempty"`
+	OriginalText  string `json:"original_text,omitempty"`
+	SuggestedText string `json:"suggested_text,omitempty"`
+	Title         string `json:"title" binding:"Required;MaxSize(255)"`
+	Body          string `json:"body"`
+	Commit        string `json:"commit,omitempty"`
+	Section       string `json:"section,omitempty"`
 }
 
 // CreateIssueOption options to create one issue
@@ -234,4 +238,41 @@ func (it IssueTemplate) Type() IssueTemplateType {
 		return IssueTemplateTypeYaml
 	}
 	return ""
+}
+
+type PaperAnchor struct {
+	Commit             string `json:"commit"`
+	Section            string `json:"section,omitempty"`
+	AnchorKind         string `json:"anchor_kind"`
+	TopicType          string `json:"topic_type"`
+	PassageURL         string `json:"passage_url"`
+	ResolvedRevisionID int64  `json:"resolved_revision,omitempty"`
+}
+
+type PaperSignalOption struct {
+	Revision     int64  `json:"revision" binding:"Required"`
+	Summary      string `json:"summary" binding:"Required"`
+	Verdict      string `json:"verdict,omitempty"`
+	EvidenceURL  string `json:"evidence_url,omitempty"`
+	DiscussionID int64  `json:"discussion_id,omitempty"`
+}
+
+type PaperSignal struct {
+	PaperSignalOption
+	UserID       int64 `json:"user_id"`
+	SelfReported bool  `json:"self_reported"`
+}
+
+type PaperBookmarkOption struct {
+	Revision   int64  `json:"revision,omitempty"`
+	Collection string `json:"collection,omitempty"`
+}
+type PaperBookmark struct {
+	Repository      string `json:"repository"`
+	Collection      string `json:"collection"`
+	LastReadVersion int    `json:"last_read_version"`
+	LatestVersion   int    `json:"latest_version"`
+}
+type RetractPaperOption struct {
+	Reason string `json:"reason" binding:"Required"`
 }

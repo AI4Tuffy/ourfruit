@@ -15,12 +15,10 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
-	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
-	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -143,13 +141,51 @@ func renderPaper(ctx *context.Context) {
 		return
 	}
 	commit := snapshot.Commit
+	if rev := snapshot.Revision; rev != nil {
+		counts, err := paper_model.VerificationCounts(ctx, rev, ctx.Repo.Permission.CanRead(unit.TypeIssues))
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		ctx.Data["Status"] = paper_service.Status(rev, counts)
+	}
+	if ctx.IsSigned {
+		mark := paper_model.Bookmark{UserID: ctx.Doer.ID, RepoID: ctx.Repo.Repository.ID}
+		has, err := db.GetEngine(ctx).Get(&mark)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		if has {
+			if rev := snapshot.Revision; rev != nil && rev.Version > mark.LastReadVersion {
+				if _, err := db.GetEngine(ctx).ID(mark.ID).Where("last_read_version < ?", rev.Version).Cols("last_read_version").Update(&paper_model.Bookmark{LastReadVersion: rev.Version}); err != nil {
+					ctx.ServerErrorAuto(err)
+					return
+				}
+				mark.LastReadVersion = rev.Version
+			}
+			ctx.Data["Bookmark"] = &mark
+		}
+	}
 	preparePaperVersionMenu(ctx)
 	if ctx.Written() {
 		return
 	}
-	repo_router.PrepareCitationFile(ctx, commit)
-	if ctx.Written() {
+	version := ""
+	pageURL := ctx.Repo.Repository.HTMLURL(ctx) + "?paper_commit=" + commit.ID.String()
+	if rev := snapshot.Revision; rev != nil {
+		version = paper_service.FormatVersion(rev.Version)
+		pageURL = ctx.Repo.Repository.HTMLURL(ctx) + "?revision=" + strconv.FormatInt(rev.ID, 10)
+	}
+	cite, err := paper_service.ResolveCitation(ctx, ctx.Repo.GitRepo, ctx.Repo.Repository, commit, version, pageURL)
+	if err != nil && !errors.Is(err, util.ErrNotExist) {
+		ctx.ServerErrorAuto(err)
 		return
+	}
+	if cite != nil {
+		ctx.Data["CitationFileName"] = cite.FileName
+		ctx.Data["CitationAPA"] = cite.APA
+		ctx.Data["CitationBibTeX"] = cite.BibTeX
 	}
 	pdfSrc, err := paper_service.ResolvePaperPDF(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, commit)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
@@ -191,15 +227,21 @@ func renderPaper(ctx *context.Context) {
 		if manuscript.Metadata.Title != "" {
 			ctx.Data["Title"] = manuscript.Metadata.Title
 		}
-		rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
-			CurrentRefSubURL: "commit/" + commit.ID.String(),
-		}).WithRelativePath(paper_service.ManuscriptPath)
-		ctx.Data["PaperBody"], err = markdown.RenderString(rctx, string(manuscript.Body))
+		var counts map[string]int64
+		if ctx.Repo.Permission.CanRead(unit.TypeIssues) {
+			counts, err = paper_model.DiscussionCounts(ctx, ctx.Repo.Repository.ID, commit.ID.String())
+			if err != nil {
+				ctx.ServerErrorAuto(err)
+				return
+			}
+		}
+		rendered, err := paper_service.RenderManuscript(ctx, ctx.Repo.Repository, commit.ID.String(), manuscript.Body, counts)
 		if err != nil {
 			ctx.ServerErrorAuto(err)
 			return
 		}
-		ctx.Data["PaperTOC"] = newPaperTOC(rctx.TocHeadingItems)
+		ctx.Data["PaperBody"] = rendered.HTML
+		ctx.Data["PaperTOC"] = newPaperTOC(rendered.Headings)
 	}
 	ctx.HTML(http.StatusOK, "paper/read")
 }
@@ -316,6 +358,18 @@ func Discussions(ctx *context.Context) {
 		ctx.ServerErrorAuto(err)
 		return
 	}
+	if len(topics) > 0 && ctx.Repo.Permission.CanRead(unit.TypeCode) {
+		ids := make([]int64, len(topics))
+		for i, t := range topics {
+			ids[i] = t.ID
+		}
+		anchors := map[int64]paper_model.DiscussionAnchor{}
+		if err := db.GetEngine(ctx).In("issue_id", ids).Find(&anchors); err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		ctx.Data["PaperAnchors"] = anchors
+	}
 	ctx.Data["PaperTopics"] = topics
 	ctx.Data["Page"] = context.NewPagerBuilder(ctx).TotalCount(total).PerPageLimit(opts.PageSize).CurPage(opts.Page).Build()
 	if sha := ctx.FormString("commit"); ctx.Repo.Permission.CanRead(unit.TypeCode) && git.IsStringValidObjectID(ctx.Repo.GetObjectFormat(), sha) {
@@ -336,7 +390,7 @@ func CreatePaperDiscussion(ctx *context.Context) {
 		return
 	}
 	topic, err := paper_service.NewDiscussion(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Repo.Permission, ctx.Doer, api.CreateDiscussionOption{
-		Title: form.Title, Body: form.Content, Commit: ctx.FormString("commit"), Section: ctx.FormString("section"),
+		TopicType: ctx.FormString("topic_type"), OriginalText: ctx.FormString("original_text"), SuggestedText: ctx.FormString("suggested_text"), Title: form.Title, Body: form.Content, Commit: ctx.FormString("commit"), Section: ctx.FormString("section"),
 	})
 	if err != nil {
 		ctx.JSONErrorAuto(err)

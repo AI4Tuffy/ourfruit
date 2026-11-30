@@ -9,11 +9,14 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/AI4Tuffy/ourfruit/models/db"
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/repository"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
@@ -57,12 +60,15 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 	if head.ID.String() != expected {
 		return nil, util.ErrorWrapTranslatable(util.ErrAlreadyExist, "repo.paper.publish_stale")
 	}
-	_, err = ManuscriptEntry(ctx, gitRepo, head)
-	if errors.Is(err, util.ErrNotExist) {
-		return nil, util.ErrorWrapTranslatable(util.ErrUnprocessableContent, "repo.paper.publish_missing")
-	}
+	check, err := ValidateManuscript(ctx, gitRepo, head, setting.UI.MaxDisplayFileSize)
 	if err != nil {
 		return nil, err
+	}
+	if check.Missing {
+		return nil, util.ErrorWrapTranslatable(util.ErrUnprocessableContent, "repo.paper.publish_missing")
+	}
+	if !check.Valid {
+		return nil, util.ErrorWrapTranslatable(util.ErrUnprocessableContent, "repo.paper.publish_invalid")
 	}
 	if git.IsTagExist(ctx, repo, tag) {
 		target, err := gitRepo.GetTagCommit(ctx, tag)
@@ -91,23 +97,55 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 		notify_service.CreateRef(ctx, author, repo, refFullName, head.ID.String())
 	}
 
-	rev, err := paper_model.CreatePaperRevision(ctx, &paper_model.Revision{
-		RepoID:      repo.ID,
-		TagName:     tag,
-		Title:       title,
-		CommitID:    expected,
-		PublisherID: author.ID,
-		Publisher:   author,
+	rev, err := db.WithTx2(ctx, func(ctx context.Context) (*paper_model.Revision, error) {
+		rev, err := paper_model.CreatePaperRevision(ctx, &paper_model.Revision{
+			EvidenceAssessed: true,
+			EvidenceLevel:    check.EvidenceLevel,
+			RepoID:           repo.ID,
+			TagName:          tag,
+			Title:            title,
+			CommitID:         expected,
+			PublisherID:      author.ID,
+			Publisher:        author,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if err := IndexRevisionCitations(ctx, repo, gitRepo, rev); err != nil {
+			return nil, err
+		}
+		if err := SyncPaperMetadata(ctx, repo, gitRepo); err != nil {
+			return nil, err
+		}
+		return rev, nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	notify_service.NewPaperRevision(ctx, author, repo, rev)
-	if err := IndexRevisionCitations(ctx, repo, gitRepo, rev); err != nil {
-		return nil, err
-	}
-	if err := SyncPaperMetadata(ctx, repo, gitRepo); err != nil {
-		return nil, err
-	}
 	return rev, nil
+}
+
+func PublishWithRequest(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository, author *user_model.User, opt api.PublishPaperRevisionOption) (*paper_model.Revision, error) {
+	if opt.RequestID == "" {
+		return PublishPaper(ctx, repo, gitRepo, author, opt.Commit, opt.Title)
+	}
+	opt.Title = strings.TrimSpace(opt.Title)
+	if utf8.RuneCountInString(opt.RequestID) > 128 || opt.Title == "" || utf8.RuneCountInString(opt.Title) > 255 || !git.IsStringValidObjectID(git.ObjectFormatFromName(repo.ObjectFormatName), opt.Commit) {
+		return nil, util.ErrInvalidArgument
+	}
+	_, err := db.GetEngine(ctx).Exec(`INSERT INTO paper_publish_request (repo_id,user_id,request_key,commit_id,title)
+		VALUES (?,?,?,?,?) ON CONFLICT (repo_id,user_id,request_key) DO NOTHING`, repo.ID, author.ID, opt.RequestID, opt.Commit, opt.Title)
+	if err != nil {
+		return nil, err
+	}
+	req := paper_model.PublishRequest{RepoID: repo.ID, UserID: author.ID, RequestKey: opt.RequestID}
+	has, err := db.GetEngine(ctx).Get(&req)
+	if err != nil {
+		return nil, err
+	}
+	if !has || req.CommitID != opt.Commit || req.Title != opt.Title {
+		return nil, util.ErrAlreadyExist
+	}
+	return PublishPaper(ctx, repo, gitRepo, author, req.CommitID, req.Title)
 }

@@ -91,6 +91,7 @@
 						</a>
 					{{end}}
 					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeCode}}
+						<a class="{{if .PageIsVerifications}}active{{end}} item" href="{{.RepoLink}}/verifications{{with .PaperRevision}}?revision={{.ID}}{{end}}">{{ctx.Locale.Tr "repo.paper.verifications"}}</a>
 						<a class="{{if .PageIsPaperRevisions}}active{{end}} item" href="{{.RepoLink}}/revisions" data-shortcut-keys="g r">{{svg "octicon-history"}} {{ctx.Locale.Tr "repo.paper.revisions"}}</a>
 					{{end}}
 					{{template "custom/extra_tabs" .}}

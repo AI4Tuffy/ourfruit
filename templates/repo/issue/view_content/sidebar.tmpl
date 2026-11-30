@@ -1,6 +1,7 @@
 <div class="issue-content-right ui segment" data-global-init="initRepoIssueSidebar">
 	{{template "custom/extra_repo_issue_sidebar_top" $}}
 	{{if .PageIsPaperDiscussions}}
+		{{with .PaperAnchor}}{{template "paper/shared/discussion_actions" $}}{{end}}
 		{{template "repo/issue/sidebar/participant_list" $}}
 		{{template "repo/issue/sidebar/watch_notification" $}}
 		{{if .HasIssuesOrPullsWritePermission}}

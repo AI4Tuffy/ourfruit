@@ -13,6 +13,7 @@ import (
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -31,6 +32,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
+	paper_service "github.com/AI4Tuffy/ourfruit/services/paper"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 )
 
@@ -84,6 +86,12 @@ func Search(ctx *context.APIContext) {
 		return
 	}
 	opts.OrderBy = orderBy
+	if ctx.FormString("view") != "" || ctx.FormString("min_evidence") != "" {
+		if err := opts.SetPaperView(util.IfZero(ctx.FormString("view"), "latest"), ctx.FormString("min_evidence")); err != nil {
+			ctx.APIErrorAuto(err)
+			return
+		}
+	}
 
 	repos, count, err := repo_model.SearchRepository(ctx, opts)
 	if err != nil {
@@ -128,6 +136,33 @@ func CreateUserRepo(ctx *context.APIContext, owner *user_model.User, opt api.Cre
 		return
 	}
 
+	var refs []paper_service.Reference
+	if opt.Cite != "" {
+		name, version, ok := strings.Cut(opt.Cite, "@")
+		relation := paper_model.CitationRelation(util.IfZero(opt.Relation, "extends"))
+		if !ok || version == "" || !relation.IsValid() || !opt.AutoInit {
+			ctx.APIErrorAuto(util.ErrInvalidArgument)
+			return
+		}
+		ref := paper_service.Reference{Paper: name, Version: version, Relation: string(relation)}
+		source, rev, err := paper_service.ResolveReference(ctx, ref)
+		if err != nil {
+			ctx.APIErrorAuto(err)
+			return
+		}
+		perm, err := access_model.GetDoerRepoPermission(ctx, source, ctx.Doer)
+		if err != nil {
+			ctx.APIErrorAuto(err)
+			return
+		}
+		if !perm.CanRead(unit_model.TypeCode) {
+			ctx.APIErrorNotFound()
+			return
+		}
+		ref.Paper = source.FullName()
+		ref.Version = paper_service.FormatVersion(rev.Version)
+		refs = []paper_service.Reference{ref}
+	}
 	repo, err := repo_service.CreateRepository(ctx, ctx.Doer, owner, repo_service.CreateRepoOptions{
 		Name:             opt.Name,
 		Description:      opt.Description,
@@ -135,6 +170,7 @@ func CreateUserRepo(ctx *context.APIContext, owner *user_model.User, opt api.Cre
 		License:          opt.License,
 		Readme:           opt.Readme,
 		PaperTitle:       opt.PaperTitle,
+		PaperReferences:  refs,
 		IsPrivate:        opt.Private || setting.Repository.ForcePrivate,
 		AutoInit:         opt.AutoInit,
 		DefaultBranch:    opt.DefaultBranch,

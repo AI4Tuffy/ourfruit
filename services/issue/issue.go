@@ -10,6 +10,7 @@ import (
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -25,6 +26,14 @@ import (
 
 // NewIssue creates new issue with labels for repository.
 func NewIssue(ctx context.Context, repo *repo_model.Repository, perm access_model.Permission, issue *issues_model.Issue, labelIDs []int64, uuids []string, assigneeIDs []int64) error {
+	return newIssue(ctx, repo, perm, issue, labelIDs, uuids, assigneeIDs, nil, nil)
+}
+
+func NewDiscussionIssue(ctx context.Context, repo *repo_model.Repository, perm access_model.Permission, issue *issues_model.Issue, anchor *paper_model.DiscussionAnchor, edit *paper_model.SuggestedEdit) error {
+	return newIssue(ctx, repo, perm, issue, nil, nil, nil, anchor, edit)
+}
+
+func newIssue(ctx context.Context, repo *repo_model.Repository, perm access_model.Permission, issue *issues_model.Issue, labelIDs []int64, uuids []string, assigneeIDs []int64, anchor *paper_model.DiscussionAnchor, edit *paper_model.SuggestedEdit) error {
 	if err := issue.LoadPoster(ctx); err != nil {
 		return err
 	}
@@ -49,6 +58,18 @@ func NewIssue(ctx context.Context, repo *repo_model.Repository, perm access_mode
 	if err := db.WithTx(ctx, func(ctx context.Context) error {
 		if err := issues_model.NewIssue(ctx, repo, issue, labelIDs, uuids); err != nil {
 			return err
+		}
+		if anchor != nil {
+			anchor.IssueID = issue.ID
+			if err := db.Insert(ctx, anchor); err != nil {
+				return err
+			}
+		}
+		if edit != nil {
+			edit.IssueID = issue.ID
+			if err := db.Insert(ctx, edit); err != nil {
+				return err
+			}
 		}
 		for _, assigneeID := range assigneeIDs {
 			assignee, err := user_model.GetUserByID(ctx, assigneeID)
@@ -207,6 +228,8 @@ func deleteIssue(ctx context.Context, issue *issues_model.Issue) ([]string, erro
 
 		// delete all database data still assigned to this issue
 		if err := db.DeleteBeans(ctx,
+			&paper_model.DiscussionAnchor{IssueID: issue.ID},
+			&paper_model.SuggestedEdit{IssueID: issue.ID},
 			&issues_model.ContentHistory{IssueID: issue.ID},
 			&issues_model.Comment{IssueID: issue.ID},
 			&issues_model.IssueLabel{IssueID: issue.ID},

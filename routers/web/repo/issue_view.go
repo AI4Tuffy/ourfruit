@@ -12,9 +12,11 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -35,6 +37,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/context/upload"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 	"github.com/AI4Tuffy/ourfruit/services/notifications"
+	paper_service "github.com/AI4Tuffy/ourfruit/services/paper"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	user_service "github.com/AI4Tuffy/ourfruit/services/user"
@@ -293,6 +296,24 @@ func ViewIssue(ctx *context.Context) {
 		MustEnableIssues(ctx)
 		if ctx.Written() {
 			return
+		}
+		if ctx.Repo.Permission.CanRead(unit.TypeCode) {
+			anchor := &paper_model.DiscussionAnchor{IssueID: issue.ID}
+			has, err := db.GetEngine(ctx).Get(anchor)
+			if err != nil {
+				ctx.ServerErrorAuto(err)
+				return
+			}
+			if has {
+				var edits []*paper_model.SuggestedEdit
+				if err := db.GetEngine(ctx).Where("issue_id = ?", issue.ID).And("comment_id = 0 OR comment_id IN (SELECT id FROM comment WHERE issue_id = ?)", issue.ID).Asc("id").Find(&edits); err != nil {
+					ctx.ServerErrorAuto(err)
+					return
+				}
+				ctx.Data["SuggestedEdits"] = edits
+				ctx.Data["PaperAnchor"] = anchor
+				ctx.Data["DiscussionPassageURL"] = paper_service.PassageURL(ctx.Repo.RepoLink, anchor.CommitID, anchor.Section)
+			}
 		}
 		ctx.Data["PageIsIssueList"] = true
 		ctx.Data["PageIsPaperDiscussions"] = ctx.PathParam("type") == "discussions"

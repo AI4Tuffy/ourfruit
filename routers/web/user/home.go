@@ -186,7 +186,7 @@ func prepareDashboardPapers(ctx *context.Context, ctxUser *user_model.User) erro
 		OwnerID:     ctxUser.ID,
 		Private:     true,
 		Archived:    optional.Some(false),
-		OrderBy:     db.SearchOrderByRecentUpdated,
+		OrderBy:     "COALESCE(repository.updated_unix, 0) DESC, repository.id DESC",
 	})
 	if err != nil {
 		return err

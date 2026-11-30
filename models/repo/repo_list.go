@@ -164,6 +164,8 @@ type SearchRepoOptions struct {
 	IncludePaperMetadata bool
 	// Restrict results to papers with at least one published revision.
 	PublishedOnly bool
+	PaperView     string
+	MinEvidence   int
 }
 
 // UserOwnedRepoCond returns user ownered repositories
@@ -458,7 +460,9 @@ func SearchRepositoryCondition(opts SearchRepoOptions) builder.Cond {
 		cond = cond.And(keywordCond)
 	}
 
-	if opts.PublishedOnly {
+	if opts.PaperView != "" {
+		cond = cond.And(paperViewCondition(opts))
+	} else if opts.PublishedOnly {
 		cond = cond.And(builder.In("id", builder.Select("repo_id").From("paper_metadata").Where(builder.Gt{"latest_revision_id": 0})))
 	}
 

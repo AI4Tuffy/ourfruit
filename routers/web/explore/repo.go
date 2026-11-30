@@ -18,8 +18,7 @@ import (
 
 const (
 	// tplExploreRepos explore repositories page template
-	tplExploreRepos        templates.TplName = "explore/repos"
-	relevantReposOnlyParam string            = "only_show_relevant"
+	tplExploreRepos templates.TplName = "explore/repos"
 )
 
 // RepoSearchOptions when calling search repositories
@@ -93,7 +92,7 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 	private := ctx.FormOptionalBool("private")
 	ctx.Data["IsPrivate"] = private
 
-	repos, count, err = repo_model.SearchRepository(ctx, repo_model.SearchRepoOptions{
+	searchOpts := repo_model.SearchRepoOptions{
 		ListOptions: db.ListOptions{
 			Page:     page,
 			PageSize: opts.PageSize,
@@ -113,7 +112,24 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 		Archived:             archived,
 		Mirror:               mirror,
 		IsPrivate:            private,
-	})
+	}
+	if opts.PublishedOnly && opts.IncludePaperMetadata {
+		view := ctx.FormString("view")
+		if view == "" {
+			view = "battle_tested"
+			if keyword != "" || isSitemap || ctx.FormString("sort") != "" {
+				view = "latest"
+			}
+		}
+		if err := searchOpts.SetPaperView(view, ctx.FormString("min_evidence")); err != nil {
+			ctx.HTTPError(http.StatusBadRequest)
+			return
+		}
+		ctx.Data["PaperView"] = view
+		ctx.Data["PaperViews"] = repo_model.PaperViews
+		ctx.Data["MinEvidence"] = ctx.FormString("min_evidence")
+	}
+	repos, count, err = repo_model.SearchRepository(ctx, searchOpts)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
@@ -166,31 +182,11 @@ func Repos(ctx *context.Context) {
 
 // PaperSearchOptions returns the options for listing the site's papers on the explore page
 func PaperSearchOptions(ctx *context.Context, tplName templates.TplName) *RepoSearchOptions {
-	var ownerID int64
-	if ctx.Doer != nil && !ctx.Doer.IsAdmin {
-		ownerID = ctx.Doer.ID
-	}
-
-	onlyShowRelevant := setting.UI.OnlyShowRelevantRepos
-
-	_ = ctx.Req.ParseForm() // parse the form first, to prepare the ctx.Req.Form field
-	if len(ctx.Req.Form[relevantReposOnlyParam]) != 0 {
-		onlyShowRelevant = ctx.FormBool(relevantReposOnlyParam)
-	}
-
-	publishedOnly := true
-	if ctx.Req.Form.Has("published") {
-		publishedOnly = ctx.FormBool("published")
-	}
-
 	return &RepoSearchOptions{
 		PageSize:             setting.UI.ExplorePagingNum,
-		OwnerID:              ownerID,
-		Private:              ctx.Doer != nil,
 		TplName:              tplName,
-		OnlyShowRelevant:     onlyShowRelevant,
 		IncludePaperMetadata: true,
-		PublishedOnly:        publishedOnly,
+		PublishedOnly:        true,
 		DefaultSort:          "latestpublished",
 	}
 }

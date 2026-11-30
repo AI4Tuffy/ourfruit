@@ -16,7 +16,7 @@
 					<div class="item">
 						<div class="item-leading muted">{{svg "octicon-comment-discussion" 16}}</div>
 						<div class="item-main">
-							<div class="item-title"><a class="muted" href="{{$.RepoLink}}/discussions/{{$topic.Index}}">{{$topic.Title}}</a></div>
+							<div class="item-title"><a class="muted" href="{{$.RepoLink}}/discussions/{{$topic.Index}}">{{$topic.Title}}</a>{{with $.PaperAnchors}}{{with index . $topic.ID}}{{if .IssueID}} <span class="ui basic label">{{ctx.Locale.Tr (printf "repo.paper.%s" .TopicType)}}{{with .Section}} · {{.}}{{end}}</span>{{end}}{{end}}{{end}}</div>
 							<div class="item-body muted">{{$topic.Poster.GetDisplayName}} · {{DateUtils.TimeSince $topic.UpdatedUnix}}{{if $topic.NumComments}} · {{ctx.Locale.TrN $topic.NumComments "repo.issues.num_comments_1" "repo.issues.num_comments" $topic.NumComments}}{{end}}</div>
 						</div>
 					</div>
@@ -34,6 +34,10 @@
 				{{if .DiscussionCommit}}
 					<input type="hidden" name="commit" value="{{.DiscussionCommit}}">
 					<input type="hidden" name="section" value="{{.DiscussionSection}}">
+					<label>{{ctx.Locale.Tr "repo.paper.topic_type"}} <select name="topic_type">
+						{{range StringUtils.Split "discussion challenge suggested_edit" " "}}<option value="{{.}}">{{ctx.Locale.Tr (printf "repo.paper.%s" .)}}</option>{{end}}
+					</select></label>
+					<details><summary>{{ctx.Locale.Tr "repo.paper.suggested_edit"}}</summary>{{template "paper/shared/edit_fields" .}}</details>
 					<p><a href="{{.DiscussionPassageURL}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.original_passage"}}</a></p>
 				{{end}}
 				<div class="required field">

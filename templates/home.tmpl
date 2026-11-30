@@ -12,10 +12,11 @@
 		<section class="home-main">
 			{{template "base/alert" .}}
 			<div class="flex-left-right home-section-header">
-				<h2>{{ctx.Locale.Tr "home.latest_papers"}}</h2>
+				<h2>{{ctx.Locale.Tr (printf "repo.paper.feed_%s" .PaperView)}}</h2>
 				<a class="muted" href="{{AppSubUrl}}/explore/repos">{{ctx.Locale.Tr "home.view_all"}} {{svg "octicon-arrow-right" 14}}</a>
 			</div>
-			{{if .Repos}}
+			{{template "paper/shared/feed_views" .}}
+		{{if .Repos}}
 				<div class="home-paper-list">{{template "shared/repo/list" .}}</div>
 			{{else}}
 				<p class="home-card muted">{{ctx.Locale.Tr "home.no_papers"}}</p>

@@ -42,12 +42,13 @@ type ValidationIssue struct {
 }
 
 type ValidationResult struct {
-	Valid    bool              `json:"valid"`
-	Issues   []ValidationIssue `json:"issues"`
-	Metadata Metadata          `json:"metadata"`
-	Body     []byte            `json:"-"`
-	TooLarge bool              `json:"too_large"`
-	Missing  bool              `json:"missing"`
+	EvidenceLevel int               `json:"evidence_level"`
+	Valid         bool              `json:"valid"`
+	Issues        []ValidationIssue `json:"issues"`
+	Metadata      Metadata          `json:"metadata"`
+	Body          []byte            `json:"-"`
+	TooLarge      bool              `json:"too_large"`
+	Missing       bool              `json:"missing"`
 }
 
 func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *git.Commit, maxBytes int64) (*ValidationResult, error) {
@@ -111,6 +112,12 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 				Message:  "Frontmatter metadata is missing a title",
 				Target:   "title",
 			})
+		}
+		if strings.TrimSpace(strings.Join(res.Metadata.Authors, "")) == "" {
+			res.Issues = append(res.Issues, ValidationIssue{Code: "missing_authors", Severity: ValidationSeverityWarning, Message: "Frontmatter metadata is missing authors", Target: "authors"})
+		}
+		if strings.TrimSpace(res.Metadata.Abstract) == "" {
+			res.Issues = append(res.Issues, ValidationIssue{Code: "missing_abstract", Severity: ValidationSeverityWarning, Message: "Frontmatter metadata is missing an abstract", Target: "abstract"})
 		}
 	}
 
@@ -219,6 +226,16 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 	res.Valid = !slices.ContainsFunc(res.Issues, func(issue ValidationIssue) bool {
 		return issue.Severity == ValidationSeverityError
 	})
+	if len(res.Issues) == 0 && len(bytes.TrimSpace(res.Body)) > 0 {
+		res.EvidenceLevel = 1
+		files, err := Materials(ctx, gitRepo, commit)
+		if err != nil {
+			return nil, fmt.Errorf("ValidateManuscript: %w", err)
+		}
+		if len(files) > 0 {
+			res.EvidenceLevel = 2
+		}
+	}
 	return res, nil
 }
 

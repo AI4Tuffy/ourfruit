@@ -1,0 +1,21 @@
+{{template "base/head" .}}
+<main class="page-content ui container paper-reading-column">
+	<h1>{{.Title}}</h1>
+	{{range .Bookmarks}}
+		<div class="flex-left-right tw-py-3">
+			<div>
+				<a href="{{AppSubUrl}}/{{PathEscape .OwnerName}}/{{PathEscape .Name}}">{{.OwnerName}}/{{.Name}}</a>
+				{{with .Collection}}<span class="ui label">{{.}}</span>{{end}}
+				{{if .LatestVersion}}<span class="muted">{{ctx.Locale.Tr "repo.paper.read_progress" .LastReadVersion .LatestVersion}}</span>{{end}}
+			</div>
+			<form class="form-fetch-action" method="post" action="{{AppSubUrl}}/{{PathEscape .OwnerName}}/{{PathEscape .Name}}/bookmark">
+				<input type="hidden" name="remove" value="1">
+				<button type="submit" class="ui basic small button">{{ctx.Locale.Tr "remove"}}</button>
+			</form>
+		</div>
+	{{else}}
+		<p class="muted">{{ctx.Locale.Tr "repo.paper.no_bookmarks"}}</p>
+	{{end}}
+	{{template "base/paginate" .}}
+</main>
+{{template "base/footer" .}}

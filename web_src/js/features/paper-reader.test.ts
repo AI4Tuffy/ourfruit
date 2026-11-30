@@ -14,13 +14,13 @@ test('initPaperReader scrolls from TOC links and only annotates standalone figur
         <a data-paper-discussion href="https://example.test/owner/repo/discussions?commit=abc"
           data-section-label="Discuss section" data-table-label="Discuss table" data-figure-label="Discuss figure"></a>
         <article class="paper-manuscript">
-          <h2 id="user-content-intro">Introduction</h2>
+          <h2 data-paper-anchor="section" data-discussion-count="2" id="user-content-intro">Introduction</h2>
           <p>Inline badge <img src="badge.svg" alt="badge"> and emoji <img class="emoji" src="e.png" alt="smile"></p>
-          <p><img src="fig1.png" alt="Standalone"></p>
-          <p><a href="fig2.png"><img src="fig2.png" alt="Linked standalone"></a></p>
-          <h3 id="user-content-setup">Setup</h3>
-          <figure><img src="fig3.png" alt="In figure"></figure>
-          <table id="表一"><tbody><tr><td><img src="cell.png" alt="In table"></td></tr></tbody></table>
+          <p><img data-paper-anchor="figure" id="paper-figure-1" src="fig1.png" alt="Standalone"></p>
+          <p><a href="fig2.png"><img data-paper-anchor="figure" id="paper-figure-2" src="fig2.png" alt="Linked standalone"></a></p>
+          <h3 data-paper-anchor="section" id="user-content-setup">Setup</h3>
+          <figure data-paper-anchor="figure" id="paper-figure-3"><img src="fig3.png" alt="In figure"></figure>
+          <table data-paper-anchor="table" id="表一"><tbody><tr><td><img src="cell.png" alt="In table"></td></tr></tbody></table>
         </article>
       </div>
     </div>
@@ -49,6 +49,7 @@ test('initPaperReader scrolls from TOC links and only annotates standalone figur
   expect(scrollSpy).toHaveBeenCalledTimes(1);
 
   const discussLinks = Array.from(reader.querySelectorAll<HTMLAnchorElement>('.paper-discuss-link'));
+  expect(discussLinks[0].textContent).toContain('2');
   expect(discussLinks.map((a) => new URL(a.href).searchParams.get('section'))).toEqual([
     'user-content-intro',
     'paper-figure-1',

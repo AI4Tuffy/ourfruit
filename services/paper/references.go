@@ -12,6 +12,7 @@ import (
 
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -44,6 +45,23 @@ func ResolveReference(ctx context.Context, ref Reference) (*repo_model.Repositor
 		return nil, nil, util.ErrNotExist
 	}
 	repo, err := repo_model.GetRepositoryByOwnerAndName(ctx, owner, name)
+	if repo_model.IsErrRepoNotExist(err) {
+		u, e := user_model.GetUserByName(ctx, owner)
+		if user_model.IsErrUserNotExist(e) {
+			return nil, nil, util.ErrNotExist
+		}
+		if e != nil {
+			return nil, nil, e
+		}
+		id, e := repo_model.LookupRedirect(ctx, u.ID, name)
+		if repo_model.IsErrRedirectNotExist(e) {
+			return nil, nil, util.ErrNotExist
+		}
+		if e != nil {
+			return nil, nil, e
+		}
+		repo, err = repo_model.GetRepositoryByID(ctx, id)
+	}
 	if err != nil {
 		if repo_model.IsErrRepoNotExist(err) {
 			return nil, nil, util.ErrNotExist

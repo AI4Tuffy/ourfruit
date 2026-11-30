@@ -40,6 +40,7 @@
 	</form>
 	{{end}}
 	<div class="issue-title-meta flex-text-block tw-flex-wrap">
+		{{with .DiscussionPassageURL}}<a href="{{.}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.original_passage"}}</a>{{end}}
 		{{if .PageIsPaperDiscussions}}
 			<span class="flex-text-inline tw-shrink-0">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discussions"}}</span>
 		{{else if .HasMerged}}

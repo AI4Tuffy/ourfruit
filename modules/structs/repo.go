@@ -116,6 +116,8 @@ type Repository struct {
 // CreateRepoOption options when creating repository
 type CreateRepoOption struct {
 	// Title of the initial manuscript. Defaults to the repository name.
+	Cite       string `json:"cite,omitempty"`
+	Relation   string `json:"relation,omitempty"`
 	PaperTitle string `json:"paper_title,omitempty" binding:"MaxSize(255)"`
 	// Name of the repository to create
 	//
@@ -359,16 +361,19 @@ type RepoTransfer struct {
 
 // PaperSnapshot represents a manuscript and its materials at one Git commit.
 type PaperSnapshot struct {
-	Title         string          `json:"title"`
-	Authors       []string        `json:"authors"`
-	Abstract      string          `json:"abstract"`
-	Commit        string          `json:"commit"`
-	Draft         bool            `json:"draft"`
-	RevisionID    int64           `json:"revision_id,omitempty"`
-	Version       string          `json:"version,omitempty"`
-	ManuscriptURL string          `json:"manuscript_url,omitempty"`
-	PDFURL        string          `json:"pdf_url,omitempty"`
-	Materials     []PaperMaterial `json:"materials"`
+	EvidenceLevel    int             `json:"evidence_level"`
+	Status           string          `json:"status,omitempty"`
+	RetractionReason string          `json:"retraction_reason,omitempty"`
+	Title            string          `json:"title"`
+	Authors          []string        `json:"authors"`
+	Abstract         string          `json:"abstract"`
+	Commit           string          `json:"commit"`
+	Draft            bool            `json:"draft"`
+	RevisionID       int64           `json:"revision_id,omitempty"`
+	Version          string          `json:"version,omitempty"`
+	ManuscriptURL    string          `json:"manuscript_url,omitempty"`
+	PDFURL           string          `json:"pdf_url,omitempty"`
+	Materials        []PaperMaterial `json:"materials"`
 }
 
 type PaperMaterial struct {
@@ -378,8 +383,9 @@ type PaperMaterial struct {
 
 // PublishPaperRevisionOption selects the reviewed commit and describes the revision.
 type PublishPaperRevisionOption struct {
-	Commit string `json:"commit" binding:"Required"`
-	Title  string `json:"title" binding:"Required;MaxSize(255)"`
+	RequestID string `json:"request_id,omitempty"`
+	Commit    string `json:"commit" binding:"Required"`
+	Title     string `json:"title" binding:"Required;MaxSize(255)"`
 }
 
 // PaperRevision identifies a published draft.
@@ -436,4 +442,10 @@ type PaperBuildStatus struct {
 	PDFSource             string `json:"pdf_source,omitempty"`
 	PDFURL                string `json:"pdf_url,omitempty"`
 	PreviewURL            string `json:"preview_url,omitempty"`
+}
+
+type PaperReference struct {
+	RepoID   int64  `json:"repo_id"`
+	Revision int64  `json:"revision"`
+	Relation string `json:"relation"`
 }

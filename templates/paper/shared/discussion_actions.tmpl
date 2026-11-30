@@ -1,0 +1,30 @@
+{{$canWrite := and .IsSigned (not .Repository.IsArchived) (.Permission.CanWrite ctx.Consts.RepoUnitTypeCode)}}
+{{range .SuggestedEdits}}
+	<div class="item">
+		<strong>{{ctx.Locale.Tr "repo.paper.suggested_edit"}}</strong>
+		<pre><del>{{.OriginalText}}</del></pre>
+		<pre><ins>{{.SuggestedText}}</ins></pre>
+		{{if .AppliedCommit}}<a href="{{$.RepoLink}}/commit/{{.AppliedCommit}}">{{ShortSha .AppliedCommit}}</a>{{else if $canWrite}}
+			<button type="button" class="ui basic button link-action" data-url="{{$.RepoLink}}/discussions/{{$.Issue.Index}}/suggestions/{{.ID}}/apply">{{ctx.Locale.Tr "repo.paper.apply_edit"}}</button>
+		{{end}}
+	</div>
+{{end}}
+{{if and .IsSigned (not .Repository.IsArchived) (or (not .Issue.IsLocked) .HasIssuesOrPullsWritePermission)}}
+	<details>
+		<summary>{{ctx.Locale.Tr "repo.paper.suggested_edit"}}</summary>
+		<form method="post" class="ui form form-fetch-action" action="{{.RepoLink}}/discussions/{{.Issue.Index}}/suggest">
+			{{template "paper/shared/edit_fields" .}}
+			<button type="submit" class="ui basic button">{{ctx.Locale.Tr "repo.paper.suggested_edit"}}</button>
+		</form>
+	</details>
+{{end}}
+{{if eq .PaperAnchor.TopicType "challenge"}}
+	{{if .PaperAnchor.ResolvedRevisionID}}
+		<a href="{{.RepoLink}}?revision={{.PaperAnchor.ResolvedRevisionID}}">{{ctx.Locale.Tr "repo.paper.resolved_version"}}</a>
+	{{else if $canWrite}}
+		<form method="post" class="ui form form-fetch-action" action="{{.RepoLink}}/discussions/{{.Issue.Index}}/resolve">
+			<label>{{ctx.Locale.Tr "repo.paper.version_number"}} <input name="version" type="number" min="1" required></label>
+			<button type="submit" class="ui basic button">{{ctx.Locale.Tr "repo.paper.resolve_challenge"}}</button>
+		</form>
+	{{end}}
+{{end}}

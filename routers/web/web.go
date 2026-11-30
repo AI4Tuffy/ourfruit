@@ -349,6 +349,7 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	// Especially some AJAX requests, we can reduce middleware number to improve performance.
 
 	m.Get("/", optSignInHome, Home)
+	m.Get("/bookmarks", reqSignIn, paper_router.Bookmarks)
 	m.Get("/dashboard", reqSignIn, user.Dashboard)
 	m.Get("/sitemap.xml", sitemapEnabled, optExploreSignIn, HomeSitemap)
 	m.Group("/.well-known", func() {
@@ -804,6 +805,10 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	m.Group("/{username}/{reponame}", func() {
 		m.Get("/materials", context.RepoRefByType(git.RefTypeBranch), paper_router.Materials)
 		m.Get("/citations", paper_router.Citations)
+		m.Post("/bookmark", reqSignIn, paper_router.CheckPaperWrite, paper_router.SetBookmark)
+		m.Get("/verifications", context.RepoRefByType(git.RefTypeBranch), paper_router.Verifications)
+		m.Post("/verifications", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), context.RepoRefByType(git.RefTypeBranch), paper_router.SubmitSignal)
+		m.Post("/revisions/{id}/retract", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), reqRepoCodeWriter, paper_router.Retract)
 		m.Get("/materials/file/*", repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), paper_router.MaterialFile)
 		m.Get("/paper/pdf/{sha}/paper.pdf", repo.MustBeNotEmpty, paper_router.PDF)
 		m.Get("/revisions", context.RepoRefByType(git.RefTypeBranch), paper_router.Revisions)
@@ -813,6 +818,11 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	m.Group("/{username}/{reponame}/{type:discussions}", func() {
 		m.Get("", paper_router.Discussions)
 		m.Get("/{index}", repo.ViewIssue)
+		m.Group("/{index}", func() {
+			m.Post("/suggest", paper_router.Suggest)
+			m.Post("/suggestions/{edit}/apply", reqRepoCodeWriter, context.RepoRefByType(git.RefTypeBranch), paper_router.ApplySuggestion)
+			m.Post("/resolve", reqRepoCodeWriter, context.RepoRefByType(git.RefTypeBranch), paper_router.ResolveChallenge)
+		}, reqSignIn, reqUnitCodeReader, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived())
 		m.Post("", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), web.Bind[*forms.CreateIssueForm](), paper_router.CreatePaperDiscussion)
 	}, optSignIn, context.RepoAssignment, reqUnitIssuesReader, paper_router.CheckPaperRead)
 

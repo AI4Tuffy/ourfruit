@@ -2,19 +2,6 @@ import {showModal} from '../modules/modal.ts';
 import {scrollToAnchor} from '../markup/anchors.ts';
 import {svg} from '../svg.ts';
 
-function isStandaloneImage(img: HTMLElement): boolean {
-  if (img.classList.contains('emoji') || img.closest('figure, table, h1, h2, h3, h4, h5, h6')) return false;
-  const wrapper = img.parentElement?.tagName === 'A' ? img.parentElement : img;
-  const container = wrapper.parentElement;
-  if (!container) return true;
-  for (const node of container.childNodes) {
-    if (node === wrapper) continue;
-    if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) return false;
-    if (node.nodeType === Node.ELEMENT_NODE && (node as Element).tagName !== 'BR') return false;
-  }
-  return true;
-}
-
 export function initPaperReader(reader: HTMLElement) {
   // the contents list is rendered by the server, link targets carry the "user-content-" prefix only in the article
   for (const link of reader.querySelectorAll<HTMLAnchorElement>('.paper-contents a[href^="#"]')) {
@@ -25,19 +12,11 @@ export function initPaperReader(reader: HTMLElement) {
   try {
     targetHash = decodeURIComponent(location.hash.slice(1));
   } catch {}
-  const elements = reader.querySelectorAll<HTMLElement>('.paper-manuscript :is(h1[id], h2[id], h3[id], h4[id], h5[id], h6[id], table, figure, img)');
-
-  let tableNumber = 0;
-  let figureNumber = 0;
+  const elements = reader.querySelectorAll<HTMLElement>('.paper-manuscript [data-paper-anchor]');
   for (const element of elements) {
-    if (element.tagName === 'IMG' && !isStandaloneImage(element)) continue;
-    const isTable = element.tagName === 'TABLE';
-    const isFigure = element.tagName === 'FIGURE' || element.tagName === 'IMG';
-    if (isTable) {
-      element.id ||= `paper-table-${++tableNumber}`;
-    } else if (isFigure) {
-      element.id ||= `paper-figure-${++figureNumber}`;
-    }
+    const kind = element.getAttribute('data-paper-anchor');
+    const isTable = kind === 'table';
+    const isFigure = kind === 'figure';
     if (discuss) {
       const action = document.createElement('a');
       const url = new URL(discuss.href);
@@ -56,6 +35,8 @@ export function initPaperReader(reader: HTMLElement) {
         action.setAttribute('data-tooltip-content', label);
         element.append(action);
       }
+      const count = element.getAttribute('data-discussion-count');
+      if (count) action.append(` ${count}`);
     }
     if ((isTable || isFigure) && targetHash && targetHash === element.id) element.scrollIntoView();
   }

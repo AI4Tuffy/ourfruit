@@ -55,6 +55,7 @@ func prepareMigrationTasks() []*migration {
 		newMigration(375, "Add paper_revision table", v1.AddPaperRevisionTable),
 		newMigration(376, "Decouple paper_revision from release", v1.DecouplePaperRevisionFromRelease),
 		newMigration(377, "Drop retired forge tables and repository columns", v1.DropRetiredForgeSchema),
+		newMigration(378, "Store paper discussion anchors independently of issue text", v1.StructurePaperDiscussionAnchors),
 	}
 	return preparedMigrations
 }

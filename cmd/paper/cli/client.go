@@ -158,15 +158,22 @@ func (c *Client) downloadTo(ctx context.Context, apiPath, outputPath string) (in
 }
 
 func (c *Client) resolveVersion(ctx context.Context, owner, repo, version string) (*api.PaperRevision, error) {
-	var revisions []api.PaperRevision
-	if err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/api/v1/repos/%s/%s/paper/revisions?limit=100", url.PathEscape(owner), url.PathEscape(repo)), nil, &revisions); err != nil {
-		return nil, err
-	}
 	target := strings.TrimSpace(version)
-	for i := range revisions {
-		if revisions[i].Version == target {
-			return &revisions[i], nil
+	var lastID int64
+	for page := 1; ; page++ {
+		var revisions []api.PaperRevision
+		if err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/api/v1/repos/%s/%s/paper/revisions?limit=100&page=%d", url.PathEscape(owner), url.PathEscape(repo), page), nil, &revisions); err != nil {
+			return nil, err
 		}
+		for i := range revisions {
+			if revisions[i].Version == target {
+				return &revisions[i], nil
+			}
+		}
+		if len(revisions) == 0 || revisions[len(revisions)-1].ID == lastID {
+			break
+		}
+		lastID = revisions[len(revisions)-1].ID
 	}
 	return nil, &CLIError{
 		Code:    "not_found",

@@ -28,18 +28,22 @@ func IsPaperRevisionTag(tagName string) bool {
 
 // Revision represents a published, immutable paper revision.
 type Revision struct {
-	ID            int64              `xorm:"pk autoincr"`
-	RepoID        int64              `xorm:"UNIQUE(repo_version) NOT NULL"`
-	Version       int                `xorm:"UNIQUE(repo_version) NOT NULL"`
-	ReleaseID     int64              `xorm:"INDEX NOT NULL DEFAULT 0"` // legacy release.id fallback for old ?revision= links
-	TagName       string             `xorm:"VARCHAR(255) NOT NULL DEFAULT ''"`
-	Title         string             `xorm:"VARCHAR(255) NOT NULL DEFAULT ''"`
-	Note          string             `xorm:"TEXT"`
-	CommitID      string             `xorm:"VARCHAR(64) INDEX NOT NULL"`
-	PublisherID   int64              `xorm:"INDEX NOT NULL DEFAULT 0"`
-	Publisher     *user_model.User   `xorm:"-"`
-	PublishedUnix timeutil.TimeStamp `xorm:"INDEX NOT NULL DEFAULT 0"`
-	CreatedUnix   timeutil.TimeStamp `xorm:"created"`
+	ID               int64              `xorm:"pk autoincr"`
+	RepoID           int64              `xorm:"UNIQUE(repo_version) NOT NULL"`
+	Version          int                `xorm:"UNIQUE(repo_version) NOT NULL"`
+	ReleaseID        int64              `xorm:"INDEX NOT NULL DEFAULT 0"` // legacy release.id fallback for old ?revision= links
+	TagName          string             `xorm:"VARCHAR(255) NOT NULL DEFAULT ''"`
+	Title            string             `xorm:"VARCHAR(255) NOT NULL DEFAULT ''"`
+	Note             string             `xorm:"TEXT"`
+	CommitID         string             `xorm:"VARCHAR(64) INDEX NOT NULL"`
+	PublisherID      int64              `xorm:"INDEX NOT NULL DEFAULT 0"`
+	Publisher        *user_model.User   `xorm:"-"`
+	EvidenceAssessed bool               `xorm:"NOT NULL DEFAULT false"`
+	EvidenceLevel    int                `xorm:"NOT NULL DEFAULT 0"`
+	RetractedUnix    timeutil.TimeStamp `xorm:"NOT NULL DEFAULT 0"`
+	RetractionReason string             `xorm:"TEXT"`
+	PublishedUnix    timeutil.TimeStamp `xorm:"INDEX NOT NULL DEFAULT 0"`
+	CreatedUnix      timeutil.TimeStamp `xorm:"created"`
 }
 
 func (Revision) TableName() string { return "paper_revision" }
@@ -233,16 +237,18 @@ func CreatePaperRevision(ctx context.Context, rev *Revision) (*Revision, error) 
 		}
 		now := timeutil.TimeStampNow()
 		created := &Revision{
-			RepoID:        rev.RepoID,
-			Version:       latest + 1,
-			ReleaseID:     0,
-			TagName:       rev.TagName,
-			Title:         rev.Title,
-			Note:          rev.Note,
-			CommitID:      rev.CommitID,
-			PublisherID:   rev.PublisherID,
-			Publisher:     rev.Publisher,
-			PublishedUnix: util.IfZero(rev.PublishedUnix, now),
+			EvidenceAssessed: rev.EvidenceAssessed,
+			EvidenceLevel:    rev.EvidenceLevel,
+			RepoID:           rev.RepoID,
+			Version:          latest + 1,
+			ReleaseID:        0,
+			TagName:          rev.TagName,
+			Title:            rev.Title,
+			Note:             rev.Note,
+			CommitID:         rev.CommitID,
+			PublisherID:      rev.PublisherID,
+			Publisher:        rev.Publisher,
+			PublishedUnix:    util.IfZero(rev.PublishedUnix, now),
 		}
 		if err := db.Insert(ctx, created); err != nil {
 			return nil, fmt.Errorf("CreatePaperRevision: %w", err)

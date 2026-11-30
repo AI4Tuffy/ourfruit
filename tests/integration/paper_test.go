@@ -192,10 +192,59 @@ func TestPaperReaderAndDiscussions(t *testing.T) {
 		agentTopic := api.CreateDiscussionOption{Title: "Replication result", Body: "I reproduced the table.", Commit: published.Commit, Section: "user-content-results"}
 		createTopic := NewRequestWithJSON(t, "POST", apiRoot+"/discussions", agentTopic).AddTokenAuth(ctx.Token)
 		created := DecodeJSON(t, MakeRequest(t, createTopic, http.StatusCreated), &api.Issue{})
+		require.NotNil(t, created.Anchor)
+		assert.Equal(t, agentTopic.Body, created.Body)
+		assert.Equal(t, published.Commit, created.Anchor.Commit)
 		assert.Contains(t, get(fmt.Sprintf("/discussions/%d", created.Index)), "?paper_commit="+published.Commit+"#user-content-results")
 		topics := DecodeJSON(t, MakeRequest(t, request("/discussions"), http.StatusOK), &[]api.Issue{})
 		require.Len(t, *topics, 3)
 		assert.Equal(t, "Replication result", (*topics)[0].Title)
+		assert.Contains(t, get(""), `data-discussion-count="1"`)
+		agentTopic.Section = "unknown-section"
+		MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/discussions", agentTopic).AddTokenAuth(ctx.Token), http.StatusBadRequest)
+		agentTopic.Section = "results"
+		agentTopic.TopicType = "challenge"
+		challenge := DecodeJSON(t, MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/discussions", agentTopic).AddTokenAuth(ctx.Token), http.StatusCreated), &api.Issue{})
+		threadURL := fmt.Sprintf("%s/discussions/%d", root, challenge.Index)
+		post := func(path string, form map[string]string, status int) string {
+			return test.RedirectURL(ctx.Session.MakeRequest(t, NewRequestWithValues(t, "POST", threadURL+path, form), status))
+		}
+		post("/resolve", map[string]string{"version": "2"}, http.StatusBadRequest)
+		post("/suggest", map[string]string{"original_text": "Corrected finding", "suggested_text": "Rechecked finding"}, http.StatusOK)
+		var edit paper_model.SuggestedEdit
+		found, err := db.GetEngine(t.Context()).Where("issue_id = ?", challenge.ID).Get(&edit)
+		require.NoError(t, err)
+		require.True(t, found)
+		apply := fmt.Sprintf("/suggestions/%d/apply", edit.ID)
+		applied := post(apply, nil, http.StatusOK)
+		assert.Contains(t, applied, "/commit/")
+		assert.Equal(t, applied, post(apply, nil, http.StatusOK))
+		assert.Contains(t, get("?draft=true"), "Rechecked finding")
+		assert.Contains(t, get(""), "Corrected finding")
+		revisionBody = api.PublishPaperRevisionOption{Commit: snapshot("?draft=true").Commit, Title: "Respond to review", RequestID: "review-1"}
+		third := DecodeJSON(t, MakeRequest(t, revisionRequest(ctx.Token), http.StatusOK), &api.PaperRevision{})
+		again := DecodeJSON(t, MakeRequest(t, revisionRequest(ctx.Token), http.StatusOK), &api.PaperRevision{})
+		require.Equal(t, third.ID, again.ID)
+		revisionBody.Title = "Different request"
+		MakeRequest(t, revisionRequest(ctx.Token), http.StatusConflict)
+		post("/suggest", map[string]string{"original_text": "Corrected finding", "suggested_text": "Conflicting edit"}, http.StatusOK)
+		var stale paper_model.SuggestedEdit
+		has, err := db.GetEngine(t.Context()).Where("issue_id = ? AND id > ?", challenge.ID, edit.ID).Get(&stale)
+		require.NoError(t, err)
+		require.True(t, has)
+		post(fmt.Sprintf("/suggestions/%d/apply", stale.ID), nil, http.StatusConflict)
+		assert.Contains(t, get("?draft=true"), "Rechecked finding")
+
+		post("/resolve", map[string]string{"version": "3"}, http.StatusOK)
+		assert.Contains(t, get(fmt.Sprintf("/discussions/%d", challenge.Index)), fmt.Sprintf("?revision=%d", third.ID))
+		renamed := "paper-reader-renamed"
+		ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "PATCH", apiRoot, api.EditRepoOption{Name: &renamed}).AddTokenAuth(ctx.Token), http.StatusOK)
+		updatedThread := ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/user2/"+renamed+"/discussions/1"), http.StatusOK).Body.String()
+		assert.Contains(t, updatedThread, "/user2/"+renamed+"?paper_commit="+file.Commit.SHA+"#user-content-results")
+		resolved, oldRev, err := paper.ResolveReference(t.Context(), paper.Reference{Paper: "user2/paper-reader", Version: "v1"})
+		require.NoError(t, err)
+		assert.Equal(t, createdRepo.ID, resolved.ID)
+		assert.Equal(t, edition.ID, oldRev.ID)
 		prReq := NewRequest(t, "GET", "/api/v1/repos/user2/repo1/discussions").AddTokenAuth(ctx.Token)
 		existing := DecodeJSON(t, MakeRequest(t, prReq, http.StatusOK), &[]api.Issue{})
 		require.NotEmpty(t, *existing)
@@ -220,7 +269,7 @@ func TestPaperPullPreviewAndStatus(t *testing.T) {
 			return DecodeJSON(t, ctx.Session.MakeRequest(t, req, status), &api.FileResponse{})
 		}
 		encode := func(body string) string {
-			return base64.StdEncoding.EncodeToString([]byte("---\ntitle: Base Study\nauthors: [Ada]\n---\n" + body))
+			return base64.StdEncoding.EncodeToString([]byte("---\ntitle: Base Study\nauthors: [Ada]\nabstract: Figure measurements.\n---\n" + body))
 		}
 
 		// Seed image and publish baseline edition on default branch.
@@ -460,6 +509,9 @@ func TestPaperExplore(t *testing.T) {
 				SHA:           cur.SHA,
 				ContentBase64: base64.StdEncoding.EncodeToString([]byte(content)),
 			}).AddTokenAuth(ctx.Token), http.StatusOK), &api.FileResponse{})
+			if name == "paper-explore-older" {
+				updated = DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/contents/materials/data.csv", api.CreateFileOptions{ContentBase64: base64.StdEncoding.EncodeToString([]byte("n,mean\n10,2\n"))}).AddTokenAuth(ctx.Token), http.StatusCreated), &api.FileResponse{})
+			}
 			if publish {
 				DecodeJSON(t, ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "POST", apiRoot+"/paper/revisions", api.PublishPaperRevisionOption{
 					Commit: updated.Commit.SHA,
@@ -488,8 +540,8 @@ func TestPaperExplore(t *testing.T) {
 
 		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
 
-		// Anonymous /explore/repos defaults to published papers only, sorted by latest published.
-		anonExplore := MakeRequest(t, NewRequest(t, "GET", "/explore/repos"), http.StatusOK).Body.String()
+		// Latest is public and ordered by publication date.
+		anonExplore := MakeRequest(t, NewRequest(t, "GET", "/explore/repos?view=latest"), http.StatusOK).Body.String()
 		assert.Contains(t, anonExplore, "Quantum Annealing Atlas")
 		assert.Contains(t, anonExplore, "Older Neural Nets")
 		assert.NotContains(t, anonExplore, "Unpublished Climate Draft")
@@ -500,9 +552,9 @@ func TestPaperExplore(t *testing.T) {
 		starsExplore := MakeRequest(t, NewRequest(t, "GET", "/explore/repos?sort=moststars"), http.StatusOK).Body.String()
 		assert.Less(t, strings.Index(starsExplore, "Older Neural Nets"), strings.Index(starsExplore, "Quantum Annealing Atlas"))
 
-		// Include drafts shows public working drafts too, while hiding private repos from anonymous visitors.
+		// Legacy draft filters cannot expose unpublished work in the public feed.
 		withDrafts := MakeRequest(t, NewRequest(t, "GET", "/explore/repos?published=0"), http.StatusOK).Body.String()
-		assert.Contains(t, withDrafts, "Unpublished Climate Draft")
+		assert.NotContains(t, withDrafts, "Unpublished Climate Draft")
 		assert.NotContains(t, withDrafts, "Classified Quantum Study")
 
 		// Search by title, author, abstract, and topic.
@@ -512,9 +564,9 @@ func TestPaperExplore(t *testing.T) {
 		assert.Contains(t, MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=combinatorial"), http.StatusOK).Body.String(), "Quantum Annealing Atlas")
 		assert.Contains(t, MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=benchmark-grid&topic=1"), http.StatusOK).Body.String(), "Older Neural Nets")
 
-		// Signed-in owner sees their own private published paper in Explore.
+		// Even the owner sees only public papers in Explore.
 		ownerExplore := ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/explore/repos?q=Quantum"), http.StatusOK).Body.String()
-		assert.Contains(t, ownerExplore, "Classified Quantum Study")
+		assert.NotContains(t, ownerExplore, "Classified Quantum Study")
 
 		// The dashboard lists the user's own papers, private ones included, and hides revision tag pushes from the feed.
 		dashboard := NewHTMLParser(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/dashboard"), http.StatusOK).Body)
@@ -532,6 +584,71 @@ func TestPaperExplore(t *testing.T) {
 			assert.NotContains(t, home, "Unpublished Climate Draft")
 			assert.NotContains(t, home, "Classified Quantum Study")
 		}
+
+		rev, err := paper_model.GetLatestPaperRevision(t.Context(), older.ID)
+		require.NoError(t, err)
+		require.Equal(t, 2, rev.EvidenceLevel)
+		repoPath := "/user2/paper-explore-older"
+		apiPath := "/api/v1/repos" + repoPath + "/paper"
+		verifyURL := repoPath + "/verifications?revision=" + strconv.FormatInt(rev.ID, 10)
+		reader := NewAPITestContext(t, "user4", "")
+		signal := api.PaperSignalOption{Revision: rev.ID, Summary: "Checked the archived dataset."}
+		send := func(endpoint, token string, status int) {
+			t.Helper()
+			MakeRequest(t, NewRequestWithJSON(t, "POST", apiPath+endpoint, signal).AddTokenAuth(token), status)
+		}
+		send("/endorsements", ctx.Token, http.StatusForbidden)
+		send("/endorsements", reader.Token, http.StatusCreated)
+		signal.Verdict = "reproduced"
+		send("/attestations", reader.Token, http.StatusBadRequest)
+		signal.EvidenceURL = "https://example.org/run/1"
+		send("/attestations", ctx.Token, http.StatusCreated)
+		feed := func(view string) string {
+			return MakeRequest(t, NewRequest(t, "GET", "/api/v1/repos/search?view="+view+"&min_evidence=L2"), http.StatusOK).Body.String()
+		}
+		assert.Contains(t, feed("hot_unverified"), older.Name)
+		assert.NotContains(t, feed("battle_tested"), older.Name)
+		send("/attestations", reader.Token, http.StatusCreated)
+		assert.Contains(t, feed("battle_tested"), older.Name)
+		html := reader.Session.MakeRequest(t, NewRequest(t, "GET", verifyURL), http.StatusOK).Body.String()
+		assert.Contains(t, html, "example.org/run/1")
+		assert.Contains(t, html, "self-report")
+		discussURL := "/api/v1/repos" + repoPath + "/discussions"
+		topic := DecodeJSON(t, MakeRequest(t, NewRequestWithJSON(t, "POST", discussURL, api.CreateDiscussionOption{Commit: rev.CommitID, TopicType: "challenge", Title: "Check instrument repeatability"}).AddTokenAuth(reader.Token), http.StatusCreated), &api.Issue{})
+		assert.NotContains(t, feed("battle_tested"), older.Name)
+		assert.Contains(t, feed("challenges"), older.Name)
+		signal.DiscussionID = topic.ID
+		signal.EvidenceURL = ""
+		signal.Verdict = "challenged"
+		send("/attestations", reader.Token, http.StatusCreated)
+		assert.NotContains(t, feed("battle_tested"), older.Name)
+		assert.Contains(t, feed("challenges"), older.Name)
+		records := DecodeJSON(t, MakeRequest(t, NewRequest(t, "GET", apiPath+"/attestations"), http.StatusOK), &[]api.PaperSignal{})
+		require.Len(t, *records, 2)
+		assert.Contains(t, reader.Session.MakeRequest(t, NewRequest(t, "GET", verifyURL), http.StatusOK).Body.String(), fmt.Sprintf("%s/discussions/%d", repoPath, topic.Index))
+		MakeRequest(t, NewRequestWithJSON(t, "PUT", apiPath+"/bookmark", api.PaperBookmarkOption{Revision: rev.ID, Collection: "Methods"}).AddTokenAuth(reader.Token), http.StatusNoContent)
+		assert.Contains(t, reader.Session.MakeRequest(t, NewRequest(t, "GET", "/bookmarks"), http.StatusOK).Body.String(), "Methods")
+		for _, test := range []struct {
+			token string
+			count int
+		}{{reader.Token, 1}, {ctx.Token, 0}} {
+			marks := DecodeJSON(t, MakeRequest(t, NewRequest(t, "GET", "/api/v1/user/bookmarks").AddTokenAuth(test.token), http.StatusOK), &[]api.PaperBookmark{})
+			require.Len(t, *marks, test.count)
+			if test.count > 0 {
+				assert.Equal(t, 1, (*marks)[0].LastReadVersion)
+				assert.Equal(t, 1, (*marks)[0].LatestVersion)
+			}
+		}
+		retract := func(token string, status int) {
+			MakeRequest(t, NewRequestWithJSON(t, "POST", fmt.Sprintf("%s/revisions/%d/retract", apiPath, rev.ID), api.RetractPaperOption{Reason: "Instrument calibration error"}).AddTokenAuth(token), status)
+		}
+		retract(reader.Token, http.StatusForbidden)
+		retract(ctx.Token, http.StatusNoContent)
+		assert.NotContains(t, feed("challenges"), older.Name)
+		snap := DecodeJSON(t, MakeRequest(t, NewRequest(t, "GET", apiPath), http.StatusOK), &api.PaperSnapshot{})
+		assert.Equal(t, "retracted", snap.Status)
+		assert.Contains(t, MakeRequest(t, NewRequest(t, "GET", repoPath), http.StatusOK).Body.String(), "Instrument calibration error")
+		send("/attestations", reader.Token, http.StatusConflict)
 
 		// /repo/search endpoint stays unaffected by paper_metadata and searches repo names as before.
 		assert.NotContains(t, ctx.Session.MakeRequest(t, NewRequest(t, "GET", "/repo/search?q=Quantum"), http.StatusOK).Body.String(), "paper-explore-newer")
@@ -663,11 +780,26 @@ func TestPaperCLI(t *testing.T) {
 			)),
 		}).AddTokenAuth(ctx.Token), http.StatusOK)
 
-		pubOut, code := runCLI(ctx.Token, "--json", "publish", "user2/"+ctx.Reponame, "--title", "Publish v1")
+		pubOut, code := runCLI(ctx.Token, "--json", "publish", "user2/"+ctx.Reponame, "--title", "Publish v1", "--request-id", "cli-publish-1")
 		require.Equal(t, papercli.ExitOK, code)
 		var v1 api.PaperRevision
 		require.NoError(t, json.Unmarshal([]byte(pubOut), &v1))
 		assert.Equal(t, "v1", v1.Version)
+
+		fullName := "user2/" + ctx.Reponame
+		follow, code := runCLI(ctx.Token, "--json", "create", "user2/cli-replication", "--cite", fullName+"@v1", "--relation", "replicates", "--private")
+		require.Equal(t, papercli.ExitOK, code, follow)
+		assert.Contains(t, follow, "user2/cli-replication")
+		report, code := runCLI(ctx.Token, "--json", "attest", fullName, "--version", "v1", "--verdict", "reproduced", "--summary", "Repeated the analysis", "--evidence", "https://example.org/run")
+		require.Equal(t, papercli.ExitOK, code, report)
+		var signal api.PaperSignal
+		require.NoError(t, json.Unmarshal([]byte(report), &signal))
+		assert.True(t, signal.SelfReported)
+		_, code = runCLI(ctx.Token, "--json", "endorse", fullName, "--version", "v1", "--summary", "Self endorsement")
+		assert.Equal(t, papercli.ExitAuth, code)
+		feed, code := runCLI(ctx.Token, "--json", "feed", "--view", "latest")
+		require.Equal(t, papercli.ExitOK, code)
+		assert.NotContains(t, feed, fullName)
 
 		getOut, code := runCLI(ctx.Token, "--json", "get", "user2/"+ctx.Reponame, "--version", "v1")
 		require.Equal(t, papercli.ExitOK, code)
@@ -701,10 +833,15 @@ func TestPaperCLI(t *testing.T) {
 			)),
 		}).AddTokenAuth(ctx.Token), http.StatusOK), &api.FileResponse{})
 
-		prOut, code := runCLI(ctx.Token, "--json", "pr", "create", "user2/"+ctx.Reponame, "--head", "agent-fix", "--title", "Update results")
+		prOut, code := runCLI(ctx.Token, "--json", "pr", "create", "user2/"+ctx.Reponame, "--head", "agent-fix", "--title", "Update results", "--discussion", "1")
 		require.Equal(t, papercli.ExitOK, code)
 		var pr api.PullRequest
 		require.NoError(t, json.Unmarshal([]byte(prOut), &pr))
+
+		assert.Contains(t, pr.Body, "/discussions/1")
+		review, code := runCLI(ctx.Token, "--json", "pr", "review", fullName, strconv.FormatInt(pr.Index, 10), "--event", "COMMENT", "--body", "Checked the updated manuscript")
+		require.Equal(t, papercli.ExitOK, code, review)
+		assert.Contains(t, review, "Checked the updated manuscript")
 
 		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
 
