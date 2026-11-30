@@ -231,17 +231,11 @@ func RecreateTable(sess Session, bean any) error {
 			}
 			val, ok := sequenceMap[newSequenceName]
 			if newSequenceName == tableName+"_id_seq" {
-				if ok && val.LastValue != 0 {
-					if _, err := sess.Exec(fmt.Sprintf("SELECT setval('%s', %d, %t)", newSequenceName, val.LastValue, val.IsCalled)); err != nil {
-						log.Error("Unable to reset %s to %d. Error: %v", newSequenceName, val, err)
-						return err
-					}
-				} else {
-					// We're going to try to guess this
-					if _, err := sess.Exec(fmt.Sprintf("SELECT setval('%s', COALESCE((SELECT MAX(id)+1 FROM `%s`), 1), false)", newSequenceName, tableName)); err != nil {
-						log.Error("Unable to reset %s. Error: %v", newSequenceName, err)
-						return err
-					}
+				next:=max(1,val.LastValue)
+				if val.IsCalled {next++}
+				// Imported rows may have explicit IDs beyond the old sequence.
+				if _,err:=sess.Exec(fmt.Sprintf("SELECT setval('%s', GREATEST(COALESCE(MAX(id) + 1, 1), ?), false) FROM `%s`",newSequenceName,tableName),next);err!=nil{
+					return err
 				}
 			} else if ok {
 				if _, err := sess.Exec(fmt.Sprintf("SELECT setval('%s', %d, %t)", newSequenceName, val.LastValue, val.IsCalled)); err != nil {
