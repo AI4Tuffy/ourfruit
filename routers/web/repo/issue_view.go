@@ -335,7 +335,6 @@ func ViewIssue(ctx *context.Context) {
 		prepareIssueViewContent,
 		prepareIssueViewCommentsAndSidebarParticipants,
 		prepareIssueViewSidebarWatch,
-		prepareIssueViewSidebarPin,
 	}
 	if issue.IsPull {
 		prepareFuncs = append(prepareFuncs,
@@ -460,27 +459,6 @@ func (prInfo *pullRequestViewInfo) prepareMergeBoxDeleteBranch(ctx *context.Cont
 		isPullBranchDeletable = !exist
 	}
 	prInfo.MergeBoxData.IsPullBranchDeletable = isPullBranchDeletable
-}
-
-func prepareIssueViewSidebarPin(ctx *context.Context, issue *issues_model.Issue) {
-	var pinAllowed bool
-	if err := issue.LoadPinOrder(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	if issue.PinOrder == 0 {
-		var err error
-		pinAllowed, err = issues_model.IsNewPinAllowed(ctx, issue.RepoID, issue.IsPull)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-	} else {
-		pinAllowed = true
-	}
-
-	ctx.Data["NewPinAllowed"] = pinAllowed
-	ctx.Data["PinEnabled"] = setting.Repository.Issue.MaxPinned != 0
 }
 
 func prepareIssueViewCommentsAndSidebarParticipants(ctx *context.Context, issue *issues_model.Issue) {

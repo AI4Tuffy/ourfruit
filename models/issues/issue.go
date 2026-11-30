@@ -19,7 +19,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/container"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -80,8 +79,6 @@ type Issue struct {
 
 	// TODO: ISSUE-SIDEBAR-REF-SELECTOR: see "repo/issue/branch_selector_field.tmpl"
 	Ref string
-
-	PinOrder int `xorm:"-"` // 0 means not loaded, -1 means loaded but not pinned
 
 	DeadlineUnix timeutil.TimeStamp `xorm:"INDEX"`
 
@@ -260,23 +257,6 @@ func (issue *Issue) loadAllReactions(ctx context.Context) (err error) {
 	return nil
 }
 
-func (issue *Issue) LoadPinOrder(ctx context.Context) error {
-	if issue.PinOrder != 0 {
-		return nil
-	}
-	issuePin, err := GetIssuePin(ctx, issue)
-	if err != nil && !db.IsErrNotExist(err) {
-		return err
-	}
-
-	if issuePin != nil {
-		issue.PinOrder = issuePin.PinOrder
-	} else {
-		issue.PinOrder = -1
-	}
-	return nil
-}
-
 // LoadAttributes loads the attribute of this issue.
 func (issue *Issue) LoadAttributes(ctx context.Context) (err error) {
 	if err = issue.LoadRepo(ctx); err != nil {
@@ -308,23 +288,11 @@ func (issue *Issue) LoadAttributes(ctx context.Context) (err error) {
 		return err
 	}
 
-	if err = issue.LoadPinOrder(ctx); err != nil {
-		return err
-	}
-
 	if err = issue.Comments.LoadAttributes(ctx); err != nil {
 		return err
 	}
 
 	return issue.loadAllReactions(ctx)
-}
-
-// IsPinned returns if a Issue is pinned
-func (issue *Issue) IsPinned() bool {
-	if issue.PinOrder == 0 {
-		setting.PanicInDevOrTesting("issue's pinorder has not been loaded")
-	}
-	return issue.PinOrder > 0
 }
 
 func (issue *Issue) ResetAttributesLoaded() {

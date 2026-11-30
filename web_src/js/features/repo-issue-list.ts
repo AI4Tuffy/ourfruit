@@ -1,12 +1,9 @@
 import {toggleElem, queryElems} from '../utils/dom.ts';
 import {html, htmlRaw} from '../utils/html.ts';
 import {confirmModal} from './comp/ConfirmModal.ts';
-import {createSortable} from '../modules/sortable.ts';
-import {DELETE, POST} from '../modules/fetch.ts';
 import {initDropdown, type DropdownItemData} from '../modules/dropdown.ts';
 import {performFetchAction} from '../modules/fetch-action.ts';
 import {registerGlobalInitFunc} from '../modules/observer.ts';
-import type {SortableEvent} from 'sortablejs';
 
 type IssuePoster = {avatar_link: string, full_name: string, username: string};
 type IssuePosterResponse = {results: IssuePoster[]};
@@ -132,48 +129,7 @@ function initDropdownUserRemoteSearch(el: Element) {
   }
 }
 
-function initPinRemoveButton() {
-  for (const button of document.querySelectorAll('.issue-card-unpin')) {
-    button.addEventListener('click', async (event) => {
-      const el = event.currentTarget as HTMLElement;
-      const id = Number(el.getAttribute('data-issue-id'));
-
-      // Send the unpin request
-      const response = await DELETE(el.getAttribute('data-unpin-url')!);
-      if (response.ok) {
-        // Delete the tooltip
-        el._tippy?.destroy();
-        // Remove the Card
-        el.closest(`div.issue-card[data-issue-id="${CSS.escape(String(id))}"]`)!.remove();
-      }
-    });
-  }
-}
-
-async function pinMoveEnd(e: SortableEvent) {
-  const url = e.item.getAttribute('data-move-url')!;
-  const id = Number(e.item.getAttribute('data-issue-id'));
-  await POST(url, {data: {id, position: e.newIndex! + 1}});
-}
-
-function initIssuePinSort(pinDiv: HTMLElement) {
-  initPinRemoveButton();
-
-  // If only one issue pinned, we don't need to make this Sortable
-  if (pinDiv.children.length < 2) return;
-
-  createSortable(pinDiv, {
-    group: 'shared',
-    onEnd: (e) => {
-      (async () => {
-        await pinMoveEnd(e);
-      })();
-    },
-  });
-}
-
 export function initRepoIssueList() {
   registerGlobalInitFunc('initRepoIssueListCheckboxes', initRepoIssueListCheckboxes);
   registerGlobalInitFunc('initDropdownUserRemoteSearch', initDropdownUserRemoteSearch);
-  registerGlobalInitFunc('initIssuePinSort', initIssuePinSort);
 }
