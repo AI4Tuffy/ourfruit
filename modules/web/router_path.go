@@ -59,10 +59,6 @@ func (g *RouterPathGroup) MatchPattern(methods string, pattern *RouterPathGroupP
 	g.matchers = append(g.matchers, newRouterPathMatcher(methods, pattern, g.middlewares, h...))
 }
 
-func (g *RouterPathGroup) UseUnescapedPath() {
-	g.unescape = true
-}
-
 type routerPathParam struct {
 	name         string
 	pathSepEnd   bool

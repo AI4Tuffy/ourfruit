@@ -60,10 +60,6 @@ func (w *pipeWriter) Write(p []byte) (n int, err error) {
 	return w.f.Write(p)
 }
 
-func (w *pipeWriter) DrainBeforeClose() error {
-	return nil
-}
-
 type pipeNull struct {
 	err error
 }

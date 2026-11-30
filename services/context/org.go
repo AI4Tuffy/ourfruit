@@ -30,10 +30,6 @@ type Organization struct {
 	Teams []*organization.Team
 }
 
-func (org *Organization) CanWriteAnyRepoUnit(ctx *Context, unitType unit.Type) bool {
-	return org.Organization.AnyRepoUnitPermission(ctx, ctx.Doer, unitType) >= perm.AccessModeWrite
-}
-
 func (org *Organization) CanReadAnyRepoUnit(ctx *Context, unitType unit.Type) bool {
 	return org.Organization.AnyRepoUnitPermission(ctx, ctx.Doer, unitType) >= perm.AccessModeRead
 }

@@ -5,7 +5,6 @@ package base
 
 import (
 	"github.com/AI4Tuffy/ourfruit/models/db" //nolint:depguard // allow to access db in migration
-	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
 )
 
 // HINT: MIGRATION-STRUCT-FROZEN: the structs used in migrations should not be affected by the changes happen in the future,
@@ -19,7 +18,3 @@ import (
 // If changes happen, the old migrations need to use a snapshot struct/function (copy the code and freeze)
 
 type ResourceIndex = db.ResourceIndex
-
-func LocalCodeGitRepo(ownerName, repoName string) gitrepo.RepositoryFacade {
-	return gitrepo.CodeRepoByName(ownerName, repoName)
-}

@@ -1,5 +1,4 @@
 import type {IssuePageInfo, IssuePathInfo, RepoOwnerPathInfo} from './types.ts';
-import {toggleElemClass, toggleElem} from './utils/dom.ts';
 
 /** transform /path/to/file.ext to /path/to */
 export function dirname(path: string): string {
@@ -195,23 +194,4 @@ export function formatBytes(num: number, precision = 2): string {
   const value = num / (1024 ** exp);
   const digits = Math.max(0, precision - 1 - Math.floor(Math.log10(value)));
   return `${value.toFixed(digits)} ${byteUnits[exp]}`;
-}
-
-export function toggleFullScreen(fullScreenEl: HTMLElement, isFullScreen: boolean, sourceParentSelector?: string): void {
-  // hide other elements
-  const headerEl = document.querySelector('#navbar')!;
-  const contentEl = document.querySelector('.page-content')!;
-  const footerEl = document.querySelector('.page-footer');
-  toggleElem(headerEl, !isFullScreen);
-  toggleElem(contentEl, !isFullScreen);
-  if (footerEl) toggleElem(footerEl, !isFullScreen);
-
-  const sourceParentEl = sourceParentSelector ? document.querySelector(sourceParentSelector)! : contentEl;
-  const outerEl = document.querySelector('.full.height')!;
-  toggleElemClass(fullScreenEl, 'fullscreen', isFullScreen);
-  if (isFullScreen) {
-    outerEl.append(fullScreenEl);
-  } else {
-    sourceParentEl.append(fullScreenEl);
-  }
 }

@@ -77,14 +77,6 @@ func (attrs *Attributes) GetGenerated() optional.Option[bool] {
 	return attrs.Get(LinguistGenerated).ToBool()
 }
 
-func (attrs *Attributes) GetDocumentation() optional.Option[bool] {
-	return attrs.Get(LinguistDocumentation).ToBool()
-}
-
-func (attrs *Attributes) GetDetectable() optional.Option[bool] {
-	return attrs.Get(LinguistDetectable).ToBool()
-}
-
 func (attrs *Attributes) GetLinguistLanguage() optional.Option[string] {
 	return attrs.Get(LinguistLanguage).ToString()
 }

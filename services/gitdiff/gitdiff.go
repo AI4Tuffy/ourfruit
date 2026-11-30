@@ -139,7 +139,6 @@ const (
 	MaxFullFileHighlightTimeLimit = 2 * time.Second
 )
 
-func (d *DiffLine) IsDiffLinePlain() bool   { return d.Type == DiffLinePlain }
 func (d *DiffLine) IsDiffLineAdd() bool     { return d.Type == DiffLineAdd }
 func (d *DiffLine) IsDiffLineDel() bool     { return d.Type == DiffLineDel }
 func (d *DiffLine) IsDiffLineSection() bool { return d.Type == DiffLineSection }

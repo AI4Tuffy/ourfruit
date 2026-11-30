@@ -15,8 +15,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/testlogger"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"xorm.io/xorm/schemas"
 )
 
 // PrepareTestEnv prepares the test environment and reset the database. The skip parameter should usually be 0.
@@ -88,16 +86,6 @@ func PrepareTestEnv(t *testing.T, skip int, syncModels ...any) (base.EngineMigra
 	}
 
 	return x, deferFn
-}
-
-func LoadTableSchemasMap(t *testing.T, x base.EngineMigration) map[string]*schemas.Table {
-	tables, err := x.DBMetas()
-	require.NoError(t, err)
-	tableMap := make(map[string]*schemas.Table)
-	for _, table := range tables {
-		tableMap[table.Name] = table
-	}
-	return tableMap
 }
 
 func mainTest(m *testing.M) int {

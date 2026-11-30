@@ -15,7 +15,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/private"
 	"github.com/AI4Tuffy/ourfruit/modules/process"
 	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	web_types "github.com/AI4Tuffy/ourfruit/modules/web/types"
 )
@@ -68,15 +67,6 @@ func (ctx *PrivateContext) privateInternalErrorf(skip int, format string, args .
 
 func (ctx *PrivateContext) PrivateUserErrorf(status int, format string, args ...any) {
 	ctx.JSON(status, private.Response{UserMsg: fmt.Sprintf(format, args...)})
-}
-
-func (ctx *PrivateContext) PrivateUserErrorAuto(err error) {
-	msg, code := util.ErrorUnwrapForUser(err, ctx.Locale)
-	if msg != "" {
-		ctx.PrivateUserErrorf(code, "%s", msg)
-	} else {
-		ctx.privateInternalErrorf(1, "%s", err.Error())
-	}
 }
 
 type privateContextKeyType struct{}

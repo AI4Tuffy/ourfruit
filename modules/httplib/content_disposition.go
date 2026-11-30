@@ -35,10 +35,6 @@ func getSafeName(s string) (_ string, needsEncoding bool) {
 	return out.String(), needsEncoding
 }
 
-func EncodeContentDispositionAttachment(filename string) string {
-	return encodeContentDisposition(ContentDispositionAttachment, filename)
-}
-
 func EncodeContentDispositionInline(filename string) string {
 	return encodeContentDisposition(ContentDispositionInline, filename)
 }

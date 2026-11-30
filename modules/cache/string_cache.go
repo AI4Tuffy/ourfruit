@@ -4,7 +4,6 @@
 package cache
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -18,13 +17,6 @@ import (
 type GetJSONError struct {
 	err         error
 	cachedError string // Golang error can't be stored in cache, only the string message could be stored
-}
-
-func (e *GetJSONError) ToError() error {
-	if e.err != nil {
-		return e.err
-	}
-	return errors.New("cached error: " + e.cachedError)
 }
 
 type StringCache interface {

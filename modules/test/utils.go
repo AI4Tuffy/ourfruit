@@ -5,8 +5,6 @@ package test
 
 import (
 	"archive/tar"
-	"archive/zip"
-	"bytes"
 	"compress/gzip"
 	"context"
 	"io"
@@ -98,17 +96,6 @@ func ReadAllTarGzContent(r io.Reader) (map[string]string, error) {
 		content[hd.Name] = string(buf)
 	}
 	return content, nil
-}
-
-func WriteZipArchive(files map[string]string) *bytes.Buffer {
-	buf := &bytes.Buffer{}
-	zw := zip.NewWriter(buf)
-	for name, content := range files {
-		w, _ := zw.Create(name)
-		_, _ = w.Write([]byte(content))
-	}
-	_ = zw.Close()
-	return buf
 }
 
 var AllowSkipExternalService = sync.OnceValue(func() bool {

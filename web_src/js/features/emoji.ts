@@ -1,7 +1,6 @@
 import emojis from '../../../public/assets/emoji.json' with {type: 'json'};
-import {html} from '../utils/html.ts';
 
-const {assetUrlPrefix, customEmojis} = window.config;
+const {customEmojis} = window.config;
 
 const tempMap = {...customEmojis};
 for (const {emoji, aliases} of emojis) {
@@ -19,17 +18,6 @@ export const emojiKeys = Object.keys(tempMap).sort((a, b) => {
 const emojiMap: Record<string, string> = {};
 for (const key of emojiKeys) {
   emojiMap[key] = tempMap[key];
-}
-
-// retrieve HTML for given emoji name
-export function emojiHTML(name: string) {
-  let inner;
-  if (Object.hasOwn(customEmojis, name)) {
-    inner = html`<img alt=":${name}:" src="${assetUrlPrefix}/img/emoji/${name}.png">`;
-  } else {
-    inner = emojiString(name);
-  }
-  return html`<span class="emoji" title=":${name}:">${inner}</span>`;
 }
 
 // retrieve string for given emoji name

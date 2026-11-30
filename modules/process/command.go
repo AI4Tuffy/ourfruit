@@ -4,7 +4,6 @@
 package process
 
 import (
-	"bytes"
 	"context"
 	"os/exec"
 )
@@ -29,14 +28,6 @@ func (c *Cmd) WithOnCancelForceKill(userFunc func() error) *Cmd {
 func (c *Cmd) WithDir(dir string) *Cmd {
 	c.Cmd.Dir = dir
 	return c
-}
-
-func (c *Cmd) OutputString() (string, string, error) {
-	stdout, stderr := &bytes.Buffer{}, &bytes.Buffer{}
-	c.Cmd.Stdout = stdout
-	c.Cmd.Stderr = stderr
-	err := c.Cmd.Run()
-	return stdout.String(), stderr.String(), err
 }
 
 // CommandContext returns a wrapped exec.Cmd which kills the process group when the context is canceled.
