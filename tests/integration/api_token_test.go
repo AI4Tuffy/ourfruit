@@ -114,7 +114,6 @@ func TestAPITokens(t *testing.T) {
 			{
 				[]auth_model.AccessTokenScopeCategory{auth_model.AccessTokenScopeCategoryRepository},
 				[]route{
-					{"/api/v1/repos/user1/repo1/media/foo", "GET", auth_model.Read},
 					{"/api/v1/repos/user1/repo1/raw/foo", "GET", auth_model.Read},
 					// Private repo
 					{"/api/v1/repos/user2/repo2", "GET", auth_model.Read},

@@ -859,7 +859,6 @@ func Routes() *web.Router {
 					})
 				}, reqToken())
 				m.Get("/raw/*", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetRawFile)
-				m.Get("/media/*", context.ReferencesGitRepo(), context.RepoRefForAPI, reqRepoReader(unit.TypeCode), repo.GetRawFile)
 				m.Group("/branches", func() {
 					m.Get("", repo.ListBranches)
 					m.Get("/*", repo.GetBranch)
@@ -899,7 +898,6 @@ func Routes() *web.Router {
 					m.Group("/{index}", func() {
 						m.Combo("").Get(repo.GetPullRequest).
 							Patch(reqToken(), bind(api.EditPullRequestOption{}), repo.EditPullRequest)
-						m.Get(".{diffType:diff|patch}", repo.DownloadPullDiffOrPatch)
 						m.Post("/update", reqToken(), repo.UpdatePullRequest)
 						m.Get("/commits", repo.GetPullRequestCommits)
 						m.Get("/files", repo.GetPullRequestFiles)
@@ -926,21 +924,13 @@ func Routes() *web.Router {
 							Post(bind(api.PullReviewRequestOptions{}), repo.CreateReviewRequests)
 						m.Post("/comments/{id}/replies", reqToken(), mustNotBeArchived, bind(api.CreatePullReviewCommentReplyOptions{}), repo.CreatePullReviewCommentReply)
 					})
-					m.Get("/{base}/*", repo.GetPullRequestByBaseHead)
 				}, mustAllowPulls, reqRepoReader(unit.TypeCode), context.ReferencesGitRepo())
 				m.Group("/commits", func() {
-					m.Group("", func() {
-						m.Get("", repo.GetAllCommits)
-						m.Get("/{sha}", repo.GetSingleCommit) // GitHub-compatible endpoint
-						m.Get("/{sha}.{diffType:diff|patch}", repo.DownloadCommitDiffOrPatch)
-					}, context.ReferencesGitRepo(true))
-					m.Get("/{sha}/pull", repo.GetCommitPullRequest)
-				}, reqRepoReader(unit.TypeCode))
+					m.Get("", repo.GetAllCommits)
+					m.Get("/{sha}", repo.GetSingleCommit)
+				}, reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(true))
 				m.Group("/git", func() {
-					m.Group("/commits", func() {
-						m.Get("/{sha}", repo.GetSingleCommit)
-						m.Get("/{sha}.{diffType:diff|patch}", repo.DownloadCommitDiffOrPatch)
-					})
+					m.Get("/commits/{sha}", repo.GetSingleCommit)
 					m.Get("/refs", repo.GetGitAllRefs)
 					m.Get("/refs/*", repo.GetGitRefs)
 					m.Get("/trees/{sha}", repo.GetTree)
@@ -960,14 +950,6 @@ func Routes() *web.Router {
 						})
 					}, mustEnableEditor, reqToken())
 				}, reqRepoReader(unit.TypeCode), context.ReferencesGitRepo())
-				m.Group("/topics", func() {
-					m.Combo("").Get(repo.ListTopics).
-						Put(reqToken(), reqAdmin(), mustNotBeArchived, bind(api.RepoTopicOptions{}), repo.UpdateTopics)
-					m.Group("/{topic}", func() {
-						m.Combo("").Put(reqToken(), mustNotBeArchived, repo.AddTopic).
-							Delete(reqToken(), mustNotBeArchived, repo.DeleteTopic)
-					}, reqAdmin())
-				}, reqAnyRepoReader())
 			}, repoAssignment())
 		}, tokenRequiresScopes(auth_model.AccessTokenScopeCategoryRepository))
 

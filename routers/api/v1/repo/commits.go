@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"time"
 
-	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -212,42 +211,4 @@ func GetAllCommits(ctx *context.APIContext) {
 	ctx.AppendAccessControlExposeHeaders("X-Page", "X-PerPage", "X-Total", "X-PageCount", "X-HasMore")
 
 	ctx.JSON(http.StatusOK, &apiCommits)
-}
-
-// DownloadCommitDiffOrPatch render a commit's raw diff or patch
-func DownloadCommitDiffOrPatch(ctx *context.APIContext) {
-	sha := ctx.PathParam("sha")
-	diffType := git.RawDiffType(ctx.PathParam("diffType"))
-
-	if err := git.GetRawDiff(ctx, ctx.Repo.GitRepo, sha, diffType, ctx.Resp); err != nil {
-		if git.IsErrNotExist(err) {
-			ctx.APIErrorNotFound("commit doesn't exist: " + sha)
-			return
-		}
-		ctx.APIErrorInternal(err)
-		return
-	}
-}
-
-// GetCommitPullRequest returns the merged pull request of the commit
-func GetCommitPullRequest(ctx *context.APIContext) {
-	pr, err := issues_model.GetPullRequestByMergedCommit(ctx, ctx.Repo.Repository.ID, ctx.PathParam("sha"))
-	if err != nil {
-		if issues_model.IsErrPullRequestNotExist(err) {
-			ctx.APIError(http.StatusNotFound, err.Error())
-		} else {
-			ctx.APIErrorInternal(err)
-		}
-		return
-	}
-
-	if err = pr.LoadBaseRepo(ctx); err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	if err = pr.LoadHeadRepo(ctx); err != nil {
-		ctx.APIErrorInternal(err)
-		return
-	}
-	ctx.JSON(http.StatusOK, convert.ToAPIPullRequest(ctx, pr, ctx.Doer))
 }

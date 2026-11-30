@@ -481,9 +481,9 @@ func TestPaperExplore(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, paper.SyncPaperMetadata(t.Context(), olderRepo, nil))
 
-		ctx.Session.MakeRequest(t, NewRequestWithJSON(t, "PUT", "/api/v1/repos/user2/paper-explore-older/topics", map[string]any{
-			"topics": []string{"benchmark-grid"},
-		}).AddTokenAuth(ctx.Token), http.StatusNoContent)
+		ctx.Session.MakeRequest(t, NewRequestWithValues(t, "POST", "/user2/paper-explore-older/topics", map[string]string{
+			"topics": "benchmark-grid",
+		}).SetHeader("Sec-Fetch-Site", "same-origin"), http.StatusOK)
 		ctx.Session.MakeRequest(t, NewRequest(t, "PUT", "/api/v1/user/starred/user2/paper-explore-older").AddTokenAuth(ctx.Token), http.StatusNoContent)
 
 		require.NoError(t, queue.GetManager().FlushAll(t.Context(), 5*time.Second))
