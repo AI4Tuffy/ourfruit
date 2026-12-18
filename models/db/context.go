@@ -290,11 +290,6 @@ func TruncateBeans(ctx context.Context, beans ...any) (err error) {
 	return nil
 }
 
-// CountByBean counts the number of database records according non-empty fields of the bean as conditions.
-func CountByBean(ctx context.Context, bean any) (int64, error) {
-	return GetEngine(ctx).Count(bean)
-}
-
 // InTransaction returns true if the engine is in a transaction otherwise return false
 func InTransaction(ctx context.Context) bool {
 	return getTransactionSession(ctx) != nil

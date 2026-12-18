@@ -334,7 +334,7 @@ func paresFormTeamUnits(orgID int64, forms url.Values) (units []*org_model.TeamU
 		}
 		vv, _ := strconv.Atoi(v[0])
 		mode := perm.AccessMode(vv)
-		mode = min(mode, perm.AccessModeWrite, unit_model.Units[ut].MaxPerm())
+		mode = min(mode, perm.AccessModeWrite)
 		units = append(units, &org_model.TeamUnit{OrgID: orgID, Type: ut, AccessMode: mode})
 	}
 	return units

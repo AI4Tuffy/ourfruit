@@ -8,7 +8,6 @@ import (
 	"bytes"
 	"net/http"
 	"path"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -85,7 +84,19 @@ func Dashboard(ctx *context.Context) {
 		page = 1
 	}
 
-	ctx.Data["Title"] = ctxUser.DisplayName() + " - " + ctx.Locale.TrString("dashboard")
+	personal := ctxUser.ID == ctx.Doer.ID
+	var filter builder.Cond
+	if personal {
+		ctx.Data["PageIsHome"] = true
+		ctx.Data["Title"] = ctx.Tr("home_title")
+		// An empty push only creates a branch. Publication has a separate revision event.
+		filter = builder.NotIn("op_type", activities_model.ActionPushTag, activities_model.ActionDeleteTag,
+			activities_model.ActionDeleteBranch, activities_model.ActionMirrorSyncCreate, activities_model.ActionMirrorSyncDelete).
+			And(builder.Not{builder.Eq{"op_type": activities_model.ActionCommitRepo, "content": ""}})
+	} else {
+		ctx.Data["Title"] = ctxUser.DisplayName() + " - " + ctx.Locale.TrString("dashboard")
+		_, filter = profileActivityFilter("")
+	}
 	ctx.Data["PageIsDashboard"] = true
 	ctx.Data["PageIsNews"] = true
 	ctx.Data["Date"] = date
@@ -98,7 +109,8 @@ func Dashboard(ctx *context.Context) {
 		IncludePrivate:  true,
 		OnlyPerformedBy: false,
 		IncludeDeleted:  false,
-		Date:            ctx.FormString("date"),
+		Date:            date,
+		Filter:          filter,
 		ListOptions:     db.ListOptions{Page: page, PageSize: pageSize},
 	})
 	if err != nil {
@@ -110,18 +122,28 @@ func Dashboard(ctx *context.Context) {
 	// Ideally we should query one more row to determine if there is really a next page, but it's impossible in current framework.
 	pager := context.NewPagerBuilder(ctx).TotalCount(count).PerPageLimit(pageSize).CurPage(page).Build().WithUnlimitedPaging(len(feeds), len(feeds) == pageSize)
 	ctx.Data["Page"] = pager
-	// publishing a revision also pushes its tag, the release entry already tells the story
-	ctx.Data["Feeds"] = slices.DeleteFunc(feeds, func(a *activities_model.Action) bool {
-		return a.OpType == activities_model.ActionPushTag && paper.IsPaperRevisionTag(a.GetTag())
-	})
+	ctx.Data["Feeds"] = feeds
 
-	if ctxUser.ID == ctx.Doer.ID {
+	if personal {
+		var paperIDs []int64
+		for _, event := range feeds {
+			switch event.OpType {
+			case activities_model.ActionCreateRepo, activities_model.ActionRenameRepo, activities_model.ActionCommitRepo, activities_model.ActionMirrorSyncPush:
+				paperIDs = append(paperIDs, event.RepoID)
+			}
+		}
+		ctx.Data["FeedPapers"], err = paper_model.GetPaperMetadataByRepoIDs(ctx, paperIDs)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
 		if err := prepareDashboardTodos(ctx); err != nil {
 			ctx.ServerErrorAuto(err)
 			return
 		}
 	}
-	if err := prepareDashboardPapers(ctx, ctxUser); err != nil {
+	ctx.Data["DashboardPapers"], err = paper.FindRecentPapers(ctx, ctx.Doer, ctxUser.ID, dashboardListSize)
+	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
@@ -132,72 +154,61 @@ func Dashboard(ctx *context.Context) {
 const dashboardListSize = 6
 
 type dashboardTodo struct {
-	Issue  *issues_model.Issue
-	Review bool
+	Issue *issues_model.Issue
+	Label string
+	Icon  string
 }
 
-// prepareDashboardTodos lists the open review requests and mentions waiting for the doer.
-func prepareDashboardTodos(ctx *context.Context) error {
-	accessible := builder.In("issue.repo_id", builder.Select("id").From("repository").Where(repo_model.AccessibleRepositoryCondition(ctx.Doer, unit.TypeInvalid)))
-	find := func(opts issues_model.IssuesOptions) (issues_model.IssueList, error) {
-		opts.Paginator = &db.ListOptions{PageSize: dashboardListSize}
-		opts.RepoCond = accessible
-		opts.IsClosed = optional.Some(false)
-		opts.SortType = "recentupdate"
-		return issues_model.Issues(ctx, &opts)
+func (todo *dashboardTodo) Link() string {
+	if todo.Issue.IsPull {
+		return todo.Issue.Link()
 	}
-	reviews, err := find(issues_model.IssuesOptions{ReviewRequestedID: ctx.Doer.ID, IsPull: optional.Some(true)})
-	if err != nil {
-		return err
-	}
-	mentions, err := find(issues_model.IssuesOptions{MentionedID: ctx.Doer.ID})
-	if err != nil {
-		return err
-	}
+	return todo.Issue.Repo.Link() + "/discussions/" + strconv.FormatInt(todo.Issue.Index, 10)
+}
 
-	todos := make([]*dashboardTodo, 0, len(reviews)+len(mentions))
-	seen := container.Set[int64]{}
-	for _, issue := range reviews {
-		seen.Add(issue.ID)
-		todos = append(todos, &dashboardTodo{Issue: issue, Review: true})
+func prepareDashboardTodos(ctx *context.Context) error {
+	accessible := func(kind unit.Type) builder.Cond {
+		return builder.In("issue.repo_id", builder.Select("id").From("repository").Where(repo_model.AccessibleRepositoryCondition(ctx.Doer, kind)))
 	}
-	for _, issue := range mentions {
-		if seen.Add(issue.ID) {
-			todos = append(todos, &dashboardTodo{Issue: issue})
+	discussions, pulls := accessible(unit.TypeIssues), accessible(unit.TypePullRequests)
+	owned := builder.And(repo_model.UserOwnedRepoCond(ctx.Doer.ID), discussions, accessible(unit.TypeCode), builder.Eq{"issue.is_pull": false})
+	mentions := builder.Or(
+		builder.And(builder.Eq{"issue.is_pull": true}, pulls),
+		builder.And(builder.Eq{"issue.is_pull": false}, discussions),
+	)
+	groups := []struct {
+		label, icon string
+		opts        issues_model.IssuesOptions
+	}{
+		{"home.todo_review", "octicon-git-pull-request", issues_model.IssuesOptions{RepoCond: pulls, ReviewRequestedID: ctx.Doer.ID, IsPull: optional.Some(true)}},
+		{"repo.paper.challenge", "octicon-alert", issues_model.IssuesOptions{RepoCond: builder.And(owned, builder.In("issue.id", repo_model.OpenPaperChallenges("a.issue_id")))}},
+		{"repo.paper.suggested_edit", "octicon-pencil", issues_model.IssuesOptions{RepoCond: builder.And(owned, builder.In("issue.id", paper_model.PendingSuggestionIssues()))}},
+		{"home.todo_mention", "octicon-mention", issues_model.IssuesOptions{RepoCond: mentions, MentionedID: ctx.Doer.ID}},
+	}
+	var todos []dashboardTodo
+	var seen []int64
+	for _, group := range groups {
+		if len(todos) == dashboardListSize {
+			break
+		}
+		opts := group.opts
+		opts.Paginator = &db.ListOptions{PageSize: dashboardListSize - len(todos)}
+		opts.IsClosed = optional.Some(false)
+		opts.IsArchived = optional.Some(false)
+		opts.SortType = "recentupdate"
+		if len(seen) > 0 {
+			opts.RepoCond = builder.And(opts.RepoCond, builder.NotIn("issue.id", seen))
+		}
+		rows, err := issues_model.Issues(ctx, &opts)
+		if err != nil {
+			return err
+		}
+		for _, topic := range rows {
+			seen = append(seen, topic.ID)
+			todos = append(todos, dashboardTodo{Issue: topic, Label: group.label, Icon: group.icon})
 		}
 	}
-	todos = todos[:min(len(todos), dashboardListSize)]
-	issues := make(issues_model.IssueList, 0, len(todos))
-	for _, todo := range todos {
-		issues = append(issues, todo.Issue)
-	}
-	if _, err := issues.LoadRepositories(ctx); err != nil {
-		return err
-	}
 	ctx.Data["DashboardTodos"] = todos
-	return nil
-}
-
-// prepareDashboardPapers lists the papers the context user owns or co-authors, most recently updated first.
-func prepareDashboardPapers(ctx *context.Context, ctxUser *user_model.User) error {
-	repos, count, err := repo_model.SearchRepository(ctx, repo_model.SearchRepoOptions{
-		ListOptions: db.ListOptions{PageSize: dashboardListSize},
-		Actor:       ctx.Doer,
-		OwnerID:     ctxUser.ID,
-		Private:     true,
-		Archived:    optional.Some(false),
-		OrderBy:     "COALESCE(repository.updated_unix, 0) DESC, repository.id DESC",
-	})
-	if err != nil {
-		return err
-	}
-	metas, err := paper_model.GetPaperMetadataByRepoIDs(ctx, repos.IDs())
-	if err != nil {
-		return err
-	}
-	ctx.Data["DashboardPapers"] = repos
-	ctx.Data["DashboardPaperCount"] = count
-	ctx.Data["PaperMetadataMap"] = metas
 	return nil
 }
 
@@ -490,7 +501,7 @@ func buildIssueOverview(ctx *context.Context, unitType unit.Type) {
 	ctx.Data["ViewType"] = viewType
 	ctx.Data["SortType"] = sortType
 	ctx.Data["IsShowClosed"] = isShowClosed
-	ctx.Data["SearchModes"] = issue_indexer.SupportedSearchModes()
+	ctx.Data["SearchModes"] = indexer.SearchModesExactWords()
 	ctx.Data["SelectedSearchMode"] = ctx.FormTrim("search_mode")
 
 	if isShowClosed {

@@ -8,10 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"image/color"
 	"image/png"
 
-	"github.com/AI4Tuffy/ourfruit/modules/avatar/identicon"
+	"github.com/AI4Tuffy/ourfruit/modules/avatar/fruit"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 
 	_ "golang.org/x/image/webp" // for processing webp images
@@ -30,9 +29,7 @@ const DefaultAvatarSize = 256
 // RandomImageWithSize generates and returns a random avatar image unique to input data
 // in custom size (height and width).
 func RandomImageWithSize(size int, data []byte) image.Image {
-	// we use white as background, and use dark colors to draw blocks
-	imgMaker := identicon.New(size, color.White, identicon.DarkColors)
-	return imgMaker.Make(data)
+	return fruit.Make(size, data)
 }
 
 // RandomImageDefaultSize generates and returns a random avatar image unique to input data

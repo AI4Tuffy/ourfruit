@@ -54,9 +54,8 @@ KeY = val
 `, string(data))
 	})
 
-	t.Run("OutputToExisting(environment-to-ini)", func(t *testing.T) {
-		// the legacy "environment-to-ini" (now a wrapper script) behavior:
-		// if no "--out", then "--in-place" must be used to overwrite the existing "--config" file
+	t.Run("OutputInPlace", func(t *testing.T) {
+		// without "--out", "--in-place" must be used to overwrite the existing "--config" file
 		err := NewMainApp(AppVersion{}).Run(t.Context(), []string{
 			"./ourfruit", "config", "edit-ini",
 			"--apply-env",
@@ -64,7 +63,6 @@ KeY = val
 		})
 		require.ErrorContains(t, err, "either --in-place or --out must be specified")
 
-		// simulate the "environment-to-ini" behavior with "--in-place"
 		err = NewMainApp(AppVersion{}).Run(t.Context(), []string{
 			"./ourfruit", "config", "edit-ini",
 			"--in-place",

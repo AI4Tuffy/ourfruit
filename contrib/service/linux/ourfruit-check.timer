@@ -1,0 +1,9 @@
+[Unit]
+Description=Check ourfruit every five minutes / 每五分钟检查 ourfruit
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

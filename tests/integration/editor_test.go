@@ -68,12 +68,14 @@ func testEditorCreateFile(t *testing.T) {
 		"tree_path":       "test.txt",
 		"commit_choice":   "direct",
 		"new_branch_name": "master",
-	}, `A file named "test.txt" already exists in this repository.`)
-	testEditorActionPostRequestError(t, session, "/user2/repo1/_new/master/", map[string]string{
-		"tree_path":       "test.txt",
-		"commit_choice":   "commit-to-new-branch",
-		"new_branch_name": "master",
-	}, `Branch "master" already exists in this repository.`)
+	}, `A file named "test.txt" already exists. Choose a different name.`)
+	for _, name := range []string{"master", "invalid..name"} {
+		testEditorActionPostRequestError(t, session, "/user2/repo1/_new/master/", map[string]string{
+			"tree_path":       "test.txt",
+			"commit_choice":   "commit-to-new-branch",
+			"new_branch_name": name,
+		}, `Could not save a separate copy. Please try again.`)
+	}
 }
 
 func testCreateFile(t *testing.T, session *TestSession, user, repo, baseBranchName, newBranchName, filePath, content string) {
@@ -90,6 +92,7 @@ func testCreateFile(t *testing.T, session *TestSession, user, repo, baseBranchNa
 }
 
 func testEditorProtectedBranch(t *testing.T) {
+	const saveDenied = "You cannot save changes here. Ask the paper owner for editing access."
 	session := loginUser(t, "user2")
 	assert.JSONEq(t, `{"errorMessage":"Required approvals cannot be negative.","renderFormat":"html","errorFields":["required_approvals"]}`,
 		session.MakeRequest(t, NewRequestWithValues(t, "POST", "/user2/repo1/settings/branches/edit", map[string]string{"rule_name": "master", "required_approvals": "-1"}), http.StatusBadRequest).Body.String())
@@ -106,7 +109,7 @@ func testEditorProtectedBranch(t *testing.T) {
 	// Try to commit a file to the "master" branch and it should fail
 	resp := testEditorActionPostRequest(t, session, "/user2/repo1/_new/master/", map[string]string{"tree_path": "test-protected-branch.txt", "commit_choice": "direct"})
 	assert.Equal(t, http.StatusBadRequest, resp.Code)
-	assert.Equal(t, `Cannot commit to protected branch "master".`, test.ParseJSONError(resp.Body.Bytes()).ErrorMessage)
+	assert.Equal(t, saveDenied, test.ParseJSONError(resp.Body.Bytes()).ErrorMessage)
 
 	// Change "master" branch to mark files under "docs/" as unprotected
 	req = NewRequestWithValues(t, "POST", "/user2/repo1/settings/branches/edit", map[string]string{
@@ -138,11 +141,11 @@ func testEditorProtectedBranch(t *testing.T) {
 		"tree_path":     "docs/from-readme.md",
 	})
 	assert.Equal(t, http.StatusBadRequest, resp.Code)
-	assert.Equal(t, `Cannot commit to protected branch "master".`, test.ParseJSONError(resp.Body.Bytes()).ErrorMessage)
+	assert.Equal(t, saveDenied, test.ParseJSONError(resp.Body.Bytes()).ErrorMessage)
 
 	resp = testEditorActionPostRequest(t, session, "/user2/repo1/_delete/master/README.md", map[string]string{"commit_choice": "direct"})
 	assert.Equal(t, http.StatusBadRequest, resp.Code)
-	assert.Equal(t, `Cannot commit to protected branch "master".`, test.ParseJSONError(resp.Body.Bytes()).ErrorMessage)
+	assert.Equal(t, saveDenied, test.ParseJSONError(resp.Body.Bytes()).ErrorMessage)
 }
 
 func testEditorActionPostRequest(t *testing.T, session *TestSession, requestPath string, params map[string]string) *httptest.ResponseRecorder {
@@ -196,7 +199,10 @@ func testEditorDiffPreview(t *testing.T) {
 		"content": "# repo1 (Edited)",
 	})
 	resp := session.MakeRequest(t, req, http.StatusOK)
-	assert.Contains(t, resp.Body.String(), `<span class="added-code"> (Edited)</span>`)
+	doc := NewHTMLParser(t, resp.Body)
+	assert.Equal(t, "repo1", strings.TrimSpace(doc.Find(".paper-passage[data-side=left] h1").Text()))
+	assert.Equal(t, "repo1 (Edited)", strings.TrimSpace(doc.Find(".paper-passage[data-side=right] h1").Text()))
+	AssertHTMLElement(t, doc, ".lines-num, .blob-hunk", 0)
 }
 
 func testEditorWebGitCommitEmail(t *testing.T) {

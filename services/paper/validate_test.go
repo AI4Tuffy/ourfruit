@@ -73,6 +73,38 @@ func TestResolveLocalAssetPath(t *testing.T) {
 }
 
 func TestValidateManuscript(t *testing.T) {
+	t.Run("MultiFile", func(t *testing.T) {
+		files, err := SplitFiles(Metadata{Title: "Study", Abstract: "Summary", Authors: []string{"Ignored"}}, "Body")
+		require.NoError(t, err)
+		assert.NotContains(t, files["paper.yaml"], "authors")
+		assert.Equal(t, "Body", files["paper.md"])
+		check := func(valid bool) {
+			t.Helper()
+			repo, head := commitPaperTree(t, files)
+			res, err := ValidateManuscript(t.Context(), repo, head, 1024)
+			require.NoError(t, err)
+			assert.Equal(t, valid, res.Valid)
+			assert.True(t, res.Metadata.MultiFile)
+			assert.Empty(t, res.Metadata.Authors)
+			if valid {
+				assert.Empty(t, res.Issues)
+			} else {
+				require.NotEmpty(t, res.Issues)
+				assert.Equal(t, "invalid_files", res.Issues[0].Code)
+			}
+		}
+		check(true)
+		files["paper.yaml"] += "authors: [Ignored]\n"
+		check(false)
+		delete(files, "paper.yaml")
+		check(false)
+		files["paper.yaml"] = "title: Study"
+		delete(files, "references.yaml")
+		check(false)
+		files["references.yaml"] = "- doi: missing"
+		check(false)
+	})
+
 	t.Run("Valid", func(t *testing.T) {
 		gitRepo, head := commitPaperTree(t, map[string]string{
 			"paper.md": "---\ntitle: Empirical Study\nauthors: [Ada]\nabstract: Test data\n---\n" +
@@ -90,6 +122,20 @@ func TestValidateManuscript(t *testing.T) {
 		assert.True(t, res.Valid)
 		assert.Empty(t, res.Issues)
 		assert.Equal(t, "Empirical Study", res.Metadata.Title)
+	})
+
+	t.Run("DuplicateReferences", func(t *testing.T) {
+		gitRepo, head := commitPaperTree(t, map[string]string{
+			"paper.md": "---\ntitle: Study\nauthors: [Ada]\nabstract: Text\nreferences:\n" +
+				"  - arxiv: 2301.12345v1\n  - arxiv: 2301.12345v2\n  - doi: 10.48550/arXiv.2301.12345v1\n---\nBody",
+		})
+		res, err := ValidateManuscript(t.Context(), gitRepo, head, 1024)
+		require.NoError(t, err)
+		assert.False(t, res.Valid)
+		require.Len(t, res.Issues, 1)
+		assert.Equal(t, "duplicate_reference", res.Issues[0].Code)
+		assert.Equal(t, 3, res.Issues[0].Reference)
+		assert.Equal(t, 1, res.Issues[0].DuplicateOf)
 	})
 
 	t.Run("MissingImageAndHTMLImage", func(t *testing.T) {

@@ -20,7 +20,7 @@ import (
 	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
-	db_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues/db"
+	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -30,6 +30,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/convert"
 	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
 )
 
@@ -245,7 +246,7 @@ func BatchDeleteIssues(ctx *context.Context) {
 		return
 	}
 	for _, issue := range issues {
-		if err := issue_service.DeleteIssue(ctx, ctx.Doer, issue); err != nil {
+		if err := issue_service.DeleteIssue(ctx, issue); err != nil {
 			ctx.ServerErrorAuto(err)
 			return
 		}
@@ -366,11 +367,7 @@ func prepareIssueFilterAndList(ctx *context.Context, isPullOption optional.Optio
 	if keyword != "" {
 		keywordMatchedIssueIDs, _, err = issue_indexer.SearchIssues(ctx, issue_indexer.ToSearchOptions(keyword, statsOpts))
 		if err != nil {
-			if issue_indexer.IsAvailable(ctx) {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			ctx.Data["IssueIndexerUnavailable"] = true
+			ctx.ServerErrorAuto(err)
 			return
 		}
 		if len(keywordMatchedIssueIDs) == 0 {
@@ -392,17 +389,29 @@ func prepareIssueFilterAndList(ctx *context.Context, isPullOption optional.Optio
 		}
 	}
 
-	isShowClosed := common.ParseIssueFilterStateIsClosed(ctx.FormString("state"))
-
-	// if there are closed issues and no open issues, default to showing all issues
-	if ctx.FormString("state") == "" && issueStats.OpenCount == 0 && issueStats.ClosedCount != 0 {
-		isShowClosed = optional.None[bool]()
+	state := ctx.FormString("state")
+	if state == "" && issueStats.OpenCount == 0 && issueStats.ClosedCount != 0 {
+		state = "all"
+		if isPullOption.Value() {
+			state = util.Iif(issueStats.MergedCount > 0, "merged", "unmerged")
+		}
 	}
 
-	// prepare pager
-	total := issueStats.OpenCount + issueStats.ClosedCount
-	if isShowClosed.Has() {
-		total = util.Iif(isShowClosed.Value(), issueStats.ClosedCount, issueStats.OpenCount)
+	unmergedCount := issueStats.ClosedCount - issueStats.MergedCount
+	listOpts := *statsOpts
+	listOpts.IsClosed = common.ParseIssueFilterStateIsClosed(state)
+	total := issueStats.OpenCount
+	switch {
+	case isPullOption.Value() && (state == "merged" || state == "unmerged"):
+		listOpts.IsClosed = optional.Some(true)
+		listOpts.HasMerged = optional.Some(state == "merged")
+		total = util.Iif(listOpts.HasMerged.Value(), issueStats.MergedCount, unmergedCount)
+	case !listOpts.IsClosed.Has():
+		total += issueStats.ClosedCount
+	case listOpts.IsClosed.Value():
+		total = issueStats.ClosedCount
+	default:
+		state = "open"
 	}
 	page := max(ctx.FormInt("page"), 1)
 	pager := context.NewPagerBuilder(ctx).TotalCount(total).PerPageLimit(setting.UI.IssuePagingNum).CurPage(page).Build()
@@ -410,31 +419,16 @@ func prepareIssueFilterAndList(ctx *context.Context, isPullOption optional.Optio
 	// prepare real issue list:
 	var issues issues_model.IssueList
 	if keywordMatchedIssueIDs == nil || len(keywordMatchedIssueIDs) > 0 {
-		// Either it did search with the keyword, and found some issues, then keywordMatchedIssueIDs is not null, it needs to use db indexer.
-		// Or the keyword is empty, it also needs to usd db indexer.
-		// In either case, no need to use keyword anymore
-		searchResult, err := db_indexer.GetIndexer().FindWithIssueOptions(ctx, &issues_model.IssuesOptions{
-			Paginator: &db.ListOptions{
-				Page:     pager.Paginator.Current(),
-				PageSize: setting.UI.IssuePagingNum,
-			},
-			RepoIDs:           []int64{repo.ID},
-			AssigneeID:        assigneeID,
-			PosterID:          posterUserID,
-			MentionedID:       mentionedID,
-			ReviewRequestedID: reviewRequestedID,
-			ReviewedID:        reviewedID,
-			IsClosed:          isShowClosed,
-			IsPull:            isPullOption,
-			LabelIDs:          preparedLabelFilter.SelectedLabelIDs,
-			SortType:          sortType,
-			IssueIDs:          keywordMatchedIssueIDs,
-		})
+		listOpts.Paginator = &db.ListOptions{
+			Page:     pager.Paginator.Current(),
+			PageSize: setting.UI.IssuePagingNum,
+		}
+		listOpts.SortType = sortType
+		issueIDs, _, err := issues_model.IssueIDs(ctx, &listOpts)
 		if err != nil {
 			ctx.ServerErrorAuto(err)
 			return
 		}
-		issueIDs := issue_indexer.SearchResultToIDSlice(searchResult)
 		issues, err = issues_model.GetIssuesByIDs(ctx, issueIDs, true)
 		if err != nil {
 			ctx.ServerErrorAuto(err)
@@ -510,22 +504,64 @@ func prepareIssueFilterAndList(ctx *context.Context, isPullOption optional.Optio
 	ctx.Data["IssueStats"] = issueStats
 	ctx.Data["OpenCount"] = issueStats.OpenCount
 	ctx.Data["ClosedCount"] = issueStats.ClosedCount
+	if isPullOption.Value() {
+		ctx.Data["MergedCount"] = issueStats.MergedCount
+		ctx.Data["UnmergedCount"] = unmergedCount
+	}
 	ctx.Data["SelLabelIDs"] = preparedLabelFilter.SelectedLabelIDs
 	ctx.Data["ViewType"] = viewType
 	ctx.Data["SortType"] = sortType
 	ctx.Data["AssigneeID"] = assigneeID
 	ctx.Data["PosterUsername"] = posterUsername
 	ctx.Data["Keyword"] = keyword
-	ctx.Data["IsShowClosed"] = isShowClosed
-	switch {
-	case isShowClosed.Value():
-		ctx.Data["State"] = "closed"
-	case !isShowClosed.Has():
-		ctx.Data["State"] = "all"
-	default:
-		ctx.Data["State"] = "open"
-	}
+	ctx.Data["IsShowClosed"] = listOpts.IsClosed
+	ctx.Data["State"] = state
 	ctx.Data["Page"] = pager
+}
+
+func CanStartDiscussion(ctx *context.Context) bool {
+	if ctx.Repo.Repository.IsArchived || !ctx.Repo.Permission.CanRead(unit_model.TypeIssues) {
+		return false
+	}
+	restriction := ctx.Repo.Repository.MustGetUnit(ctx, unit_model.TypeIssues).IssuesConfig().CreationRestriction
+	return issue_service.CheckCreationRestriction(ctx.Repo.Permission, unit_model.TypeIssues, restriction) == nil
+}
+
+func prepareRevisionActions(ctx *context.Context, canCreatePull bool) {
+	repo := ctx.Repo
+	if !ctx.IsSigned || repo.GitRepo == nil || !repo.Permission.CanRead(unit_model.TypeCode) {
+		return
+	}
+	canEdit := canCreatePull && repo.Permission.CanWrite(unit_model.TypeCode)
+	if !canEdit && !CanStartDiscussion(ctx) {
+		return
+	}
+	commit, err := repo.GitRepo.GetBranchCommit(ctx, repo.Repository.DefaultBranch)
+	if err == nil && !canEdit {
+		var source *paper.Snapshot
+		source, err = paper.Resolve(ctx, repo.GitRepo, repo.Repository.ID, commit, true, paper.Selection{Commit: ctx.FormString("paper_commit")})
+		if err == nil {
+			commit = source.Commit
+		}
+	}
+	if err == nil {
+		_, err = paper.ManuscriptEntry(ctx, repo.GitRepo, commit)
+		if canEdit && errors.Is(err, util.ErrNotExist) {
+			ctx.Data["CanStartManuscript"] = true
+			return
+		}
+	}
+	if err != nil {
+		if !errors.Is(err, util.ErrNotExist) {
+			log.Error("Checking manuscript for %s: %v", repo.Repository.FullName(), err)
+		}
+		return
+	}
+	if canEdit {
+		ctx.Data["CanProposeDraft"] = true
+	} else {
+		ctx.Data["SuggestCommit"] = commit.ID.String()
+	}
 }
 
 // Issues render issues page
@@ -539,11 +575,11 @@ func Issues(ctx *context.Context) {
 		ctx.Data["Title"] = ctx.Tr("repo.pulls")
 		ctx.Data["PageIsPullList"] = true
 		canCreatePull := ctx.Repo.PullRequestCtx.CanCreateNewPull()
-		ctx.Data["ShowNewPullButton"] = canCreatePull
-		ctx.Data["ShowCompareBranchButton"] = !canCreatePull
-		prepareRecentlyPushedNewBranches(ctx)
-		if ctx.Written() {
-			return
+		prepareRevisionActions(ctx, canCreatePull)
+		ctx.Data["RepositoryUploadEnabled"] = setting.Repository.Upload.Enabled
+		ctx.Data["MaterialsDir"] = paper.MaterialsDir
+		if canCreatePull && ctx.Repo.Permission.CanWrite(unit_model.TypeCode) {
+			prepareRecentlyPushedNewBranches(ctx)
 		}
 	} else {
 		MustEnableIssues(ctx)

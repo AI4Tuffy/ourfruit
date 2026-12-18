@@ -1,63 +1,131 @@
 {{template "base/head" .}}
-<main class="page-content repository">
+<main class="page-content repository" aria-label="{{.Title}}">
 	{{template "repo/header" .}}
-	<div class="ui container paper-reading-column">
-		<h1>{{.Title}}</h1>
-		{{with .PaperRevision}}
-			{{$rev := .}}
-			<nav class="flex-text-block tw-flex-wrap">
-				{{range $.Revisions}}<a class="{{if eq .ID $rev.ID}}text primary{{end}}" href="?revision={{.ID}}">v{{.Version}}</a>{{end}}
-				{{template "paper/shared/evidence_label" dict "Level" .EvidenceLevel}}
-				{{template "paper/shared/status_label" dict "Status" $.Status}}
-			</nav>
-			{{with .RetractionReason}}<p class="ui warning message">{{.}}</p>{{end}}
-			<div class="flex-text-block tw-my-3">
-				{{range $key, $count := $.Counts}}<span>{{ctx.Locale.Tr (printf "repo.paper.verdict_%s" $key)}} · {{$count}}</span>{{end}}
+	<div class="ui container">
+		<header class="paper-page-heading">
+			{{if .PaperRevision}}{{template "paper/shared/version_bar" .}}{{end}}
+			<div class="flex-left-right tw-flex-wrap">
+				<h1 class="tw-m-0">{{.Title}}</h1>
+				{{if .CanReport}}
+					<div class="flex-text-block tw-flex-wrap">
+						{{range $kind := StringUtils.Split "endorsement attestation" " "}}
+							{{if or $.CanEndorse (eq $kind "attestation")}}
+								<button type="button" class="ui {{Iif (eq $kind "attestation") "primary" "basic"}} button show-modal" data-modal="#signal-{{$kind}}">{{ctx.Locale.Tr (printf (Iif (ne (index $.MySignals $kind) nil) "repo.paper.update_%s" "repo.paper.submit_%s") $kind)}}</button>
+							{{end}}
+						{{end}}
+					</div>
+				{{end}}
 			</div>
-			{{if and $.IsSigned (not $.Repository.IsArchived) (not .RetractedUnix)}}
-				{{range $kind := StringUtils.Split "endorsement attestation" " "}}
-					{{if not (and $.SelfReport (eq $kind "endorsement"))}}
-						<button type="button" class="ui basic button show-modal" data-modal="#signal-{{$kind}}">{{ctx.Locale.Tr (printf "repo.paper.submit_%s" $kind)}}</button>
-						<dialog id="signal-{{$kind}}" class="modal-dialog modal-drawer">
-							<div class="header">{{ctx.Locale.Tr (printf "repo.paper.submit_%s" $kind)}} · v{{$rev.Version}}</div>
-							<form class="content ui form form-fetch-action" method="post" action="{{$.RepoLink}}/verifications">
-								<input type="hidden" name="kind" value="{{$kind}}">
-								<input type="hidden" name="revision" value="{{$rev.ID}}">
-								{{if eq $kind "attestation"}}
-									{{if $.SelfReport}}<p>{{ctx.Locale.Tr "repo.paper.self_report"}}</p>{{end}}
-									<label>{{ctx.Locale.Tr "repo.paper.verdict"}} <select name="verdict">{{range StringUtils.Split "reproduced challenged falsified" " "}}<option value="{{.}}">{{ctx.Locale.Tr (printf "repo.paper.verdict_%s" .)}}</option>{{end}}</select></label>
-									<label>{{ctx.Locale.Tr "repo.paper.evidence_url"}} <input type="url" name="evidence_url"></label>
-									<label>{{ctx.Locale.Tr "repo.paper.discussion_id"}} <input type="number" name="discussion_id" min="1"></label>
-								{{end}}
-								<label>{{ctx.Locale.Tr "repo.paper.signal_summary"}} <textarea name="summary" required maxlength="4000"></textarea></label>
-								{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm")}}
-							</form>
-						</dialog>
-					{{end}}
-				{{end}}
-			{{end}}
-			<nav class="ui secondary pointing menu">
-				{{range $kind := StringUtils.Split "attestation endorsement" " "}}
-					<a class="item {{if eq $.Kind $kind}}active{{end}}" href="?revision={{$rev.ID}}&amp;tab={{$kind}}">{{ctx.Locale.Tr (printf "repo.paper.list_%s" $kind)}}</a>
-				{{end}}
+		</header>
+		{{if .PaperRevision}}
+			{{$pageLink := printf "?revision=%d" .PaperRevision.ID}}
+			<nav class="ui secondary pointing menu" style="--tab-bar: report-tabs">
+				<a class="item {{if eq .Kind "attestation"}}active{{end}}" href="{{$pageLink}}&amp;tab=attestation">{{ctx.Locale.Tr "repo.paper.list_attestation"}}{{with .ReportSummary.Total}} <span class="ui small label">{{.}}</span>{{end}}</a>
+				<a class="item {{if eq .Kind "endorsement"}}active{{end}}" href="{{$pageLink}}&amp;tab=endorsement">{{ctx.Locale.Tr "repo.paper.list_endorsement"}}{{with .EndorsementCount}} <span class="ui small label">{{.}}</span>{{end}}</a>
 			</nav>
-			{{range $.Signals}}
-				{{if .SelfReported}}<details><summary>{{ctx.Locale.Tr "repo.paper.self_report"}}</summary>{{end}}
-				<div class="ui segment">
-					{{with index $.SignalUsers .UserID}}<a href="{{.HomeLink}}">{{.GetDisplayName}}</a>{{end}}
-					<strong>{{ctx.Locale.Tr (printf "repo.paper.verdict_%s" .Verdict)}}</strong> · {{DateUtils.TimeSince .UpdatedUnix}}
-					<p>{{.Summary}}</p>
-					{{with .EvidenceURL}}<a href="{{.}}" rel="nofollow ugc">{{ctx.Locale.Tr "repo.paper.evidence_url"}}</a>{{end}}
-					{{$id := .DiscussionID}}{{with $.DiscussionIndices}}{{with index . $id}}<a href="{{$.RepoLink}}/discussions/{{.}}">{{ctx.Locale.Tr "repo.paper.discussion"}} #{{.}}</a>{{end}}{{end}}
-				</div>
-				{{if .SelfReported}}</details>{{end}}
-			{{else}}
-				<p class="muted">{{ctx.Locale.Tr "repo.paper.no_signals"}}</p>
+			{{if eq .Kind "attestation"}}
+				{{if or .Verdict .ReportSummary.Total .OpenChallengeCount}}
+					<div class="flex-left-right tw-flex-wrap tw-mb-4">
+						<div class="flex-text-block tw-flex-wrap">
+							{{if or .Verdict .ReportSummary.Total}}
+								<a class="ui basic small button {{if not .Verdict}}active{{end}}" href="{{$pageLink}}"{{if not .Verdict}} aria-current="true"{{end}}>{{ctx.Locale.Tr "repo.paper.all_reports"}}</a>
+								{{range $stat := .ReportStats}}
+									{{$active := eq $.Verdict $stat.Verdict}}
+									{{if or $active $stat.Total}}<a class="ui basic small button {{if $active}}active{{end}}" href="{{$pageLink}}&amp;verdict={{$stat.Verdict}}"{{if $active}} aria-current="true"{{end}}>{{ctx.Locale.Tr (print "repo.paper.verdict_" $stat.Verdict)}}</a>{{end}}
+								{{end}}
+							{{end}}
+						</div>
+						{{if .OpenChallengeCount}}<a class="ui basic small button" href="{{.RepoLink}}/discussions?commit={{.PaperRevision.CommitID}}&amp;open_challenges=1">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.open_challenges"}}</a>{{end}}
+					</div>
+				{{end}}
+				{{if and .Verdict .Signals}}
+					<p class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.affiliation_counts" .AffiliatedReportCount .UnconfirmedReportCount}}</p>
+				{{end}}
+			{{else if .ReportSummary.AffiliatedEndorsements}}
+				<p class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.reports_from_affiliates" .ReportSummary.AffiliatedEndorsements}}</p>
 			{{end}}
-			{{template "base/paginate" $}}
+			{{if .Signals}}
+				<div class="paper-timeline">
+					{{range $signal := .Signals}}
+						{{$user := index $.SignalUsers $signal.UserID}}
+						<article class="paper-timeline-item">
+							<div class="paper-timeline-avatar">{{if $user}}{{ctx.AvatarUtils.Avatar $user 32}}{{end}}</div>
+							<div class="paper-timeline-box">
+								<div class="paper-timeline-header">
+									{{if $user}}<a class="muted" href="{{$user.HomeLink}}"><strong>{{$user.GetDisplayName}}</strong></a>{{end}}
+									{{if eq $signal.Kind "attestation"}}<span class="ui basic small label">{{ctx.Locale.Tr (print "repo.paper.verdict_" $signal.Verdict)}}</span>{{end}}
+									<span class="tw-text-text-light-2">{{ctx.Locale.Tr (print "repo.paper.affiliation_" $signal.Relation)}}</span>
+									<span class="tw-ml-auto tw-text-text-light-2">{{DateUtils.TimeSince $signal.UpdatedUnix}}</span>
+								</div>
+								<div class="paper-timeline-body flex-relaxed-list">
+									<div class="tw-whitespace-pre-wrap">{{$signal.Summary}}</div>
+									{{$discussion := index $.DiscussionIndices $signal.DiscussionID}}
+									{{$mine := and $.IsSigned (eq $.SignedUserID $signal.UserID)}}
+									{{if or $signal.EvidenceURL $discussion $mine}}
+										<div class="flex-text-block tw-flex-wrap">
+											{{with $signal.EvidenceURL}}<a class="ui basic small button" href="{{.}}" rel="nofollow ugc">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.evidence_url"}}</a>{{end}}
+											{{if $discussion}}<a class="ui basic small button" href="{{$.RepoLink}}/discussions/{{$discussion}}">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discussion"}} #{{$discussion}}</a>{{end}}
+											{{if $mine}}
+												<form class="form-fetch-action tw-ml-auto" method="post" action="{{$.RepoLink}}/verifications/withdraw">
+													<input type="hidden" name="revision" value="{{$.PaperRevision.ID}}">
+													<input type="hidden" name="kind" value="{{$signal.Kind}}">
+													<button type="submit" class="ui basic small button">{{ctx.Locale.Tr (print "repo.paper.withdraw_" $signal.Kind)}}</button>
+												</form>
+											{{end}}
+										</div>
+									{{end}}
+								</div>
+							</div>
+						</article>
+					{{end}}
+				</div>
+				{{template "base/paginate" .}}
+				{{if eq .Kind "attestation"}}<p class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.report_count_hint"}}</p>{{end}}
+			{{else}}
+				<section class="paper-empty">
+					{{template "shared/fruit_sprig" "check"}}
+					{{if eq .Kind "endorsement"}}
+						<h2>{{ctx.Locale.Tr "repo.paper.no_endorsements"}}</h2>
+						{{if not (or .Repository.IsArchived .PaperRevision.RetractedUnix)}}<p class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.no_endorsements_hint"}}</p>{{end}}
+					{{else}}
+						<h2>{{ctx.Locale.Tr (Iif .Verdict "repo.paper.no_signals" "repo.paper.no_reports")}}</h2>
+						{{if not (or .Repository.IsArchived .PaperRevision.RetractedUnix)}}<p class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.no_reports_hint"}}</p>{{end}}
+					{{end}}
+					{{if not (or .IsSigned .Repository.IsArchived .PaperRevision.RetractedUnix)}}
+						<a class="ui basic button" href="{{.SignInLink}}">{{svg "octicon-sign-in"}} {{ctx.Locale.Tr "repo.paper.sign_in_to_report"}}</a>
+					{{end}}
+				</section>
+			{{end}}
+			{{if and .IsSigned (not .AccountByline) (or (not .Repository.IsArchived) .AuthorshipPage.Total)}}{{template "paper/shared/authorship" .}}{{end}}
 		{{else}}
-			<p>{{ctx.Locale.Tr "repo.paper.no_revisions"}}</p>
+			<section class="paper-empty">
+				{{template "shared/fruit_sprig" "check"}}
+				<h2>{{ctx.Locale.Tr "repo.paper.no_revisions"}}</h2>
+				<p class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.verifications_unpublished_hint"}}</p>
+			</section>
 		{{end}}
 	</div>
+	{{if .CanReport}}
+		{{range $kind := StringUtils.Split "endorsement attestation" " "}}
+			{{$mine := index $.MySignals $kind}}
+			{{if or $.CanEndorse (eq $kind "attestation")}}
+				<dialog id="signal-{{$kind}}" data-global-init="initPaperDialog" class="modal-dialog modal-drawer">
+					<div class="header">{{ctx.Locale.Tr (printf (Iif (ne $mine nil) "repo.paper.update_%s" "repo.paper.submit_%s") $kind)}} · {{DateUtils.AbsoluteShort $.PaperRevision.PublishedUnix}}</div>
+					<form class="content ui form form-fetch-action" method="post" action="{{$.RepoLink}}/verifications">
+						<input type="hidden" name="kind" value="{{$kind}}">
+						<input type="hidden" name="revision" value="{{$.PaperRevision.ID}}">
+						{{if eq $kind "attestation"}}
+							<div class="field"><label>{{ctx.Locale.Tr "repo.paper.verdict"}} <span class="native-select"><select name="verdict">{{range StringUtils.Split "reproduced challenged falsified" " "}}<option value="{{.}}" {{if eq . $.ReportVerdict}}selected{{end}}>{{ctx.Locale.Tr (printf "repo.paper.verdict_%s" .)}}</option>{{end}}</select></span></label></div>
+							<div class="field"><label>{{ctx.Locale.Tr "repo.paper.evidence_url"}} <input type="url" name="evidence_url" maxlength="2048" {{if not $.ShowOpenChallenges}}required{{end}} value="{{with $mine}}{{.EvidenceURL}}{{end}}"></label></div>
+							{{if $.ShowOpenChallenges}}<div class="field"><label>{{ctx.Locale.Tr "repo.paper.discussion_id"}} <input type="number" name="discussion_index" min="1" value="{{with $.ReportDiscussionIndex}}{{.}}{{end}}"></label></div>{{end}}
+						{{end}}
+						<div class="field"><label>{{ctx.Locale.Tr (Iif (eq $kind "attestation") "repo.paper.report_summary_prompt" "repo.paper.signal_summary")}} <textarea name="summary" required maxlength="4000">{{with $mine}}{{.Summary}}{{end}}</textarea></label></div>
+						{{if eq $kind "attestation"}}<div class="field"><label><input type="checkbox" name="declared_coauthor" value="true" {{if and $mine (eq $mine.Relation "declared_coauthor")}}checked{{end}}> {{ctx.Locale.Tr "repo.paper.declare_coauthor"}}</label></div>{{end}}
+						{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm")}}
+					</form>
+				</dialog>
+			{{end}}
+		{{end}}
+	{{end}}
 </main>
 {{template "base/footer" .}}

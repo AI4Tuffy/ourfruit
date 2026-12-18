@@ -1,0 +1,40 @@
+<svg class="fruit-sprig" viewBox="0 0 244 108" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+	<path stroke-width="2.5" d="M6 37C68 7 135 52 225 20"/>
+	<path d="M137 33Q158 12 180 12M57 25.5Q55 36 57 46M154 33Q156 44 154 53"/>
+	<use href="#fruit-leaf" transform="translate(33 28) rotate(-80) scale(.62)"/>
+	<use href="#fruit-leaf" transform="translate(87 28.5) rotate(-8) scale(.78)"/>
+	<use href="#fruit-leaf" transform="translate(180 12) rotate(26) scale(.57)"/>
+	<use href="#fruit-leaf" transform="translate(225 20) rotate(10) scale(.62)"/>
+	<g class="sprig-page" transform="translate(33.2 38.7) scale(.7)">
+		<use href="#fruit-page"/>
+		<use href="#fruit-page-leaf"/>
+		<path d="M21 33H43M21 43H35"/>
+	</g>
+	<g class="sprig-page" transform="translate(120 42.6)">
+		<use href="#fruit-page"/>
+		<use class="sprig-accent" href="#fruit-page-leaf"/>
+		{{if eq . "search"}}
+			<circle cx="30" cy="35" r="8"/><path d="m36 41 6 6"/>
+		{{else if eq . "upload"}}
+			<path d="M32 42V26m-8 8 8-8 8 8M21 43v4h22v-4"/>
+		{{else if eq . "write"}}
+			<path d="m22 47 2-7 14-14 5 5-14 14ZM34 30l5 5"/>
+		{{else if eq . "discussion"}}
+			<path d="M24 28h16q3 0 3 3v9q0 3-3 3h-9l-6 5v-5q-4 0-4-3v-9q0-3 3-3ZM27 35h10"/>
+		{{else if eq . "bookmark"}}
+			<path d="M25 26h14v22l-7-5-7 5Z"/>
+		{{else if eq . "check"}}
+			<path d="m22 37 7 7 14-15"/>
+		{{else if eq . "team"}}
+			<circle cx="32" cy="32" r="5"/><path d="M22 47c1-10 19-10 20 0"/>
+		{{else if eq . "notification"}}
+			<path d="M22 42h20c-6-6 0-15-10-15s-4 9-10 15ZM30 47q2 2 4 0"/>
+		{{else if eq . "citation"}}
+			<path d="M29 31q-7 3-7 12h7v-7h-5M42 31q-7 3-7 12h7v-7h-5"/>
+		{{else if eq . "history"}}
+			<circle cx="32" cy="37" r="11"/><path d="M32 30v7l5 3"/>
+		{{else}}
+			<path d="M22 46v-9m10 9V27m10 19V33"/>
+		{{end}}
+	</g>
+</svg>

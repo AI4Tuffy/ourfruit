@@ -19,7 +19,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/repository"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/svg"
 
 	"github.com/editorconfig/editorconfig-core-go/v2"
@@ -180,13 +179,4 @@ func (m *MiscUtils) MarkdownEditorComment(repo *repo_model.Repository) *Markdown
 		PreviewLink:  repo.Link() + "/markup",
 		MentionsLink: repo.Link() + "/-/mentions-in-repo",
 	}
-}
-
-func (m *MiscUtils) MarkdownEditorGeneral(owner *user_model.User) *MarkdownEditorContext {
-	ret := &MarkdownEditorContext{PreviewLink: setting.AppSubURL + "/-/markup"}
-	if owner != nil {
-		ret.PreviewContext = owner.HomeLink()
-		ret.MentionsLink = owner.HomeLink() + "/-/mentions-in-owner"
-	}
-	return ret
 }

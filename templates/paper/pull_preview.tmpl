@@ -4,21 +4,24 @@
 	<div class="ui container">
 		{{template "repo/issue/view_title" .}}
 		{{template "repo/pulls/tab_menu" .}}
+		{{$open := and (not .Issue.IsClosed) (not .Repository.IsArchived)}}
 		{{with .PaperPullPreview}}
 			<div class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-mb-4">
-				<div class="ui small buttons">
-					<a class="ui button {{if eq .ViewMode "head"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=head">{{ctx.Locale.Tr "repo.paper.preview_proposed"}}</a>
-					<a class="ui button {{if eq .ViewMode "base"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=base">{{ctx.Locale.Tr "repo.paper.preview_base"}}</a>
-					<a class="ui button {{if eq .ViewMode "compare"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=compare">{{ctx.Locale.Tr "repo.paper.preview_compare"}}</a>
+				<div class="flex-text-block tw-flex-wrap">
+					<a class="ui small button {{if eq .ViewMode "head"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=head">{{ctx.Locale.Tr "repo.paper.preview_proposed"}}</a>
+					<a class="ui small button {{if eq .ViewMode "base"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=base">{{ctx.Locale.Tr "repo.paper.preview_base"}}</a>
+					<a class="ui small button {{if eq .ViewMode "compare"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=compare">{{ctx.Locale.Tr "repo.paper.preview_compare"}}</a>
 					{{if .HasPDF}}
-						<a class="ui button {{if eq .ViewMode "pdf"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=pdf">{{svg "octicon-file"}} PDF</a>
-						<a class="ui button" href="{{.PDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_pdf"}}</a>
+						<a class="ui small button {{if eq .ViewMode "pdf"}}active{{end}}" href="{{$.Issue.Link}}/preview?view=pdf">{{svg "octicon-file"}} PDF</a>
+						<a class="ui small button" href="{{.PDFURL}}?download=1" download="paper.pdf">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_pdf"}}</a>
 					{{end}}
 				</div>
-				<div class="muted flex-text-block">
-					<span>{{ctx.Locale.Tr "repo.paper.preview_head_commit"}} <code>{{.Head.ShortSHA}}</code></span>
-					{{if .Base}}<span>{{ctx.Locale.Tr "repo.paper.preview_base_commit"}} <code>{{.Base.ShortSHA}}</code></span>{{end}}
-				</div>
+				{{if $open}}
+					<div class="flex-text-block tw-flex-wrap">
+						<a class="ui small basic button" href="{{$.Issue.Link}}#revision-status">{{svg "octicon-checklist"}} {{ctx.Locale.Tr "repo.paper.review_status"}}</a>
+						{{if $.CanSubmitReview}}{{template "repo/diff/new_review" $}}{{end}}
+					</div>
+				{{end}}
 			</div>
 
 			{{if .Head.HasErrors}}
@@ -27,7 +30,7 @@
 					<ul class="list">
 						{{range .Head.Issues}}
 							<li>
-								<strong>{{.Severity}}</strong>: {{.Message}}
+								{{.Message}}
 								{{if .Target}}<code>{{.Target}}</code>{{end}}
 							</li>
 						{{end}}
@@ -46,18 +49,18 @@
 					</ul>
 				</div>
 			{{else}}
-				<div class="ui positive message">
-					{{ctx.Locale.Tr "repo.paper.preview_check_passed"}}
+				<div class="flex-text-block tw-text-text-light tw-text-sm tw-mb-2">
+					{{svg "octicon-check-circle"}} {{ctx.Locale.Tr "repo.paper.preview_check_passed"}}
 				</div>
 			{{end}}
-
+			{{if $open}}
+				{{template "paper/pull_preview_notice" $.Issue}}
+			{{end}}
 			{{if eq .ViewMode "compare"}}
-				<div class="paper-pull-compare">
-					{{template "paper/pull_preview_pane" dict "Doc" .Base "AnchorScope" "base"}}
-					{{template "paper/pull_preview_pane" dict "Doc" .Head "AnchorScope" "head"}}
-				</div>
+				{{template "paper/shared/comparison" $.PaperComparison}}
 			{{else if and (eq .ViewMode "pdf") .HasPDF}}
 				<section class="ui segment paper-pull-pane">
+					<div class="muted tw-mb-2">{{.Head.Label}}</div>
 					{{template "paper/shared/pdf_viewer" dict "PDFURL" .PDFURL}}
 				</section>
 			{{else}}

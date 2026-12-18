@@ -3,16 +3,20 @@ import {
   initRepoCommentForm,
   initRepoIssueCodeCommentCancel, initRepoIssueCommentDelete,
   initRepoIssueCommentTargetHashReset, initRepoIssueReferenceIssue,
-  initRepoIssueTitleEdit, initRepoIssueWipNewTitle, initRepoIssueWipToggle,
+  initRepoIssueTitleEdit, initRepoIssueWipToggle,
 } from './repo-issue.ts';
 import {initUnicodeEscapeButton} from './repo-unicode-escape.ts';
 import {initRepoCloneButtons} from './repo-common.ts';
 import {initRepoCitationPanel} from './citation.ts';
-import {initPaperDiscussions, initPaperReader} from './paper-reader.ts';
+import {initCitationGraph} from './citation-graph.ts';
+import {initCitedBy} from './cited-by.ts';
+import {initPaperComparison, initPaperDialog, initPaperReader, initReadingCitations} from './paper-reader.ts';
 import {initCompReactionSelector} from './comp/ReactionSelector.ts';
 import {initRepoSettings} from './repo-settings.ts';
 import {hideElem, queryElemChildren, queryElems, showElem} from '../utils/dom.ts';
 import {initRepoIssueCommentEdit} from './repo-issue-edit.ts';
+import {initManuscriptBody} from './manuscript-body.ts';
+import {initManuscriptFields} from './manuscript-fields.ts';
 import {initRepoNew} from './repo-new.ts';
 import {initRepoPullMergeBox} from './repo-issue-pull.ts';
 import {initRepoIssueSidebar} from './repo-issue-sidebar.ts';
@@ -42,9 +46,15 @@ export function initBranchSelectorTabs() {
 export function initRepository() {
   registerGlobalInitFunc('initRepoPullMergeBox', initRepoPullMergeBox);
   registerGlobalInitFunc('initRepoCitationPanel', initRepoCitationPanel);
+  registerGlobalInitFunc('initCitationGraph', initCitationGraph);
+  registerGlobalInitFunc('initCitedBy', initCitedBy);
+  registerGlobalInitFunc('initPaperComparison', initPaperComparison);
   registerGlobalInitFunc('initPaperReader', initPaperReader);
-  registerGlobalInitFunc('initPaperDiscussions', initPaperDiscussions);
+  registerGlobalInitFunc('initReadingCitations', initReadingCitations);
+  registerGlobalInitFunc('initPaperDialog', initPaperDialog);
   registerGlobalInitFunc('initRepoNew', initRepoNew);
+  registerGlobalInitFunc('initManuscriptBody', initManuscriptBody);
+  registerGlobalInitFunc('initManuscriptFields', initManuscriptFields);
 
   // TODO: need to refactor more legacy if-querySelector-based "init" code to "data-global-xxx" framework in the future.
   const pageContent = document.querySelector('.page-content.repository');
@@ -56,7 +66,6 @@ export function initRepository() {
 
   initRepoCloneButtons();
   initRepoSettings();
-  initRepoIssueWipNewTitle();
 
   initRepoIssueCommentEdit();
   initRepoIssueCommentDelete();

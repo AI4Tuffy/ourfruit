@@ -59,8 +59,9 @@ function ensureGlobalListeners() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && activeDropdown) {
       e.preventDefault();
+      const {focusable} = activeDropdown;
       activeDropdown.hide();
-      activeDropdown.focusable.focus();
+      focusable.focus();
     }
   });
 }

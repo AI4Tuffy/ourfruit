@@ -6,7 +6,12 @@ test('update profile biography', async ({page, request}) => {
   const bio = `e2e-bio-${randomString(8)}`;
   await apiCreateUser(request, username);
   await loginUser(page, username);
+  await page.setViewportSize({width: 360, height: 780});
   await page.goto('/user/settings');
+  const appearance = page.getByRole('link', {name: 'Appearance', exact: true, includeHidden: true});
+  await expect(appearance).toBeHidden();
+  await page.getByText('User Settings', {exact: true}).click();
+  await expect(appearance).toBeVisible();
   await page.getByLabel('Biography').fill(bio);
   await page.getByRole('button', {name: 'Update Profile'}).click();
   await expect(page.getByText('Your profile has been updated.', {exact: true})).toBeVisible();

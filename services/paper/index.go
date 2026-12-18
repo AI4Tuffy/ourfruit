@@ -14,71 +14,129 @@ import (
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/globallock"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
-// SyncPaperMetadata extracts paper.md metadata into paper_metadata for search and explore.
+func manuscriptLockKey(repoID int64) string {
+	return fmt.Sprintf("paper_manuscript_%d", repoID)
+}
+
+// SyncPaperMetadata saves the working draft and indexes the most recent publication when present.
 func SyncPaperMetadata(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository) error {
 	if repo == nil || repo.ID <= 0 {
 		return nil
 	}
-	if repo.IsEmpty {
-		return paper_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
-	}
+	return globallock.LockAndDo(ctx, manuscriptLockKey(repo.ID), func(ctx context.Context) error {
+		return syncPaperMetadata(ctx, repo, gitRepo)
+	})
+}
 
-	if gitRepo == nil {
+func syncPaperMetadata(ctx context.Context, repo *repo_model.Repository, gitRepo *git.Repository) error {
+	if gitRepo == nil && !repo.IsEmpty {
 		opened, closer, err := git.RepositoryFromContextOrOpen(ctx, repo)
 		if err != nil {
-			return fmt.Errorf("SyncPaperMetadata: %w", err)
+			return fmt.Errorf("syncPaperMetadata: %w", err)
 		}
 		defer closer.Close()
 		gitRepo = opened
 	}
 
-	var (
-		manuscript       *Manuscript
-		latestRevisionID int64
-		latestPublished  timeutil.TimeStamp
-	)
+	var draft, published *Manuscript
+	var draftCommit string
+	if !repo.IsEmpty {
+		head, err := gitRepo.GetBranchCommit(ctx, repo.DefaultBranch)
+		if err == nil {
+			draftCommit = head.ID.String()
+			draft, err = ReadManuscript(ctx, gitRepo, head, setting.UI.MaxDisplayFileSize)
+		}
+		if err != nil && !errors.Is(err, util.ErrNotExist) {
+			return err
+		}
+	}
 
 	rev, err := paper_model.GetLatestPaperRevision(ctx, repo.ID)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
-		return fmt.Errorf("SyncPaperMetadata: %w", err)
+		return err
 	}
-	if err == nil {
-		if commit, err := gitRepo.GetCommit(ctx, rev.CommitID); err == nil {
-			if m, err := ReadManuscript(ctx, gitRepo, commit, setting.UI.MaxDisplayFileSize); err == nil {
-				manuscript = m
-				latestRevisionID = rev.ID
-				latestPublished = rev.PublishedUnix
-			} else if !errors.Is(err, util.ErrNotExist) {
-				return fmt.Errorf("SyncPaperMetadata: %w", err)
+	if draft != nil {
+		if err := draft.Metadata.LoadByline(ctx, repo.ID, 0); err != nil {
+			return err
+		}
+	}
+	var indexed bool
+	if rev != nil {
+		indexed, err = db.GetEngine(ctx).Table("paper_manuscript").
+			Join("INNER", "paper_metadata", "paper_metadata.repo_id = paper_manuscript.repo_id AND paper_metadata.latest_revision_id = paper_manuscript.revision_id").
+			Where("paper_manuscript.repo_id = ? AND paper_manuscript.revision_id = ? AND paper_manuscript.commit_id = ?", repo.ID, rev.ID, rev.CommitID).
+			And("paper_metadata.latest_published_unix = ?", rev.PublishedUnix).Exist()
+		if err != nil {
+			return err
+		}
+	}
+	if rev != nil && !repo.IsEmpty && !indexed {
+		if rev.CommitID == draftCommit && draft != nil {
+			published = new(*draft)
+		} else {
+			published, err = readRevisionManuscript(ctx, gitRepo, rev)
+			if err != nil && !errors.Is(err, util.ErrNotExist) {
+				return err
 			}
 		}
 	}
 
-	if manuscript == nil {
-		commit, err := gitRepo.GetBranchCommit(ctx, repo.DefaultBranch)
-		if errors.Is(err, util.ErrNotExist) {
-			return paper_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
+	return db.WithTx(ctx, func(ctx context.Context) error {
+		if draft == nil {
+			if err := paper_model.DeleteDraftManuscript(ctx, repo.ID); err != nil {
+				return err
+			}
+		} else if err := saveManuscriptSnapshot(ctx, repo.ID, 0, draftCommit, draft.Metadata, false); err != nil {
+			return err
 		}
-		if err != nil {
-			return fmt.Errorf("SyncPaperMetadata: %w", err)
+
+		if indexed {
+			return nil
 		}
-		m, err := ReadManuscript(ctx, gitRepo, commit, setting.UI.MaxDisplayFileSize)
-		if errors.Is(err, util.ErrNotExist) {
-			return paper_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
+		if published != nil {
+			if err := published.Metadata.LoadByline(ctx, repo.ID, rev.ID); err != nil {
+				return err
+			}
+			if err := saveManuscriptSnapshot(ctx, repo.ID, rev.ID, rev.CommitID, published.Metadata, false); err != nil {
+				return err
+			}
+			return indexManuscript(ctx, repo, published.Metadata, rev)
 		}
-		if err != nil {
-			return fmt.Errorf("SyncPaperMetadata: %w", err)
+		if draft != nil {
+			return indexManuscript(ctx, repo, draft.Metadata, nil)
 		}
-		manuscript = m
+		return paper_model.DeletePaperMetadataByRepoID(ctx, repo.ID)
+	})
+}
+
+func readRevisionManuscript(ctx context.Context, gitRepo *git.Repository, rev *paper_model.Revision) (*Manuscript, error) {
+	commit, err := gitRepo.GetCommit(ctx, rev.CommitID)
+	if err != nil {
+		return nil, err
+	}
+	return ReadManuscript(ctx, gitRepo, commit, setting.UI.MaxDisplayFileSize)
+}
+
+func indexManuscript(ctx context.Context, repo *repo_model.Repository, meta Metadata, rev *paper_model.Revision) error {
+	var latestRevisionID int64
+	var latestPublished, firstPublished timeutil.TimeStamp
+	if rev != nil {
+		latestRevisionID = rev.ID
+		latestPublished = rev.PublishedUnix
+		var err error
+		if firstPublished, err = paper_model.GetFirstPublishedUnix(ctx, repo.ID); err != nil {
+			return err
+		}
 	}
 
-	title := strings.TrimSpace(manuscript.Metadata.Title)
+	title := strings.TrimSpace(meta.Title)
 	if title == "" {
 		title = repo.Name
 	}
@@ -87,8 +145,8 @@ func SyncPaperMetadata(ctx context.Context, repo *repo_model.Repository, gitRepo
 		title = string(runes[:255])
 	}
 
-	authors := make([]string, 0, len(manuscript.Metadata.Authors))
-	for _, a := range manuscript.Metadata.Authors {
+	authors := make([]string, 0, len(meta.Authors))
+	for _, a := range meta.Authors {
 		if trimmed := strings.TrimSpace(a); trimmed != "" {
 			authors = append(authors, trimmed)
 		}
@@ -100,9 +158,10 @@ func SyncPaperMetadata(ctx context.Context, repo *repo_model.Repository, gitRepo
 		LowerTitle:          strings.ToLower(title),
 		Authors:             authors,
 		LowerAuthors:        strings.ToLower(strings.Join(authors, "\n")),
-		Abstract:            strings.TrimSpace(manuscript.Metadata.Abstract),
+		Abstract:            strings.TrimSpace(meta.Abstract),
 		LatestRevisionID:    latestRevisionID,
 		LatestPublishedUnix: latestPublished,
+		FirstPublishedUnix:  firstPublished,
 	})
 }
 

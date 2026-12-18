@@ -14,7 +14,6 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitrepo"
-	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/storage"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -118,15 +117,7 @@ func updateRepoForVisibilityChanged(ctx context.Context, repo *repo_model.Reposi
 	}
 
 	// Create/Remove git-daemon-export-ok for git-daemon...
-	if err := repo_service.CheckDaemonExportOK(ctx, repo); err != nil {
-		return err
-	}
-
-	// If visibility is changed, we need to update the issue indexer.
-	// Since the data in the issue indexer have field to indicate if the repo is public or not.
-	// FIXME: it should check organization visibility instead of repository visibility only.
-	issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
-	return nil
+	return repo_service.CheckDaemonExportOK(ctx, repo)
 }
 
 func ChangeOrganizationVisibility(ctx context.Context, org *org_model.Organization, visibility structs.VisibleType) error {

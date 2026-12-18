@@ -4,7 +4,22 @@
 	<div class="ui container">
 		{{template "repo/issue/view_title" .}}
 		{{template "repo/pulls/tab_menu" .}}
-		{{template "repo/commits_table" .}}
+		<div class="paper-list-box flex-divided-list items-with-main">
+			{{range $edit := .Commits}}
+				{{$change := $edit.GitCommit}}
+				<div class="item">
+					<div class="item-main">
+						<a class="list-item-large-title" href="{{$.Issue.Link}}/commits/{{PathEscape $change.ID.String}}">{{if gt $change.ParentCount 1}}{{ctx.Locale.Tr "repo.pulls.update_branch_success"}}{{else}}{{$change.MessageTitle | ctx.RenderUtils.RenderEmoji}}{{end}}</a>
+						<div class="item-body flex-text-block tw-flex-wrap">
+							{{ctx.RenderUtils.AvatarStackWithNames $edit.AvatarStackData}}
+							{{DateUtils.TimeSince $change.Committer.When}}
+						</div>
+					</div>
+				</div>
+			{{else}}
+				<div class="item muted">{{ctx.Locale.Tr "repo.commits.nothing_to_compare"}}</div>
+			{{end}}
+		</div>
 	</div>
 </main>
 {{template "base/footer" .}}

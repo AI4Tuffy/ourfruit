@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"testing"
 
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -161,6 +162,7 @@ func TestAPICreateComment(t *testing.T) {
 	updatedComment := DecodeJSON(t, resp, &api.Comment{})
 	assert.Equal(t, commentBody, updatedComment.Body)
 	unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: updatedComment.ID, IssueID: issue.ID, Content: commentBody})
+	unittest.AssertExistsAndLoadBean(t, &activities_model.Action{CommentID: updatedComment.ID, OpType: activities_model.ActionCommentIssue, UserID: repoOwner.ID})
 
 	for _, tc := range []struct {
 		name    string

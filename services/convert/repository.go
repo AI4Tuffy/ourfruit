@@ -39,7 +39,6 @@ func ToRepo(ctx context.Context, repo *repo_model.Repository, permissionInRepo a
 	// check enabled/disabled units
 	hasIssues := false
 	issuesCreationRestriction := repo_model.CreationRestrictionReader
-	var externalTracker *api.ExternalTracker
 	var internalTracker *api.InternalTracker
 	if unit, err := repo.GetUnit(ctx, unit_model.TypeIssues); err == nil {
 		config := unit.IssuesConfig()
@@ -47,15 +46,6 @@ func ToRepo(ctx context.Context, repo *repo_model.Repository, permissionInRepo a
 		issuesCreationRestriction = config.CreationRestriction
 		internalTracker = &api.InternalTracker{
 			CreationRestriction: new(config.CreationRestriction),
-		}
-	} else if unit, err := repo.GetUnit(ctx, unit_model.TypeExternalTracker); err == nil {
-		config := unit.ExternalTrackerConfig()
-		hasIssues = true
-		externalTracker = &api.ExternalTracker{
-			ExternalTrackerURL:           config.ExternalTrackerURL,
-			ExternalTrackerFormat:        config.ExternalTrackerFormat,
-			ExternalTrackerStyle:         config.ExternalTrackerStyle,
-			ExternalTrackerRegexpPattern: config.ExternalTrackerRegexpPattern,
 		}
 	}
 	hasPullRequests := false
@@ -165,7 +155,6 @@ func ToRepo(ctx context.Context, repo *repo_model.Repository, permissionInRepo a
 		HasCode:                         hasCode,
 		HasIssues:                       hasIssues,
 		IssuesCreationRestriction:       issuesCreationRestriction,
-		ExternalTracker:                 externalTracker,
 		InternalTracker:                 internalTracker,
 		HasReleases:                     false,
 		HasPullRequests:                 hasPullRequests,

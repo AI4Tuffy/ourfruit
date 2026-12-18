@@ -10,7 +10,7 @@ import (
 // Shutdown procedure:
 // * cancel ShutdownContext: the registered context consumers have time to do their cleanup (they could use the hammer context)
 // * cancel HammerContext: the all context consumers have limited time to do their cleanup (wait for a few seconds)
-// * cancel TerminateContext: the registered context consumers have time to do their cleanup (but they shouldn't use shutdown/hammer context anymore)
+// * cancel TerminateContext once the running servers have stopped
 // * cancel manager context
 // If the shutdown is triggered again during the shutdown procedure, the hammer context will be canceled immediately to force to shut down.
 
@@ -29,8 +29,6 @@ func (g *Manager) HammerContext() context.Context {
 }
 
 // TerminateContext returns a context.Context that is Done at terminate
-// Callers using this context should ensure that they are registered as a terminating server
-// in order that they are waited for.
 func (g *Manager) TerminateContext() context.Context {
 	return g.terminateCtx
 }

@@ -467,11 +467,6 @@ func (pr *PullRequest) IsAncestor() bool {
 	return pr.Status == PullRequestStatusAncestor
 }
 
-// IsFromFork return true if this PR is from a fork.
-func (pr *PullRequest) IsFromFork() bool {
-	return pr.HeadRepoID != pr.BaseRepoID
-}
-
 // NewPullRequest creates new pull request with labels for repository.
 func NewPullRequest(ctx context.Context, repo *repo_model.Repository, issue *Issue, labelIDs []int64, uuids []string, pr *PullRequest) (err error) {
 	return db.WithTx(ctx, func(ctx context.Context) error {
@@ -777,22 +772,6 @@ func MergeBlockedByOfficialReviewRequests(ctx context.Context, protectBranch *gi
 // MergeBlockedByOutdatedBranch returns true if merge is blocked by an outdated head branch
 func MergeBlockedByOutdatedBranch(protectBranch *git_model.ProtectedBranch, pr *PullRequest) bool {
 	return protectBranch.BlockOnOutdatedBranch && pr.CommitsBehind > 0
-}
-
-// InsertPullRequests inserted pull requests
-func InsertPullRequests(ctx context.Context, prs ...*PullRequest) error {
-	return db.WithTx(ctx, func(ctx context.Context) error {
-		for _, pr := range prs {
-			if err := insertIssue(ctx, pr.Issue); err != nil {
-				return err
-			}
-			pr.IssueID = pr.Issue.ID
-			if _, err := db.GetEngine(ctx).NoAutoTime().Insert(pr); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
 }
 
 // GetPullRequestByMergedCommit returns a merged pull request by the given commit

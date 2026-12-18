@@ -119,8 +119,7 @@ function buildBaseLanguages(cm: CodemirrorModules): LanguageDescription[] {
 }
 
 function togglePreviewDisplay(previewable: boolean): void {
-  // FIXME: here and below, the selector is too broad, it should only query in the editor related scope
-  const previewTab = document.querySelector<HTMLElement>('a[data-tab="preview"]');
+  const previewTab = document.querySelector<HTMLButtonElement>('.repo-editor-menu [data-tab="preview"]');
   // the "preview tab" exists for "file code editor", but doesn't exist for "git hook editor"
   if (!previewTab) return;
 
@@ -130,8 +129,7 @@ function togglePreviewDisplay(previewable: boolean): void {
   // If not previewable but the "preview" tab was active (user changes the filename to a non-previewable one),
   // then the "preview" tab becomes inactive (hidden), so the "write" tab should become active
   if (previewTab.classList.contains('active')) {
-    const writeTab = document.querySelector<HTMLElement>('a[data-tab="write"]');
-    writeTab!.click();
+    document.querySelector<HTMLButtonElement>('.repo-editor-menu [data-tab="write"]')!.click();
   }
 }
 

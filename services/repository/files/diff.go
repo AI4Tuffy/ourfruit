@@ -13,6 +13,14 @@ import (
 
 // GetDiffPreview produces and returns diff result of a file which is not yet committed.
 func GetDiffPreview(ctx context.Context, repo *repo_model.Repository, branch, treePath, oldContent, newContent string) (*gitdiff.Diff, error) {
+	return getDiffPreview(ctx, repo, branch, treePath, oldContent, newContent, false)
+}
+
+func GetCombinedDiffPreview(ctx context.Context, repo *repo_model.Repository, branch, treePath, oldContent, newContent string) (*gitdiff.Diff, error) {
+	return getDiffPreview(ctx, repo, branch, treePath, oldContent, newContent, true)
+}
+
+func getDiffPreview(ctx context.Context, repo *repo_model.Repository, branch, treePath, oldContent, newContent string, combined bool) (*gitdiff.Diff, error) {
 	if branch == "" {
 		branch = repo.DefaultBranch
 	}
@@ -28,6 +36,22 @@ func GetDiffPreview(ctx context.Context, repo *repo_model.Repository, branch, tr
 		return nil, err
 	}
 
+	base := "HEAD"
+	if combined {
+		// The preview combines multiple files into a single manuscript on both sides.
+		old, err := t.HashObjectAndWrite(ctx, strings.NewReader(oldContent))
+		if err != nil {
+			return nil, err
+		}
+		if err = t.AddObjectToIndex(ctx, "100644", old, treePath); err != nil {
+			return nil, err
+		}
+		base, err = t.WriteTree(ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	// Add the object to the database
 	objectHash, err := t.HashObjectAndWrite(ctx, strings.NewReader(newContent))
 	if err != nil {
@@ -38,5 +62,5 @@ func GetDiffPreview(ctx context.Context, repo *repo_model.Repository, branch, tr
 	if err := t.AddObjectToIndex(ctx, "100644", objectHash, treePath); err != nil {
 		return nil, err
 	}
-	return t.DiffIndex(ctx, oldContent, newContent)
+	return t.DiffIndex(ctx, base, oldContent, newContent)
 }

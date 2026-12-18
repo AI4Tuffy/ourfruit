@@ -18,10 +18,21 @@ func TestExploreUser(t *testing.T) {
 	t.Run("Repos", func(t *testing.T) {
 		req := NewRequest(t, "GET", "/explore/repos?q=TheKeyword&topic=1")
 		resp := MakeRequest(t, req, http.StatusOK)
-		respStr := resp.Body.String()
+		page := NewHTMLParser(t, resp.Body)
+		assert.Equal(t, "true", page.Find(`form#paper-search input[type="hidden"][name="topic"]`).AttrOr("value", ""))
+		assert.Equal(t, "TheKeyword", page.Find(`input[form="paper-search"][type="search"][name="q"]`).AttrOr("value", ""))
+	})
 
-		assert.Contains(t, respStr, `<input type="hidden" name="topic" value="true">`)
-		assert.Contains(t, respStr, `<input type="search" name="q" value="TheKeyword"`)
+	t.Run("TypeFilter", func(t *testing.T) {
+		const query = "?q=R%26D+lab"
+		pages := []string{"/explore/repos", "/explore/users", "/explore/organizations"}
+		for _, page := range pages {
+			links := NewHTMLParser(t, MakeRequest(t, NewRequest(t, "GET", page+query), http.StatusOK).Body).Find(".explore-heading nav a")
+			assert.Equal(t, page+query, links.Filter("[aria-current]").AttrOr("href", ""))
+			for i, target := range pages {
+				assert.Equal(t, target+query, links.Eq(i).AttrOr("href", ""))
+			}
+		}
 	})
 
 	t.Run("Users", func(t *testing.T) {

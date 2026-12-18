@@ -1,5 +1,6 @@
 <main aria-label="{{.Title}}" class="page-content user notification" id="notification_div" data-sequence-number="{{.SequenceNumber}}">
 	<div class="ui container">
+		<h1 class="page-title">{{ctx.Locale.Tr "notifications"}}</h1>
 		{{$statusUnread := 1}}{{$statusRead := 2}}{{$statusPinned := 3}}
 		{{$notificationUnreadCount := call .PageGlobalData.GetNotificationUnreadCount}}
 		{{$pageTypeIsRead := eq $.PageType "read"}}
@@ -85,13 +86,9 @@
 					</form>
 				</div>
 			{{else}}
-				<div class="empty-placeholder">
-					{{svg "octicon-inbox" 56 "tw-mb-4"}}
-					{{if $pageTypeIsRead}}
-						{{ctx.Locale.Tr "notification.no_read"}}
-					{{else}}
-						{{ctx.Locale.Tr "notification.no_unread"}}
-					{{end}}
+				<div class="paper-empty">
+					{{template "shared/fruit_sprig" "notification"}}
+					<h2>{{ctx.Locale.Tr (Iif $pageTypeIsRead "notification.no_read" "notification.no_unread")}}</h2>
 				</div>
 			{{end}}
 		</div>

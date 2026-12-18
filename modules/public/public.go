@@ -4,26 +4,27 @@
 package public
 
 import (
-	"bytes"
-	"io"
 	"net/http"
 	"os"
 	"path"
 	"strings"
-	"time"
 
 	"github.com/AI4Tuffy/ourfruit/modules/assetfs"
-	"github.com/AI4Tuffy/ourfruit/modules/container"
 	"github.com/AI4Tuffy/ourfruit/modules/httpcache"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
+	public_embed "github.com/AI4Tuffy/ourfruit/public"
 
 	"github.com/go-chi/cors"
 )
 
 func CustomAssets() *assetfs.Layer {
 	return assetfs.Local("custom", setting.CustomPath, "public")
+}
+
+func BuiltinAssets() *assetfs.Layer {
+	return assetfs.Embedded("builtin", public_embed.Files)
 }
 
 func AssetFS() *assetfs.LayeredFS {
@@ -49,16 +50,6 @@ func FileHandlerFunc() http.HandlerFunc {
 		}
 		handleRequest(resp, req, http.FS(assetFS), req.URL.Path)
 	}
-}
-
-// parseAcceptEncoding parse Accept-Encoding: deflate, gzip;q=1.0, *;q=0.5 as compress methods
-func parseAcceptEncoding(val string) container.Set[string] {
-	parts := strings.Split(val, ";")
-	types := make(container.Set[string])
-	for v := range strings.SplitSeq(parts[0], ",") {
-		types.Add(strings.TrimSpace(v))
-	}
-	return types
 }
 
 // setWellKnownContentType will set the Content-Type if the file is a well-known type.
@@ -97,28 +88,16 @@ func handleRequest(w http.ResponseWriter, req *http.Request, fs http.FileSystem,
 		return
 	}
 
-	servePublicAsset(w, req, fi, fi.ModTime(), f)
-}
-
-// servePublicAsset serve http content
-func servePublicAsset(w http.ResponseWriter, req *http.Request, fi os.FileInfo, modtime time.Time, content io.ReadSeeker) {
 	setWellKnownContentType(w, fi.Name())
-	httpcache.SetCacheControlInHeader(w.Header(), httpcache.CacheControlForPublicStatic())
-	encodings := parseAcceptEncoding(req.Header.Get("Accept-Encoding"))
-	fiEmbedded, _ := fi.(assetfs.EmbeddedFileInfo)
-	if encodings.Contains("gzip") && fiEmbedded != nil {
-		// try to provide gzip content directly from bindata
-		if gzipBytes, ok := fiEmbedded.GetGzipContent(); ok {
-			rdGzip := bytes.NewReader(gzipBytes)
-			// all gzipped static files (from bindata) are managed by Gitea, so we can make sure every file has the correct ext name
-			// then we can get the correct Content-Type, we do not need to do http.DetectContentType on the decompressed data
-			if w.Header().Get("Content-Type") == "" {
-				w.Header().Set("Content-Type", "application/octet-stream")
-			}
-			w.Header().Set("Content-Encoding", "gzip")
-			http.ServeContent(w, req, fi.Name(), modtime, rdGzip)
-			return
-		}
+	if IsHashedAsset(strings.TrimPrefix(util.PathJoinRelX(file), "assets/")) {
+		// revalidating these on every navigation makes the fonts miss the first paint, in dev mode too
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		httpcache.SetCacheControlInHeader(w.Header(), httpcache.CacheControlForPublicStatic())
 	}
-	http.ServeContent(w, req, fi.Name(), modtime, content)
+	modTime := fi.ModTime()
+	if modTime.IsZero() {
+		modTime = assetfs.GetExecutableModTime()
+	}
+	http.ServeContent(w, req, fi.Name(), modTime, f)
 }

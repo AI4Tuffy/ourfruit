@@ -59,9 +59,20 @@ test('register with existing username shows error', async ({page}) => {
   await expect(page.locator('.ui.negative.message')).toBeVisible();
 });
 
-test('sign in link exists', async ({page}) => {
-  const signInLink = page.getByText('Sign in now!');
-  await expect(signInLink).toBeVisible();
-  await signInLink.click();
+test('switch between registration and sign in from the form heading on mobile', async ({page}) => {
+  await page.setViewportSize({width: 360, height: 780});
+  const context = page.locator('#navbar .navbar-context');
+  await expect(context).toHaveText('Register');
+  await expect(context).toBeVisible();
+  const main = page.getByRole('main');
+  const heading = main.locator('header');
+  await expect(heading.getByRole('heading', {name: 'Register'})).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await heading.getByRole('link', {name: 'Sign in now!'}).click();
   await expect(page).toHaveURL(/\/user\/login$/);
+  await expect(context).toHaveText('Sign In');
+  await expect(context).toBeVisible();
+  await heading.getByRole('link', {name: 'Register now.'}).click();
+  await expect(page).toHaveURL(/\/user\/sign_up$/);
+  await expect(main.getByLabel('Username')).toBeFocused();
 });

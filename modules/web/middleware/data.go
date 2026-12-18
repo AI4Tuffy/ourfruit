@@ -27,11 +27,12 @@ func CommonTemplateContextData() reqctx.ContextData {
 	return reqctx.ContextData{
 		"PageTitleCommon": setting.AppName,
 
-		"IsLandingPageOrganizations": setting.LandingPageURL == setting.LandingPageOrganizations,
-
 		"ShowRegistrationButton":        setting.Service.ShowRegistrationButton,
 		"ShowFooterVersion":             setting.Other.ShowFooterVersion,
 		"DisableDownloadSourceArchives": setting.Repository.DisableDownloadSourceArchives,
+
+		"UsersPageIsDisabled":         setting.Service.Explore.DisableUsersPage,
+		"OrganizationsPageIsDisabled": setting.Service.Explore.DisableOrganizationsPage,
 
 		"PageStartTime": time.Now(),
 

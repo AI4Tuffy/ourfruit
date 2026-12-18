@@ -5,12 +5,16 @@
 package web
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
+	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	"github.com/AI4Tuffy/ourfruit/models/db"
+	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
+	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
@@ -18,92 +22,104 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/sitemap"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/routers/web/explore"
+	user_router "github.com/AI4Tuffy/ourfruit/routers/web/user"
 	"github.com/AI4Tuffy/ourfruit/services/context"
+
+	"xorm.io/builder"
 )
 
-const tplHome templates.TplName = "home"
+const (
+	tplHome        templates.TplName = "home"
+	tplExploreHome templates.TplName = "explore/home"
+)
 
 func Home(ctx *context.Context) {
-	if !ctx.IsSigned {
-		if setting.LandingPageURL != setting.LandingPageHome {
-			ctx.Redirect(setting.AppSubURL + string(setting.LandingPageURL))
-			return
-		}
-		// Check auto-login.
-		if ctx.GetSiteCookie(setting.CookieRememberName) != "" {
-			ctx.Redirect(setting.AppSubURL + "/user/login")
-			return
-		}
+	// Older links to the public feed include the view, even when paging.
+	if ctx.FormString("view") != "" || ctx.FormString("min_evidence") != "" {
+		ctx.Redirect(setting.AppSubURL + "/explore?" + ctx.Req.URL.RawQuery)
+		return
+	}
+	if ctx.IsSigned {
+		user_router.Dashboard(ctx)
+		return
+	}
+	if setting.LandingPageURL != setting.LandingPageHome {
+		ctx.Redirect(setting.AppSubURL + string(setting.LandingPageURL))
+		return
+	}
+	// Check auto-login.
+	if ctx.GetSiteCookie(setting.CookieRememberName) != "" {
+		ctx.Redirect(setting.AppSubURL + "/user/login")
+		return
 	}
 
 	ctx.Data["PageIsHome"] = true
-	ctx.Data["ShowRepoOwnerOnList"] = true
-	if err := prepareHomePapers(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
 	ctx.HTML(http.StatusOK, tplHome)
 }
 
-const homeListSize = 8
-
-type homeCitedPaper struct {
-	Repo  *repo_model.Repository
-	Title string
-	Count int64
+func ExploreHome(ctx *context.Context) {
+	ctx.Data["Title"] = ctx.Tr("explore_title")
+	ctx.Data["PageIsExploreFeed"] = true
+	ctx.Data["ShowRepoOwnerOnList"] = true
+	if err := prepareExplorePapers(ctx); err != nil {
+		if errors.Is(err, repo_model.ErrPaperViewRetired) {
+			ctx.HTML(http.StatusGone, "paper/feed_retired")
+			return
+		}
+		if errors.Is(err, util.ErrInvalidArgument) {
+			ctx.HTTPError(http.StatusBadRequest)
+			return
+		}
+		ctx.ServerErrorAuto(err)
+		return
+	}
+	if err := prepareExploreSide(ctx); err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
+	ctx.HTML(http.StatusOK, tplExploreHome)
 }
 
-// prepareHomePapers loads the public papers shown on the home page, which is the same for every visitor.
-func prepareHomePapers(ctx *context.Context) error {
+// prepareExplorePapers loads the same public papers for every visitor.
+func prepareExplorePapers(ctx *context.Context) error {
+	page := max(ctx.FormInt("page"), 1)
 	opts := repo_model.SearchRepoOptions{
-		ListOptions:          db.ListOptions{PageSize: homeListSize},
-		OrderBy:              repo_model.OrderByFlatMap["latestpublished"],
+		ListOptions:          db.ListOptions{Page: page, PageSize: setting.UI.ExplorePagingNum},
 		AllPublic:            true,
 		IncludePaperMetadata: true,
 		PublishedOnly:        true,
 	}
 	view := ctx.FormString("view")
-	if view == "" {
-		view = "latest"
+	ctx.Data["PlayHeroIntro"] = view == "" // switching the paper view reloads the page and must not replay it
+	view = util.IfZero(view, "trending")
+	filter := view
+	if view == "trending" { // the papers without recent activity follow, latest first
+		order, err := paper_model.TrendingOrder(ctx)
+		if err != nil {
+			return err
+		}
+		opts.OrderBy, filter = order, "latest"
 	}
-	if err := opts.SetPaperView(view, ctx.FormString("min_evidence")); err != nil {
+	if err := opts.SetPaperView(filter, ctx.FormString("min_evidence")); err != nil {
 		return err
 	}
 	ctx.Data["PaperView"] = view
-	ctx.Data["PaperViews"] = repo_model.PaperViews
-	repos, _, err := repo_model.SearchRepository(ctx, opts)
+	ctx.Data["PaperViews"] = append([]string{"trending"}, repo_model.PaperViews...)
+	repos, count, err := repo_model.SearchRepository(ctx, opts)
 	if err != nil {
 		return err
 	}
-	mostCited, err := paper_model.FindMostCitedPapers(ctx, nil, 5)
+	if int64(page*opts.PageSize) < count {
+		ctx.Data["NextPage"] = page + 1
+	}
+	metas, err := paper_model.GetPaperMetadataByRepoIDs(ctx, repos.IDs())
 	if err != nil {
 		return err
-	}
-	citedIDs := make([]int64, 0, len(mostCited))
-	for _, row := range mostCited {
-		citedIDs = append(citedIDs, row.CitedRepoID)
-	}
-	paperIDs := append(repos.IDs(), citedIDs...)
-	metas, err := paper_model.GetPaperMetadataByRepoIDs(ctx, paperIDs)
-	if err != nil {
-		return err
-	}
-	citedRepos, err := repo_model.GetRepositoriesMapByIDs(ctx, citedIDs)
-	if err != nil {
-		return err
-	}
-	cited := make([]*homeCitedPaper, 0, len(mostCited))
-	for _, row := range mostCited {
-		if repo := citedRepos[row.CitedRepoID]; repo != nil {
-			item := &homeCitedPaper{Repo: repo, Title: repo.Name, Count: row.Count}
-			if meta := metas[repo.ID]; meta != nil {
-				item.Title = meta.Title
-			}
-			cited = append(cited, item)
-		}
 	}
 
-	topics, err := paper_model.FindPublishedPaperTopics(ctx, nil, 12)
+	topics, err := paper_model.FindPublishedPaperTopics(ctx, nil, 0, "", 6)
 	if err != nil {
 		return err
 	}
@@ -111,8 +127,40 @@ func prepareHomePapers(ctx *context.Context) error {
 	ctx.Data["Repos"] = repos
 	ctx.Data["IncludePaperMetadata"] = true
 	ctx.Data["PaperMetadataMap"] = metas
-	ctx.Data["MostCitedPapers"] = cited
 	ctx.Data["PaperTopics"] = topics
+	return explore.PreparePaperFeed(ctx, repos, metas)
+}
+
+// prepareExploreSide loads the unread notifications of the doer and the discussions recently active on public papers.
+func prepareExploreSide(ctx *context.Context) error {
+	const limit = 5
+	if ctx.IsSigned {
+		notifications, _, err := user_router.FindNotifications(ctx, activities_model.FindNotificationOptions{
+			ListOptions: db.ListOptions{PageSize: limit},
+			UserID:      ctx.Doer.ID,
+			Status:      []activities_model.NotificationStatus{activities_model.NotificationStatusUnread},
+		})
+		if err != nil {
+			return err
+		}
+		ctx.Data["HomeNotifications"] = notifications
+	}
+
+	discussions, err := issues_model.Issues(ctx, &issues_model.IssuesOptions{
+		Paginator: &db.ListOptions{PageSize: limit},
+		RepoCond: builder.In("issue.repo_id", builder.Select("id").From("repository").
+			Where(repo_model.AccessibleRepositoryCondition(nil, unit.TypeIssues).And(builder.In("id", builder.Select("repo_id").From("paper_metadata").Where(builder.Gt{"latest_revision_id": 0}))))),
+		IsPull:   optional.Some(false),
+		IsClosed: optional.Some(false),
+		SortType: "recentupdate",
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := discussions.LoadRepositories(ctx); err != nil {
+		return err
+	}
+	ctx.Data["RecentDiscussions"] = discussions
 	return nil
 }
 

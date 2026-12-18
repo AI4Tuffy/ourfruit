@@ -1,0 +1,9 @@
+{{$params := print "?" .Page.GetParams}}
+<nav class="paper-review-states" aria-label="{{ctx.Locale.Tr "repo.pulls"}}">
+	<a href="{{QueryBuild $params "state" "open"}}"{{if eq .State "open"}} aria-current="page"{{end}}>{{ctx.Locale.Tr "repo.paper.review_pending"}} <span>{{ctx.Locale.PrettyNumber .OpenCount}}</span></a>
+	<a href="{{QueryBuild $params "state" "merged"}}"{{if eq .State "merged"}} aria-current="page"{{end}}>{{ctx.Locale.Tr "repo.paper.review_accepted"}} <span>{{ctx.Locale.PrettyNumber .MergedCount}}</span></a>
+	<a href="{{QueryBuild $params "state" "unmerged"}}"{{if eq .State "unmerged"}} aria-current="page"{{end}}>{{ctx.Locale.Tr "repo.issues.closed_title"}} <span>{{ctx.Locale.PrettyNumber .UnmergedCount}}</span></a>
+	{{if or (eq .State "all") (eq .State "closed")}}
+		<a aria-current="page" href="{{$params}}">{{ctx.Locale.Tr (Iif (eq .State "all") "all" "repo.paper.review_finished")}}</a>
+	{{end}}
+</nav>

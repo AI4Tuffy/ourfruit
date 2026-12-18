@@ -1,0 +1,99 @@
+{{/* The same on every page, the logo in the navbar opens it. */}}
+<aside id="sidebar" popover>
+	<div class="sidebar-inner">
+		<div class="sidebar-header">
+			<button type="button" class="btn sidebar-brand" popovertarget="sidebar" popovertargetaction="hide" tabindex="-1" aria-hidden="true">{{template "shared/wordmark"}}</button>
+			<button type="button" class="btn sidebar-close" popovertarget="sidebar" popovertargetaction="hide" aria-label="{{ctx.Locale.Tr "home.close_menu"}}">{{svg "octicon-x" 18}}</button>
+		</div>
+		<nav class="sidebar-nav" aria-label="{{ctx.Locale.Tr "home.nav_menu"}}">
+			<section class="tw-flex tw-flex-col tw-gap-[4px]">
+				<a class="item" href="{{AppSubUrl}}/"{{if .PageIsHome}} aria-current="page"{{end}}>{{svg "octicon-home" 18}} {{ctx.Locale.Tr "home_title"}}</a>
+				{{if .IsSigned}}
+					<a class="item" href="{{.SignedUser.HomeLink}}?tab=repositories"{{if .PageIsMyPapers}} aria-current="page"{{end}}>{{svg "octicon-book" 18}} {{ctx.Locale.Tr "home.own_papers"}}</a>
+					<a class="item" href="{{AppSubUrl}}/-/author-invitations"{{if .PageIsInvitations}} aria-current="page"{{end}}>{{svg "octicon-person" 18}} {{ctx.Locale.Tr "repo.paper.invitations"}}</a>
+					<a class="item" href="{{AppSubUrl}}/bookmarks"{{if .PageIsBookmarks}} aria-current="page"{{end}}>{{svg "octicon-bookmark" 18}} {{ctx.Locale.Tr "repo.paper.bookmarks"}}</a>
+					{{if not ctx.Consts.RepoUnitTypeIssues.UnitGlobalDisabled}}
+						<a class="item" href="{{AppSubUrl}}/issues"{{if .PageIsIssues}} aria-current="page"{{end}}>{{svg "octicon-comment-discussion" 18}} {{ctx.Locale.Tr "issues"}}</a>
+					{{end}}
+					{{if not ctx.Consts.RepoUnitTypePullRequests.UnitGlobalDisabled}}
+						<a class="item" href="{{AppSubUrl}}/pulls"{{if .PageIsPulls}} aria-current="page"{{end}}>{{svg "octicon-file-diff" 18}} {{ctx.Locale.Tr "pull_requests"}}</a>
+					{{end}}
+					{{with .PageGlobalData}}
+						{{$unread := call .GetNotificationUnreadCount}}
+						<a class="item" href="{{AppSubUrl}}/notifications" data-shortcut-keys="g n"{{if $.PageIsNotifications}} aria-current="page"{{end}}>
+							{{svg "octicon-bell" 18}} {{ctx.Locale.Tr "notifications"}}
+							<span class="ui small label notification_count {{if not $unread}}tw-hidden{{end}}">{{$unread}}</span>
+						</a>
+					{{end}}
+				{{end}}
+				<a class="item" href="{{AppSubUrl}}/explore"{{if .PageIsExplore}} aria-current="page"{{end}}>{{svg "octicon-telescope" 18}} {{ctx.Locale.Tr "explore_title"}}</a>
+				{{template "custom/extra_links" .}}
+			</section>
+			{{if not (or .IsSigned .PageIsSignIn .PageIsSignUp)}}
+				<div class="sidebar-guest">
+					{{template "shared/fruit_sprig" "bookmark"}}
+					<p>{{ctx.Locale.Tr "home.own_papers_sign_in"}}</p>
+					<div class="sidebar-sign-in">
+						<a class="ui primary button" rel="nofollow" href="{{if and .Repository .SignInLink}}{{.SignInLink}}{{else}}{{AppSubUrl}}/user/login{{end}}">{{ctx.Locale.Tr "sign_in"}}</a>
+						{{if .ShowRegistrationButton}}
+							<a class="ui basic button" href="{{AppSubUrl}}/user/sign_up">{{ctx.Locale.Tr "register"}}</a>
+						{{end}}
+					</div>
+				</div>
+			{{end}}
+			{{if .IsSigned}}
+				{{with .PageGlobalData}}
+					{{$papers := call .GetRecentPapers}}
+					<section class="sidebar-papers">
+						{{if and $papers $papers.Repos}}
+							<div class="flex-left-right">
+								<h2>{{ctx.Locale.Tr "repo.issues.filter_sort.recentupdate"}}</h2>
+								<a class="sidebar-add" href="{{AppSubUrl}}/repo/create" aria-label="{{ctx.Locale.Tr "home.new_paper"}}" data-tooltip-content="{{ctx.Locale.Tr "home.new_paper"}}">{{svg "octicon-plus"}}</a>
+							</div>
+							{{range $repo := $papers.Repos}}
+								{{$meta := index $papers.Metadata $repo.ID}}
+								{{$title := $repo.Name}}{{if and $meta $meta.Title}}{{$title = $meta.Title}}{{end}}
+								<a class="item" href="{{$repo.Link}}" title="{{$title}}"{{if eq $.RepoLink $repo.Link}} aria-current="location"{{end}}>{{ctx.AvatarUtils.Avatar $repo.Owner 18}} <span class="gt-ellipsis">{{$title}}</span>{{if $repo.IsPrivate}}{{svg "octicon-lock" 12}}{{end}}</a>
+							{{end}}
+							<a class="item sidebar-view-all" href="{{$.SignedUser.HomeLink}}?tab=repositories">{{svg "octicon-chevron-right" 18}} {{ctx.Locale.Tr "home.view_all"}}</a>
+						{{else}}
+							<a class="item" href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus" 18}} {{ctx.Locale.Tr "home.new_paper"}}</a>
+						{{end}}
+					</section>
+				{{end}}
+			{{end}}
+			<section class="sidebar-docs">
+				<a class="item" href="{{AppSubUrl}}/-/cli"{{if .PageIsCLI}} aria-current="page"{{end}}>{{svg "octicon-terminal" 18}} {{ctx.Locale.Tr "cli.nav"}}</a>
+				<a class="item" href="{{AppSubUrl}}/-/docs{{with .DocsTopic}}/{{.}}{{end}}"{{if .PageIsDocs}} aria-current="page"{{else}} target="_blank" rel="noopener noreferrer"{{end}}>{{svg "octicon-note" 18}} {{ctx.Locale.Tr "docs.nav"}}</a>
+			</section>
+		</nav>
+		<div class="sidebar-footer">
+			<div class="ui upward dropdown custom item" id="theme-selector" aria-label="{{ctx.Locale.Tr "settings.ui"}}" data-tooltip-content="{{ctx.Locale.Tr "settings.ui"}} · {{ctx.CurrentWebTheme.DisplayName}}">
+				{{$themeIcon := "octicon-paintbrush"}}
+				{{if eq ctx.CurrentWebTheme.ColorScheme "dark"}}{{$themeIcon = "octicon-moon"}}
+				{{else if eq ctx.CurrentWebTheme.ColorScheme "light"}}{{$themeIcon = "octicon-sun"}}
+				{{else if eq ctx.CurrentWebTheme.ColorScheme "auto"}}{{$themeIcon = "gitea-eclipse"}}{{end}}
+				{{svg $themeIcon 18}}
+				<div class="menu theme-menu"></div>
+			</div>
+			<div class="ui upward dropdown jump item" aria-label="{{ctx.Locale.Tr "settings.language"}}" data-tooltip-content="{{ctx.Locale.Tr "settings.language"}} · {{ctx.Locale.LangName}}">
+				{{svg "octicon-globe" 18}}
+				<div class="menu language-menu">
+					{{range .AllLangs -}}
+					<a lang="{{.Lang}}" data-url="{{AppSubUrl}}/?lang={{.Lang}}" class="item {{if eq ctx.Locale.Lang .Lang}}selected{{end}}">{{.Name}}</a>
+					{{end -}}
+				</div>
+			</div>
+			<div class="ui upward dropdown jump item" aria-label="{{ctx.Locale.Tr "licenses"}}" data-tooltip-content="{{ctx.Locale.Tr "licenses"}}">
+				{{svg "octicon-law" 18}}
+				<div class="menu">
+					<a class="item" href="{{AssetUrlPrefix}}/licenses.txt">
+						{{svg "octicon-law"}} {{ctx.Locale.Tr "licenses"}}
+					</a>
+					{{template "custom/extra_links_footer" .}}
+					{{template "base/navbar_about_meta" .}}
+				</div>
+			</div>
+		</div>
+	</div>
+</aside>

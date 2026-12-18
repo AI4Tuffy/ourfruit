@@ -1,0 +1,11 @@
+{{/* Link points to the verification page for this revision. */}}
+<span class="paper-report-summary">
+	{{- if .Summary.Total -}}
+		{{- with .Summary.Reproduced -}}<a class="muted" href="{{$.Link}}&amp;verdict=reproduced">{{ctx.Locale.TrN . "repo.paper.reproduction_report_one" "repo.paper.reproduction_report_many" .}}</a>{{- end -}}
+		{{- with .Summary.Challenged -}}{{if $.Summary.Reproduced}} · {{end}}<a class="muted" href="{{$.Link}}&amp;verdict=challenged">{{ctx.Locale.TrN . "repo.paper.challenge_report_one" "repo.paper.challenge_report_many" .}}</a>{{- end -}}
+		{{- with .Summary.Falsified -}}{{if or $.Summary.Reproduced $.Summary.Challenged}} · {{end}}<a class="muted" href="{{$.Link}}&amp;verdict=falsified">{{ctx.Locale.TrN . "repo.paper.counterevidence_report_one" "repo.paper.counterevidence_report_many" .}}</a>{{- end -}}
+		{{- with .Summary.Affiliated.Total}} <span class="muted">({{ctx.Locale.Tr "repo.paper.reports_from_affiliates" .}})</span>{{end -}}
+	{{- else -}}
+		<a class="muted" href="{{.Link}}">{{ctx.Locale.Tr "repo.paper.no_reports"}}</a>
+	{{- end -}}
+</span>

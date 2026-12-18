@@ -1,0 +1,41 @@
+{{if .SuggestedTopics}}
+	<div role="group" aria-label="{{ctx.Locale.Tr (Iif .Keyword "explore.suggest.topics" "home.popular_topics")}}">
+		<div class="paper-suggest-title">{{ctx.Locale.Tr (Iif .Keyword "explore.suggest.topics" "home.popular_topics")}}</div>
+		<div class="{{if not .Keyword}}paper-suggest-chips{{end}}">
+			{{range .SuggestedTopics}}
+				<a role="option" class="{{if $.Keyword}}paper-suggest-item{{else}}ui label{{end}}" href="{{AppSubUrl}}/explore/repos?q={{QueryEscape .}}&topic=1">{{if $.Keyword}}{{svg "octicon-hash"}}{{end}}<span>{{.}}</span></a>
+			{{end}}
+		</div>
+	</div>
+{{end}}
+{{if .SuggestedPapers}}
+	<div role="group" aria-label="{{ctx.Locale.Tr (Iif .Keyword "home.my_papers" "explore.suggest.trending")}}">
+		<div class="paper-suggest-title">{{ctx.Locale.Tr (Iif .Keyword "home.my_papers" "explore.suggest.trending")}}{{if not .Keyword}} <small>{{ctx.Locale.Tr "explore.suggest.trending_window"}}</small>{{end}}</div>
+		{{range .SuggestedPapers}}
+			{{if $.CitationPicker}}
+				<button type="button" class="paper-suggest-item" data-paper="{{.Repo.FullName}}">
+					{{svg "octicon-book"}}<span>{{.Metadata.Title}}<small>{{.Repo.FullName}} · {{StringUtils.Join .Metadata.Authors ", "}}</small></span>
+				</button>
+				{{continue}}
+			{{end}}
+			<a role="option" class="paper-suggest-item" href="{{.Repo.Link}}">
+				{{svg (Iif $.Keyword "octicon-file" "octicon-flame")}}
+				<span>{{.Metadata.Title}}{{if .Metadata.Authors}}<small>{{StringUtils.Join .Metadata.Authors ", "}}</small>{{end}}</span>
+			</a>
+		{{end}}
+	</div>
+{{end}}
+{{range $kind := StringUtils.Split "users organizations" " "}}
+	{{$owners := Iif (eq $kind "users") $.SuggestedUsers $.SuggestedOrganizations}}
+	{{if $owners}}
+		<div role="group" aria-label="{{ctx.Locale.Tr (print "explore." $kind)}}">
+			<div class="paper-suggest-title">{{ctx.Locale.Tr (print "explore." $kind)}}</div>
+			{{range $owners}}
+				<a role="option" class="paper-suggest-item" href="{{.HomeLink}}">{{ctx.AvatarUtils.Avatar . 16}}<span>{{.Name}}</span>{{if .FullName}}<small>{{.FullName}}</small>{{end}}</a>
+			{{end}}
+		</div>
+	{{end}}
+{{end}}
+{{if and .Keyword (not .CitationPicker)}}
+	<button role="option" type="submit" form="paper-search" tabindex="-1" class="paper-suggest-item">{{svg "octicon-search"}}<span>{{ctx.Locale.Tr "explore.suggest.search_all" .Keyword}}</span></button>
+{{end}}

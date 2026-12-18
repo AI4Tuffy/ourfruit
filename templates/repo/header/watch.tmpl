@@ -1,6 +1,5 @@
 {{$isIgnoring := and $.IsSigned $.RepoWatch.IsIgnoring}}
 {{$buttonText := ctx.Locale.Tr (Iif $isIgnoring "repo.ignoring" (Iif $.RepoWatch.IsWatching "repo.watching" "repo.watch"))}}
-{{$count := CountFmt .Repository.NumWatches}}
 <div id="repo-header-watch" class="flex-text-block">
 	{{if $.IsSigned}}
 		{{$mode := $.RepoWatch.SelectedMode}}
@@ -10,7 +9,7 @@
 		<button type="button" class="ui dropdown custom compact small basic button" data-global-init="initRepoWatchMenu" aria-label="{{$buttonText}}">
 			{{svg (Iif $isIgnoring "octicon-eye-closed" "octicon-eye")}}
 			<span class="not-mobile" aria-hidden="true">{{$buttonText}}</span>
-			<span class="ui small label">{{$count}}</span>
+			{{with .Repository.NumWatches}}<span class="ui small label">{{CountFmt .}}</span>{{end}}
 			{{svg "octicon-triangle-down" 14 "dropdown icon"}}
 		</button>
 		<div class="tippy-target">
@@ -48,10 +47,10 @@
 			</button>
 		</div>
 	{{else}}
-		<a role="button" class="ui compact small basic button" href="{{AppSubUrl}}/user/login" aria-label="{{$buttonText}}" data-tooltip-content="{{ctx.Locale.Tr "repo.watch_guest_user"}}">
+		<a role="button" class="ui compact small basic button" href="{{$.SignInLink}}" aria-label="{{$buttonText}}" data-tooltip-content="{{ctx.Locale.Tr "repo.watch_guest_user"}}">
 			{{svg "octicon-eye"}}
 			<span class="not-mobile" aria-hidden="true">{{$buttonText}}</span>
-			<span class="ui small label">{{$count}}</span>
+			{{with .Repository.NumWatches}}<span class="ui small label">{{CountFmt .}}</span>{{end}}
 		</a>
 	{{end}}
 </div>

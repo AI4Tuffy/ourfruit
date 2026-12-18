@@ -2,6 +2,7 @@
 <main aria-label="{{.Title}}" class="page-content repository new issue">
 	{{template "repo/header" .}}
 	<div class="ui container">
+		<h1 class="page-title">{{ctx.Locale.Tr "repo.issues.new"}}</h1>
 		{{template "repo/issue/new_form" .}}
 	</div>
 </main>

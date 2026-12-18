@@ -47,6 +47,13 @@ func TestExtractMetadata(t *testing.T) {
 				assert.True(t, meta.Valid())
 			})
 
+			t.Run("WindowsFrontAndBody", func(t *testing.T) {
+				body, meta, err := extract("\ufeff---\r\ntitle: Study\r\n---\r\nFirst\r\nSecond")
+				assert.NoError(t, err)
+				assert.Equal(t, "Study", meta.Title)
+				assert.Equal(t, "First\r\nSecond", body)
+			})
+
 			t.Run("NoFirstSeparator", func(t *testing.T) {
 				_, _, err := extract("%s\n%s\n%s", frontTest, sepTest, bodyTest)
 				assert.Error(t, err)

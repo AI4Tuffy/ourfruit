@@ -6,6 +6,7 @@ package paper
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -25,6 +26,7 @@ type Metadata struct {
 	Abstract            string             `xorm:"TEXT"`
 	LatestRevisionID    int64              `xorm:"INDEX NOT NULL DEFAULT 0"`
 	LatestPublishedUnix timeutil.TimeStamp `xorm:"INDEX NOT NULL DEFAULT 0"`
+	FirstPublishedUnix  timeutil.TimeStamp `xorm:"NOT NULL DEFAULT 0"`
 	UpdatedUnix         timeutil.TimeStamp `xorm:"updated"`
 }
 
@@ -88,13 +90,19 @@ func DeletePaperMetadataByRepoID(ctx context.Context, repoID int64) error {
 	return nil
 }
 
-// FindPublishedPaperTopics lists the topics most used by published papers visible to doer.
-func FindPublishedPaperTopics(ctx context.Context, doer *user_model.User, limit int) ([]string, error) {
+// FindPublishedPaperTopics lists the topics most used by published papers visible to doer, ownerID 0 covers all owners and an empty keyword all topics.
+func FindPublishedPaperTopics(ctx context.Context, doer *user_model.User, ownerID int64, keyword string, limit int) ([]string, error) {
 	published := builder.Select("repo_id").From("paper_metadata").Where(builder.Gt{"latest_revision_id": 0})
+	cond := builder.In("repo_topic.repo_id", published).And(builder.In("repo_topic.repo_id", accessibleRepoIDs(doer)))
+	if ownerID > 0 {
+		cond = cond.And(builder.In("repo_topic.repo_id", builder.Select("id").From("repository").Where(builder.Eq{"owner_id": ownerID})))
+	}
+	if keyword != "" {
+		cond = cond.And(builder.Like{"topic.name", strings.ToLower(keyword)})
+	}
 	var names []string
 	err := db.GetEngine(ctx).Table("topic").Join("INNER", "repo_topic", "repo_topic.topic_id = topic.id").
-		Where(builder.In("repo_topic.repo_id", published).And(builder.In("repo_topic.repo_id", accessibleRepoIDs(doer)))).
-		GroupBy("topic.id, topic.name").OrderBy("COUNT(*) DESC, topic.name ASC").Limit(limit).Cols("topic.name").Find(&names)
+		Where(cond).GroupBy("topic.id, topic.name").OrderBy("COUNT(*) DESC, topic.name ASC").Limit(limit).Cols("topic.name").Find(&names)
 	if err != nil {
 		return nil, fmt.Errorf("FindPublishedPaperTopics: %w", err)
 	}

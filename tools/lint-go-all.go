@@ -107,12 +107,7 @@ func main() {
 	succeed := lintGoHeader()
 
 	_, _ = fmt.Fprintln(os.Stdout, "lint for linux ...")
-	lintTagsLinux := ""
-	if os.Getenv("CI") != "" || strings.Contains(os.Getenv("TAGS"), "bindata") {
-		// also lint with bindata tag if we are in CI or the "bindata" is explicitly set in the env TAGS
-		lintTagsLinux = "bindata"
-	}
-	succeed = golangciLint("linux", "--build-tags="+lintTagsLinux) && succeed
+	succeed = golangciLint("linux") && succeed
 
 	if os.Getenv("CI") != "" {
 		// only lint for other platforms when in CI, to keep local lint fast

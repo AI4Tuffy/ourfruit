@@ -31,6 +31,7 @@ import (
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
+	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/issue"
 
@@ -429,11 +430,6 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 	ctx.Data["RepoLink"] = ctx.Repo.RepoLink
 	ctx.Data["CloneButtonOriginLink"] = repo.CloneLink(ctx, ctx.Doer) // CloneButtonOriginLink may be rewritten to the WikiCloneLink by the router middleware
 
-	unit, err := ctx.Repo.Repository.GetUnit(ctx, unit_model.TypeExternalTracker)
-	if err == nil {
-		ctx.Data["RepoExternalIssuesLink"] = unit.ExternalTrackerConfig().ExternalTrackerURL
-	}
-
 	ctx.Data["Title"] = repo.Owner.Name + "/" + repo.Name
 	ctx.Data["PageTitleCommon"] = repo.Name + " - " + setting.AppName
 	ctx.Data["Repository"] = repo
@@ -450,6 +446,8 @@ func repoAssignmentPrepareTemplateData(ctx *Context, data *repoAssignmentPrepare
 		}
 		ctx.Data["RepoWatch"] = watch
 		ctx.Data["IsStaringRepo"] = repo_model.IsStaring(ctx, ctx.Doer.ID, repo.ID)
+	} else {
+		ctx.Data["SignInLink"] = middleware.RedirectLinkUserLogin(ctx.Req)
 	}
 
 	citedBy, err := paper_model.CountPaperCitedBy(ctx, ctx.Doer, repo.ID)

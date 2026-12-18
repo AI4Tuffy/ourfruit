@@ -43,8 +43,8 @@ test('edit an issue, quote-reply it with an uploaded image and close it', async 
   await expect(page.getByRole('article').getByRole('img', {name: 'pixel.png', exact: true})).toHaveJSProperty('naturalWidth', 1);
 
   await expect(commentButton).toBeDisabled();
-  await page.getByRole('button', {name: 'Close Issue'}).click();
-  await expect(page.getByRole('button', {name: 'Reopen Issue'})).toBeVisible();
+  await page.getByRole('button', {name: 'Close Discussion'}).click();
+  await expect(page.getByRole('button', {name: 'Reopen Discussion'})).toBeVisible();
 });
 
 test('emoji autocompletion in issue description', async ({page, request}) => {
@@ -66,7 +66,7 @@ test('unsaved issue description prompts before leaving', async ({page, request})
   await page.getByPlaceholder('Leave a comment').press('a');
   const dialogPromise = page.waitForEvent('dialog');
   page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('link', {name: 'Dashboard'}).click();
+  await page.getByRole('link', {name: repoName, exact: true}).click();
   expect((await dialogPromise).type()).toBe('beforeunload');
   await expect(page).toHaveURL(/\/issues\/new$/);
 });

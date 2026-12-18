@@ -1,36 +1,57 @@
 {{template "base/head" .}}
 <main class="page-content repository" aria-label="{{.Title}}">
 	{{template "repo/header" .}}
-	<div class="ui container paper-materials">
+	<div class="ui container">
 		{{template "base/alert" .}}
-		<div class="flex-left-right tw-flex-wrap tw-gap-3 tw-my-4">
-			<div>
+		{{$canAdd := and .PaperCommit .IsSigned .Repository.CanContentChange (.Permission.CanWrite ctx.Consts.RepoUnitTypeCode)}}
+		<header class="paper-page-heading">
+			{{template "paper/shared/version_bar" .}}
+			<div class="flex-left-right tw-flex-wrap">
 				<h1 class="tw-m-0">{{ctx.Locale.Tr "repo.paper.supplementary_materials"}}</h1>
-				<div class="muted">
-					{{if .PaperRevision}}
-						<a href="{{.RepoLink}}?revision={{.PaperRevision.ID}}">{{if .PaperVersion}}{{.PaperVersion}} · {{end}}{{ctx.Locale.Tr (Iif (eq .FirstEditionID .PaperRevision.ID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</a>
-						{{if ne .PaperRevision.Title .PaperRevision.TagName}} · {{.PaperRevision.Title}}{{end}}
-					{{else if .PaperDraft}}{{ctx.Locale.Tr "repo.paper.working_draft"}}
-					{{else}}<a href="{{.RepoLink}}?paper_commit={{.PaperCommit}}">{{ctx.Locale.Tr "repo.paper.snapshot"}}</a>{{end}}
+				{{if .PaperCommit}}
+					<a class="ui basic small button" href="{{.RepoLink}}?{{if .PaperRevision}}revision={{.PaperRevision.ID}}{{else if .PaperDraft}}draft=true{{else}}paper_commit={{.PaperCommit}}{{end}}">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper.view_manuscript"}}</a>
+				{{end}}
+			</div>
+		</header>
+		{{if .MaterialGroups}}
+			<section class="paper-list-box">
+				<div class="paper-material-header flex-left-right tw-flex-wrap">
+					<div class="flex-text-block">
+						<strong>{{ctx.Locale.TrN .MaterialCount "repo.paper.material_files_1" "repo.paper.material_files_n" .MaterialCount}}</strong>
+						<span class="tw-text-text-light-2">{{FormatByteSize .MaterialBytes}}</span>
+					</div>
+					<div class="flex-text-block tw-flex-wrap">
+						{{if $canAdd}}{{template "paper/shared/material_add" dict "root" . "submitClass" "basic small" "editorClass" "basic small"}}{{end}}
+						{{if .DownloadMaterialsEnabled}}<a class="ui basic small button" href="{{.RepoLink}}/materials/zip/{{.PaperCommit}}" rel="nofollow">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.paper.download_all_materials"}}</a>{{end}}
+					</div>
 				</div>
-			</div>
-			<div class="flex-text-block tw-flex-wrap">
-				{{if and .PaperCommit .IsSigned .Repository.CanContentChange (.Permission.CanWrite ctx.Consts.RepoUnitTypeCode)}}
-					<a class="ui compact basic button" href="{{.RepoLink}}/{{Iif .RepositoryUploadEnabled "_upload" "_new"}}/{{PathEscapeSegments .Repository.DefaultBranch}}/{{.MaterialsDir}}/">{{svg "octicon-plus"}} {{ctx.Locale.Tr (Iif .PaperDraft "repo.paper.add_material" "repo.paper.add_material_to_draft")}}</a>
+				{{range $group := .MaterialGroups}}
+					<h2 class="paper-material-group">{{ctx.Locale.Tr (print "repo.paper.materials_" $group.Kind)}} <span class="tw-text-text-light-2">{{len $group.Files}}</span></h2>
+					<ul class="paper-material-list">
+						{{range $file := $group.Files}}
+							{{$path := PathEscapeSegments $file.Path}}
+							<li>
+								<span class="paper-material-icon">{{svg $group.Icon 16}}</span>
+								<a class="paper-material-name" href="{{$.RepoLink}}/src/commit/{{$.PaperCommit}}/{{$.MaterialsDir}}/{{$path}}">{{if $file.Dir}}<span class="tw-text-text-light-2">{{$file.Dir}}</span>{{end}}{{$file.Base}}</a>
+								<span class="paper-material-size">{{FormatByteSize $file.Size}}</span>
+								<a class="ui basic small compact icon button" href="{{$.RepoLink}}/materials/file/{{$.PaperCommit}}/{{$path}}" download aria-label="{{ctx.Locale.Tr "repo.paper.download_material" $file.Path}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.download_material" $file.Base}}">{{svg "octicon-download"}}</a>
+							</li>
+						{{end}}
+					</ul>
 				{{end}}
-				{{if and .MaterialFiles .DownloadMaterialsEnabled}}
-					<a class="ui compact basic button" href="{{.RepoLink}}/materials/zip/{{.PaperCommit}}" rel="nofollow">{{svg "octicon-download"}} {{ctx.Locale.Tr "repo.download_zip"}}</a>
-				{{end}}
-			</div>
-		</div>
-		{{if .MaterialFiles}}
-			<ul class="paper-material-list">
-				{{range $file := .MaterialFiles}}
-					<li><a href="{{$.RepoLink}}/materials/file/{{$.PaperCommit}}/{{PathEscapeSegments $file.Name}}" download aria-label="{{ctx.Locale.Tr "repo.paper.download_material" $file.Name}}">{{svg "octicon-download" 16}} <span>{{$file.Name}}</span></a></li>
-				{{end}}
-			</ul>
+			</section>
 		{{else}}
-			<p class="muted">{{ctx.Locale.Tr "repo.paper.no_materials"}}</p>
+			<section class="paper-empty">
+				{{template "shared/fruit_sprig" "chart"}}
+				<h2>{{ctx.Locale.Tr "repo.paper.no_materials"}}</h2>
+				{{if $canAdd}}
+					<p class="tw-text-text-light-2">{{ctx.Locale.Tr (Iif .PaperDraft "repo.paper.no_materials_draft_hint" "repo.paper.no_materials_published_hint")}}</p>
+					<div class="flex-text-block tw-flex-wrap tw-justify-center">{{template "paper/shared/material_add" dict "root" . "submitClass" "primary" "editorClass" "basic"}}</div>
+				{{else if and .PaperCommit .CanDiscuss}}
+					<p class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.no_materials_reader_hint"}}</p>
+					<a class="ui basic button" href="{{.RepoLink}}/discussions?commit={{.PaperCommit}}#new-discussion">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.ask_authors"}}</a>
+				{{end}}
+			</section>
 		{{end}}
 	</div>
 </main>

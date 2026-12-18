@@ -13,6 +13,7 @@ import (
 )
 
 func isYAMLSeparator(line []byte) bool {
+	line = bytes.TrimSuffix(line, []byte{'\r'})
 	idx := 0
 	for ; idx < len(line); idx++ {
 		if line[idx] >= utf8.RuneSelf {
@@ -70,7 +71,7 @@ func ExtractMetadataBytes(contents []byte, out any) ([]byte, error) {
 	if idx >= 0 {
 		end = start + idx
 	}
-	line := contents[start:end]
+	line := bytes.TrimPrefix(contents[start:end], []byte("\ufeff"))
 
 	if !isYAMLSeparator(line) {
 		return contents, errors.New("frontmatter must start with a separator line")

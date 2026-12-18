@@ -2,7 +2,7 @@
 
 <!-- doc-summary: 构建、热监听、代码与文档检查、SVG 生成、配置项、数据库迁移与 IDE 配置 -->
 
-本文说明如何从源码构建 ourfruit 以及日常开发中的常用流程。前置工具安装见 [开发环境准备](setup.md)，测试说明见 [测试指南](testing.md)，提交流程见 [贡献指南](../../CONTRIBUTING.md)。
+本文说明如何从源码构建 ourfruit 以及日常开发中的常用流程。前置工具安装见 [开发环境准备](setup.md)，测试说明见 [测试指南](testing.md)，提交流程见 [贡献指南](../../CONTRIBUTING.zh-cn.md)。
 
 各方向专项规范：
 
@@ -18,7 +18,7 @@
 make build
 ```
 
-本地开发无需额外 build tags（默认已内置 SQLite 支持）。`build` 目标会依次执行 `frontend` 与 `backend`。`bindata` 标签用于把前端资源内嵌进单一二进制文件，仅在打包生产版本时使用（详见 [源码部署与迁移指南](../guide/deployment.md)），日常开发请勿开启。
+本地开发无需额外 build tags（默认已内置 SQLite 支持）。`build` 目标会依次执行 `frontend` 与 `backend`。模板、本地化文案与前端资源会内嵌进二进制，修改后需重新执行 `make backend`（`make watch` 会自动重编）。
 
 运行 `make help` 可列出所有可用的 Makefile 目标。
 
@@ -109,4 +109,4 @@ make svg
 
 ## 提交更改
 
-推送分支并在 GitHub 发起 Pull Request，具体格式、截图与评审要求见 [贡献指南](../../CONTRIBUTING.md)。
+推送分支并在 GitHub 发起 Pull Request，具体格式、截图与评审要求见 [贡献指南](../../CONTRIBUTING.zh-cn.md)。

@@ -1,0 +1,42 @@
+{{template "base/head" .}}
+<main class="page-content docs-home" aria-labelledby="docs-title">
+	<header class="docs-hero">
+		<h1 id="docs-title">{{ctx.Locale.Tr "docs.title"}}</h1>
+		<p>{{ctx.Locale.Tr "docs.description"}}</p>
+		<form class="home-search" action="{{AppSubUrl}}/-/docs" method="get" role="search">
+			{{svg "octicon-search" 18}}
+			<input name="q" type="search" value="{{.Keyword}}" autocomplete="off" placeholder="{{ctx.Locale.Tr "docs.search"}}" aria-label="{{ctx.Locale.Tr "docs.search"}}">
+		</form>
+	</header>
+	{{if .Keyword}}
+		<section class="docs-results" aria-labelledby="docs-results-title">
+			<h2 id="docs-results-title">{{ctx.Locale.Tr "docs.search_results" .Keyword}}</h2>
+			{{range $match := .DocsResults}}
+				<a class="docs-result" href="{{AppSubUrl}}/-/docs/{{$match.Page.Slug}}">
+					<span class="docs-result-title"><span lang="{{$.DocsGuide.Lang}}">{{$match.Page.Title}}</span> <span>{{ctx.Locale.Tr (printf "docs.category.%s" $match.Page.Category.Key)}}</span></span>
+					<span class="docs-result-text" lang="{{$.DocsGuide.Lang}}">{{$match.Before}}<mark>{{$match.Highlight}}</mark>{{$match.After}}</span>
+				</a>
+			{{else}}
+				<div class="paper-empty" role="status">
+					{{template "shared/fruit_sprig" "search"}}
+					<h2>{{ctx.Locale.Tr "no_results_found"}}</h2>
+					<a class="ui basic button" href="{{AppSubUrl}}/-/docs">{{ctx.Locale.Tr "docs.all_topics"}}</a>
+				</div>
+			{{end}}
+		</section>
+	{{else}}
+		<div class="docs-categories">
+			{{range $category := .DocsGuide.Categories}}
+				<section class="docs-category">
+					<h2>{{svg $category.Icon 20}} {{ctx.Locale.Tr (printf "docs.category.%s" $category.Key)}}</h2>
+					<ul lang="{{$.DocsGuide.Lang}}">
+						{{range $page := $category.Pages}}
+							<li><a href="{{AppSubUrl}}/-/docs/{{$page.Slug}}">{{$page.Title}}</a></li>
+						{{end}}
+					</ul>
+				</section>
+			{{end}}
+		</div>
+	{{end}}
+</main>
+{{template "base/footer" .}}

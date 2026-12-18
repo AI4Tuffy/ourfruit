@@ -34,7 +34,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	"github.com/AI4Tuffy/ourfruit/routers/utils"
 	shared_user "github.com/AI4Tuffy/ourfruit/routers/web/shared/user"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -90,7 +89,7 @@ func getPullInfo(ctx *context.Context) (issue *issues_model.Issue, ok bool) {
 		ctx.ServerErrorAuto(err)
 		return nil, false
 	}
-	ctx.Data["Title"] = fmt.Sprintf("#%d - %s", issue.Index, emoji.ReplaceAliases(issue.Title))
+	ctx.Data["Title"] = fmt.Sprintf("#%d - %s", issue.Index, emoji.ReplaceAliases(issue.DisplayTitle()))
 	ctx.Data["Issue"] = issue
 
 	if !issue.IsPull {
@@ -117,28 +116,6 @@ func getPullInfo(ctx *context.Context) (issue *issues_model.Issue, ok bool) {
 	}
 
 	return issue, true
-}
-
-func (prInfo *pullRequestViewInfo) setTemplateDataMergeTarget(ctx *context.Context) {
-	pull := prInfo.issue.PullRequest
-	if ctx.Repo.Owner.Name == pull.OptionalHeadUserName(ctx) {
-		prInfo.headTarget = pull.HeadBranch
-	} else if pull.HeadRepo == nil {
-		prInfo.headTarget = ctx.Locale.TrString("repo.pull.deleted_branch", pull.HeadBranch)
-	} else {
-		prInfo.headTarget = pull.OptionalHeadUserName(ctx) + "/" + pull.HeadRepo.Name + ":" + pull.HeadBranch
-	}
-	ctx.Data["HeadTarget"] = prInfo.headTarget
-	ctx.Data["BaseTarget"] = pull.BaseBranch
-	headBranchLink := ""
-	if pull.Flow == issues_model.PullRequestFlowGithub {
-		headBranchExists, _ := git_model.IsBranchExist(ctx, pull.HeadRepoID, pull.HeadBranch)
-		if headBranchExists {
-			headBranchLink = pull.GetHeadBranchLink(ctx)
-		}
-	}
-	ctx.Data["HeadBranchLink"] = headBranchLink
-	ctx.Data["BaseBranchLink"] = pull.GetBaseBranchLink(ctx)
 }
 
 // GetPullDiffStats get Pull Requests diff stats
@@ -219,9 +196,7 @@ func GetMergedBaseCommitID(ctx *context.Context, issue *issues_model.Issue) stri
 
 type pullMergeBoxData struct {
 	ReloadingInterval int
-	IsMergeStateClean bool // mergeable now without bypass and every check passed, GitHub's "clean" merge state
-
-	StatusCheckData *pullCommitStatusCheckData
+	StatusCheckData   *pullCommitStatusCheckData
 
 	hasOverridableBlockers bool
 	canBypassProtection    bool
@@ -229,15 +204,10 @@ type pullMergeBoxData struct {
 	mergeSigningError      error
 	mergeBlockers          []template.HTML
 
-	ShowUpdatePullInfo  bool
-	UpdatePrimaryAction *pullUpdateAction
-	UpdateStyleOptions  []*pullUpdateAction
-
-	MergeFormProps        map[string]any
-	ShowPullCommands      bool
-	ShowMergeInstructions bool
-	AutodetectManualMerge bool
-	IsPullBranchDeletable bool
+	ShowUpdatePullInfo   bool
+	UpdateURL            string
+	MergeForm            *pullMergeForm
+	CanCompareManuscript bool
 
 	ReviewSection         *pullMergeBoxSection
 	MergeSection          *pullMergeBoxSection
@@ -250,15 +220,6 @@ func (d *pullMergeBoxData) addOverridableBlocker(info template.HTML) {
 	d.mergeBlockers = append(d.mergeBlockers, info)
 }
 
-type pullUpdateAction struct {
-	URL      string
-	Selected bool
-
-	StyleTitle       template.HTML
-	StyleDescription template.HTML
-	StyleButtonText  template.HTML
-}
-
 // pullRequestViewInfo is a structured type for viewing pull request
 // Refactoring plan:
 // * move dynamic template-data-based variable into this struct
@@ -268,7 +229,6 @@ type pullRequestViewInfo struct {
 
 	IsPullRequestBroken bool
 	HeadBranchCommitID  string
-	headTarget          string // for display purpose only
 
 	CompareInfo         git_service.CompareInfo
 	ProtectedBranchRule *git_model.ProtectedBranch
@@ -361,7 +321,6 @@ func (prInfo *pullRequestViewInfo) prepareViewFillCompareInfo(ctx *context.Conte
 
 	ctx.Data["NumCommits"] = len(prInfo.CompareInfo.Commits)
 	ctx.Data["NumFiles"] = prInfo.CompareInfo.NumFiles
-	prInfo.setTemplateDataMergeTarget(ctx)
 }
 
 func (prInfo *pullRequestViewInfo) prepareMergeBoxStatusCheckData(ctx *context.Context) {
@@ -447,7 +406,6 @@ func (prInfo *pullRequestViewInfo) prepareViewOpenPullInfo(ctx *context.Context)
 	pull := prInfo.issue.PullRequest
 	if exist, _ := git_model.IsBranchExist(ctx, pull.BaseRepo.ID, pull.BaseBranch); !exist {
 		// if base branch doesn't exist, prepare from the merge base
-		ctx.Data["BaseBranchNotExist"] = true
 		prInfo.prepareViewFillInfo(ctx, git.RefName(pull.MergeBase))
 		return
 	}
@@ -498,7 +456,7 @@ func GetPullCommits(ctx *context.Context) {
 	}
 	resp := &pullCommitList{}
 
-	commits, lastReviewCommitSha, err := pull_service.GetPullCommits(ctx, ctx.Repo.GitRepo, ctx.Doer, issue)
+	commits, lastReviewCommitSha, err := pull_service.GetPullCommits(ctx, ctx.Repo.GitRepo, ctx.Doer, issue, ctx.Locale.TrString("repo.pulls.update_branch_success"))
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, err)
 		return
@@ -508,7 +466,6 @@ func GetPullCommits(ctx *context.Context) {
 	resp.Locale = map[string]any{
 		"lang":                                ctx.Locale.Language(),
 		"show_all_commits":                    ctx.Tr("repo.pulls.show_all_commits"),
-		"stats_num_commits":                   ctx.TrN(len(commits), "repo.activity.git_stats_commit_1", "repo.activity.git_stats_commit_n", len(commits)),
 		"show_changes_since_your_last_review": ctx.Tr("repo.pulls.show_changes_since_your_last_review"),
 		"select_commit_hold_shift_for_range":  ctx.Tr("repo.pulls.select_commit_hold_shift_for_range"),
 	}
@@ -587,6 +544,33 @@ func setSingleCommitNavContext(ctx *context.Context, commits []*git.Commit, comm
 	}
 }
 
+func PreparePullReviewForm(ctx *context.Context, issue *issues_model.Issue, commitID string) error {
+	ctx.Data["ReviewCommitID"] = commitID
+	upload.AddUploadContext(ctx, "comment")
+	if !ctx.IsSigned {
+		return nil
+	}
+
+	var pending int64
+	review, err := issues_model.GetCurrentReview(ctx, ctx.Doer, issue)
+	if err != nil && !issues_model.IsErrReviewNotExist(err) {
+		return err
+	}
+	if review != nil {
+		pending, err = issues_model.CountComments(ctx, &issues_model.FindCommentsOptions{
+			Type:     issues_model.CommentTypeCode,
+			ReviewID: review.ID,
+			IssueID:  issue.ID,
+		})
+		if err != nil {
+			return err
+		}
+	}
+	ctx.Data["CurrentReview"] = review
+	ctx.Data["PendingCodeCommentNumber"] = pending
+	return nil
+}
+
 // ViewPullFiles render pull request changed files list page
 func viewPullFiles(ctx *context.Context, beforeCommitID, afterCommitID string) {
 	var err error
@@ -641,7 +625,8 @@ func viewPullFiles(ctx *context.Context, beforeCommitID, afterCommitID string) {
 		}
 	}
 	if afterCommit == nil && isSingleCommit {
-		ctx.Redirect(ctx.Repo.RepoLink + "/commit/" + afterCommitID) // timeline commits outlive force pushes
+		ctx.Flash.Info(ctx.Tr("repo.paper.earlier_edit_unavailable"))
+		ctx.Redirect(issue.Link() + "/files")
 		return
 	}
 	if afterCommit == nil {
@@ -677,7 +662,6 @@ func viewPullFiles(ctx *context.Context, beforeCommitID, afterCommitID string) {
 	ctx.Data["CompareInfo"] = prCompareInfo
 	ctx.Data["AfterCommitID"] = afterCommitID
 	ctx.Data["BeforeCommitID"] = beforeCommitID
-	ctx.Data["ReviewCommitID"] = afterCommitID // the review happens on the "after commit" (the latest commit in the range)
 
 	if isSingleCommit {
 		setSingleCommitNavContext(ctx, prCompareInfo.Commits, afterCommit)
@@ -749,8 +733,17 @@ func viewPullFiles(ctx *context.Context, beforeCommitID, afterCommitID string) {
 		for _, section := range file.Sections {
 			for _, line := range section.Lines {
 				allComments = append(allComments, line.Comments...)
+				if line.SectionInfo != nil {
+					for _, commented := range line.SectionInfo.CommentedLines {
+						allComments = append(allComments, commented.Comments...)
+					}
+				}
 			}
 		}
+	}
+	if err = preparePaperChanges(ctx, diff, beforeCommitID, afterCommitID); err != nil {
+		ctx.ServerErrorAuto(err)
+		return
 	}
 	if err := allComments.LoadAttachments(ctx); err != nil {
 		ctx.ServerErrorAuto(err)
@@ -809,28 +802,11 @@ func viewPullFiles(ctx *context.Context, beforeCommitID, afterCommitID string) {
 	}
 	ctx.Data["Assignees"] = shared_user.MakeSelfOnTop(ctx.Doer, assigneeUsers)
 
-	var numPendingCodeComments int64
-	var currentPendingReview *issues_model.Review
-	if ctx.Doer != nil {
-		currentPendingReview, err = issues_model.GetCurrentReview(ctx, ctx.Doer, issue)
-		if err != nil && !issues_model.IsErrReviewNotExist(err) {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-		if currentPendingReview != nil {
-			numPendingCodeComments, err = issues_model.CountComments(ctx, &issues_model.FindCommentsOptions{
-				Type:     issues_model.CommentTypeCode,
-				ReviewID: currentPendingReview.ID,
-				IssueID:  issue.ID,
-			})
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-		}
+	// Review the latest commit in the selected range.
+	if err = PreparePullReviewForm(ctx, issue, afterCommitID); err != nil {
+		ctx.ServerErrorAuto(err)
+		return
 	}
-	ctx.Data["CurrentReview"] = currentPendingReview
-	ctx.Data["PendingCodeCommentNumber"] = numPendingCodeComments
 
 	ctx.Data["IsIssuePoster"] = ctx.Doer != nil && issue.IsPoster(ctx.Doer.ID)
 	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
@@ -842,7 +818,6 @@ func viewPullFiles(ctx *context.Context, beforeCommitID, afterCommitID string) {
 	}
 
 	ctx.Data["AllowedIssueReactions"] = setting.UI.Reactions
-	upload.AddUploadContext(ctx, "comment")
 
 	ctx.Data["CanBlockUser"] = func(blocker, blockee *user_model.User) bool {
 		return user_service.CanBlockUser(ctx, ctx.Doer, blocker, blockee)
@@ -919,43 +894,25 @@ func UpdatePullRequest(ctx *context.Context) {
 		return
 	}
 
-	rebase := ctx.FormString("style", string(userUpdateStyles.DefaultUpdateStyle)) == string(repo_model.UpdateStyleRebase)
+	rebase := userUpdateStyles.RebaseAllowed && (!userUpdateStyles.MergeAllowed || userUpdateStyles.DefaultUpdateStyle == repo_model.UpdateStyleRebase)
+	if style := ctx.FormString("style"); style != "" {
+		rebase = style == string(repo_model.UpdateStyleRebase)
+	}
 	if (rebase && !userUpdateStyles.RebaseAllowed) || (!rebase && !userUpdateStyles.MergeAllowed) {
 		ctx.JSONError(ctx.Tr("repo.pulls.update_not_allowed"))
 		return
 	}
 
-	// default merge commit message
-	message := fmt.Sprintf("Merge branch '%s' into %s", issue.PullRequest.BaseBranch, issue.PullRequest.HeadBranch)
+	message := ctx.Locale.TrString("repo.pulls.update_branch_button")
 
 	if err = pull_service.Update(issue.PullRequest, ctx.Doer, message, rebase); err != nil {
-		if conflictError, ok := err.(pull_service.ErrMergeConflicts); ok {
-			flashError, err := ctx.RenderToHTML(tplAlertDetails, map[string]any{
-				"Message": ctx.Tr("repo.pulls.merge_conflict"),
-				"Summary": ctx.Tr("repo.pulls.merge_conflict_summary"),
-				"Details": utils.EscapeFlashErrorString(conflictError.StdErr) + "\n" + utils.EscapeFlashErrorString(conflictError.StdOut),
-			})
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			ctx.JSONError(flashError)
-			return
-		} else if conflictError, ok := err.(pull_service.ErrRebaseConflicts); ok {
-			flashError, err := ctx.RenderToHTML(tplAlertDetails, map[string]any{
-				"Message": ctx.Tr("repo.pulls.rebase_conflict", utils.EscapeFlashErrorString(conflictError.CommitSHA)),
-				"Summary": ctx.Tr("repo.pulls.rebase_conflict_summary"),
-				"Details": utils.EscapeFlashErrorString(conflictError.StdErr) + "\n" + utils.EscapeFlashErrorString(conflictError.StdOut),
-			})
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			ctx.JSONError(flashError)
+		if pull_service.IsErrMergeConflicts(err) || pull_service.IsErrRebaseConflicts(err) {
+			log.Debug("UpdatePullRequest: %v", err)
+			ctx.JSONError(ctx.Tr("repo.pulls.merge_conflict"))
 			return
 		}
 		log.Error("Update pull request failed: %v", err)
-		ctx.JSONError("Unable to update pull request")
+		ctx.JSONError(ctx.Tr("repo.paper.update_failed"))
 		return
 	}
 
@@ -1004,7 +961,7 @@ func MergePullRequest(ctx *context.Context) {
 		case errors.Is(err, pull_service.ErrNotReadyToMerge):
 			ctx.JSONError(ctx.Tr("repo.pulls.no_merge_not_ready"))
 		case asymkey_service.IsErrWontSign(err):
-			ctx.JSONError(err.Error()) // has no translation ...
+			ctx.JSONError(ctx.Tr("repo.pulls.require_signed_wont_sign"))
 		case errors.Is(err, pull_service.ErrHeadCommitsNotAllVerified):
 			ctx.JSONError(ctx.Tr("repo.pulls.require_signed_head_commits_unverified"))
 		default:
@@ -1033,13 +990,25 @@ func MergePullRequest(ctx *context.Context) {
 		return
 	}
 
+	style := repo_model.MergeStyle(form.Do)
 	message := strings.TrimSpace(form.MergeTitleField)
-	if len(message) == 0 {
-		var err error
-		message, _, err = pull_service.GetDefaultMergeMessage(ctx, ctx.Repo.GitRepo, pr, repo_model.MergeStyle(form.Do))
+	if message == "" {
+		title, body, err := pull_service.GetDefaultMergeMessage(ctx, ctx.Repo.GitRepo, pr, style)
 		if err != nil {
 			ctx.ServerErrorAuto(err)
 			return
+		}
+		message = title
+		if !ctx.Req.Form.Has("merge_message_field") && !form.HasMergeMessageField && style != repo_model.MergeStyleRebase && style != repo_model.MergeStyleFastForwardOnly {
+			if style == repo_model.MergeStyleSquash {
+				edits, err := pull_service.GetSquashMergeCommitMessages(ctx, pr)
+				if err != nil {
+					ctx.ServerErrorAuto(err)
+					return
+				}
+				body = git.CommitMessageMerge(edits, body)
+			}
+			form.MergeMessageField = body
 		}
 	}
 
@@ -1054,36 +1023,16 @@ func MergePullRequest(ctx *context.Context) {
 		return
 	}
 
-	if err := pull_service.Merge(ctx, pr.ID, ctx.Doer, repo_model.MergeStyle(form.Do), form.HeadCommitID, message); err != nil {
+	if err := pull_service.Merge(ctx, pr.ID, ctx.Doer, style, form.HeadCommitID, message); err != nil {
 		if pull_service.IsErrInvalidMergeStyle(err) {
 			ctx.JSONError(ctx.Tr("repo.pulls.invalid_merge_option"))
-		} else if conflictError, ok := err.(pull_service.ErrMergeConflicts); ok {
-			flashError, err := ctx.RenderToHTML(tplAlertDetails, map[string]any{
-				"Message": ctx.Tr("repo.pulls.merge_conflict"),
-				"Summary": ctx.Tr("repo.pulls.merge_conflict_summary"),
-				"Details": utils.EscapeFlashErrorString(conflictError.StdErr) + "\n" + utils.EscapeFlashErrorString(conflictError.StdOut),
-			})
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			ctx.Flash.Error(flashError)
-			ctx.JSONRedirect(issue.Link())
-		} else if conflictError, ok := err.(pull_service.ErrRebaseConflicts); ok {
-			flashError, err := ctx.RenderToHTML(tplAlertDetails, map[string]any{
-				"Message": ctx.Tr("repo.pulls.rebase_conflict", utils.EscapeFlashErrorString(conflictError.CommitSHA)),
-				"Summary": ctx.Tr("repo.pulls.rebase_conflict_summary"),
-				"Details": utils.EscapeFlashErrorString(conflictError.StdErr) + "\n" + utils.EscapeFlashErrorString(conflictError.StdOut),
-			})
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			ctx.Flash.Error(flashError)
+		} else if pull_service.IsErrMergeConflicts(err) || pull_service.IsErrRebaseConflicts(err) {
+			log.Debug("MergePullRequest: %v", err)
+			ctx.Flash.Error(ctx.Tr("repo.pulls.merge_conflict"))
 			ctx.JSONRedirect(issue.Link())
 		} else if pull_service.IsErrMergeUnrelatedHistories(err) {
 			log.Debug("MergeUnrelatedHistories error: %v", err)
-			ctx.Flash.Error(ctx.Tr("repo.pulls.unrelated_histories"))
+			ctx.Flash.Error(ctx.Tr("repo.pulls.is_unrelated"))
 			ctx.JSONRedirect(issue.Link())
 		} else if git.IsErrPushOutOfDate(err) {
 			log.Debug("MergePushOutOfDate error: %v", err)
@@ -1093,23 +1042,9 @@ func MergePullRequest(ctx *context.Context) {
 			log.Debug("MergeHeadOutOfDate error: %v", err)
 			ctx.Flash.Error(ctx.Tr("repo.pulls.head_out_of_date"))
 			ctx.JSONRedirect(issue.Link())
-		} else if pushrejErr, ok := err.(*git.ErrPushRejected); ok {
+		} else if _, ok := err.(*git.ErrPushRejected); ok {
 			log.Debug("MergePushRejected error: %v", err)
-			message := pushrejErr.Message
-			if len(message) == 0 {
-				ctx.Flash.Error(ctx.Tr("repo.pulls.push_rejected_no_message"))
-			} else {
-				flashError, err := ctx.RenderToHTML(tplAlertDetails, map[string]any{
-					"Message": ctx.Tr("repo.pulls.push_rejected"),
-					"Summary": ctx.Tr("repo.pulls.push_rejected_summary"),
-					"Details": utils.EscapeFlashErrorString(pushrejErr.Message),
-				})
-				if err != nil {
-					ctx.ServerErrorAuto(err)
-					return
-				}
-				ctx.Flash.Error(flashError)
-			}
+			ctx.Flash.Error(ctx.Tr("repo.pulls.push_rejected"))
 			ctx.JSONRedirect(issue.Link())
 		} else {
 			ctx.ServerErrorAuto(err)
@@ -1132,8 +1067,6 @@ func deleteBranchAfterMergeAndFlashMessage(ctx *context.Context, prID int64) {
 		log.Debug("DeleteBranchAfterMerge (ignore unnecessary error): %v", err)
 	} else if err != nil {
 		ctx.FlashErrorAuto(err)
-	} else {
-		ctx.Flash.Success(ctx.Tr("repo.branch.deletion_success", fullBranchName))
 	}
 }
 
@@ -1196,6 +1129,9 @@ func CompareAndPullRequestPost(ctx *context.Context) {
 		}
 	}
 
+	if prefixes := setting.Repository.PullRequest.WorkInProgressPrefixes; ctx.FormBool("draft") && len(prefixes) > 0 && !issues_model.HasWorkInProgressPrefix(form.Title) {
+		form.Title = strings.TrimSpace(prefixes[0]) + " " + form.Title
+	}
 	pullIssue := &issues_model.Issue{
 		RepoID:   repo.ID,
 		Repo:     repo,
@@ -1232,21 +1168,8 @@ func CompareAndPullRequestPost(ctx *context.Context) {
 		var pushrejErr *git.ErrPushRejected
 		switch {
 		case errors.As(err, &pushrejErr):
-			message := pushrejErr.Message
-			if len(message) == 0 {
-				ctx.JSONError(ctx.Tr("repo.pulls.push_rejected_no_message"))
-				return
-			}
-			flashError, err := ctx.RenderToHTML(tplAlertDetails, map[string]any{
-				"Message": ctx.Tr("repo.pulls.push_rejected"),
-				"Summary": ctx.Tr("repo.pulls.push_rejected_summary"),
-				"Details": utils.EscapeFlashErrorString(pushrejErr.Message),
-			})
-			if err != nil {
-				ctx.ServerErrorAuto(err)
-				return
-			}
-			ctx.JSONError(flashError)
+			log.Debug("CompareAndPullRequestPost: %v", err)
+			ctx.JSONError(ctx.Tr("repo.pulls.push_rejected"))
 		default:
 			ctx.JSONErrorAuto(err)
 		}

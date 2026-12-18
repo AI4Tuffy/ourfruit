@@ -4,6 +4,7 @@
 package explore
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
@@ -21,13 +22,24 @@ const (
 	tplExploreRepos templates.TplName = "explore/repos"
 )
 
+func PreparePaperFeed(ctx *context.Context, repos repo_model.RepositoryList, metas map[int64]*paper_model.Metadata) error {
+	summaries, err := paper_model.PublicFeedReportSummaries(ctx, repos, metas)
+	if err != nil {
+		return err
+	}
+	ctx.Data["PaperReportSummaries"] = summaries
+	if ctx.IsSigned {
+		ctx.Data["BookmarkedPapers"], err = paper_model.BookmarkedRepoIDs(ctx, ctx.Doer.ID, repos.IDs())
+	}
+	return err
+}
+
 // RepoSearchOptions when calling search repositories
 type RepoSearchOptions struct {
 	OwnerID              int64
 	Private              bool
 	Restricted           bool
 	PageSize             int
-	OnlyShowRelevant     bool
 	IncludePaperMetadata bool
 	PublishedOnly        bool
 	DefaultSort          string
@@ -78,8 +90,6 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 
 	keyword := ctx.FormTrim("q")
 
-	ctx.Data["OnlyShowRelevant"] = opts.OnlyShowRelevant
-
 	topicOnly := ctx.FormBool("topic")
 	ctx.Data["TopicOnly"] = topicOnly
 
@@ -106,7 +116,6 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 		AllLimited:           true,
 		TopicOnly:            topicOnly,
 		IncludeDescription:   setting.UI.SearchRepoDescription,
-		OnlyShowRelevant:     opts.OnlyShowRelevant,
 		IncludePaperMetadata: opts.IncludePaperMetadata,
 		PublishedOnly:        opts.PublishedOnly,
 		Archived:             archived,
@@ -114,14 +123,21 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 		IsPrivate:            private,
 	}
 	if opts.PublishedOnly && opts.IncludePaperMetadata {
+		switch sortOrder {
+		case "recentupdate":
+			searchOpts.OrderBy = repo_model.SearchOrderByPaperRevision
+		case "alphabetically":
+			searchOpts.OrderBy = repo_model.SearchOrderByPaperTitle
+		}
 		view := ctx.FormString("view")
 		if view == "" {
-			view = "battle_tested"
-			if keyword != "" || isSitemap || ctx.FormString("sort") != "" {
-				view = "latest"
-			}
+			view = "latest"
 		}
 		if err := searchOpts.SetPaperView(view, ctx.FormString("min_evidence")); err != nil {
+			if errors.Is(err, repo_model.ErrPaperViewRetired) {
+				ctx.HTML(http.StatusGone, "paper/feed_retired")
+				return
+			}
 			ctx.HTTPError(http.StatusBadRequest)
 			return
 		}
@@ -147,7 +163,6 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 	}
 
 	ctx.Data["IncludePaperMetadata"] = opts.IncludePaperMetadata
-	ctx.Data["PaperPublishedOnly"] = opts.PublishedOnly
 	if opts.IncludePaperMetadata && len(repos) > 0 {
 		paperMetaMap, err := paper_model.GetPaperMetadataByRepoIDs(ctx, repo_model.RepositoryList(repos).IDs())
 		if err != nil {
@@ -155,6 +170,12 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 			return
 		}
 		ctx.Data["PaperMetadataMap"] = paperMetaMap
+		if searchOpts.PaperView != "" {
+			if err := PreparePaperFeed(ctx, repos, paperMetaMap); err != nil {
+				ctx.ServerErrorAuto(err)
+				return
+			}
+		}
 	}
 
 	ctx.Data["Keyword"] = keyword
@@ -169,11 +190,7 @@ func RenderRepoSearch(ctx *context.Context, opts *RepoSearchOptions) {
 
 // Repos render explore repositories page
 func Repos(ctx *context.Context) {
-	ctx.Data["UsersPageIsDisabled"] = setting.Service.Explore.DisableUsersPage
-	ctx.Data["OrganizationsPageIsDisabled"] = setting.Service.Explore.DisableOrganizationsPage
-	ctx.Data["CodePageIsDisabled"] = setting.Service.Explore.DisableCodePage
-	ctx.Data["Title"] = ctx.Tr("explore_title")
-	ctx.Data["PageIsExplore"] = true
+	ctx.Data["Title"] = ctx.Tr("home.my_papers")
 	ctx.Data["ShowRepoOwnerOnList"] = true
 	ctx.Data["PageIsExploreRepositories"] = true
 

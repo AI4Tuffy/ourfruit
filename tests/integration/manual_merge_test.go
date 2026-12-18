@@ -113,6 +113,8 @@ func TestManualMergeAutodetect(t *testing.T) {
 		assert.False(t, emptyPR.HasMerged, "empty PR must not be detected as manually merged")
 		assert.Equal(t, issues_model.PullRequestStatusAncestor, emptyPR.Status)
 		resp := user2Ctx.Session.MakeRequest(t, NewRequestf(t, "GET", "/%s/%s/pulls/%d/merge_box", user2.Name, repoName, emptyAPIPull.Index), http.StatusOK)
-		assert.Equal(t, "manually-merged", parsePullMergeFormProps(t, NewHTMLParser(t, resp.Body)).DefaultMergeStyle)
+		box := NewHTMLParser(t, resp.Body)
+		AssertHTMLElement(t, box, "#revision-status form", 0)
+		assert.Contains(t, box.Find("#revision-status").Text(), "There is nothing to accept.")
 	})
 }

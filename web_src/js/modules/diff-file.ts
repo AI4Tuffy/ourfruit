@@ -54,6 +54,7 @@ export type DiffExtensionFilterLocale = {
 };
 
 export type DiffFileTreeLocale = DiffExtensionFilterLocale & {
+  manuscript?: string,
   filterFiles: string,
   filterFilesClear: string,
 };
@@ -154,7 +155,8 @@ function buildFilter(store: Reactive<DiffFileTree>) {
   const exts = store.activeExtensions === 'all' ? null : new Set(store.activeExtensions);
   if (!query && !exts) return null;
   return (newName: string, oldName: string) => {
-    if (query && !newName.toLowerCase().includes(query) && !oldName.toLowerCase().includes(query)) return false;
+    if (query && !newName.toLowerCase().includes(query) && !oldName.toLowerCase().includes(query) &&
+      !store.fullNameMap[newName]?.DisplayName.toLowerCase().includes(query)) return false;
     return !exts || exts.has(getFileExtension(newName));
   };
 }

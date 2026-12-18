@@ -1,0 +1,8 @@
+{{if .IsAddingMaterials}}
+	<div class="ui secondary pointing menu" style="--tab-bar: material-tabs">
+		{{if .RepositoryUploadEnabled}}
+			<a class="{{if .PageIsUpload}}active {{end}}item" href="{{.RepoLink}}/_upload/{{PathEscapeSegments .BranchName}}/materials{{if .ProposeToDraft}}?propose=true{{end}}">{{svg "octicon-upload"}} {{ctx.Locale.Tr "repo.paper.submit_materials"}}</a>
+		{{end}}
+		<a class="{{if not .PageIsUpload}}active {{end}}item" href="{{.RepoLink}}/_new/{{PathEscapeSegments .BranchName}}/materials?filename=notes.md{{if .ProposeToDraft}}&amp;propose=true{{end}}">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.document_editor"}}</a>
+	</div>
+{{end}}

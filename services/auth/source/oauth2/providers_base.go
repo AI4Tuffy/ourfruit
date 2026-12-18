@@ -37,7 +37,7 @@ func (b *BaseProvider) DisplayName() string {
 func (b *BaseProvider) IconHTML(size int) template.HTML {
 	svgName := "gitea-" + b.name
 	switch b.name {
-	case "gplus":
+	case ProviderNameGoogle:
 		svgName = "gitea-google"
 	case "github":
 		svgName = "octicon-mark-github"

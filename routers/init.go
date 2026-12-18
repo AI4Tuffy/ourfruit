@@ -34,7 +34,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/cron"
 	feed_service "github.com/AI4Tuffy/ourfruit/services/feed"
 	gitproxy_service "github.com/AI4Tuffy/ourfruit/services/gitproxy"
-	indexer_service "github.com/AI4Tuffy/ourfruit/services/indexer"
 	"github.com/AI4Tuffy/ourfruit/services/mailer"
 	markup_service "github.com/AI4Tuffy/ourfruit/services/markup"
 	"github.com/AI4Tuffy/ourfruit/services/oauth2_provider"
@@ -136,7 +135,6 @@ func InitWebInstalled(ctx context.Context) {
 
 	// Booting long running goroutines.
 	mustInitCtx(ctx, gitproxy_service.Run)
-	mustInit(indexer_service.Init)
 
 	mustInit(pull_service.Init)
 	mustInit(websocket_service.Init)
@@ -152,6 +150,7 @@ func InitWebInstalled(ctx context.Context) {
 	mustInit(repo_service.InitLicenseClassifier)
 
 	go paper.BackfillEvidence(ctx)
+	go paper.BackfillManuscripts(ctx)
 
 	// Finally start up the cron
 	cron.Init(ctx)

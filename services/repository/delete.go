@@ -112,6 +112,10 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		return err
 	}
 
+	if err := paper_model.DeleteManuscriptsByRepoID(ctx, repoID); err != nil {
+		return err
+	}
+
 	if err := db.DeleteBeans(ctx,
 		&access_model.Access{RepoID: repo.ID},
 		&activities_model.Action{RepoID: repo.ID},
@@ -129,11 +133,12 @@ func DeleteRepositoryDirectly(ctx context.Context, repoID int64, ignoreOrgTeams 
 		&paper_model.PublishRequest{RepoID: repoID},
 		&paper_model.Bookmark{RepoID: repoID},
 		&paper_model.Verification{RepoID: repoID},
+		&paper_model.Authorship{RepoID: repoID},
+		&paper_model.Author{RepoID: repoID},
 		&paper_model.Metadata{RepoID: repoID},
 		&paper_model.Citation{RepoID: repoID},
 		&paper_model.Citation{CitedRepoID: repoID},
 		&paper_model.Revision{RepoID: repoID},
-		&repo_model.RepoIndexerStatus{RepoID: repoID},
 		&repo_model.Redirect{RedirectRepoID: repoID},
 		&repo_model.RepoTransfer{RepoID: repoID}, // this column doesn't have index, maybe it's fine since the table shouldn't be too large.
 		&repo_model.RepoUnit{RepoID: repoID},

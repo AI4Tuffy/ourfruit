@@ -48,6 +48,9 @@ func NewSimpleProvider(name, displayName string, scopes []string, newFn SimplePr
 	}
 }
 
+// ProviderNameGoogle keeps the legacy identifier for existing Google connections.
+const ProviderNameGoogle = "gplus"
+
 var _ GothProvider = &SimpleProvider{}
 
 func init() {
@@ -68,8 +71,7 @@ func init() {
 			return facebook.New(clientKey, secret, callbackURL, scopes...)
 		}))
 
-	// named gplus due to legacy gplus -> google migration (Google killed Google+). This ensures old connections still work
-	RegisterGothProvider(NewSimpleProvider("gplus", "Google", []string{"email"},
+	RegisterGothProvider(NewSimpleProvider(ProviderNameGoogle, "Google", []string{"email"},
 		func(clientKey, secret, callbackURL string, scopes ...string) goth.Provider {
 			if setting.OAuth2Client.UpdateAvatar || setting.OAuth2Client.EnableAutoRegistration {
 				scopes = append(scopes, "profile")

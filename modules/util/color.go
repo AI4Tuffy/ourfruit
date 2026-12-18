@@ -48,7 +48,6 @@ func linearizeChannel(channel float64) float64 {
 }
 
 // getRelativeLuminance returns relative luminance for a SRGB color - https://www.w3.org/TR/WCAG20/#relativeluminancedef
-// Keep this in sync with web_src/js/utils/color.ts
 func getRelativeLuminance(color string) float64 {
 	r, g, b := HexToRBGColor(color)
 	return 0.2126*linearizeChannel(r) + 0.7152*linearizeChannel(g) + 0.0722*linearizeChannel(b)

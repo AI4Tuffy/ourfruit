@@ -20,7 +20,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/svg"
 	"github.com/AI4Tuffy/ourfruit/modules/templates/eval"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/services/gitdiff"
 )
 
 func newFuncMapWebPage() template.FuncMap {
@@ -111,7 +110,6 @@ func newFuncMapWebPage() template.FuncMap {
 		// -----------------------------------------------------------------
 		// misc (TODO: move them to MiscUtils to avoid bloating the main func map)
 		"ActionContent2Commits": ActionContent2Commits,
-		"CommentMustAsDiff":     gitdiff.CommentMustAsDiff,
 
 		"FilenameIsImage": filenameIsImage,
 		"TabSizeClass":    tabSizeClass,

@@ -44,13 +44,11 @@ type Manager struct {
 	terminateCtxCancel     context.CancelFunc
 	managerCtxCancel       context.CancelFunc
 	runningServerWaitGroup sync.WaitGroup
-	terminateWaitGroup     sync.WaitGroup
 	createServerCond       sync.Cond
 	createdServer          int
 	shutdownRequested      chan struct{}
 
-	toRunAtShutdown  []func()
-	toRunAtTerminate []func()
+	toRunAtShutdown []func()
 }
 
 func newGracefulManager(ctx context.Context) *Manager {
@@ -102,9 +100,8 @@ func (g *Manager) DoGracefulShutdown() {
 	g.doShutdown()
 }
 
-// RegisterServer registers the running of a listening server, in the case of unix this means that the parent process can now die.
-// Any call to RegisterServer must be matched by a call to ServerDone
+// RegisterServer tracks a listening server until ServerDone.
 func (g *Manager) RegisterServer() {
-	KillParent()
+	// The old process shuts itself down. Our parent may already be a supervisor.
 	g.runningServerWaitGroup.Add(1)
 }

@@ -1,44 +1,79 @@
 {{template "base/head" .}}
 <main class="page-content repository" aria-label="{{.Title}}">
 	{{template "repo/header" .}}
-	<div class="ui container paper-reading-column" data-global-init="initPaperDiscussions">
-		<div class="flex-left-right tw-flex-wrap tw-mb-4">
-			<h1 class="tw-m-0">{{ctx.Locale.Tr "repo.paper.discussions"}}</h1>
-			{{if .CanDiscuss}}
-				<button type="button" class="ui primary button show-modal" data-modal="#new-discussion">{{ctx.Locale.Tr "repo.paper.start_discussion"}}</button>
-			{{else if not .IsSigned}}
-				<a class="ui basic button" href="{{.SignInLink}}">{{ctx.Locale.Tr "sign_in"}}</a>
+	<div class="ui container">
+		{{$base := print .RepoLink "/discussions"}}
+		{{if .PaperCommit}}{{$base = QueryBuild $base "commit" .PaperCommit "section" .DiscussionSection}}{{end}}
+		<header class="paper-page-heading">
+			<div class="flex-left-right tw-flex-wrap">
+				<h1 class="tw-m-0">{{ctx.Locale.Tr (Iif .ShowOpenChallenges "repo.paper.open_challenges" "repo.paper.discussions")}}</h1>
+				{{if or .PaperTopics .DiscussionView}}{{template "paper/shared/discussion_start" .}}{{end}}
+			</div>
+			{{if .ShowOpenChallenges}}
+				<a class="ui basic small button tw-self-start" href="{{$base}}">{{svg "octicon-arrow-left"}} {{ctx.Locale.Tr "repo.issues.filter_type.all_issues"}}</a>
+			{{else if or .PaperTopics .DiscussionView}}
+				<div class="paper-discussion-filters">
+					{{if .CanFilterPaperDiscussions}}
+						<nav class="ui secondary pointing menu flex-items-block tw-flex-wrap" aria-label="{{ctx.Locale.Tr "repo.paper.discussions"}}">
+							<a class="item{{if not .DiscussionView}} active{{end}}" href="{{$base}}"{{if not .DiscussionView}} aria-current="page"{{end}}>{{ctx.Locale.Tr "all"}}</a>
+							<a class="item{{if eq .DiscussionView "challenges"}} active{{end}}" href="{{QueryBuild $base "view" "challenges"}}"{{if eq .DiscussionView "challenges"}} aria-current="page"{{end}}>{{ctx.Locale.Tr "repo.paper.open_challenges"}}</a>
+							<a class="item{{if eq .DiscussionView "suggestions"}} active{{end}}" href="{{QueryBuild $base "view" "suggestions"}}"{{if eq .DiscussionView "suggestions"}} aria-current="page"{{end}} data-tooltip-content="{{ctx.Locale.Tr "repo.issues.review.pending"}}">{{svg "octicon-clock" 14}} {{ctx.Locale.Tr "repo.paper.suggested_edit"}}</a>
+						</nav>
+					{{end}}
+					<a class="muted flex-text-inline" href="{{.RepoLink}}/issues" aria-label="{{ctx.Locale.Tr "filter_title"}}" data-tooltip-content="{{ctx.Locale.Tr "filter_title"}}">{{svg "octicon-filter"}} <span class="not-mobile">{{ctx.Locale.Tr "filter_title"}}</span></a>
+				</div>
 			{{end}}
-		</div>
+		</header>
 		{{if .PaperTopics}}
 			<div class="flex-divided-list items-with-main paper-list-box">
 				{{range $topic := .PaperTopics}}
 					<div class="item">
-						<div class="item-leading muted">{{svg "octicon-comment-discussion" 16}}</div>
+						<div class="item-leading">{{ctx.AvatarUtils.Avatar $topic.Poster 32}}</div>
 						<div class="item-main">
-							<div class="item-title"><a class="muted" href="{{$.RepoLink}}/discussions/{{$topic.Index}}">{{$topic.Title}}</a>{{with $.PaperAnchors}}{{with index . $topic.ID}}{{if .IssueID}} <span class="ui basic label">{{ctx.Locale.Tr (printf "repo.paper.%s" .TopicType)}}{{with .Section}} · {{.}}{{end}}</span>{{end}}{{end}}{{end}}</div>
-							<div class="item-body muted">{{$topic.Poster.GetDisplayName}} · {{DateUtils.TimeSince $topic.UpdatedUnix}}{{if $topic.NumComments}} · {{ctx.Locale.TrN $topic.NumComments "repo.issues.num_comments_1" "repo.issues.num_comments" $topic.NumComments}}{{end}}</div>
+							<div class="item-title">
+								<a class="muted" href="{{$.RepoLink}}/discussions/{{$topic.Index}}">{{$topic.Title}}</a>
+								{{with $.PaperAnchors}}{{with index . $topic.ID}}
+									<a class="ui basic label" href="{{.PassageURL}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.original_passage"}}">{{svg (Iif (eq .TopicType "challenge") "octicon-alert" (Iif (eq .TopicType "suggested_edit") "octicon-pencil" "octicon-comment-discussion")) 12}} {{ctx.Locale.Tr (printf "repo.paper.%s" .TopicType)}} · {{if .PublishedUnix}}{{DateUtils.AbsoluteShort .PublishedUnix}}{{else}}{{ctx.Locale.Tr "repo.paper.snapshot"}}{{end}}{{with .Section}} · {{.}}{{end}}</a>
+									{{if .ResolvedRevisionID}}<a class="ui basic label" href="{{$.RepoLink}}?revision={{.ResolvedRevisionID}}">{{svg "octicon-check" 12}} {{ctx.Locale.Tr "repo.paper.resolved_version"}}</a>{{end}}
+								{{end}}{{end}}
+								{{if $topic.IsClosed}}<span class="ui basic label">{{svg "octicon-check" 12}} {{ctx.Locale.Tr "repo.issues.closed_title"}}</span>{{end}}
+							</div>
+							<div class="item-body">#{{$topic.Index}} · {{$topic.Poster.GetDisplayName}} · {{DateUtils.TimeSince $topic.UpdatedUnix}}</div>
 						</div>
+						{{if $topic.NumComments}}
+							<div class="item-trailing muted" data-tooltip-content="{{ctx.Locale.TrN $topic.NumComments "repo.issues.num_comments_1" "repo.issues.num_comments" $topic.NumComments}}">{{svg "octicon-comment"}} {{$topic.NumComments}}</div>
+						{{end}}
 					</div>
 				{{end}}
 			</div>
+		{{else if .DiscussionView}}
+			<section class="paper-empty">
+				{{template "shared/fruit_sprig" "discussion"}}
+				<h2>{{ctx.Locale.Tr (Iif (eq .DiscussionView "challenges") "repo.paper.no_open_challenges" "search.no_results")}}</h2>
+				<a class="ui basic button" href="{{$base}}">{{ctx.Locale.Tr "repo.issues.filter_type.all_issues"}}</a>
+			</section>
 		{{else}}
-			<p class="muted">{{ctx.Locale.Tr "repo.paper.no_discussions"}}</p>
+			<section class="paper-empty">
+				{{template "shared/fruit_sprig" "discussion"}}
+				<h2>{{ctx.Locale.Tr (Iif .ShowOpenChallenges "repo.paper.no_open_challenges" "repo.paper.no_discussions")}}</h2>
+				{{if or .CanDiscuss (and (not .IsSigned) (not .Repository.IsArchived))}}<p class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.no_discussions_hint"}}</p>{{end}}
+				{{template "paper/shared/discussion_start" .}}
+			</section>
 		{{end}}
 		{{template "base/paginate" .}}
 	</div>
 	{{if .CanDiscuss}}
-		<dialog id="new-discussion" class="modal-dialog modal-drawer">
+		<dialog id="new-discussion" data-global-init="initPaperDialog" class="modal-dialog modal-drawer">
 			<div class="header">{{ctx.Locale.Tr "repo.paper.start_discussion"}}</div>
 			<form class="content ui form form-fetch-action" method="post" action="{{.RepoLink}}/discussions">
-				{{if .DiscussionCommit}}
-					<input type="hidden" name="commit" value="{{.DiscussionCommit}}">
+				{{if .PaperCommit}}
+					<input type="hidden" name="commit" value="{{.PaperCommit}}">
 					<input type="hidden" name="section" value="{{.DiscussionSection}}">
-					<label>{{ctx.Locale.Tr "repo.paper.topic_type"}} <select name="topic_type">
-						{{range StringUtils.Split "discussion challenge suggested_edit" " "}}<option value="{{.}}">{{ctx.Locale.Tr (printf "repo.paper.%s" .)}}</option>{{end}}
-					</select></label>
-					<details><summary>{{ctx.Locale.Tr "repo.paper.suggested_edit"}}</summary>{{template "paper/shared/edit_fields" .}}</details>
-					<p><a href="{{.DiscussionPassageURL}}">{{svg "octicon-link"}} {{ctx.Locale.Tr "repo.paper.original_passage"}}</a></p>
+					<p>{{template "paper/shared/discussion_passage" .}}</p>
+					<div class="field"><label>{{ctx.Locale.Tr "repo.paper.topic_type"}} <span class="native-select"><select name="topic_type">
+						{{range StringUtils.Split "discussion challenge suggested_edit" " "}}<option value="{{.}}"{{if and $.SuggestEdit (eq . "suggested_edit")}} selected{{end}}>{{ctx.Locale.Tr (printf "repo.paper.%s" .)}}</option>{{end}}
+					</select></span></label></div>
+					<div class="tw-hidden" data-suggested-edit>{{template "paper/shared/edit_fields" .}}</div>
 				{{end}}
 				<div class="required field">
 					<label for="discussion-title">{{ctx.Locale.Tr "repo.paper.topic"}}</label>

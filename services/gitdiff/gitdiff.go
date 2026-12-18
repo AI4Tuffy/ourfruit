@@ -7,6 +7,7 @@ package gitdiff
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"html/template"
@@ -119,6 +120,7 @@ type DiffLineSectionInfo struct {
 	RightHunkSize int
 
 	HiddenCommentIDs []int64 // IDs of hidden comments in this section
+	CommentedLines   []*DiffLine
 }
 
 // DiffHTMLOperation is the HTML version of diffmatchpatch.Diff
@@ -266,6 +268,7 @@ func FillHiddenCommentIDsForDiffLine(line *DiffLine, lineComments map[int64][]*i
 	}
 
 	var hiddenCommentIDs []int64
+	var commentedLines []*DiffLine
 	for commentLineNum, comments := range lineComments {
 		if commentLineNum < 0 {
 			// ATTENTION: BLOB-EXCERPT-COMMENT-RIGHT: skip left-side, unchanged lines always use "right (proposed)" side for comments
@@ -277,12 +280,15 @@ func FillHiddenCommentIDsForDiffLine(line *DiffLine, lineComments map[int64][]*i
 			(isEndOfFileExpansion && lineNum <= line.SectionInfo.RightIdx ||
 				!isEndOfFileExpansion && lineNum < line.SectionInfo.RightIdx)
 
-		if inRange {
+		if inRange && len(comments) > 0 {
+			commentedLines = append(commentedLines, &DiffLine{Type: DiffLinePlain, RightIdx: lineNum, Comments: comments})
 			for _, comment := range comments {
 				hiddenCommentIDs = append(hiddenCommentIDs, comment.ID)
 			}
 		}
 	}
+	slices.SortFunc(commentedLines, func(a, b *DiffLine) int { return cmp.Compare(a.RightIdx, b.RightIdx) })
+	line.SectionInfo.CommentedLines = commentedLines
 	line.SectionInfo.HiddenCommentIDs = hiddenCommentIDs
 }
 

@@ -249,15 +249,35 @@ type PaperAnchor struct {
 	ResolvedRevisionID int64  `json:"resolved_revision,omitempty"`
 }
 
+type PaperReportCounts struct {
+	Reproduced int64 `json:"reproduced"`
+	Challenged int64 `json:"challenged"`
+	Falsified  int64 `json:"falsified"`
+}
+
+func (c PaperReportCounts) Total() int64 {
+	return c.Reproduced + c.Challenged + c.Falsified
+}
+
+type PaperReportSummary struct {
+	PaperReportCounts
+	Affiliated             PaperReportCounts `json:"affiliated"`
+	Endorsements           int64             `json:"endorsements"`
+	AffiliatedEndorsements int64             `json:"affiliated_endorsements"`
+	OpenChallenges         *int64            `json:"open_challenges,omitempty"`
+}
+
 type PaperSignalOption struct {
-	Revision     int64  `json:"revision" binding:"Required"`
-	Summary      string `json:"summary" binding:"Required"`
-	Verdict      string `json:"verdict,omitempty"`
-	EvidenceURL  string `json:"evidence_url,omitempty"`
-	DiscussionID int64  `json:"discussion_id,omitempty"`
+	DeclaredCoauthor bool   `json:"declared_coauthor,omitzero"`
+	Revision         int64  `json:"revision" binding:"Required"`
+	Summary          string `json:"summary" binding:"Required"`
+	Verdict          string `json:"verdict,omitempty"`
+	EvidenceURL      string `json:"evidence_url,omitempty"`
+	DiscussionID     int64  `json:"discussion_id,omitzero"`
 }
 
 type PaperSignal struct {
+	Relation string `json:"relation"`
 	PaperSignalOption
 	UserID       int64 `json:"user_id"`
 	SelfReported bool  `json:"self_reported"`

@@ -1,23 +1,38 @@
 {{template "base/head" .}}
 <main aria-label="{{.Title}}" class="page-content dashboard feeds">
+	<header class="ui container page-intro">
+		{{if .PageIsHome}}
+			<div>
+				<h1 class="page-title tw-break-anywhere">{{ctx.Locale.Tr "home.greeting" (.SignedUser.ShortName 40)}}</h1>
+				<div class="flex-text-block tw-flex-wrap tw-gap-4 tw-mt-3">
+					<a class="muted flex-text-inline" href="{{AppSubUrl}}/bookmarks">{{svg "octicon-bookmark"}} {{ctx.Locale.Tr "repo.paper.bookmarks"}}</a>
+					<a class="muted flex-text-inline" href="{{AppSubUrl}}/explore">{{svg "octicon-telescope"}} {{ctx.Locale.Tr "explore_title"}}</a>
+				</div>
+			</div>
+		{{else}}
+			<h1 class="page-title">{{ctx.Locale.Tr "dashboard"}}</h1>
+		{{end}}
+		{{template "shared/fruit_sprig" "chart"}}
+	</header>
 	<div class="ui container dashboard-layout">
 		<aside class="dashboard-side">
-			{{template "user/dashboard/navbar" .}}
+			{{if or .Orgs .ContextUser.IsOrganization}}{{template "user/dashboard/navbar" .}}{{end}}
 			<section class="dashboard-card">
 				<div class="flex-left-right">
-					<h3>{{ctx.Locale.Tr "home.my_papers"}}{{if .DashboardPaperCount}} <span class="ui small label">{{.DashboardPaperCount}}</span>{{end}}</h3>
+					<h3>{{if .PageIsHome}}{{ctx.Locale.Tr "home.own_papers"}}{{else}}{{ctx.Locale.Tr "home.my_papers"}}{{end}}{{with .DashboardPapers.Total}} <span class="ui small label">{{.}}</span>{{end}}</h3>
 					<a class="ui primary tiny button" href="{{AppSubUrl}}/repo/create{{if .ContextUser.IsOrganization}}?org={{.ContextUser.ID}}{{end}}">{{svg "octicon-plus" 14}} {{ctx.Locale.Tr "home.new_paper"}}</a>
 				</div>
-				{{if .DashboardPapers}}
+				{{if .DashboardPapers.Repos}}
 					<ul class="dashboard-papers">
-						{{range $repo := .DashboardPapers}}
-							{{$meta := index $.PaperMetadataMap $repo.ID}}
+						{{range $repo := .DashboardPapers.Repos}}
+							{{$meta := index $.DashboardPapers.Metadata $repo.ID}}
 							<li>
 								<a class="dashboard-paper-title" href="{{$repo.Link}}">{{if $meta}}{{$meta.Title}}{{else}}{{$repo.Name}}{{end}}</a>
 								<div class="dashboard-paper-meta muted tw-text-sm">
 									{{if $repo.IsPrivate}}{{svg "octicon-lock" 12}}{{end}}
 									{{if and $meta $meta.LatestRevisionID}}
-										<span class="tw-shrink-0">{{ctx.Locale.Tr "home.paper_published"}} {{DateUtils.AbsoluteShort $meta.LatestPublishedUnix}}</span>
+										<a class="muted" href="{{$repo.Link}}/revisions">{{ctx.Locale.Tr "home.paper_published"}} {{DateUtils.AbsoluteShort $meta.LatestPublishedUnix}}</a>
+										{{if eq $repo.OwnerID $.SignedUser.ID}}<span>·</span> <a class="muted" href="{{$repo.Link}}?draft=true">{{ctx.Locale.Tr "repo.paper.working_draft"}}</a>{{end}}
 									{{else}}
 										<span class="tw-shrink-0">{{ctx.Locale.Tr "home.paper_draft"}}</span>
 									{{end}}
@@ -26,8 +41,8 @@
 							</li>
 						{{end}}
 					</ul>
-					{{if gt .DashboardPaperCount (len .DashboardPapers)}}
-						<a class="muted tw-text-sm" href="{{.ContextUser.HomeLink}}">{{ctx.Locale.Tr "home.view_all"}} {{svg "octicon-arrow-right" 14}}</a>
+					{{if gt .DashboardPapers.Total (len .DashboardPapers.Repos)}}
+						<a class="muted tw-text-sm" href="{{.ContextUser.HomeLink}}{{if not .ContextUser.IsOrganization}}?tab=repositories{{end}}">{{ctx.Locale.Tr "home.view_all"}} {{svg "octicon-arrow-right" 14}}</a>
 					{{end}}
 				{{else}}
 					<p class="muted tw-text-sm tw-mt-2">{{ctx.Locale.Tr "home.no_my_papers"}}</p>
@@ -41,15 +56,15 @@
 					<div class="dashboard-box-header">
 						<h2>{{svg "octicon-inbox"}} {{ctx.Locale.Tr "home.todo_title"}}</h2>
 					</div>
-					<div class="flex-divided-list">
+					<div class="flex-divided-list items-with-main">
 						{{range $todo := .DashboardTodos}}
 							{{$issue := $todo.Issue}}
 							<div class="item dashboard-todo">
-								<span class="dashboard-todo-icon">{{svg (Iif $todo.Review "octicon-git-pull-request" "octicon-mention")}}</span>
+								<span class="item-leading dashboard-todo-icon">{{svg $todo.Icon}}</span>
 								<div class="item-main">
-									<a class="item-title" href="{{$issue.Link}}">{{$issue.Title | ctx.RenderUtils.RenderIssueSimpleTitle}}</a>
-									<div class="item-body">
-										{{ctx.Locale.Tr (Iif $todo.Review "home.todo_review" "home.todo_mention")}} · <a class="muted" href="{{$issue.Repo.Link}}">{{$issue.Repo.FullName}}#{{$issue.Index}}</a> · {{DateUtils.TimeSince $issue.UpdatedUnix}}
+									<a class="item-title muted" href="{{$todo.Link}}">{{$issue.Title | ctx.RenderUtils.RenderIssueSimpleTitle}}</a>
+									<div class="item-body tw-text-sm">
+										{{ctx.Locale.Tr $todo.Label}} · <a class="muted" href="{{$issue.Repo.Link}}">{{$issue.Repo.FullName}}#{{$issue.Index}}</a> · {{DateUtils.TimeSince $issue.UpdatedUnix}}
 									</div>
 								</div>
 							</div>

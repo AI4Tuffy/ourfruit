@@ -208,7 +208,7 @@ func DeleteIssue(ctx *context.Context) {
 		return
 	}
 
-	if err := issue_service.DeleteIssue(ctx, ctx.Doer, issue); err != nil {
+	if err := issue_service.DeleteIssue(ctx, issue); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}

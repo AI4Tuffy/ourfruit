@@ -37,9 +37,6 @@
 					{{if $.Permission.HasAnyUnitPublicAccess}}
 						<span class="ui basic orange label">{{ctx.Locale.Tr "repo.desc.public_access"}}</span>
 					{{end}}
-					{{if eq .ObjectFormatName "sha256"}}
-						<span class="ui basic label">{{ctx.Locale.Tr "repo.desc.sha256"}}</span>
-					{{end}}
 				</div>
 			</div>
 			{{if not (or .IsBeingCreated .IsBroken)}}
@@ -56,6 +53,9 @@
 						<div data-tooltip-content="{{ctx.Locale.Tr "repo.transfer.is_transferring_prompt" $.RepoTransfer.Recipient.GetDisplayName}}">
 							<button type="button" class="ui compact small basic red button" disabled>{{ctx.Locale.Tr "repo.transfer.is_transferring"}}</button>
 						</div>
+					{{end}}
+					{{if and $.PageIsPaper $.PaperCommit}}
+						{{template "paper/shared/bookmark" $}}
 					{{end}}
 					{{template "repo/header/watch" $}}
 					{{if not $.DisableStars}}
@@ -74,24 +74,27 @@
 	{{if .IsSigned}}{{template "repo/watch_options_modal"}}{{end}}
 
 	<div class="ui container">
-		<overflow-menu class="ui secondary pointing menu">
+		<overflow-menu class="ui secondary pointing menu" style="--tab-bar: repo-tabs">
 			{{if not (or .Repository.IsBeingCreated .Repository.IsBroken)}}
 				<div class="overflow-menu-items">
 					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeCode}}
-						<a class="{{if .PageIsPaper}}active{{end}} item" href="{{.RepoLink}}" data-shortcut-keys="g h">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper"}}</a>
-						<a class="{{if .PageIsPaperMaterials}}active{{end}} item" href="{{.RepoLink}}/materials{{if .PaperRevision}}?revision={{.PaperRevision.ID}}{{else if and .PaperSnapshot .PaperCommit}}?paper_commit={{.PaperCommit}}{{else if .PaperDraft}}?draft=true{{end}}" data-shortcut-keys="g c">{{svg "octicon-file-directory"}} {{ctx.Locale.Tr "repo.paper.materials"}}</a>
+						{{$selection := ""}}
+						{{if .PaperRevision}}{{$selection = printf "?revision=%d" .PaperRevision.ID}}{{else if .PaperSnapshot}}{{$selection = print "?paper_commit=" .PaperCommit}}{{else if .PaperDraft}}{{$selection = "?draft=true"}}{{end}}
+						<a class="{{if .PageIsPaper}}active{{end}} item" href="{{.RepoLink}}{{$selection}}" data-shortcut-keys="g h">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper"}}</a>
+						<a class="{{if .PageIsPaperMaterials}}active{{end}} item" href="{{.RepoLink}}/materials{{$selection}}" data-shortcut-keys="g c">{{svg "octicon-file-directory"}} {{ctx.Locale.Tr "repo.paper.materials"}}</a>
 					{{end}}
 					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}
-						<a class="{{if or .PageIsPaperDiscussions .PageIsIssueList}}active{{end}} item" href="{{.RepoLink}}/discussions" data-shortcut-keys="g i">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discussions"}}</a>
+						<a class="{{if or .PageIsPaperDiscussions .PageIsIssueList}}active{{end}} item" href="{{.RepoLink}}/discussions{{with .PaperCommit}}?commit={{.}}{{end}}" data-shortcut-keys="g i">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discussions"}}</a>
 					{{end}}
 					{{if and .Repository.CanEnablePulls (.Permission.CanRead ctx.Consts.RepoUnitTypePullRequests)}}
-						<a class="{{if .PageIsPullList}}active{{end}} item" href="{{.RepoLink}}/pulls" data-shortcut-keys="g p">
-							{{svg "octicon-git-pull-request"}} {{ctx.Locale.Tr "repo.pulls"}}
+						<a class="{{if or .PageIsPullList .PageIsComparePull}}active{{end}} item" href="{{.RepoLink}}/pulls{{if and .PaperCommit (not .CanWriteCode)}}?paper_commit={{.PaperCommit}}{{end}}" data-shortcut-keys="g p">
+							{{svg "octicon-file-diff"}} {{ctx.Locale.Tr "repo.pulls.new"}}
 							{{if .Repository.NumOpenPulls}}<span class="ui small label">{{CountFmt .Repository.NumOpenPulls}}</span>{{end}}
 						</a>
 					{{end}}
 					{{if .Permission.CanRead ctx.Consts.RepoUnitTypeCode}}
-						<a class="{{if .PageIsVerifications}}active{{end}} item" href="{{.RepoLink}}/verifications{{with .PaperRevision}}?revision={{.ID}}{{end}}">{{ctx.Locale.Tr "repo.paper.verifications"}}</a>
+						<a class="{{if .PageIsVerifications}}active{{end}} item" href="{{.RepoLink}}/verifications{{with .PaperRevision}}?revision={{.ID}}{{end}}">{{svg "octicon-verified"}} {{ctx.Locale.Tr "repo.paper.verifications"}}</a>
+						<a class="{{if .PageIsPaperCitations}}active{{end}} item" href="{{.RepoLink}}/citations">{{svg "octicon-cross-reference"}} {{ctx.Locale.Tr "repo.paper.citations"}}</a>
 						<a class="{{if .PageIsPaperRevisions}}active{{end}} item" href="{{.RepoLink}}/revisions" data-shortcut-keys="g r">{{svg "octicon-history"}} {{ctx.Locale.Tr "repo.paper.revisions"}}</a>
 					{{end}}
 					{{template "custom/extra_tabs" .}}

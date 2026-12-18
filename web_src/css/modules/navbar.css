@@ -5,21 +5,35 @@
   border-bottom: 1px solid var(--color-secondary);
   padding: 0 10px;
   min-height: var(--navbar-height);
-  view-transition-name: navbar; /* stays still while the page content cross-fades */
+  view-transition-name: navbar; /* stays above the page content while a tab bar slides */
 }
 
 #navbar,
-.navbar-list {
+.navbar-left,
+.navbar-right {
   display: flex;
   align-items: center;
   gap: 5px;
 }
 
-#navbar > .item,
-#navbar > .navbar-list > .item {
+.navbar-left,
+.navbar-right {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.navbar-right {
+  justify-content: flex-end;
+}
+
+.navbar-left > .item,
+.navbar-search-link,
+.navbar-right > .item {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
+  justify-content: center;
   color: var(--color-nav-text);
   text-decoration: none;
   min-height: 36px;
@@ -33,57 +47,74 @@
   margin: 6.5px 0; /* center the 36px items in the 49px row */
 }
 
-#navbar > .item.active,
-#navbar > .navbar-list > .item.active {
+.navbar-context {
+  color: var(--color-nav-text);
+}
+
+#navbar-logo:has(.notification_count:not(.tw-hidden)) + .navbar-context {
+  margin-inline-start: 1rem;
+}
+
+.navbar-right > .item.active {
   background: var(--color-active);
 }
 
-#navbar > .item:hover,
-#navbar > .navbar-list > .item:hover {
+.navbar-left > .item:hover,
+.navbar-search-link:hover,
+.navbar-right > .item:hover {
   background: var(--color-nav-hover-bg);
 }
 
-#navbar > .navbar-list > .item.ui.dropdown {
+.navbar-right > .item.ui.dropdown {
   padding-right: 5px;
 }
 
-#navbar > .navbar-list > .item.ui.dropdown.navbar-icon-dropdown {
-  padding: 3px 10px;
+.navbar-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 min(32rem, 44%);
+  min-width: 0;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--border-radius-control);
+  background: var(--color-input-background);
+  color: var(--color-text-light-2);
 }
 
-#navbar > .navbar-left {
-  margin-right: auto;
+.navbar-search:focus-within {
+  border-color: var(--color-primary);
+}
+
+.navbar-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 767.98px) {
-  #navbar {
-    flex-wrap: wrap;
-    row-gap: 0;
+  .navbar-right {
+    flex: 0 0 auto;
   }
-  #navbar-logo {
-    margin-right: auto;
-  }
-  #navbar-expand-toggle {
+
+  .navbar-search-link {
     order: 1;
   }
-  .navbar-list {
-    display: none;
-    order: 2;
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
+
+  #navbar:has(.navbar-search-expanded) {
+    flex-wrap: wrap;
   }
-  .navbar-left {
-    margin-top: 5px;
-  }
-  .navbar-menu-open .navbar-list {
-    display: flex;
-  }
-  #navbar.navbar-menu-open {
-    padding-bottom: 8px;
-  }
-  #navbar > .navbar-list > .item.ui.dropdown.navbar-icon-dropdown {
-    padding: 3px 13px;
+
+  .navbar-search-expanded {
+    order: 1;
+    flex-basis: 100%;
+    margin-bottom: 10px;
   }
 }
 
@@ -117,6 +148,12 @@
   overflow: visible;
 }
 
+#navbar .notification_count {
+  left: 40px;
+  top: 50%; /* below the leaf of the logo */
+  bottom: auto;
+}
+
 .navbar-avatar {
   position: relative;
   display: inline-flex;
@@ -140,43 +177,4 @@
 .issue-navbar {
   display: flex;
   justify-content: space-between;
-}
-
-#navbar .ui.dropdown .theme-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-}
-
-#navbar .menu.theme-menu > .item {
-  padding: 0 !important; /* remote API dropdown wraps content in .theme-menu-item */
-}
-
-#navbar .menu.theme-menu > .item > .theme-menu-item {
-  padding: 11px 16px;
-}
-
-#navbar .ui.dropdown .menu.language-menu,
-#navbar .ui.dropdown .menu.theme-menu {
-  max-height: min(500px, calc(100vh - 80px));
-  overflow-y: auto;
-}
-
-#navbar .navbar-about-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px 14px 8px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--color-text-light-2);
-  white-space: normal;
-}
-
-#navbar .navbar-about-meta a {
-  color: inherit;
-}
-
-#navbar .navbar-about-meta a:hover {
-  color: var(--color-text);
 }

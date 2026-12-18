@@ -16,30 +16,31 @@ import (
 
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
+	"github.com/AI4Tuffy/ourfruit/modules/paperfile"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 )
 
 const (
-	ManuscriptPath    = "paper.md"
+	ManuscriptPath    = paperfile.BodyPath
+	BodyFormatLaTeX   = "latex"
 	MaterialsDir      = "materials"
 	RevisionTagPrefix = paper_model.RevisionTagPrefix
 )
 
 type Metadata struct {
+	MultiFile  bool        `yaml:"-" json:"multi_file,omitempty"`
+	Keywords   []string    `yaml:"keywords,omitempty" json:"keywords,omitempty"`
+	Language   string      `yaml:"language,omitempty" json:"language,omitempty"`
 	Title      string      `yaml:"title" json:"title"`
 	Authors    []string    `yaml:"authors,omitempty" json:"authors"`
 	Abstract   string      `yaml:"abstract,omitempty" json:"abstract"`
+	BodyFormat string      `yaml:"body_format,omitempty" json:"body_format,omitempty"`
 	References []Reference `yaml:"references,omitempty" json:"references,omitempty"`
 }
 
-// Reference points either to a paper revision on this instance or to an external DOI.
-type Reference struct {
-	Paper    string `yaml:"paper,omitempty" json:"paper,omitempty"`
-	Version  string `yaml:"version,omitempty" json:"version,omitempty"`
-	Relation string `yaml:"relation,omitempty" json:"relation,omitempty"`
-	DOI      string `yaml:"doi,omitempty" json:"doi,omitempty"`
-}
+// Reference points either to a paper revision on this instance or to an external work.
+type Reference paperfile.Reference
 
 // Revisions returns filter options listing published paper revisions of a repository.
 func Revisions(repoID int64) paper_model.FindRevisionsOptions {
@@ -63,19 +64,6 @@ func IsPaperRevisionTag(tagName string) bool {
 
 func FormatVersion(version int) string {
 	return fmt.Sprintf("v%d", version)
-}
-
-// RevisionVersions maps revision IDs to version names like "v2".
-func RevisionVersions(ctx context.Context, revisionIDs []int64) (map[int64]string, error) {
-	numbers, err := paper_model.GetPaperRevisionVersions(ctx, revisionIDs)
-	if err != nil {
-		return nil, fmt.Errorf("RevisionVersions: %w", err)
-	}
-	versions := make(map[int64]string, len(numbers))
-	for id, n := range numbers {
-		versions[id] = FormatVersion(n)
-	}
-	return versions, nil
 }
 
 func PassageURL(baseURL, commit, section string) string {
@@ -127,6 +115,15 @@ func Resolve(ctx context.Context, gitRepo *git.Repository, repoID int64, head *g
 		commit, err := gitRepo.GetCommit(ctx, selection.Commit)
 		if err != nil {
 			return nil, err
+		}
+		if canReadRevisions {
+			rev, err := paper_model.GetPaperRevisionByCommit(ctx, repoID, commit.ID.String())
+			if err == nil {
+				return &Snapshot{Commit: commit, Revision: rev}, nil
+			}
+			if !errors.Is(err, util.ErrNotExist) {
+				return nil, err
+			}
 		}
 		return &Snapshot{Commit: commit}, nil
 	}
@@ -192,7 +189,7 @@ func Materials(ctx context.Context, repo *git.Repository, commit *git.Commit) (g
 	if err != nil {
 		return nil, err
 	}
-	files, err := tree.ListEntriesRecursiveFast(ctx, repo)
+	files, err := tree.ListEntriesRecursiveWithSize(ctx, repo)
 	if err != nil {
 		return nil, err
 	}
@@ -205,6 +202,7 @@ type Manuscript struct {
 	Metadata Metadata
 	Body     []byte
 	TooLarge bool
+	Invalid  bool
 }
 
 func ManuscriptEntry(ctx context.Context, repo *git.Repository, commit *git.Commit) (*git.TreeEntry, error) {
@@ -234,11 +232,63 @@ func ReadManuscript(ctx context.Context, repo *git.Repository, commit *git.Commi
 	if err != nil {
 		return nil, err
 	}
-	m := &Manuscript{}
-	body, err := markdown.ExtractMetadataBytes(raw, &m.Metadata)
+	meta, body, err := manuscriptFiles(ctx, repo, commit, raw, maxBytes)
+	m := &Manuscript{Metadata: meta, Body: body}
 	if err != nil {
-		m.Metadata = Metadata{}
+		m.Metadata = Metadata{MultiFile: meta.MultiFile}
+		m.Invalid = meta.MultiFile
 	}
-	m.Body = body
+	return m, nil
+}
+
+func ReadLaTeXSource(ctx context.Context, repo *git.Repository, commit *git.Commit) ([]byte, error) {
+	m, err := ReadManuscript(ctx, repo, commit, setting.UI.MaxDisplayFileSize)
+	if err != nil {
+		return nil, err
+	}
+	if m.Metadata.BodyFormat != BodyFormatLaTeX {
+		return nil, util.ErrNotExist
+	}
+	return m.Body, nil
+}
+
+// A draft can advance before its database entry is refreshed. Never mix two snapshots.
+func ReadSnapshotManuscript(ctx context.Context, repo *git.Repository, repoID int64, snapshot *Snapshot, maxBytes int64) (*Manuscript, error) {
+	m, err := ReadManuscript(ctx, repo, snapshot.Commit, maxBytes)
+	if err != nil || m.TooLarge || (!snapshot.Draft && snapshot.Revision == nil) {
+		return m, err
+	}
+	var revisionID int64
+	if snapshot.Revision != nil {
+		revisionID = snapshot.Revision.ID
+	}
+	if err := m.Metadata.LoadByline(ctx, repoID, revisionID); err != nil {
+		return nil, err
+	}
+	record, err := paper_model.GetManuscript(ctx, repoID, revisionID)
+	if errors.Is(err, util.ErrNotExist) {
+		return m, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if record.CommitID != snapshot.Commit.ID.String() {
+		return m, nil
+	}
+	m.Metadata.Title = record.Title
+	m.Metadata.Abstract = record.Abstract
+	source := m.Metadata.References
+	m.Metadata.References = make([]Reference, 0, len(record.References))
+	for _, item := range record.References {
+		ref := Reference{Paper: item.Paper, Version: item.Version, DOI: item.DOI, ArXiv: item.ArXiv, Relation: item.Relation}
+		// Citation keys belong to the text of this exact commit.
+		if item.Position > 0 && item.Position <= len(source) {
+			ref.CiteKey = source[item.Position-1].CiteKey
+		}
+		if item.Paper != "" {
+			ref.CitedRevisionID = &item.CitedRevisionID
+		}
+		m.Metadata.References = append(m.Metadata.References, ref)
+	}
 	return m, nil
 }

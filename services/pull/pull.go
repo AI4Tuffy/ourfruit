@@ -277,11 +277,6 @@ func ChangeTargetBranch(ctx context.Context, pr *issues_model.PullRequest, doer 
 		return err
 	}
 
-	oldSHAs, err := git_model.FindBranchesByRepoAndBranchName(ctx, map[int64]string{pr.BaseRepoID: pr.BaseBranch})
-	if err != nil {
-		return err
-	}
-
 	// Set new target branch
 	oldBranch := pr.BaseBranch
 	pr.BaseBranch = targetBranch
@@ -349,7 +344,6 @@ func ChangeTargetBranch(ctx context.Context, pr *issues_model.PullRequest, doer 
 		return err
 	}
 	releaser()
-	notify_service.PullRequestChangeTargetBranch(ctx, doer, pr, oldBranch, oldSHAs[pr.BaseRepoID])
 	return nil
 }
 
@@ -978,7 +972,7 @@ type CommitInfo struct {
 // GetPullCommits returns all commits on given pull request and the last review commit sha
 // Attention: The last review commit sha must be from the latest review whose commit id is not empty.
 // So the type of the latest review cannot be "ReviewTypeRequest".
-func GetPullCommits(ctx context.Context, baseGitRepo *git.Repository, doer *user_model.User, issue *issues_model.Issue) ([]CommitInfo, string, error) {
+func GetPullCommits(ctx context.Context, baseGitRepo *git.Repository, doer *user_model.User, issue *issues_model.Issue, mergeSummary string) ([]CommitInfo, string, error) {
 	pull := issue.PullRequest
 
 	if err := pull.LoadBaseRepo(ctx); err != nil {
@@ -1013,8 +1007,12 @@ func GetPullCommits(ctx context.Context, baseGitRepo *git.Repository, doer *user
 			commitTime = commit.Committer.When
 		}
 
+		summary := commit.MessageTitle()
+		if commit.ParentCount() > 1 {
+			summary = mergeSummary
+		}
 		commits = append(commits, CommitInfo{
-			Summary:               commit.MessageTitle(),
+			Summary:               summary,
 			CommitterOrAuthorName: committerOrAuthorName,
 			ID:                    commit.ID.String(),
 			ShortSha:              base.ShortSha(commit.ID.String()),

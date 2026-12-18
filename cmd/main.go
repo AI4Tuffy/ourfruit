@@ -134,6 +134,10 @@ func NewMainApp(appVer AppVersion) *cli.Command {
 		cmdConfig(),
 		newGenerateCommand(),
 		newDocsCommand(),
+		papercli.NewCLICommand(appVer.Version),
+		papercli.NewAuthCommand(),
+		papercli.NewAuthorCommand(),
+		papercli.NewRepoCommand(),
 		papercli.NewCommand(),
 	}
 
@@ -166,7 +170,9 @@ func cliOnUsageError(_ context.Context, cmd *cli.Command, err error, _ bool) err
 
 func setCLIOnUsageError(cmd *cli.Command) {
 	_ = cmd.Walk(func(c *cli.Command) error {
-		c.OnUsageError = cliOnUsageError
+		if c.OnUsageError == nil {
+			c.OnUsageError = cliOnUsageError
+		}
 		return nil
 	})
 }

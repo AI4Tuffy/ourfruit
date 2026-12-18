@@ -11,3 +11,39 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.page-intro.explore-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.explore-heading nav {
+  grid-column: 1;
+}
+
+.explore-heading .fruit-sprig {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: clamp(8rem, 17vw, 13rem);
+}
+
+.explore .ui.form .ui.fluid.action.input {
+  --input-height: 2.875rem;
+  font-size: 1rem;
+}
+
+@media (max-width: 575.98px) {
+  .explore-heading .fruit-sprig {
+    grid-row: 1;
+  }
+
+  .explore-heading nav {
+    grid-column: 1 / -1;
+  }
+
+  .explore .ui.secondary.filter.menu .ui.form > .item {
+    margin-inline: 0;
+    padding-inline: 0.5rem;
+  }
+}

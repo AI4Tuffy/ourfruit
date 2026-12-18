@@ -100,10 +100,7 @@ var (
 		} `ini:"repository.issue"`
 
 		Release struct {
-			AllowedTypes     string
 			DefaultPagingNum int
-			FileMaxSize      int64
-			MaxFiles         int
 		} `ini:"repository.release"`
 
 		Signing struct {
@@ -207,15 +204,9 @@ var (
 		},
 
 		Release: struct {
-			AllowedTypes     string
 			DefaultPagingNum int
-			FileMaxSize      int64
-			MaxFiles         int
 		}{
-			AllowedTypes:     "",
 			DefaultPagingNum: 10,
-			FileMaxSize:      2048,
-			MaxFiles:         5,
 		},
 
 		// Signing settings

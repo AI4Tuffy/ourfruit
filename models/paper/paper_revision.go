@@ -175,6 +175,15 @@ func GetLatestPaperRevision(ctx context.Context, repoID int64) (*Revision, error
 	return &rev, nil
 }
 
+// GetFirstPublishedUnix counts retracted revisions, so retracting and republishing keeps the original date.
+func GetFirstPublishedUnix(ctx context.Context, repoID int64) (timeutil.TimeStamp, error) {
+	var first int64
+	if _, err := db.GetEngine(ctx).Table(new(Revision)).Where(builder.Eq{"repo_id": repoID}).Select("COALESCE(MIN(published_unix), 0)").Get(&first); err != nil {
+		return 0, fmt.Errorf("GetFirstPublishedUnix: %w", err)
+	}
+	return timeutil.TimeStamp(first), nil
+}
+
 // LoadPublishers populates the transient Publisher field on each revision.
 func LoadPublishers(ctx context.Context, revs []*Revision) error {
 	if len(revs) == 0 {
@@ -204,20 +213,20 @@ func LoadPublishers(ctx context.Context, revs []*Revision) error {
 	return nil
 }
 
-// GetPaperRevisionVersions maps revision IDs to their version numbers.
-func GetPaperRevisionVersions(ctx context.Context, revisionIDs []int64) (map[int64]int, error) {
-	versions := make(map[int64]int, len(revisionIDs))
+// GetPaperRevisionDates maps revision IDs to publication dates.
+func GetPaperRevisionDates(ctx context.Context, revisionIDs []int64) (map[int64]timeutil.TimeStamp, error) {
+	dates := make(map[int64]timeutil.TimeStamp, len(revisionIDs))
 	if len(revisionIDs) == 0 {
-		return versions, nil
+		return dates, nil
 	}
 	var rows []*Revision
-	if err := db.GetEngine(ctx).In("id", revisionIDs).Cols("id", "version").Find(&rows); err != nil {
-		return nil, fmt.Errorf("GetPaperRevisionVersions: %w", err)
+	if err := db.GetEngine(ctx).In("id", revisionIDs).Cols("id", "published_unix").Find(&rows); err != nil {
+		return nil, fmt.Errorf("GetPaperRevisionDates: %w", err)
 	}
 	for _, row := range rows {
-		versions[row.ID] = row.Version
+		dates[row.ID] = row.PublishedUnix
 	}
-	return versions, nil
+	return dates, nil
 }
 
 // CreatePaperRevision creates the next immutable revision for a repository, or returns the existing one for that commit.

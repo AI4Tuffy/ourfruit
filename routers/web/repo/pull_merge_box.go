@@ -6,7 +6,6 @@ package repo
 import (
 	"html/template"
 
-	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 )
 
@@ -21,22 +20,13 @@ type pullMergeBoxSection struct {
 }
 
 func (prInfo *pullRequestViewInfo) prepareMergeBoxClosedSection(ctx *context.Context) {
-	pull := prInfo.issue.PullRequest
-	data := prInfo.MergeBoxData
-	headTarget := htmlutil.HTMLFormat("<code>%s</code>", prInfo.headTarget)
-	title, detail := ctx.Locale.Tr("repo.pulls.closed_with_unmerged_commits"), ctx.Locale.Tr("repo.pulls.is_closed")
-	switch {
-	case pull.HasMerged:
-		title, detail = ctx.Locale.Tr("repo.pulls.merged_success"), ctx.Locale.Tr("repo.pulls.merged_info_desc")
-		if data.IsPullBranchDeletable {
-			detail = ctx.Locale.Tr("repo.pulls.merged_info_text", headTarget)
-		}
-	case prInfo.IsPullRequestBroken:
-		title, detail = ctx.Locale.Tr("repo.pulls.closed"), ctx.Locale.Tr("repo.pulls.cant_reopen_deleted_branch")
-	case data.IsPullBranchDeletable:
-		detail = ctx.Locale.Tr("repo.pulls.closed_with_unmerged_commits_desc", headTarget)
+	section := &pullMergeBoxSection{SectionTitle: ctx.Locale.Tr("repo.pulls.closed_with_unmerged_commits")}
+	if prInfo.issue.PullRequest.HasMerged {
+		section.SectionTitle = ctx.Locale.Tr("repo.pulls.merged_success")
+	} else if prInfo.IsPullRequestBroken {
+		section.SectionDetails = []template.HTML{ctx.Locale.Tr("repo.pulls.cant_reopen_deleted_branch")}
 	}
-	data.MergeSection = &pullMergeBoxSection{SectionTitle: title, SectionDetails: []template.HTML{detail}}
+	prInfo.MergeBoxData.MergeSection = section
 }
 
 func (prInfo *pullRequestViewInfo) prepareMergeBoxSections(ctx *context.Context) {
@@ -53,27 +43,26 @@ func (prInfo *pullRequestViewInfo) prepareMergeBoxSections(ctx *context.Context)
 		section.HasMoreFiles = len(pull.ConflictedFiles) > len(section.FileNames)
 	case pull.IsChecking():
 		section.StatusIcon, section.StatusIconClass = "", "ring-spinner"
-		section.SectionTitle, section.SectionDetails = ctx.Locale.Tr("repo.pulls.is_checking"), []template.HTML{ctx.Locale.Tr("repo.pulls.is_checking_desc")}
+		section.SectionTitle = ctx.Locale.Tr("repo.pulls.is_checking")
 	case pull.IsAncestor():
 		section.SectionTitle = ctx.Locale.Tr("repo.pulls.is_ancestor")
 	case pull.IsUnrelated():
 		section.StatusIcon, section.StatusIconClass, section.SectionTitle = "octicon-x", "tw-bg-red", ctx.Locale.Tr("repo.pulls.is_unrelated")
 	case pull.IsEmpty():
-		section.SectionTitle, section.SectionDetails = ctx.Locale.Tr("repo.pulls.is_empty"), []template.HTML{ctx.Locale.Tr("repo.pulls.can_auto_merge_desc")}
+		section.SectionTitle = ctx.Locale.Tr("repo.pulls.is_empty")
 	case !pull.IsStatusMergeable():
 		section.StatusIcon, section.StatusIconClass, section.SectionTitle = "octicon-x", "tw-bg-red", ctx.Locale.Tr("repo.pulls.merge_unavailable")
 	case data.ShowUpdatePullInfo:
 		section.SectionTitle = ctx.Locale.Tr("repo.pulls.outdated_with_base_branch")
-		section.SectionDetails = []template.HTML{ctx.Locale.Tr("repo.pulls.outdated_with_base_branch_desc", htmlutil.HTMLFormat("<code>%s</code>", pull.BaseBranch))}
+		section.SectionDetails = []template.HTML{ctx.Locale.Tr("repo.paper.review_update_hint")}
 	default:
-		section.StatusIcon, section.StatusIconClass, section.SectionTitle = "octicon-check", "tw-bg-green", ctx.Locale.Tr("repo.pulls.no_conflicts")
-		section.SectionDetails = []template.HTML{ctx.Locale.Tr("repo.pulls.can_auto_merge_desc")}
+		section = nil
 	}
 	data.MergeSection = section
 
 	if prInfo.workInProgressPrefix != "" {
 		data.WorkInProgressSection = &pullMergeBoxSection{
-			StatusIcon: "octicon-git-pull-request-draft", StatusIconClass: "tw-bg-grey-light", SectionTitle: ctx.Locale.Tr("repo.pulls.cannot_merge_work_in_progress"),
+			StatusIcon: "octicon-pencil", StatusIconClass: "tw-bg-grey-light", SectionTitle: ctx.Locale.Tr("repo.pulls.cannot_merge_work_in_progress"),
 			SectionDetails: []template.HTML{ctx.Locale.Tr("repo.pulls.no_merge_wip")},
 		}
 	}

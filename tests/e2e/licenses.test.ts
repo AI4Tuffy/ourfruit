@@ -5,5 +5,5 @@ test('licenses.txt', async ({page}) => {
   expect(resp?.status()).toBe(200);
   const content = await resp!.text();
   expect(content).toContain('@vue/');
-  expect(content).toContain('github.com/AI4Tuffy/ourfruit/');
+  expect(content).toContain('\ngithub.com/go-chi/chi/v5\n');
 });

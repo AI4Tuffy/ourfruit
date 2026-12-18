@@ -6,7 +6,6 @@ package setting
 
 import (
 	"errors"
-	"html/template"
 	"net/http"
 	"strings"
 
@@ -16,17 +15,11 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/git"
-	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/modules/validation"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
-	repo_router "github.com/AI4Tuffy/ourfruit/routers/web/repo"
 	"github.com/AI4Tuffy/ourfruit/services/context"
 	"github.com/AI4Tuffy/ourfruit/services/forms"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
@@ -41,12 +34,6 @@ const (
 	tplGithooks        templates.TplName = "repo/settings/githooks"
 	tplGithookEdit     templates.TplName = "repo/settings/githook_edit"
 )
-
-type selectOption struct {
-	Value    string
-	Text     template.HTML
-	Selected bool
-}
 
 func canManageRepoDangerZone(ctx *context.Context) bool {
 	if !access_model.CanDoerManageRepoDangerZone(ctx, ctx.Doer, ctx.Repo.Repository, &ctx.Repo.Permission) {
@@ -63,45 +50,6 @@ func SettingsCtxData(ctx *context.Context) {
 	ctx.Data["PageIsSettingsOptions"] = true
 	ctx.Data["ForcePrivate"] = setting.Repository.ForcePrivate
 	ctx.Data["CanManagerDangerZone"] = access_model.CanDoerManageRepoDangerZone(ctx, ctx.Doer, ctx.Repo.Repository, &ctx.Repo.Permission)
-
-	signing, _ := git.GetSigningKey(ctx)
-	ctx.Data["SigningKeyAvailable"] = signing != nil
-	ctx.Data["SigningSettings"] = setting.Repository.Signing
-	preparePullRequestSettings(ctx)
-
-	repo_router.PrepareBranchList(ctx)
-	if ctx.Written() {
-		return
-	}
-}
-
-func preparePullRequestSettings(ctx *context.Context) {
-	defaultUpdateStyle := repo_model.UpdateStyleMerge
-	if ctx.Repo.Repository.UnitEnabled(ctx, unit_model.TypePullRequests) {
-		prUnit := ctx.Repo.Repository.MustGetUnit(ctx, unit_model.TypePullRequests)
-		defaultUpdateStyle = util.IfZero(prUnit.PullRequestsConfig().DefaultUpdateStyle, repo_model.UpdateStyleMerge)
-	}
-
-	updateBranchText := ctx.Tr("repo.pulls.update_branch")
-	rebaseUpdateText := ctx.Tr("repo.pulls.update_branch_rebase")
-	defaultUpdateStyleText := updateBranchText
-	if defaultUpdateStyle == repo_model.UpdateStyleRebase {
-		defaultUpdateStyleText = rebaseUpdateText
-	}
-
-	ctx.Data["PullsDefaultUpdateStyleText"] = defaultUpdateStyleText
-	ctx.Data["PullsDefaultUpdateStyleOptions"] = []selectOption{
-		{
-			Value:    string(repo_model.UpdateStyleMerge),
-			Text:     updateBranchText,
-			Selected: defaultUpdateStyle == repo_model.UpdateStyleMerge,
-		},
-		{
-			Value:    string(repo_model.UpdateStyleRebase),
-			Text:     rebaseUpdateText,
-			Selected: defaultUpdateStyle == repo_model.UpdateStyleRebase,
-		},
-	}
 }
 
 // Settings show a repository's settings page
@@ -112,10 +60,6 @@ func Settings(ctx *context.Context) {
 // SettingsPost response for changes of a repository
 func SettingsPost(ctx *context.Context) {
 	ctx.Data["ForcePrivate"] = setting.Repository.ForcePrivate
-
-	signing, _ := git.GetSigningKey(ctx)
-	ctx.Data["SigningKeyAvailable"] = signing != nil
-	ctx.Data["SigningSettings"] = setting.Repository.Signing
 
 	switch ctx.FormString("action") {
 	case "update":
@@ -211,14 +155,8 @@ func newRepoUnit(repo *repo_model.Repository, unitType unit_model.Type, config c
 func handleSettingsPostAdvanced(ctx *context.Context) {
 	form := web.GetForm[*forms.RepoSettingForm](ctx)
 	repo := ctx.Repo.Repository
-	var repoChanged bool
 	var units []repo_model.RepoUnit
 	var deleteUnitTypes []unit_model.Type
-
-	if repo.CloseIssuesViaCommitInAnyBranch != form.EnableCloseIssuesViaCommitInAnyBranch {
-		repo.CloseIssuesViaCommitInAnyBranch = form.EnableCloseIssuesViaCommitInAnyBranch
-		repoChanged = true
-	}
 
 	if form.EnableCode && !unit_model.TypeCode.UnitGlobalDisabled() {
 		codeCfg := &repo_model.CodeConfig{AutoPublishOnMerge: form.ReleasesAutoPublishOnMerge}
@@ -237,29 +175,6 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeCode)
 	}
 
-	if form.EnableExternalTracker && !unit_model.TypeExternalTracker.UnitGlobalDisabled() {
-		if (!form.EnableInternalTracker || form.ExternalTrackerURL != "") && !validation.IsValidURL(form.ExternalTrackerURL) {
-			ctx.JSONError(ctx.Tr("repo.settings.external_tracker_url_error"))
-			return
-		}
-		if form.TrackerURLFormat != "" && !validation.IsValidExternalTrackerURLFormat(form.TrackerURLFormat) {
-			ctx.JSONError(ctx.Tr("repo.settings.tracker_url_format_error"))
-			return
-		}
-		if form.EnableInternalTracker && (form.TrackerIssueStyle == "" || form.TrackerIssueStyle == markup.IssueNameStyleNumeric) {
-			ctx.JSONError(ctx.Tr("repo.settings.tracker_issue_style_desc"))
-			return
-		}
-		units = append(units, newRepoUnit(repo, unit_model.TypeExternalTracker, &repo_model.ExternalTrackerConfig{
-			ExternalTrackerURL:           form.ExternalTrackerURL,
-			ExternalTrackerFormat:        form.TrackerURLFormat,
-			ExternalTrackerStyle:         form.TrackerIssueStyle,
-			ExternalTrackerRegexpPattern: form.ExternalTrackerRegexpPattern,
-		}))
-	} else {
-		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
-	}
-
 	if form.EnableInternalTracker && !unit_model.TypeIssues.UnitGlobalDisabled() {
 		units = append(units, newRepoUnit(repo, unit_model.TypeIssues, &repo_model.IssuesConfig{
 			CreationRestriction: form.IssuesCreationRestriction,
@@ -269,35 +184,11 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 	}
 
 	if form.EnablePulls && !unit_model.TypePullRequests.UnitGlobalDisabled() {
-		defaultUpdateStyle := util.IfZero(repo_model.UpdateStyle(form.PullsDefaultUpdateStyle), repo_model.UpdateStyleMerge)
-		prConfig := &repo_model.PullRequestsConfig{
-			IgnoreWhitespaceConflicts:     form.PullsIgnoreWhitespace,
-			AllowMerge:                    form.PullsAllowMerge,
-			AllowRebase:                   form.PullsAllowRebase,
-			AllowRebaseMerge:              form.PullsAllowRebaseMerge,
-			AllowSquash:                   form.PullsAllowSquash,
-			AllowFastForwardOnly:          form.PullsAllowFastForwardOnly,
-			AllowManualMerge:              form.PullsAllowManualMerge,
-			AutodetectManualMerge:         form.EnableAutodetectManualMerge,
-			AllowMergeUpdate:              form.PullsAllowMergeUpdate,
-			AllowRebaseUpdate:             form.PullsAllowRebaseUpdate,
-			DefaultUpdateStyle:            defaultUpdateStyle,
-			DefaultDeleteBranchAfterMerge: form.DefaultDeleteBranchAfterMerge,
-			DefaultMergeStyle:             repo_model.MergeStyle(form.PullsDefaultMergeStyle),
-			DefaultSquashMergeMessage:     util.IfZero(repo_model.SquashMergeMessage(form.PullsDefaultSquashMergeMessage), repo_model.DefaultPullRequestsConfig().DefaultSquashMergeMessage),
-			DefaultAllowMaintainerEdit:    form.DefaultAllowMaintainerEdit,
-			DefaultTargetBranch:           strings.TrimSpace(form.DefaultTargetBranch),
-			CreationRestriction:           form.PullsCreationRestriction,
+		prConfig := *repo.MustGetUnit(ctx, unit_model.TypePullRequests).PullRequestsConfig()
+		if form.PullsCreationRestriction != "" {
+			prConfig.CreationRestriction = form.PullsCreationRestriction
 		}
-		if err := prConfig.ValidateUpdateSettings(); err != nil {
-			ctx.JSONErrorAuto(err)
-			return
-		}
-		if !prConfig.DefaultSquashMergeMessage.IsValid() {
-			ctx.JSONErrorAuto(util.NewInvalidArgumentErrorf("invalid default squash merge message: %s", prConfig.DefaultSquashMergeMessage))
-			return
-		}
-		units = append(units, newRepoUnit(repo, unit_model.TypePullRequests, prConfig))
+		units = append(units, newRepoUnit(repo, unit_model.TypePullRequests, &prConfig))
 	} else if !unit_model.TypePullRequests.UnitGlobalDisabled() {
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypePullRequests)
 	}
@@ -310,12 +201,6 @@ func handleSettingsPostAdvanced(ctx *context.Context) {
 	if err := repo_service.UpdateRepositoryUnits(ctx, repo, units, deleteUnitTypes); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
-	}
-	if repoChanged {
-		if err := repo_service.UpdateRepository(ctx, repo, false); err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
 	}
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.update_settings_success"))
@@ -469,7 +354,7 @@ func handleSettingsPostDelete(ctx *context.Context) {
 		ctx.Repo.GitRepo.Close()
 	}
 
-	if err := repo_service.DeleteRepository(ctx, ctx.Doer, ctx.Repo.Repository, true); err != nil {
+	if err := repo_service.DeleteRepository(ctx, ctx.Doer, ctx.Repo.Repository); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
@@ -498,9 +383,6 @@ func handleSettingsPostArchive(ctx *context.Context) {
 		return
 	}
 
-	// update issue indexer
-	issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
-
 	ctx.Flash.Success(ctx.Tr("repo.settings.archive.success"))
 
 	log.Trace("Repository was archived: %s/%s", ctx.Repo.Owner.Name, repo.Name)
@@ -519,9 +401,6 @@ func handleSettingsPostUnarchive(ctx *context.Context) {
 		ctx.Redirect(ctx.Repo.RepoLink + "/settings")
 		return
 	}
-
-	// update issue indexer
-	issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
 
 	ctx.Flash.Success(ctx.Tr("repo.settings.unarchive.success"))
 

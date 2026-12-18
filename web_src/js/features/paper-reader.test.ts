@@ -1,4 +1,4 @@
-import {initPaperDiscussions, initPaperReader} from './paper-reader.ts';
+import {initPaperDialog, initPaperReader} from './paper-reader.ts';
 import {hideModal} from '../modules/modal.ts';
 
 afterEach(() => {
@@ -60,11 +60,20 @@ test('initPaperReader scrolls from TOC links and only annotates standalone figur
   ]);
 });
 
-test('initPaperDiscussions opens new-discussion dialog on matching hash', () => {
-  document.body.innerHTML = `<dialog id="new-discussion" class="modal-dialog"><div class="header">New</div></dialog>`;
+test('initPaperDialog opens new-discussion dialog on matching hash', () => {
+  document.body.innerHTML = `<dialog id="new-discussion" class="modal-dialog"><div class="header">New</div>
+    <select name="topic_type"><option>discussion</option><option>suggested_edit</option></select>
+    <div data-suggested-edit><textarea name="original_text"></textarea></div></dialog>`;
   window.location.hash = '#new-discussion';
-  initPaperDiscussions();
   const dialog = document.querySelector<HTMLDialogElement>('dialog#new-discussion')!;
+  initPaperDialog(dialog);
   expect(dialog.open).toBe(true);
+  const type = dialog.querySelector('select')!;
+  const original = dialog.querySelector('textarea')!;
+  expect(original.parentElement!.classList.contains('tw-hidden')).toBe(true);
+  type.value = 'suggested_edit';
+  type.dispatchEvent(new Event('change'));
+  expect(original.parentElement!.classList.contains('tw-hidden')).toBe(false);
+  expect(original.required).toBe(true);
   hideModal(dialog);
 });

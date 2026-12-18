@@ -18,8 +18,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
-	"github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 func getCacheKey(repoID int64, brancheName string) string {
@@ -100,8 +98,6 @@ func CreateCommitStatus(ctx context.Context, repo *repo_model.Repository, creato
 	}); err != nil {
 		return err
 	}
-
-	notify.CreateCommitStatus(ctx, repo, repo_module.CommitToPushCommit(commit), creator, status)
 
 	defaultBranchCommit, err := gitRepo.GetBranchCommit(ctx, repo.DefaultBranch)
 	if err != nil {

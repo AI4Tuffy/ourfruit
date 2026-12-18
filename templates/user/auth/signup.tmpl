@@ -1,9 +1,8 @@
 {{template "base/head" .}}
-<main aria-label="{{.Title}}" class="page-content user signin{{if .LinkAccountMode}} icon{{end}}">
-	<div class="ui middle very relaxed page grid">
-		<div class="column tw-flex tw-flex-col tw-gap-4 tw-max-w-2xl tw-m-auto">
-			{{template "user/auth/signup_inner" .}}
-		</div>
+<main aria-label="{{.Title}}" class="page-content user signin signup">
+	<div class="signin-layout">
+		{{template "user/auth/entry_brand" "signup"}}
+		{{template "user/auth/signup_inner" .}}
 	</div>
 </main>
 {{template "base/footer" .}}

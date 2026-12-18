@@ -1,7 +1,22 @@
-<div id="external-login-navigator" class="tw-py-1 tw-flex tw-flex-col tw-gap-3">
-	{{range $provider := .OAuth2Providers}}
-		<a class="ui button external-login-link tw-gap-3" data-require-appurl-check="true" rel="nofollow" href="{{AppSubUrl}}/user/oauth2/{{$provider.DisplayName | PathEscape}}">
-			{{$provider.IconHTML 24}} {{ctx.Locale.Tr "sign_in_with_provider" $provider.DisplayName}}
-		</a>
+{{if and (not .LinkAccountMode) (or .OAuth2Providers .ShowGoogleLoginPreview)}}
+	{{if and .PageIsSignUp (not .DisableRegistration)}}
+		<div class="divider divider-text">{{ctx.Locale.Tr "sign_in_or"}}</div>
 	{{end}}
-</div>
+	<div id="external-login-navigator" class="tw-flex tw-flex-col tw-gap-3">
+		{{range $provider := .OAuth2Providers}}
+			<a class="ui button external-login-link tw-gap-3" data-require-appurl-check="true" rel="nofollow" href="{{AppSubUrl}}/user/oauth2/{{$provider.DisplayName | PathEscape}}">
+				{{$provider.IconHTML 24}} {{ctx.Locale.Tr "sign_in_with_provider" $provider.DisplayName}}
+			</a>
+			{{if eq $provider.Name $.GoogleSignupProvider}}
+				<small class="tw-text-center tw-text-sm tw-text-text-light-2">{{ctx.Locale.Tr "auth.google_auto_register"}}</small>
+			{{end}}
+		{{end}}
+		{{if .ShowGoogleLoginPreview}}
+			<button type="button" class="ui basic button external-login-preview tw-gap-3" data-google-login-preview disabled>
+				{{svg "gitea-google" 20}}
+				<span>{{ctx.Locale.Tr "sign_in_with_provider" "Google"}}</span>
+				<span class="ui small label tw-shrink-0">{{ctx.Locale.Tr "admin.users.list_status_filter.not_active"}}</span>
+			</button>
+		{{end}}
+	</div>
+{{end}}

@@ -89,7 +89,7 @@ func ApplySuggestion(ctx *web_context.Context) {
 			return
 		}
 	}
-	ctx.JSONRedirect(ctx.Repo.RepoLink + "/commit/" + edit.AppliedCommit)
+	ctx.JSONRedirect(ctx.Repo.RepoLink + "?paper_commit=" + edit.AppliedCommit)
 }
 
 func applyEdit(ctx *web_context.Context, issue *issues_model.Issue, anchor *paper_model.DiscussionAnchor, edit *paper_model.SuggestedEdit) error {

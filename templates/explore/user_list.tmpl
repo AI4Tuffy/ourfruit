@@ -26,8 +26,6 @@
 			</div>
 		</div>
 	{{else}}
-		<div class="item">
-			{{ctx.Locale.Tr "search.no_results"}}
-		</div>
+		{{template "shared/search_empty" .}}
 	{{end}}
 </div>

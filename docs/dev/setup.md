@@ -2,7 +2,7 @@
 
 <!-- doc-summary: Go、Node.js/pnpm、Make、Python/uv 安装与依赖获取 -->
 
-本文列出从源码构建 ourfruit 所需的工具与源码获取方式。环境就绪后，请继续阅读 [日常开发工作流](workflow.md) 与 [测试指南](testing.md)，协作与提交规范见 [贡献指南](../../CONTRIBUTING.md)。
+本文列出从源码构建 ourfruit 所需的工具与源码获取方式。环境就绪后，请继续阅读 [日常开发工作流](workflow.md) 与 [测试指南](testing.md)，协作与提交规范见 [贡献指南](../../CONTRIBUTING.zh-cn.md)。
 
 ## 基础依赖
 
@@ -17,11 +17,13 @@
 
 安装 [Node.js](https://nodejs.org/en/download/) 以构建 JavaScript 与 CSS 资源。最低支持版本见 [`package.json`](../../package.json) 中的 `engines.node`（建议使用最新 LTS）。
 
-前端依赖通过 [pnpm](https://pnpm.io/) 管理。直接运行 `make` 目标时会自动调用 pnpm；仅当你需要手动执行 `pnpm` 命令时才需单独安装。
+安装 [pnpm](https://pnpm.io/)，版本见 [`package.json`](../../package.json) 的 `packageManager`。Make 会调用 pnpm 安装前端依赖。
 
 ### Make
 
 ourfruit 使用 [GNU Make](https://www.gnu.org/software/make/) 驱动构建、检查与测试任务。Windows 用户可通过 [MSYS2](https://www.msys2.org/) 或 [Chocolatey](https://chocolatey.org/packages/make) 安装。
+
+`make build`、`make release-cli` 和 `make test-e2e` 需要 `zip` 以及 `sha256sum` 或 `shasum` 来打包和校验客户端下载文件。
 
 ### Python 与 uv（可选）
 
@@ -29,13 +31,9 @@ ourfruit 使用 [GNU Make](https://www.gnu.org/software/make/) 驱动构建、�
 
 ## 获取源码
 
-克隆主仓库：
+ourfruit 源码仓库不公开。使用已获授权的 GitHub 账号登录，在仓库的 Code 菜单复制克隆地址，执行 `git clone <克隆地址> ourfruit`，再进入 `ourfruit` 目录。
 
-```bash
-git clone https://github.com/AI4Tuffy/ourfruit ourfruit
-```
-
-如需参与贡献，请先在 GitHub 上 [Fork 仓库](https://github.com/AI4Tuffy/ourfruit)，再将你的 Fork 添加为远程分支以便推送分支和发起 Pull Request。具体操作可参考 GitHub 文档 [Working with forks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks)。
+有写权限时，在仓库内创建分支并发起 Pull Request。准备部署文件请参阅[从源码构建部署文件](deployment.md)。
 
 ## 安装项目依赖
 

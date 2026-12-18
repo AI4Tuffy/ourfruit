@@ -1,0 +1,24 @@
+<div class="paper-comparison"{{if .Count}} data-global-init="initPaperComparison"{{end}}>
+	{{if .Comparable}}
+		<div class="paper-comparison-bar">
+			{{if .Count}}
+				<strong>{{ctx.Locale.TrN .Count "repo.paper.change_count_1" "repo.paper.change_count_n" .Count}}</strong>
+				{{if .Removed}}<span class="paper-comparison-removed">{{svg "octicon-dash"}} {{ctx.Locale.Tr "repo.paper.removed_passage"}}</span>{{end}}
+				{{if .Added}}<span class="paper-comparison-added">{{svg "octicon-plus"}} {{ctx.Locale.Tr "repo.paper.added_passage"}}</span>{{end}}
+				<div class="flex-text-block tw-hidden" data-change-navigation>
+					{{if gt .Count 1}}
+						<span class="muted" aria-live="polite" data-change-position></span>
+						<button type="button" class="ui basic small icon button" data-change-prev aria-label="{{ctx.Locale.Tr "repo.paper.previous_change"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.previous_change"}}">{{svg "octicon-arrow-up"}}</button>
+					{{end}}
+					<button type="button" class="ui basic small button" data-change-next>{{svg "octicon-arrow-down"}} {{ctx.Locale.Tr (Iif (gt .Count 1) "repo.paper.next_change" "repo.paper.jump_change")}}</button>
+				</div>
+			{{else}}
+				<span class="muted">{{ctx.Locale.Tr "repo.paper.text_unchanged"}}</span>
+			{{end}}
+		</div>
+	{{end}}
+	<div class="paper-pull-compare">
+		{{.Before}}
+		{{.After}}
+	</div>
+</div>

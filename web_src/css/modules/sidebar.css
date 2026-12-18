@@ -1,0 +1,284 @@
+#sidebar {
+  width: min(22rem, 89vw);
+  height: 100dvh;
+  max-height: none;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--color-secondary);
+  overflow: hidden;
+  background: var(--color-nav-bg);
+  color: var(--color-text);
+  view-transition-name: sidebar;
+}
+
+#sidebar::backdrop {
+  background: var(--color-overlay-backdrop);
+}
+
+#sidebar:not(:popover-open) {
+  transform: translateX(-100%);
+}
+
+#sidebar:not(:popover-open)::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  #sidebar:popover-open {
+    transform: translateX(-100%);
+  }
+
+  #sidebar:popover-open::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #sidebar,
+  #sidebar::backdrop {
+    transition: 0.25s ease allow-discrete;
+    transition-property: transform, opacity, display, overlay;
+  }
+}
+
+.sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  height: 4.5rem;
+  padding: 0 0.875rem 0 1.625rem;
+}
+
+.sidebar-brand {
+  min-width: 0;
+  border-radius: 0; /* with overflow hidden, the rounded .btn corners would clip the wordmark */
+  font-size: 1.25rem;
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-brand .home-wordmark {
+  height: 22px;
+  margin: 0;
+}
+
+.sidebar-close,
+.sidebar-add {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--border-radius-control);
+  color: var(--color-text);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 0.875rem 0.625rem;
+}
+
+.sidebar-nav > * {
+  flex-shrink: 0;
+}
+
+.sidebar-nav section + section {
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--color-secondary);
+}
+
+.sidebar-nav .sidebar-docs {
+  margin-top: auto;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--color-secondary);
+}
+
+.sidebar-nav h2 {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  margin: 0;
+  padding-inline: 0.875rem;
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-light-2);
+}
+
+.sidebar-nav .item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 36px;
+  padding: 0.25rem 0.875rem;
+  border-radius: var(--border-radius-box);
+  color: var(--color-nav-text);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.sidebar-nav .item > :is(.svg, img) {
+  flex-shrink: 0;
+  color: var(--color-text-light);
+}
+
+.sidebar-close:hover,
+.sidebar-add:hover,
+.sidebar-nav .item:hover,
+#sidebar .ui.dropdown:is(:hover, .active) {
+  background: var(--color-nav-hover-bg);
+  color: var(--color-text);
+}
+
+.sidebar-nav .item[aria-current] {
+  background: var(--color-active);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.sidebar-nav .item[aria-current] > .svg {
+  color: inherit;
+}
+
+.sidebar-nav .item:focus-visible {
+  outline-offset: -2px; /* the scrolling list would clip an outer ring */
+}
+
+.sidebar-nav .item > :is(.notification_count, .octicon-lock) {
+  margin-left: auto;
+}
+
+.sidebar-papers .item {
+  min-height: 34px;
+}
+
+.sidebar-papers .sidebar-view-all {
+  color: var(--color-text-light);
+  font-size: 13px;
+}
+
+.sidebar-guest {
+  padding: 1.125rem;
+  border-radius: var(--border-radius-box);
+  background: var(--color-nav-hover-bg);
+  text-align: center;
+}
+
+.sidebar-guest .fruit-sprig {
+  width: 9rem;
+}
+
+.sidebar-guest p {
+  margin: 0.75rem 0 1rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.sidebar-sign-in {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.sidebar-sign-in > .ui.button {
+  flex: 1;
+  min-height: 36px;
+  margin: 0;
+  padding-inline: 0.5rem;
+}
+
+.sidebar-footer {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border-top: 1px solid var(--color-secondary);
+}
+
+#sidebar .ui.dropdown {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: var(--border-radius-control);
+  color: var(--color-nav-text);
+}
+
+#sidebar .ui.dropdown > .menu {
+  inset-inline: 0.875rem;
+  width: auto;
+  min-width: 0;
+  max-height: min(26rem, calc(100dvh - 5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+}
+
+@media (max-height: 640px) {
+  .sidebar-header {
+    height: var(--navbar-height);
+  }
+
+  .sidebar-guest .fruit-sprig {
+    display: none;
+  }
+
+  .sidebar-guest p {
+    margin-top: 0;
+  }
+}
+
+#sidebar .ui.dropdown .theme-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+#sidebar .menu.theme-menu > .item {
+  padding: 0 !important; /* remote API dropdown wraps content in .theme-menu-item */
+}
+
+#sidebar .menu.theme-menu > .item > .theme-menu-item {
+  padding: 11px 16px;
+}
+
+#sidebar .menu.language-menu > .item {
+  line-height: 20px; /* each item uses its own language's font, whose normal line heights differ */
+}
+
+#sidebar .navbar-about-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 14px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-light-2);
+  white-space: normal;
+}
+
+#sidebar .navbar-about-meta a {
+  color: inherit;
+}
+
+#sidebar .navbar-about-meta a:hover {
+  color: var(--color-text);
+}

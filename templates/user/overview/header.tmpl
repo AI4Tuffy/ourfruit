@@ -1,4 +1,4 @@
-<overflow-menu class="ui secondary pointing tabular borderless menu">
+<overflow-menu class="ui secondary pointing tabular borderless menu" style="--tab-bar: user-tabs">
 	<div class="overflow-menu-items">
 		{{if and .HasUserProfileReadme .ContextUser.IsIndividual}}
 		<a class="{{if eq .TabName "overview"}}active {{end}}item" href="{{.ContextUser.HomeLink}}?tab=overview">
@@ -6,12 +6,18 @@
 		</a>
 		{{end}}
 		<a class="{{if eq .TabName "repositories"}}active {{end}} item" href="{{.ContextUser.HomeLink}}?tab=repositories">
-			{{svg "octicon-repo"}} {{ctx.Locale.Tr "user.repositories"}}
+			{{svg "octicon-repo"}} {{ctx.Locale.Tr "home.my_papers"}}
 			{{if .RepoCount}}
 				<div class="ui small label">{{.RepoCount}}</div>
 			{{end}}
 		</a>
 		{{if .ContextUser.IsIndividual}}
+			<a class="{{if eq .TabName "reports"}}active {{end}}item" href="{{.ContextUser.HomeLink}}?tab=reports">
+				{{svg "octicon-verified"}} {{ctx.Locale.Tr "user.reports"}}
+				{{if .NumReports}}
+					<div class="ui small label">{{.NumReports}}</div>
+				{{end}}
+			</a>
 			<a class="{{if eq .TabName "activity"}}active {{end}}item" href="{{.ContextUser.HomeLink}}?tab=activity">
 				{{svg "octicon-rss"}} {{ctx.Locale.Tr "user.activity"}}
 			</a>

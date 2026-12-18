@@ -1,2 +1,0 @@
-#!/bin/bash
-exec /app/ourfruit/ourfruit config edit-ini --in-place --apply-env "$@"

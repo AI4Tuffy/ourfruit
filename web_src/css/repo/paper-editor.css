@@ -1,0 +1,372 @@
+@import "prosemirror-view/style/prosemirror.css";
+
+.paper-body-editor {
+  container-type: inline-size;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--border-radius-box);
+  background: var(--color-box-body);
+}
+
+.paper-body-editor:has(+ textarea:not(.tw-hidden)) {
+  border-bottom: 0;
+  border-radius: var(--border-radius-box) var(--border-radius-box) 0 0;
+}
+
+.paper-editor-toolbar,
+.paper-editor-controls,
+.paper-editor-group,
+.paper-latex-controls,
+.paper-latex-commands,
+.paper-editor-modes {
+  display: flex;
+  align-items: center;
+}
+
+.paper-editor-toolbar,
+.paper-editor-controls,
+.paper-latex-controls {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.paper-editor-toolbar {
+  padding: 0.5rem 0.75rem;
+  background: var(--color-box-header);
+  border-radius: var(--border-radius-box) var(--border-radius-box) 0 0;
+}
+
+.paper-editor-controls,
+.paper-latex-controls {
+  flex: 1 1 auto;
+}
+
+.ui.form .paper-editor-controls select,
+.paper-editor-toolbar .btn {
+  height: 2rem;
+  color: var(--color-text);
+  border-radius: var(--border-radius-medium);
+}
+
+.ui.form .paper-editor-controls select {
+  padding-inline: 0.5rem;
+  background: var(--color-box-body);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.paper-editor-group {
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--color-input-border);
+}
+
+.paper-editor-group .btn {
+  width: 2rem;
+  justify-content: center;
+}
+
+.paper-editor-toolbar .btn:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.paper-editor-controls .btn[aria-pressed="true"] {
+  color: var(--color-primary);
+  background: var(--color-active);
+}
+
+.paper-editor-toolbar .btn:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.paper-editor-controls [data-command="redo"] .svg {
+  transform: scaleX(-1);
+}
+
+.paper-editor-modes {
+  margin-inline-start: auto;
+  padding: 0.1875rem;
+  background: var(--color-active);
+  border-radius: var(--border-radius-control);
+}
+
+.paper-editor-modes .btn {
+  color: var(--color-text-light);
+  font-size: 0.875rem;
+  height: 1.875rem;
+  padding-inline: 0.75rem;
+  border-radius: inherit;
+}
+
+.paper-editor-modes .btn[aria-pressed="true"] {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  background: var(--color-box-body);
+  box-shadow: 0 1px 3px var(--color-shadow);
+}
+
+.paper-editor-warning {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-warning-border);
+  background: var(--color-warning-bg);
+  line-height: 1.5;
+}
+
+.paper-editor-warning .svg {
+  flex: none;
+  color: var(--color-warning-text);
+}
+
+.paper-latex-controls .btn {
+  padding-inline: 0.5rem;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.paper-latex-controls .btn span {
+  color: var(--color-text-light);
+  font-family: serif;
+  font-size: 1.0625rem;
+}
+
+.paper-latex-controls :is([data-latex-preview], [data-latex-edit]) {
+  background: var(--color-box-body);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--border-radius-control);
+  padding-inline: 0.875rem;
+}
+
+.paper-latex-hint,
+.paper-latex-error {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.paper-latex-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  color: var(--color-text-light);
+}
+
+.paper-latex-hint > span {
+  flex: 1 1 24rem;
+}
+
+.paper-latex-hint .btn {
+  margin-inline-start: auto;
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.paper-latex-hint .btn:hover {
+  text-decoration: underline;
+}
+
+.paper-latex-error {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.paper-latex-preview,
+.paper-editor-surface .ProseMirror,
+.ui.form .paper-body-field textarea[data-manuscript] {
+  min-height: clamp(18rem, 42vh, 32rem);
+  max-height: 68vh;
+  padding: clamp(1rem, 3vw, 2rem);
+  overflow: auto;
+  border-radius: 0 0 var(--border-radius-box) var(--border-radius-box);
+  overflow-wrap: anywhere;
+}
+
+.ui.form .paper-body-field textarea[data-manuscript] {
+  height: 52vh;
+  font-family: var(--fonts-monospace);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.paper-editor-surface .ProseMirror,
+.paper-latex-preview {
+  --markup-line-height: 1.75;
+
+  font-size: 1.0625rem;
+  border-top: 1px solid var(--color-input-border);
+}
+
+.paper-latex-preview .markup {
+  font-size: inherit;
+}
+
+.paper-editor-surface .ProseMirror {
+  cursor: text;
+}
+
+.paper-editor-surface .ProseMirror:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.paper-editor-surface.is-empty .ProseMirror::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-placeholder-text);
+  pointer-events: none;
+}
+
+.paper-editor-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+@container (max-width: 54rem) {
+  .paper-editor-modes {
+    order: -1;
+  }
+
+  .paper-editor-controls,
+  .paper-latex-controls {
+    width: 100%;
+  }
+}
+
+@container (36rem < width <= 54rem) {
+  .paper-latex-controls:not(.tw-hidden) {
+    display: contents;
+  }
+
+  .paper-latex-controls:not(.tw-hidden) ~ .paper-editor-modes {
+    margin-inline-start: 0;
+  }
+
+  .paper-latex-controls :is([data-latex-preview], [data-latex-edit]) {
+    margin-inline-start: auto;
+  }
+
+  .paper-latex-commands {
+    order: 1;
+    width: 100%;
+  }
+}
+
+@container (max-width: 36rem) {
+  .paper-editor-toolbar {
+    padding: 0.5rem;
+  }
+
+  .paper-editor-modes {
+    width: 100%;
+  }
+
+  .paper-editor-modes .btn {
+    flex: auto;
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+
+  .paper-latex-commands {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .paper-latex-controls .btn {
+    flex: auto;
+    justify-content: center;
+  }
+}
+
+@container (max-width: 27rem) {
+  .paper-editor-modes .svg {
+    display: none;
+  }
+
+  .paper-editor-controls {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+
+  .paper-editor-group {
+    padding: 0;
+    border: none;
+  }
+
+  .paper-editor-group:last-child {
+    grid-area: 1 / 2;
+    justify-content: end;
+  }
+
+  .paper-latex-controls .btn {
+    padding-inline: 0.25rem;
+    font-size: 0.875rem;
+  }
+}
+
+.paper-editor-surface .ProseMirror :is(th, td) {
+  min-width: 5rem;
+  text-align: left;
+}
+
+.paper-editor-surface .ProseMirror th {
+  background: var(--color-box-header);
+}
+
+.paper-editor-surface .ProseMirror [data-align="right"] {
+  text-align: right;
+}
+
+.paper-editor-surface .ProseMirror [data-align="center"] {
+  text-align: center;
+}
+
+.paper-editor-toolbar .paper-insert-citation {
+  gap: 0.375rem;
+  padding-inline: 0.625rem;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.paper-editor-surface [data-cite] {
+  color: var(--color-primary);
+  cursor: default;
+}
+
+.paper-editor-surface [data-cite].unmatched {
+  color: var(--color-warning-text);
+}
+
+.paper-citation-picker .paper-citation-results,
+.paper-citation-picker [data-passage-preview] {
+  max-height: 32vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.paper-citation-picker [data-passage-preview]:empty {
+  display: none;
+}
+
+.paper-citation-picker [data-citation-status] {
+  overflow-wrap: anywhere;
+}
+
+.paper-citation-picker select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  padding: 0.625rem;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--border-radius-medium);
+  background: var(--color-input-background);
+  color: var(--color-input-text);
+}
+
+.paper-citation-picker .content > p {
+  margin-block: 0.75rem 0;
+}

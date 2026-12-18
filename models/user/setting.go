@@ -12,7 +12,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/modules/cache"
 	setting_module "github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"xorm.io/builder"
 )
@@ -32,20 +31,6 @@ func (s *Setting) TableName() string {
 
 func init() {
 	db.RegisterModel(new(Setting))
-}
-
-// ErrUserSettingIsNotExist represents an error that a setting is not exist with special key
-type ErrUserSettingIsNotExist struct {
-	Key string
-}
-
-// Error implements error
-func (err ErrUserSettingIsNotExist) Error() string {
-	return fmt.Sprintf("Setting[%s] is not exist", err.Key)
-}
-
-func (err ErrUserSettingIsNotExist) Unwrap() error {
-	return util.ErrNotExist
 }
 
 // genSettingCacheKey returns the cache key for some configuration

@@ -12,6 +12,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/translation"
+	"github.com/AI4Tuffy/ourfruit/services/paper"
 )
 
 type statusCheckKind struct{ KindName, countTrKey, strokeClass string }
@@ -31,6 +32,13 @@ type pullStatusCheck struct {
 	StatusContext, StatusDescription, StatusTargetURL string
 	StatusState                                       commitstatus.CommitStatusState
 	IsRequired                                        bool
+}
+
+func (check *pullStatusCheck) DisplayName(locale translation.Locale) string {
+	if check.StatusContext == paper.ManuscriptCheckContext {
+		return locale.TrString("repo.pulls.tab_preview")
+	}
+	return check.StatusContext
 }
 
 type statusCheckGroup struct {
@@ -59,6 +67,9 @@ func (d *pullCommitStatusCheckData) groupStatuses(commitStatuses []*git_model.Co
 			kind = statusCheckInProgress
 		case cs.State.IsSuccess():
 			kind = statusCheckSuccessful
+			if cs.Context == paper.ManuscriptCheckContext && cs.Description == paper.ManuscriptCheckPassed {
+				checks[i].StatusDescription = ""
+			}
 		case cs.State.IsSkipped():
 			kind = statusCheckSkipped
 		}
@@ -126,6 +137,8 @@ func (d *pullCommitStatusCheckData) StatusChecksSection(locale translation.Local
 		section.SectionTitle = locale.Tr("repo.pulls.status_checks_failure")
 	case !d.allFinishedSuccessfully():
 		section.SectionTitle = locale.Tr("repo.pulls.status_checking")
+	case d.count(statusCheckSkipped) > 0:
+		section.SectionTitle = section.SectionDetails[0]
 	}
 	if !d.allFinishedSuccessfully() && !allFailed {
 		section.ProgressSegments = d.progressSegments()

@@ -1,0 +1,76 @@
+<div class="paper-body-editor tw-hidden">
+	<div class="paper-editor-toolbar">
+		<div class="paper-editor-controls">
+			<select aria-label="{{ctx.Locale.Tr "repo.paper.editor_block"}}">
+				<option value="0">{{ctx.Locale.Tr "repo.paper.editor_paragraph"}}</option>
+				<option value="1">{{ctx.Locale.Tr "repo.paper.editor_heading" 1}}</option>
+				<option value="2">{{ctx.Locale.Tr "repo.paper.editor_heading" 2}}</option>
+				<option value="3">{{ctx.Locale.Tr "repo.paper.editor_heading" 3}}</option>
+				<option value="4">{{ctx.Locale.Tr "repo.paper.editor_heading" 4}}</option>
+				<option value="5">{{ctx.Locale.Tr "repo.paper.editor_heading" 5}}</option>
+				<option value="6">{{ctx.Locale.Tr "repo.paper.editor_heading" 6}}</option>
+			</select>
+			<div class="paper-editor-group">
+				<button type="button" class="btn" data-command="bold" aria-label="{{ctx.Locale.Tr "editor.buttons.bold.tooltip"}}" data-tooltip-content="{{ctx.Locale.Tr "editor.buttons.bold.tooltip"}}">{{svg "octicon-bold"}}</button>
+				<button type="button" class="btn" data-command="italic" aria-label="{{ctx.Locale.Tr "editor.buttons.italic.tooltip"}}" data-tooltip-content="{{ctx.Locale.Tr "editor.buttons.italic.tooltip"}}">{{svg "octicon-italic"}}</button>
+			</div>
+			<div class="paper-editor-group">
+				<button type="button" class="btn" data-command="bullet_list" aria-label="{{ctx.Locale.Tr "editor.buttons.list.unordered.tooltip"}}" data-tooltip-content="{{ctx.Locale.Tr "editor.buttons.list.unordered.tooltip"}}">{{svg "octicon-list-unordered"}}</button>
+				<button type="button" class="btn" data-command="ordered_list" aria-label="{{ctx.Locale.Tr "editor.buttons.list.ordered.tooltip"}}" data-tooltip-content="{{ctx.Locale.Tr "editor.buttons.list.ordered.tooltip"}}">{{svg "octicon-list-ordered"}}</button>
+				<button type="button" class="btn" data-command="blockquote" aria-label="{{ctx.Locale.Tr "editor.buttons.quote.tooltip"}}" data-tooltip-content="{{ctx.Locale.Tr "editor.buttons.quote.tooltip"}}">{{svg "octicon-quote"}}</button>
+			</div>
+			<div class="paper-editor-group">
+				<button type="button" class="btn" data-command="undo" aria-label="{{ctx.Locale.Tr "repo.paper.editor_undo"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.editor_undo"}}">{{svg "octicon-reply"}}</button>
+				<button type="button" class="btn" data-command="redo" aria-label="{{ctx.Locale.Tr "repo.paper.editor_redo"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.editor_redo"}}">{{svg "octicon-reply"}}</button>
+			</div>
+		</div>
+		<div class="paper-latex-controls tw-hidden">
+			<div class="paper-latex-commands">
+				<button type="button" class="btn" data-latex="section" aria-label="{{ctx.Locale.Tr "repo.paper.latex_section"}}" data-tooltip-content="\section{}"><span aria-hidden="true">§</span>{{ctx.Locale.Tr "repo.paper.latex_section"}}</button>
+				<button type="button" class="btn" data-latex="subsection" aria-label="{{ctx.Locale.Tr "repo.paper.latex_subsection"}}" data-tooltip-content="\subsection{}"><span aria-hidden="true">§§</span>{{ctx.Locale.Tr "repo.paper.latex_subsection"}}</button>
+				<button type="button" class="btn" data-latex="inline" aria-label="{{ctx.Locale.Tr "repo.paper.latex_math_inline"}}" data-tooltip-content="\(… \)"><span aria-hidden="true">𝑥²</span>{{ctx.Locale.Tr "repo.paper.latex_math_inline"}}</button>
+				<button type="button" class="btn" data-latex="display" aria-label="{{ctx.Locale.Tr "repo.paper.latex_math_display"}}" data-tooltip-content="\[ … \]"><span aria-hidden="true">∑</span>{{ctx.Locale.Tr "repo.paper.latex_math_display"}}</button>
+			</div>
+			<button type="button" class="btn" data-latex-preview>{{svg "octicon-eye"}}{{ctx.Locale.Tr "repo.paper.latex_preview"}}</button>
+			<button type="button" class="btn tw-hidden" data-latex-edit>{{svg "octicon-pencil"}}{{ctx.Locale.Tr "edit"}}</button>
+		</div>
+		<button type="button" class="btn paper-insert-citation" data-insert-citation>{{svg "octicon-book" 16}}{{ctx.Locale.Tr "repo.paper.insert_citation"}}</button>
+		<div class="paper-editor-modes" role="group" aria-label="{{ctx.Locale.Tr "repo.paper.body_format"}}">
+			<button type="button" class="btn" data-mode="rich" data-confirm="{{ctx.Locale.Tr "repo.paper.editor_convert"}}">{{svg "octicon-typography"}}{{ctx.Locale.Tr "repo.paper.editor_rich"}}</button>
+			<button type="button" class="btn" data-mode="source">{{svg "octicon-markdown"}}{{ctx.Locale.Tr "repo.paper.editor_source"}}</button>
+			<button type="button" class="btn" data-mode="latex" data-switch="{{ctx.Locale.Tr "repo.paper.latex_switch"}}" data-to-rich="{{ctx.Locale.Tr "repo.paper.latex_to_rich"}}" data-confirm="{{ctx.Locale.Tr "repo.paper.latex_continue"}}">{{ctx.Locale.Tr "repo.paper.editor_latex"}}</button>
+		</div>
+	</div>
+	<div class="paper-latex-hint tw-hidden">
+		<span>{{ctx.Locale.Tr "repo.paper.latex_hint"}}</span>
+		<button type="button" class="btn" data-latex="outline" data-outline="{{ctx.Locale.Tr "repo.paper.latex_introduction"}}|{{ctx.Locale.Tr "repo.paper.latex_methods"}}|{{ctx.Locale.Tr "repo.paper.latex_results"}}|{{ctx.Locale.Tr "repo.paper.latex_discussion"}}|{{ctx.Locale.Tr "repo.paper.latex_conclusion"}}">{{svg "octicon-plus" 14}}{{ctx.Locale.Tr "repo.paper.latex_outline"}}</button>
+	</div>
+	<div class="paper-latex-error tw-hidden" role="alert">{{ctx.Locale.Tr "repo.paper.preview_error"}}</div>
+	<div class="paper-latex-preview tw-hidden" aria-live="polite"></div>
+	<div class="paper-editor-warning tw-hidden" role="status">
+		{{svg "octicon-info"}}<span>{{ctx.Locale.Tr "repo.paper.editor_complex"}}</span>
+	</div>
+	<template data-citation-picker>
+		<dialog class="modal-dialog paper-citation-picker">
+			<div class="header">{{ctx.Locale.Tr "repo.paper.insert_citation"}}</div>
+			<div class="content ui form">
+				<div class="field">
+					<label for="paper-citation-search">{{ctx.Locale.Tr "repo.paper.citation_search"}}</label>
+					<input id="paper-citation-search" type="search" maxlength="2048" autocomplete="off" placeholder="{{ctx.Locale.Tr "repo.paper.citation_search_hint"}}">
+				</div>
+				<div class="paper-citation-results" data-citation-results aria-live="polite"></div>
+				<div class="field tw-hidden" data-passages>
+					<label for="paper-citation-passage">{{ctx.Locale.Tr "repo.paper.citation_passage"}}</label>
+					<select id="paper-citation-passage"><option value="">{{ctx.Locale.Tr "repo.paper.whole_paper"}}</option></select>
+					<p class="muted tw-text-sm" data-passage-preview></p>
+				</div>
+				<p class="muted tw-text-sm" role="status" data-citation-status data-error="{{ctx.Locale.Tr "repo.paper.citation_error"}}" data-empty="{{ctx.Locale.Tr "repo.paper.citation_empty"}}">{{ctx.Locale.Tr "repo.paper.citation_hint"}}</p>
+			</div>
+			<div class="actions">
+				<button type="button" class="ui cancel button">{{ctx.Locale.Tr "cancel"}}</button>
+				<button type="button" class="ui primary ok button" disabled>{{ctx.Locale.Tr "repo.paper.insert_citation"}}</button>
+			</div>
+		</dialog>
+	</template>
+	<div class="paper-editor-surface"></div>
+</div>

@@ -1,39 +1,38 @@
 {{template "base/head" .}}
 <main aria-label="{{.Title}}" class="page-content user activate">
-	<div class="ui middle very relaxed page grid">
-		<div class="column">
-			<form class="ui form ignore-dirty tw-max-w-2xl tw-m-auto" action="{{AppSubUrl}}/user/activate" method="post">
-				<h2 class="ui top attached header">
-					{{ctx.Locale.Tr "auth.active_your_account"}}
-				</h2>
-				<div class="ui attached segment">
-					{{template "base/alert" .}}
-					{{if .NeedVerifyLocalPassword}}
-						<div class="required field">
-							<label for="verify-password">{{ctx.Locale.Tr "password"}}</label>
-							<input id="verify-password" name="password" type="password" autocomplete="off" required>
+	<div class="auth-panel">
+		{{template "shared/fruit_sprig" "check"}}
+		<form class="ui form ignore-dirty tw-max-w-2xl tw-m-auto" action="{{AppSubUrl}}/user/activate" method="post">
+			<h1 class="page-title">
+				{{ctx.Locale.Tr "auth.active_your_account"}}
+			</h1>
+			<div class="ui attached segment">
+				{{template "base/alert" .}}
+				{{if .NeedVerifyLocalPassword}}
+					<div class="required field">
+						<label for="verify-password">{{ctx.Locale.Tr "password"}}</label>
+						<input id="verify-password" name="password" type="password" autocomplete="off" required>
+					</div>
+					<div class="inline field">
+						<button type="submit" class="ui primary button">{{ctx.Locale.Tr "install.confirm_password"}}</button>
+					</div>
+					<input name="code" type="hidden" value="{{.ActivationCode}}">
+				{{else}}
+					<p>{{ctx.Locale.Tr "auth.has_unconfirmed_mail" .SignedUser.Name .SignedUser.Email}}</p>
+					<details class="ui-disclosure">
+						<summary>{{ctx.Locale.Tr "auth.change_unconfirmed_mail_address"}}</summary>
+						<div class="tw-py-2">
+							<label for="change-email">{{ctx.Locale.Tr "email"}}</label>
+							<input id="change-email" name="change_email" type="email" value="{{.SignedUser.Email}}">
 						</div>
-						<div class="inline field">
-							<button type="submit" class="ui primary button">{{ctx.Locale.Tr "install.confirm_password"}}</button>
-						</div>
-						<input name="code" type="hidden" value="{{.ActivationCode}}">
-					{{else}}
-						<p>{{ctx.Locale.Tr "auth.has_unconfirmed_mail" .SignedUser.Name .SignedUser.Email}}</p>
-						<details>
-							<summary>{{ctx.Locale.Tr "auth.change_unconfirmed_mail_address"}}</summary>
-							<div class="tw-py-2">
-								<label for="change-email">{{ctx.Locale.Tr "email"}}</label>
-								<input id="change-email" name="change_email" type="email" value="{{.SignedUser.Email}}">
-							</div>
-						</details>
-						<div class="divider"></div>
-						<div class="text">
-							<button type="submit" class="ui primary button">{{ctx.Locale.Tr "auth.resend_mail"}}</button>
-						</div>
-					{{end}}
-				</div>
-			</form>
-		</div>
+					</details>
+					<div class="divider"></div>
+					<div class="text">
+						<button type="submit" class="ui primary button">{{ctx.Locale.Tr "auth.resend_mail"}}</button>
+					</div>
+				{{end}}
+			</div>
+		</form>
 	</div>
 </main>
 {{template "base/footer" .}}

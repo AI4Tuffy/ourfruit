@@ -3,5 +3,8 @@ updateNotifier: false
 ignoreScripts: true
 overrides:
   katex: '$katex'
+  css-what@7: 8.1.0
+  minimatch@10: 11.0.13
+  markdownlint>re2js@2.8.6: 2.8.8
 minimumReleaseAge: 0
 verifyDepsBeforeRun: false

@@ -57,8 +57,7 @@ $ export OURFRUIT__git_0x2E_config__foo_0x2E_bar=val
 $ ./ourfruit config edit-ini --config app.ini --config-keep-keys app-keys.ini --apply-env {--in-place|--out app-new.ini}
 `,
 		Flags: []cli.Flag{
-			// "--config" flag is provided by global flags, and this flag is also used by "environment-to-ini" script wrapper
-			// "--in-place" is also used by "environment-to-ini" script wrapper for its old behavior: always overwrite the existing config file
+			// "--config" flag is provided by global flags
 			&cli.BoolFlag{
 				Name:  "in-place",
 				Usage: "Output to the same config file as input. This flag will be ignored if --out is set.",

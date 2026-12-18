@@ -158,8 +158,6 @@ type SearchRepoOptions struct {
 	// True -> include just has milestones
 	// False -> include just has no milestone
 	HasMilestones optional.Option[bool]
-	// Do not display repositories that don't have a description, an icon and topics.
-	OnlyShowRelevant bool
 	// Include indexed paper_metadata (title, authors, abstract) in keyword search.
 	IncludePaperMetadata bool
 	// Restrict results to papers with at least one published revision.
@@ -486,29 +484,6 @@ func SearchRepositoryCondition(opts SearchRepoOptions) builder.Cond {
 		}
 	}
 
-	if opts.OnlyShowRelevant {
-		// Only show a repo that has at least a topic, an icon, or a description
-		subQueryCond := builder.NewCond()
-
-		// Topic checking. Topics are present.
-		if setting.Database.Type.IsPostgreSQL() { // postgres stores the topics as json and not as text
-			subQueryCond = subQueryCond.Or(builder.And(builder.NotNull{"topics"}, builder.Neq{"(topics)::text": "[]"}))
-		} else {
-			subQueryCond = subQueryCond.Or(builder.And(builder.Neq{"topics": "null"}, builder.Neq{"topics": "[]"}))
-		}
-
-		// Description checking. Description not empty
-		subQueryCond = subQueryCond.Or(builder.Neq{"description": ""})
-
-		// Repo has a avatar
-		subQueryCond = subQueryCond.Or(builder.Neq{"avatar": ""})
-
-		// Always hide repo's that are empty
-		subQueryCond = subQueryCond.And(builder.Eq{"is_empty": false})
-
-		cond = cond.And(subQueryCond)
-	}
-
 	return cond
 }
 
@@ -568,7 +543,7 @@ func searchRepositoryByCondition(ctx context.Context, opts SearchRepoOptions, co
 	if opts.PriorityOwnerID > 0 {
 		orderBy = db.SearchOrderBy(fmt.Sprintf("CASE WHEN owner_id = ? THEN 0 ELSE owner_id END, %s", orderBy))
 		args = append(args, opts.PriorityOwnerID)
-	} else if strings.Count(opts.Keyword, "/") == 1 {
+	} else if opts.PaperView == "" && strings.Count(opts.Keyword, "/") == 1 {
 		ownerName, repoName, _ := strings.Cut(strings.ToLower(opts.Keyword), "/")
 		orderBy = db.SearchOrderBy(fmt.Sprintf("CASE LOWER(owner_name) WHEN ? THEN CASE lower_name WHEN ? THEN 0 ELSE 1 END ELSE 2 END, %s", orderBy))
 		args = append(args, ownerName, repoName)

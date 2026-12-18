@@ -19,7 +19,7 @@ function extractRootVars(css: string) {
 
 const vars = extractRootVars([
   'web_src/css/base.css',
-  ...globSync('web_src/css/themes/theme-*.css', {cwd: import.meta.dirname}).sort(),
+  ...globSync('web_src/css/themes/**/*.css', {cwd: import.meta.dirname}).sort(),
 ].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n'));
 
 export default {

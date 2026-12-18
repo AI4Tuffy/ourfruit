@@ -71,10 +71,14 @@ func deleteUser(ctx context.Context, u *user_model.User, purge bool) (err error)
 	}
 	// ***** END: Follow *****
 
+	if _, err = db.GetEngine(ctx).Where("user_id=? AND revision_id=0", u.ID).Delete(new(paper_model.Author)); err != nil {
+		return err
+	}
 	if err = db.DeleteBeans(ctx,
 		&paper_model.PublishRequest{UserID: u.ID},
 		&paper_model.Bookmark{UserID: u.ID},
 		&paper_model.Verification{UserID: u.ID},
+		&paper_model.Authorship{UserID: u.ID},
 		&auth_model.AccessToken{UID: u.ID},
 		&repo_model.Collaboration{UserID: u.ID},
 		&access_model.Access{UserID: u.ID},

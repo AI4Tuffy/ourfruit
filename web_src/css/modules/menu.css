@@ -368,6 +368,8 @@
 }
 
 .ui.secondary.pointing.menu {
+  --tab-bar: none; /* a menu of links sets a name that is unique on its page, then the bar slides between its tabs */
+
   margin-left: 0;
   margin-right: 0;
   border-bottom: 2px solid var(--color-secondary);
@@ -403,8 +405,25 @@
 
 .ui.secondary.pointing.menu .active.item {
   background-color: transparent;
-  border-color: currentcolor;
   font-weight: var(--font-weight-medium);
+}
+
+.ui.secondary.pointing.menu .active.item::after {
+  display: block;
+  visibility: visible;
+  inset: auto 0 -2px;
+  width: auto;
+  height: 2px;
+  margin: 0;
+  border: 0;
+  background: currentcolor;
+  transform: none;
+  view-transition-name: var(--tab-bar);
+  view-transition-class: tab-bar;
+}
+
+.ui.secondary.pointing.menu .overflow-menu-popup .item::after {
+  display: none;
 }
 
 .ui.secondary.pointing.menu .active.item,

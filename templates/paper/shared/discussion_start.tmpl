@@ -1,0 +1,5 @@
+{{if .CanDiscuss}}
+	<button type="button" class="ui primary button show-modal" data-modal="#new-discussion">{{svg "octicon-plus"}} {{ctx.Locale.Tr "repo.paper.start_discussion"}}</button>
+{{else if not (or .IsSigned .Repository.IsArchived)}}
+	<a class="ui basic button" href="{{.SignInLink}}">{{svg "octicon-sign-in"}} {{ctx.Locale.Tr "repo.paper.sign_in_to_report"}}</a>
+{{end}}

@@ -1,21 +1,22 @@
 {{template "base/head" .}}
 <main aria-label="{{.Title}}" class="page-content organization new org">
-	<div class="ui container medium-width">
+	<div class="ui container creation-form">
 		{{template "base/alert" .}}
-		<h3 class="ui top attached header">
-			{{ctx.Locale.Tr "new_org"}}
-		</h3>
-		<div class="ui attached segment">
-			<form class="ui form left-right-form" action="{{.Link}}" method="post">
-				<div class="inline required field {{if .Err_OrgName}}error{{end}}">
+		<header class="page-intro">
+			<h1 class="page-title">{{ctx.Locale.Tr "new_org"}}</h1>
+			{{template "shared/fruit_sprig" "team"}}
+		</header>
+		<div>
+			<form class="ui form" action="{{.Link}}" method="post">
+				<div class="required field {{if .Err_OrgName}}error{{end}}">
 					<label for="org_name">{{ctx.Locale.Tr "org.org_name_holder"}}</label>
 					<input id="org_name" name="org_name" value="{{.org_name}}" autofocus required maxlength="40">
 					<span class="help">{{ctx.Locale.Tr "org.org_name_helper"}}</span>
 				</div>
 
-				<div class="inline field required {{if .Err_OrgVisibility}}error{{end}}">
-					<label for="visibility">{{ctx.Locale.Tr "org.settings.visibility"}}</label>
-					<div class="inline-right">
+				<div class="field required {{if .Err_OrgVisibility}}error{{end}}">
+					<label id="org-visibility">{{ctx.Locale.Tr "org.settings.visibility"}}</label>
+					<div class="flex-relaxed-list" role="group" aria-labelledby="org-visibility">
 						<div class="ui radio checkbox">
 							<input class="enable-system-radio" name="visibility" type="radio" value="0" {{if .visibility.IsPublic}}checked{{end}}>
 							<label>{{ctx.Locale.Tr "org.settings.visibility.public"}}</label>
@@ -31,7 +32,7 @@
 					</div>
 				</div>
 
-				<div class="inline field" id="permission_box">
+				<div class="field" id="permission_box">
 					<label>{{ctx.Locale.Tr "org.settings.permission"}}</label>
 					<div class="ui checkbox">
 						<input type="checkbox" name="repo_admin_change_team_access" {{if .repo_admin_change_team_access}}checked{{end}}>
@@ -39,8 +40,7 @@
 					</div>
 				</div>
 
-				<div class="inline field">
-					<label></label>
+				<div class="field">
 					<button type="submit" class="ui primary button">
 						{{ctx.Locale.Tr "org.create_org"}}
 					</button>

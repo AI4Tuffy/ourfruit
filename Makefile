@@ -106,8 +106,6 @@ FRONTEND_DEST := public/assets/.vite/manifest.json
 FRONTEND_DEST_ENTRIES := public/assets/js public/assets/css public/assets/fonts public/assets/.vite
 FRONTEND_DEV_LOG_LEVEL ?= warn
 
-BINDATA_DEST_WILDCARD := modules/migration/bindata.* modules/public/bindata.* modules/options/bindata.* modules/templates/bindata.*
-
 GENERATED_GO_DEST := modules/charset/invisible_gen.go modules/charset/ambiguous_gen.go
 
 SVG_DEST_DIR := public/assets/img/svg
@@ -118,8 +116,9 @@ AIR_TMP_DIR := .local/air
 GO_LICENSE_FILE := assets/go-licenses.json
 
 TAR_EXCLUDES := .git .local bin data indexers queues log node_modules $(EXECUTABLE) $(DIST) $(MAKE_EVIDENCE_DIR) $(AIR_TMP_DIR)
+TAR_EXCLUDES += modules/clirelease/files/VERSION modules/clirelease/files/SHA256SUMS modules/clirelease/files/ourfruit-cli-*.zip
 
-GO_DIRS := build cmd modelmigration models modules routers services tests tools
+GO_DIRS := build cmd docs/guide modelmigration models modules options public routers services templates tests tools
 
 ESLINT_FILES := web_src/js tools *.ts tests/e2e docs/scripts
 STYLELINT_FILES := web_src/css web_src/js/components/*.vue
@@ -129,6 +128,11 @@ GO_SOURCES := $(wildcard *.go)
 GO_SOURCES += $(shell find $(GO_DIRS) -type f -name "*.go")
 GO_SOURCES += $(GENERATED_GO_DEST)
 
+# Vite replaces hashed files during the build. Track its manifest instead.
+EMBED_SOURCES := $(filter-out $(addsuffix /%,$(FRONTEND_DEST_ENTRIES)),$(shell find templates options public -type f -not -name '*.go'))
+EMBED_SOURCES += $(wildcard docs/guide/*.md docs/guide/en/*.md) $(wildcard $(FRONTEND_DEST))
+EMBED_SOURCES += modules/clirelease/files $(wildcard modules/clirelease/files/*)
+
 ESLINT_CONCURRENCY ?= 2
 ESLINT_ARGS := --color --max-warnings=0 --concurrency $(ESLINT_CONCURRENCY)
 
@@ -137,6 +141,7 @@ TEST_PGSQL_DBNAME ?= testgitea
 TEST_PGSQL_USERNAME ?= postgres
 TEST_PGSQL_PASSWORD ?= postgres
 TEST_PGSQL_SCHEMA ?= gtestschema
+TEST_PGSQL_STORAGE ?= minio
 TEST_MINIO_ENDPOINT ?= minio:9000
 
 # Include local Makefile
@@ -165,8 +170,9 @@ clean-all: clean ## delete backend, frontend and integration files
 
 .PHONY: clean
 clean: ## delete backend and integration files
+	rm -f modules/clirelease/files/SHA256SUMS modules/clirelease/files/VERSION modules/clirelease/files/ourfruit-cli-*.zip
 	rm -f $(EXECUTABLE) test-*.test tests/*.ini
-	rm -rf  bin $(DIST) $(BINDATA_DEST_WILDCARD) man tests/integration/ourfruit-integration-*
+	rm -rf  bin $(DIST) man tests/integration/ourfruit-integration-*
 
 .PHONY: fmt
 fmt: ## format the Go and template code
@@ -385,6 +391,10 @@ test-integration: $(EXECUTABLE)
 test-integration-compile:
 	$(GO) test -ldflags=-w $(GOTEST_FLAGS) -tags '$(TAGS)' -c -o /dev/null github.com/AI4Tuffy/ourfruit/tests/integration
 
+.PHONY: test-postgres
+test-postgres: ## run migrations and integration tests on a temporary PostgreSQL cluster with local storage
+	@./tools/test-postgres.sh
+
 TEST_INTEGRATION_GOALS := $(filter test-integration$(HASH)%,$(MAKECMDGOALS))
 .PHONY: $(TEST_INTEGRATION_GOALS)
 $(TEST_INTEGRATION_GOALS): test-integration$(HASH)%: $(EXECUTABLE)
@@ -407,11 +417,16 @@ playwright: deps-frontend
 	@./tools/playwright.sh $(PLAYWRIGHT_FLAGS) $(PLAYWRIGHT_BROWSERS)
 
 .PHONY: test-e2e
-test-e2e: playwright frontend backend
+test-e2e: playwright build
 	@CONTAINER_RUNTIME=$(CONTAINER_RUNTIME) EXECUTABLE=$(EXECUTABLE) ./tools/test-e2e.sh $(OURFRUIT_TEST_E2E_FLAGS)
 
 .PHONY: build
-build: frontend backend ## build everything
+build: frontend release-cli ## build everything
+	@$(MAKE) backend
+
+.PHONY: release-cli
+release-cli: ## package ourfruit CLI for Linux, macOS and Windows and stage the site downloads
+	@GO="$(GO)" ./tools/release-cli.sh "$(OURFRUIT_VERSION)"
 
 .PHONY: frontend
 frontend: $(FRONTEND_DEST) ## build frontend files
@@ -433,9 +448,9 @@ generate-go: $(TAGS_PREREQ)
 
 .PHONY: security-check
 security-check:
-	go run $(GOVULNCHECK_PACKAGE) -show color ./... || true
+	$(GO) run $(GOVULNCHECK_PACKAGE) ./...
 
-$(EXECUTABLE): $(GO_SOURCES) $(TAGS_PREREQ)
+$(EXECUTABLE): go.mod go.sum $(GO_SOURCES) $(EMBED_SOURCES) $(TAGS_PREREQ)
 	@mkdir -p $(dir $@)
 	CGO_ENABLED="$(CGO_ENABLED)" CGO_CFLAGS="$(CGO_CFLAGS)" $(GO) build -v $(EXTRA_GOFLAGS) -tags '$(TAGS)' -ldflags '-s -w $(LDFLAGS)' -o $@
 
@@ -447,24 +462,28 @@ $(DIST_DIRS):
 .PHONY: release
 release: frontend release-binaries release-copy release-compress vendor release-sources release-check
 
+.PHONY: release-server
+release-server: ## build and verify a Linux server package from a clean checkout
+	@GO="$(GO)" GOVULNCHECK_PACKAGE="$(strip $(GOVULNCHECK_PACKAGE))" ./tools/release-server.sh
+
 .PHONY: release-binaries
-release-binaries: | $(DIST_DIRS)
+release-binaries: release-cli | $(DIST_DIRS)
 	@$(RELEASE_ENV) ./tools/build-release.sh
 
 .PHONY: release-windows
-release-windows: | $(DIST_DIRS)
+release-windows: release-cli | $(DIST_DIRS)
 	@$(RELEASE_ENV) ./tools/build-release.sh windows
 
 .PHONY: release-linux
-release-linux: | $(DIST_DIRS)
+release-linux: release-cli | $(DIST_DIRS)
 	@$(RELEASE_ENV) ./tools/build-release.sh linux
 
 .PHONY: release-darwin
-release-darwin: | $(DIST_DIRS)
+release-darwin: release-cli | $(DIST_DIRS)
 	@$(RELEASE_ENV) ./tools/build-release.sh darwin
 
 .PHONY: release-freebsd
-release-freebsd: | $(DIST_DIRS)
+release-freebsd: release-cli | $(DIST_DIRS)
 	@$(RELEASE_ENV) ./tools/build-release.sh freebsd
 
 .PHONY: release-copy

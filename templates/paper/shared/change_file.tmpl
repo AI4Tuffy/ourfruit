@@ -1,0 +1,70 @@
+{{$root := ctx.RootData}}
+{{$file := .File}}
+{{$manuscript := eq $file.GetDiffFileName "paper.md"}}
+{{$reviewable := and $root.IsSigned $root.PageIsPullFiles (not $root.Repository.IsArchived) $root.IsShowingAllCommits}}
+<section class="diff-file-box file-content paper-change-file" id="diff-{{$file.NameHash}}" data-old-filename="{{$file.OldName}}" data-new-filename="{{$file.Name}}"{{if $file.IsViewed}} data-folded="true"{{end}}>
+	<div class="diff-file-header">
+		<div class="paper-change-name flex-text-block">
+			<button type="button" class="fold-file btn interact-bg" aria-label="{{ctx.Locale.Tr "repo.paper.toggle_changes"}}" data-global-click="diffFileViewFold">
+				{{if $file.IsViewed}}{{svg "octicon-chevron-right" 18}}{{else}}{{svg "octicon-chevron-down" 18}}{{end}}
+			</button>
+			{{if $manuscript}}{{svg "octicon-book"}}{{else}}{{svg "octicon-file"}}{{end}}
+			<a class="file-link muted" href="#diff-{{$file.NameHash}}">{{if $manuscript}}{{ctx.Locale.Tr "repo.paper.manuscript"}}{{else}}{{if $file.IsRenamed}}{{$file.OldName}} → {{end}}{{$file.Name}}{{end}}</a>
+			{{if and (eq (len .Changes) 1) (index .Changes 0).Heading}}
+				<span class="muted">/</span>
+				<strong class="tw-break-anywhere">{{(index .Changes 0).Heading}}</strong>
+			{{end}}
+		</div>
+		<div class="flex-text-block tw-flex-wrap">
+			{{if $file.IsBlobTypeCsv}}
+				{{if $file.CanShowFileViewToggle}}
+					<div class="ui compact buttons" data-global-init="initDiffFileViewToggle">
+						<button type="button" class="ui tiny basic button file-view-toggle active" data-toggle-selector="#diff-rendered-{{$file.NameHash}}">{{ctx.Locale.Tr "repo.paper.table_view"}}</button>
+						<button type="button" class="ui tiny basic button file-view-toggle" data-toggle-selector="#diff-source-{{$file.NameHash}}">{{ctx.Locale.Tr "repo.pulls.tab_files"}}</button>
+					</div>
+				{{end}}
+			{{end}}
+			{{if and $root.CanEditFile (not $file.IsDeleted)}}
+				<a class="muted" href="{{$root.HeadRepoLink}}/_edit/{{PathEscapeSegments $root.HeadBranchName}}/{{PathEscapeSegments $file.Name}}?return_uri={{print $root.BackToLink "#diff-" $file.NameHash | QueryEscape}}" aria-label="{{ctx.Locale.Tr "repo.paper.edit_proposed"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.edit_proposed"}}">{{svg "octicon-pencil"}}</a>
+			{{end}}
+			{{if $reviewable}}
+				{{if $file.HasChangedSinceLastReview}}<span class="changed-since-last-review muted">{{ctx.Locale.Tr "repo.pulls.has_changed_since_last_review"}}</span>{{end}}
+				<label data-link="{{$root.Issue.Link}}/viewed-files" data-headcommit="{{$root.AfterCommitID}}" class="viewed-file-form unselectable {{if $file.IsViewed}}viewed-file-checked-form{{end}}" data-global-init="initDiffFileViewedForm">
+					<input type="checkbox" name="{{$file.GetDiffFileName}}" autocomplete="off" {{if $file.IsViewed}}checked{{end}}> {{ctx.Locale.Tr "repo.pulls.has_viewed_file"}}
+				</label>
+			{{end}}
+		</div>
+	</div>
+	<div class="diff-file-body">
+		{{if $file.CanShowFileViewToggle}}
+			<div id="diff-rendered-{{$file.NameHash}}" class="file-body tw-overflow-x-auto">
+				<table class="tw-w-full">
+					{{if $file.IsBlobTypeImage}}
+						{{template "repo/diff/image_diff" dict "file" $file}}
+					{{else}}
+						{{template "repo/diff/csv_diff" dict "file" $file}}
+					{{end}}
+				</table>
+			</div>
+		{{end}}
+		{{if not $file.IsBlobTypeImage}}
+			<div id="diff-source-{{$file.NameHash}}" class="file-body{{if $file.CanShowFileViewToggle}} tw-hidden{{end}}">
+				{{if $file.IsIncomplete}}
+					<div class="tw-p-4">
+						<button type="button" class="ui basic small button" data-global-click="diffLoadFileBody" data-href="?file-only=true&files={{$file.Name}}&files={{$file.OldName}}">{{ctx.Locale.Tr "repo.paper.load_changes"}}</button>
+					</div>
+				{{else if .Changes}}
+					{{template "paper/shared/changes" .}}
+				{{else}}
+					<div class="flex-text-block tw-flex-wrap tw-p-4">
+						{{if $file.IsRenamed}}{{ctx.Locale.Tr "repo.paper.renamed_item"}}{{else}}{{ctx.Locale.Tr "repo.paper.no_text_preview"}}{{end}}
+						{{if not $file.IsSubmodule}}
+							{{if not $file.IsCreated}}<a download href="{{$root.BeforeRawPath}}/{{PathEscapeSegments $file.OldName}}">{{ctx.Locale.Tr "repo.paper.download_before"}}</a>{{end}}
+							{{if not $file.IsDeleted}}<a download href="{{$root.RawPath}}/{{PathEscapeSegments $file.Name}}">{{ctx.Locale.Tr "repo.paper.download_after"}}</a>{{end}}
+						{{end}}
+					</div>
+				{{end}}
+			</div>
+		{{end}}
+	</div>
+</section>

@@ -1,0 +1,31 @@
+{{if .Items}}
+	<section class="paper-references"{{if .Inline}} data-global-init="initReadingCitations"
+		data-backlinks="{{ctx.Locale.Tr "repo.paper.in_text"}}" data-original="{{ctx.Locale.Tr "repo.paper.original_passage"}}"
+		data-modified="{{ctx.Locale.Tr "repo.paper.passage_modified"}}" data-deleted="{{ctx.Locale.Tr "repo.paper.passage_deleted"}}" data-review="{{ctx.Locale.Tr "repo.paper.passage_review"}}"{{end}}{{if .Anchor}} id="paper-references"{{end}}>
+		{{if not .NoHeading}}<h2>{{ctx.Locale.Tr "repo.paper.references"}}</h2>{{end}}
+		<ol>
+			{{range $item := .Items}}
+				<li{{if $item.Repo}}{{if $.Inline}} data-authors="{{StringUtils.Join $item.Authors " · "}}" data-summary="{{$item.Summary}}"{{end}} data-paper-link="{{$item.Repo.Link}}" data-revision="{{$item.RevisionID}}"{{if $.Anchor}} id="paper-source-{{$item.RevisionID}}"{{end}}{{if $item.LatestVersion}} data-compare="{{$item.LatestVersion}}"{{end}}{{else if $.Anchor}} id="paper-external-{{$item.Position}}"{{end}}>
+					{{if $item.DOI}}
+						<a href="https://doi.org/{{PathEscapeSegments $item.DOI}}" rel="nofollow noreferrer">DOI {{$item.DOI}}</a>
+					{{else if $item.ArXiv}}
+						<a href="https://arxiv.org/abs/{{PathEscapeSegments $item.ArXiv}}" rel="nofollow noreferrer">arXiv:{{$item.ArXiv}}</a>
+					{{else}}
+						<a href="{{$item.Repo.Link}}?revision={{$item.RevisionID}}">{{$item.Title}}</a>
+						<div class="muted tw-text-sm">
+							{{if $item.Authors}}{{StringUtils.Join $item.Authors " · "}} · {{end}}<a class="muted" href="{{$item.Repo.Link}}">{{$item.Repo.FullName}}</a> · {{DateUtils.AbsoluteShort $item.PublishedUnix}} · {{ctx.Locale.Tr (printf "repo.paper.relation.%s" $item.Relation)}}
+							{{if $item.Retracted}}
+								<span class="ui basic red label citation-status">{{ctx.Locale.Tr "repo.paper.retracted"}}</span>
+							{{else if $item.LatestVersion}}
+								<a class="citation-status" href="{{$item.Repo.Link}}/revisions/compare?from={{$item.RevisionNumber}}&amp;to={{$item.LatestVersion}}">{{ctx.Locale.Tr "repo.paper.source_revised"}}</a>
+							{{end}}
+							{{if $.Summaries}}
+								{{with index $.Summaries $item.RevisionID}} · {{template "paper/shared/report_summary" dict "Summary" . "Link" (printf "%s/verifications?revision=%d" $item.Repo.Link $item.RevisionID)}}{{end}}
+							{{end}}
+						</div>
+					{{end}}
+				</li>
+			{{end}}
+		</ol>
+	</section>
+{{end}}

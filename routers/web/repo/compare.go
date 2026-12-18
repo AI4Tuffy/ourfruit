@@ -487,31 +487,39 @@ func CompareDiff(ctx *context.Context) {
 		return
 	}
 
-	baseTags, err := ctx.Repo.GitRepo.GetTagNames(ctx)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
+	isRevisionProposal := comparePageInfo.allowCreatePull && !ci.DirectComparison()
+	ctx.Data["IsRevisionProposal"] = isRevisionProposal
+	if diff, ok := ctx.Data["Diff"].(*gitdiff.Diff); ok && isRevisionProposal {
+		if err := preparePaperChanges(ctx, diff, ci.CompareBase, ci.HeadCommitID); err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
 	}
-	ctx.Data["Tags"] = baseTags
-
-	fileOnly := ctx.FormBool("file-only")
-	if fileOnly {
+	if ctx.FormBool("file-only") {
 		ctx.HTML(http.StatusOK, tplDiffBox)
 		return
 	}
 
-	headBranches, headTags, err := getBranchesAndTagsForRepo(ctx, ci.HeadRepo)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	ctx.Data["HeadBranches"] = headBranches
-	ctx.Data["HeadTags"] = headTags
+	if !isRevisionProposal {
+		baseTags, err := ctx.Repo.GitRepo.GetTagNames(ctx)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		ctx.Data["Tags"] = baseTags
 
-	// For compare repo branches
-	PrepareBranchList(ctx)
-	if ctx.Written() {
-		return
+		headBranches, headTags, err := getBranchesAndTagsForRepo(ctx, ci.HeadRepo)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		ctx.Data["HeadBranches"] = headBranches
+		ctx.Data["HeadTags"] = headTags
+
+		PrepareBranchList(ctx)
+		if ctx.Written() {
+			return
+		}
 	}
 
 	if ci.CompareBase != "" {
@@ -525,9 +533,12 @@ func CompareDiff(ctx *context.Context) {
 	}
 	ctx.Data["PageIsComparePull"] = comparePageInfo.allowCreatePull
 	ctx.Data["IsNothingToCompare"] = comparePageInfo.nothingToCompare
-	ctx.Data["CanCreatePullRequest"] = comparePageInfo.allowCreatePull && !ci.DirectComparison() &&
+	ctx.Data["CanCreatePullRequest"] = isRevisionProposal &&
 		(comparePageInfo.allowEmptyPull || !comparePageInfo.nothingToCompare) &&
 		ctx.Repo.PullRequestCtx.CanCreateNewPull()
+	if isRevisionProposal {
+		ctx.Data["Title"] = ctx.Tr("repo.compare.title")
+	}
 	ctx.HTML(http.StatusOK, tplCompare)
 }
 

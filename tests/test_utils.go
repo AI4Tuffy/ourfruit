@@ -15,7 +15,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/testlogger"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/routers"
-	indexer_service "github.com/AI4Tuffy/ourfruit/services/indexer"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -48,7 +47,6 @@ func InitIntegrationTest() (workPath string, err error) {
 	}
 
 	routers.InitWebInstalled(graceful.GetManager().HammerContext())
-	indexer_service.WaitForStartup()
 	return workPath, nil
 }
 

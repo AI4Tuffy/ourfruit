@@ -1,82 +1,40 @@
 <nav id="navbar" aria-label="{{ctx.Locale.Tr "aria.navbar"}}">
-	<a class="item" id="navbar-logo" href="{{AppSubUrl}}/" aria-label="{{ctx.Locale.Tr "home_title"}}">
-		<img width="30" height="30" src="{{AssetUrlPrefix}}/img/logo.svg" alt="{{ctx.Locale.Tr "logo"}}" aria-hidden="true">
-	</a>
-
-	<button type="button" class="item btn only-mobile" id="navbar-expand-toggle" aria-label="{{ctx.Locale.Tr "home.nav_menu"}}">{{svg "octicon-three-bars"}}</button>
-
-	<div class="navbar-list navbar-left">
-		{{if and .IsSigned .MustChangePassword}}
-			{{/* No links */}}
-		{{else if .IsSigned}}
-			<a class="item{{if .PageIsDashboard}} active{{end}}" href="{{AppSubUrl}}/dashboard">{{ctx.Locale.Tr "dashboard"}}</a>
-			{{if not ctx.Consts.RepoUnitTypeIssues.UnitGlobalDisabled}}
-				<a class="item{{if .PageIsIssues}} active{{end}}" href="{{AppSubUrl}}/issues">{{ctx.Locale.Tr "issues"}}</a>
-			{{end}}
-			{{if not ctx.Consts.RepoUnitTypePullRequests.UnitGlobalDisabled}}
-				<a class="item{{if .PageIsPulls}} active{{end}}" href="{{AppSubUrl}}/pulls">{{ctx.Locale.Tr "pull_requests"}}</a>
-			{{end}}
-			{{if not (and ctx.Consts.RepoUnitTypeIssues.UnitGlobalDisabled ctx.Consts.RepoUnitTypePullRequests.UnitGlobalDisabled)}}
-			{{end}}
-			<a class="item{{if .PageIsExplore}} active{{end}}" href="{{AppSubUrl}}/explore/repos">{{ctx.Locale.Tr "explore_title"}}</a>
-		{{else if .IsLandingPageOrganizations}}
-			<a class="item{{if .PageIsExplore}} active{{end}}" href="{{AppSubUrl}}/explore/organizations">{{ctx.Locale.Tr "explore_title"}}</a>
+	{{$mustChangePassword := and .IsSigned .MustChangePassword}}
+	<div class="navbar-left">
+		{{if $mustChangePassword}}
+			<a class="item" id="navbar-logo" href="{{AppSubUrl}}/" aria-label="{{ctx.Locale.Tr "home_title"}}">{{svg "ourfruit-logo" 30}}</a>
 		{{else}}
-			<a class="item{{if .PageIsExplore}} active{{end}}" href="{{AppSubUrl}}/explore/repos">{{ctx.Locale.Tr "explore_title"}}</a>
+			<button type="button" class="item btn" id="navbar-logo" popovertarget="sidebar" aria-label="{{ctx.Locale.Tr "home.nav_menu"}}">
+				{{svg "ourfruit-logo" 30}}
+				{{if and .IsSigned .PageGlobalData}}
+					{{$unread := call .PageGlobalData.GetNotificationUnreadCount}}
+					<span class="notification_count {{if not $unread}}tw-hidden{{end}}">{{$unread}}</span>
+				{{end}}
+			</button>
 		{{end}}
-
-		{{template "custom/extra_links" .}}
-
-		{{if not .IsSigned}}
-			<div class="ui dropdown jump downward item">
-				<span class="flex-text-block">
-					{{ctx.Locale.Tr "help"}}
-					<span class="not-mobile flex-text-block">{{svg "octicon-triangle-down"}}</span>
-				</span>
-				<div class="menu">
-					<a class="item" target="_blank" rel="noopener noreferrer" href="https://github.com/AI4Tuffy/ourfruit/tree/main/docs">
-						{{svg "octicon-question"}} {{ctx.Locale.Tr "help"}}
-					</a>
-					<a class="item" href="{{AssetUrlPrefix}}/licenses.txt">
-						{{svg "octicon-law"}} {{ctx.Locale.Tr "licenses"}}
-					</a>
-					{{template "custom/extra_links_footer" .}}
-					{{template "base/navbar_about_meta" .}}
-				</div>
-			</div>
-		{{end}}
+		{{template "base/navbar_context" .}}
 	</div>
 
-	{{template "base/head_navbar_icons"}}
+	{{if not $mustChangePassword}}
+		{{$hasPaperFilters := and .PageIsExploreRepositories .PaperView}}
+		{{$showMobileSearch := or .PageIsExploreFeed $hasPaperFilters}}
+		<div class="navbar-search {{if $showMobileSearch}}navbar-search-expanded{{else}}not-mobile{{end}}" role="search">
+			{{if not $hasPaperFilters}}
+				<form id="paper-search" action="{{AppSubUrl}}/explore/repos" method="get" hidden></form>
+			{{end}}
+			<button type="submit" class="btn" form="paper-search" aria-label="{{ctx.Locale.Tr "search.search"}}">{{svg "octicon-search"}}</button>
+			<input form="paper-search" name="q" type="search"{{if $hasPaperFilters}} value="{{.Keyword}}"{{end}} autocomplete="off" maxlength="255" spellcheck="false" data-global-init="initPaperSearch" data-suggest-label="{{ctx.Locale.Tr "explore.suggest.label"}}" placeholder="{{ctx.Locale.Tr "home.search_papers"}}" aria-label="{{ctx.Locale.Tr "home.search_papers"}}">
+		</div>
+		{{if not $showMobileSearch}}
+			<a class="item only-mobile navbar-search-link" href="{{AppSubUrl}}/explore/repos" aria-label="{{ctx.Locale.Tr "home.search_papers"}}">{{svg "octicon-search"}}</a>
+		{{end}}
+	{{end}}
 
-	<div class="navbar-list navbar-right">
-		<div class="ui dropdown custom item navbar-icon-dropdown" id="navbar-theme-selector" data-tooltip-content="{{ctx.CurrentWebTheme.DisplayName}}" aria-label="{{ctx.Locale.Tr "settings.manage_themes"}}">
-			<span class="flex-text-block">
-				{{$themeIcon := "octicon-paintbrush"}}
-				{{if eq ctx.CurrentWebTheme.ColorScheme "dark"}}{{$themeIcon = "octicon-moon"}}
-				{{else if eq ctx.CurrentWebTheme.ColorScheme "light"}}{{$themeIcon = "octicon-sun"}}
-				{{else if eq ctx.CurrentWebTheme.ColorScheme "auto"}}{{$themeIcon = "gitea-eclipse"}}{{end}}
-				{{svg $themeIcon 16}}
-				<span class="only-mobile">{{ctx.CurrentWebTheme.DisplayName}}</span>
-			</span>
-			<div class="menu theme-menu left"></div>
-		</div>
-		<div class="ui dropdown jump downward item navbar-icon-dropdown" id="navbar-language-selector" data-tooltip-content="{{ctx.Locale.LangName}}" aria-label="{{ctx.Locale.Tr "settings.language"}}">
-			<span class="flex-text-block">
-				{{svg "octicon-globe" 16}}
-				<span class="only-mobile">{{ctx.Locale.LangName}}</span>
-			</span>
-			<div class="menu language-menu left">
-				{{range .AllLangs -}}
-				<a lang="{{.Lang}}" data-url="{{AppSubUrl}}/?lang={{.Lang}}" class="item {{if eq ctx.Locale.Lang .Lang}}selected{{end}}">{{.Name}}</a>
-				{{end -}}
-			</div>
-		</div>
+	<div class="navbar-right">
 		{{if and .IsSigned .MustChangePassword}}
 			<div class="ui dropdown jump item" data-tooltip-content="{{ctx.Locale.Tr "user_profile_and_more"}}">
 				<span class="flex-text-block">
 					{{ctx.AvatarUtils.Avatar .SignedUser 24}}
-					<span class="only-mobile">{{.SignedUser.Name}}</span>
 					<span class="not-mobile flex-text-block">{{svg "octicon-triangle-down"}}</span>
 				</span>
 				<div class="menu user-menu">
@@ -96,7 +54,6 @@
 				<span class="flex-text-block">
 					{{svg "octicon-plus"}}
 					<span class="not-mobile flex-text-block">{{svg "octicon-triangle-down"}}</span>
-					<span class="only-mobile">{{ctx.Locale.Tr "create_new"}}</span>
 				</span>
 				<div class="menu">
 					<a class="item" href="{{AppSubUrl}}/repo/create">
@@ -116,7 +73,6 @@
 						{{ctx.AvatarUtils.Avatar .SignedUser 24}}
 						{{if .IsAdmin}}{{svg "octicon-shield-check" 16 "navbar-admin-badge"}}{{end}}
 					</span>
-					<span class="only-mobile">{{.SignedUser.Name}}</span>
 					<span class="not-mobile flex-text-block">{{svg "octicon-triangle-down"}}</span>
 				</span>
 				<div class="menu user-menu">
@@ -143,15 +99,6 @@
 						{{svg "octicon-tools"}}
 						{{ctx.Locale.Tr "your_settings"}}
 					</a>
-					<a class="item" target="_blank" rel="noopener noreferrer" href="https://github.com/AI4Tuffy/ourfruit/tree/main/docs">
-						{{svg "octicon-question"}}
-						{{ctx.Locale.Tr "help"}}
-					</a>
-					<a class="item" href="{{AssetUrlPrefix}}/licenses.txt">
-						{{svg "octicon-law"}}
-						{{ctx.Locale.Tr "licenses"}}
-					</a>
-					{{template "custom/extra_links_footer" .}}
 					{{if .IsAdmin}}
 					<div class="divider"></div>
 					<a class="{{if .PageIsAdmin}}active {{end}}item" href="{{AppSubUrl}}/-/admin">
@@ -164,20 +111,21 @@
 						{{svg "octicon-sign-out"}}
 						{{ctx.Locale.Tr "sign_out"}}
 					</a>
-					{{template "base/navbar_about_meta" .}}
 				</div><!-- end content avatar menu -->
 			</div><!-- end dropdown avatar menu -->
 		{{else}}
-			{{if .ShowRegistrationButton}}
-				<a class="item{{if .PageIsSignUp}} active{{end}}" href="{{AppSubUrl}}/user/sign_up">
+			{{if and .ShowRegistrationButton (not .PageIsSignUp)}}
+				<a class="item{{if not .PageIsSignIn}} not-mobile{{end}}" href="{{AppSubUrl}}/user/sign_up">
 					{{svg "octicon-person"}}
 					<span class="tw-ml-1">{{ctx.Locale.Tr "register"}}</span>
 				</a>
 			{{end}}
-			<a class="item{{if .PageIsSignIn}} active{{end}}" rel="nofollow" href="{{AppSubUrl}}/user/login">
-				{{svg "octicon-sign-in"}}
-				<span class="tw-ml-1">{{ctx.Locale.Tr "sign_in"}}</span>
-			</a>
+			{{if not .PageIsSignIn}}
+				<a class="item" rel="nofollow" href="{{if and .Repository .SignInLink}}{{.SignInLink}}{{else}}{{AppSubUrl}}/user/login{{end}}">
+					{{svg "octicon-sign-in"}}
+					<span class="tw-ml-1">{{ctx.Locale.Tr "sign_in"}}</span>
+				</a>
+			{{end}}
 		{{end}}
 	</div>
 </nav>

@@ -1,0 +1,24 @@
+{{if .Reports}}
+	<div class="paper-list-box profile-papers">
+		<div class="flex-divided-list">
+			{{range $report := .Reports}}
+				{{$repo := index $.ReportRepos $report.RepoID}}
+				<div class="item flex-relaxed-list">
+					<div class="flex-text-block tw-flex-wrap">
+						<span class="ui basic small label">{{ctx.Locale.Tr (print "repo.paper.verdict_" $report.Verdict)}}</span>
+						<a class="tw-font-semibold" href="{{$repo.Link}}/verifications?revision={{$report.RevisionID}}&tab={{$report.Kind}}">{{with index $.ReportPapers $report.RepoID}}{{.Title}}{{else}}{{$repo.Name}}{{end}}</a>
+						<span class="tw-text-text-light-2">{{DateUtils.AbsoluteShort (index $.ReportDates $report.RevisionID)}} · {{DateUtils.TimeSince $report.UpdatedUnix}}</span>
+					</div>
+					<div class="paper-explore-abstract">{{$report.Summary}}</div>
+				</div>
+			{{end}}
+		</div>
+	</div>
+	{{template "base/paginate" .}}
+{{else}}
+	<section class="paper-empty">
+		{{template "shared/fruit_sprig" "check"}}
+		<h2>{{ctx.Locale.Tr "user.no_reports"}}</h2>
+		<p class="tw-text-text-light-2">{{ctx.Locale.Tr "user.no_reports_hint"}}</p>
+	</section>
+{{end}}

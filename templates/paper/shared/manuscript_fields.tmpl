@@ -1,0 +1,31 @@
+<input type="hidden" name="paper_fields" value="1">
+<div class="required field {{if ctx.RootData.Err_PaperTitle}}error{{end}}">
+	<label for="paper-title">{{ctx.Locale.Tr "repo.paper.title"}}</label>
+	<input id="paper-title" name="paper_title" required pattern=".*\S.*" maxlength="255" value="{{.Title}}" placeholder="{{ctx.Locale.Tr "repo.paper.title_placeholder"}}">
+</div>
+{{if ctx.RootData.AccountByline}}
+	<div class="field">
+		<strong>{{ctx.Locale.Tr "repo.paper.link_byline"}}</strong>
+		<p class="flex-text-block">{{svg "octicon-person"}} {{if .Authors}}{{StringUtils.Join .Authors " · "}}{{else}}{{ctx.RootData.SignedUser.DisplayName}}{{end}}</p>
+		<p class="help">{{ctx.Locale.Tr "repo.paper.account_byline"}}</p>
+	</div>
+	<div class="two fields">
+		<div class="field">
+			<label for="paper-keywords">{{ctx.Locale.Tr "repo.paper.keywords"}}</label>
+			<input id="paper-keywords" name="paper_keywords" value="{{StringUtils.Join .Keywords ", "}}">
+		</div>
+		<div class="field">
+			<label for="paper-language">{{ctx.Locale.Tr "repo.paper.language"}}</label>
+			<input id="paper-language" name="paper_language" value="{{.Language}}" placeholder="zh-CN, en">
+		</div>
+	</div>
+{{else}}
+	<div class="field">
+		<label for="paper-authors">{{ctx.Locale.Tr "repo.paper.link_byline"}}</label>
+		<textarea id="paper-authors" name="paper_authors" rows="2" placeholder="{{ctx.Locale.Tr "repo.paper.authors_placeholder"}}">{{StringUtils.Join .Authors "\n"}}</textarea>
+	</div>
+{{end}}
+<div class="field">
+	<label for="paper-abstract">{{ctx.Locale.Tr "repo.paper.abstract"}}</label>
+	<textarea id="paper-abstract" name="paper_abstract" rows="4" placeholder="{{ctx.Locale.Tr "repo.paper.abstract_placeholder"}}">{{.Abstract}}</textarea>
+</div>

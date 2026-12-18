@@ -10,9 +10,6 @@
 								placeholder="{{ctx.Locale.Tr "repo.milestones.title"}}"
 								value="{{if .TitleQuery}}{{.TitleQuery}}{{else if .IssueTemplateTitle}}{{.IssueTemplateTitle}}{{else}}{{.title}}{{end}}"
 						>
-						{{if .PageIsComparePull}}
-							<div class="title_wip_desc" data-wip-prefixes="{{JsonUtils.EncodeToString .PullRequestWorkInProgressPrefixes}}">{{ctx.Locale.Tr "repo.pulls.title_wip_desc" (index .PullRequestWorkInProgressPrefixes 0)}}</div>
-						{{end}}
 					</div>
 					{{if .Fields}}
 						<input type="hidden" name="template-file" value="{{.TemplateFile}}">
@@ -32,7 +29,7 @@
 					{{else}}
 						{{template "repo/issue/comment_tab" .}}
 					{{end}}
-					<div class="flex-text-block tw-justify-end">
+					<div class="flex-text-block tw-justify-end tw-flex-wrap">
 						<button type="submit" class="ui primary button">
 							{{if .PageIsComparePull}}
 								{{ctx.Locale.Tr "repo.pulls.create"}}
@@ -40,6 +37,9 @@
 								{{ctx.Locale.Tr "repo.issues.create"}}
 							{{end}}
 						</button>
+						{{if and .PageIsComparePull .PullRequestWorkInProgressPrefixes}}
+							<button type="submit" class="ui basic button" name="draft" value="true">{{ctx.Locale.Tr "repo.paper.save_as_proposal_draft"}}</button>
+						{{end}}
 					</div>
 				</div>
 			</div>

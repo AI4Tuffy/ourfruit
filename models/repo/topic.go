@@ -208,66 +208,6 @@ func (opts *FindTopicOptions) ToJoins() []db.JoinFunc {
 	}
 }
 
-// GetRepoTopicByName retrieves topic from name for a repo if it exist
-func GetRepoTopicByName(ctx context.Context, repoID int64, topicName string) (*Topic, error) {
-	cond := builder.NewCond()
-	var topic Topic
-	cond = cond.And(builder.Eq{"repo_topic.repo_id": repoID}).And(builder.Eq{"topic.name": topicName})
-	sess := db.GetEngine(ctx).Table("topic").Where(cond)
-	sess.Join("INNER", "repo_topic", "repo_topic.topic_id = topic.id")
-	has, err := sess.Select("topic.*").Get(&topic)
-	if has {
-		return &topic, err
-	}
-	return nil, err
-}
-
-// AddTopic adds a topic name to a repository (if it does not already have it)
-func AddTopic(ctx context.Context, repoID int64, topicName string) (*Topic, error) {
-	return db.WithTx2(ctx, func(ctx context.Context) (*Topic, error) {
-		topic, err := GetRepoTopicByName(ctx, repoID, topicName)
-		if err != nil {
-			return nil, err
-		}
-		if topic != nil {
-			// Repo already have topic
-			return topic, nil
-		}
-
-		topic, err = addTopicByNameToRepo(ctx, repoID, topicName)
-		if err != nil {
-			return nil, err
-		}
-
-		if err = syncTopicsInRepository(ctx, repoID); err != nil {
-			return nil, err
-		}
-		return topic, nil
-	})
-}
-
-// DeleteTopic removes a topic name from a repository (if it has it)
-func DeleteTopic(ctx context.Context, repoID int64, topicName string) (*Topic, error) {
-	topic, err := GetRepoTopicByName(ctx, repoID, topicName)
-	if err != nil {
-		return nil, err
-	}
-	if topic == nil {
-		// Repo doesn't have topic, can't be removed
-		return nil, nil //nolint:nilnil // return nil to indicate that the topic does not exist
-	}
-
-	return db.WithTx2(ctx, func(ctx context.Context) (*Topic, error) {
-		if err = removeTopicFromRepo(ctx, repoID, topic); err != nil {
-			return nil, err
-		}
-		if err = syncTopicsInRepository(ctx, repoID); err != nil {
-			return nil, err
-		}
-		return topic, nil
-	})
-}
-
 // SaveTopics save topics to a repository
 func SaveTopics(ctx context.Context, repoID int64, topicNames ...string) error {
 	topics, err := db.Find[Topic](ctx, &FindTopicOptions{

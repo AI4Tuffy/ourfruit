@@ -1,0 +1,7 @@
+<section class="paper-empty">
+	{{template "shared/fruit_sprig" "search"}}
+	<h2>{{ctx.Locale.Tr "search.no_results"}}</h2>
+	{{if .Keyword}}
+		<a class="ui basic button" href="{{QueryBuild (print "?" .Page.GetParams) "q" ""}}">{{ctx.Locale.Tr "search.clear_query"}}</a>
+	{{end}}
+</section>

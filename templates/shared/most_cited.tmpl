@@ -1,0 +1,13 @@
+{{if .MostCitedPapers}}
+	<div class="home-card">
+		<h2>{{ctx.Locale.Tr "home.most_cited"}}</h2>
+		<ol class="home-ranked">
+			{{range $paper := .MostCitedPapers}}
+				<li>
+					<a href="{{$paper.Repo.Link}}">{{$paper.Title}}</a>
+					<a class="tw-text-text-light-2 tw-text-sm" href="{{$paper.Repo.Link}}/citations">{{ctx.Locale.Tr "home.cited_count" $paper.Count}}</a>
+				</li>
+			{{end}}
+		</ol>
+	</div>
+{{end}}

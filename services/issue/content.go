@@ -9,7 +9,6 @@ import (
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	notify_service "github.com/AI4Tuffy/ourfruit/services/notify"
 )
 
 // ChangeContent changes issue content, as the given user.
@@ -24,13 +23,5 @@ func ChangeContent(ctx context.Context, issue *issues_model.Issue, doer *user_mo
 		}
 	}
 
-	oldContent := issue.Content
-
-	if err := issues_model.ChangeIssueContent(ctx, issue, doer, content, contentVersion); err != nil {
-		return err
-	}
-
-	notify_service.IssueChangeContent(ctx, doer, issue, oldContent)
-
-	return nil
+	return issues_model.ChangeIssueContent(ctx, issue, doer, content, contentVersion)
 }

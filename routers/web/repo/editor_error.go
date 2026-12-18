@@ -9,42 +9,19 @@ import (
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/routers/utils"
 	context_service "github.com/AI4Tuffy/ourfruit/services/context"
 	files_service "github.com/AI4Tuffy/ourfruit/services/repository/files"
 )
 
-func errorAs[T error](v error) (e T, ok bool) {
-	if errors.As(v, &e) {
-		return e, true
-	}
-	return e, false
-}
-
-func editorHandleFileOperationErrorRender(ctx *context_service.Context, message, summary, details string) {
-	flashError, err := ctx.RenderToHTML(tplAlertDetails, map[string]any{
-		"Message": message,
-		"Summary": summary,
-		"Details": utils.EscapeFlashErrorString(details),
-	})
-	if err == nil {
-		ctx.JSONError(flashError)
-	} else {
-		log.Error("RenderToHTML(%q, %q, %q), error: %v", message, summary, details, err)
-		ctx.JSONError("Unable to render error details, see server logs") // it should never happen
-	}
-}
-
-func editorHandleFileOperationError(ctx *context_service.Context, targetBranchName string, err error) {
+func editorHandleFileOperationError(ctx *context_service.Context, err error) {
 	if htmlMsg, ok := util.ErrorTranslateHTML(err, ctx.Locale); ok {
 		ctx.JSONError(htmlMsg)
-	} else if errAs, ok := errorAs[git.ErrNotExist](err); ok {
+	} else if errAs, ok := errors.AsType[git.ErrNotExist](err); ok {
 		ctx.JSONError(ctx.Tr("repo.editor.file_modifying_no_longer_exists", errAs.RelPath))
-	} else if errAs, ok := errorAs[files_service.ErrFilenameInvalid](err); ok {
+	} else if errAs, ok := errors.AsType[files_service.ErrFilenameInvalid](err); ok {
 		ctx.JSONError(ctx.Tr("repo.editor.filename_is_invalid", errAs.Path))
-	} else if errAs, ok := errorAs[files_service.ErrFilePathInvalid](err); ok {
+	} else if errAs, ok := errors.AsType[files_service.ErrFilePathInvalid](err); ok {
 		switch errAs.Type {
 		case git.EntryModeSymlink:
 			ctx.JSONError(ctx.Tr("repo.editor.file_is_a_symlink", errAs.Path))
@@ -55,26 +32,24 @@ func editorHandleFileOperationError(ctx *context_service.Context, targetBranchNa
 		default:
 			ctx.JSONError(ctx.Tr("repo.editor.filename_is_invalid", errAs.Path))
 		}
-	} else if errAs, ok := errorAs[files_service.ErrRepoFileAlreadyExists](err); ok {
+	} else if errAs, ok := errors.AsType[files_service.ErrRepoFileAlreadyExists](err); ok {
 		ctx.JSONError(ctx.Tr("repo.editor.file_already_exists", errAs.Path))
-	} else if errAs, ok := errorAs[git.ErrBranchNotExist](err); ok {
-		ctx.JSONError(ctx.Tr("repo.editor.branch_does_not_exist", errAs.Name))
-	} else if errAs, ok := errorAs[git_model.ErrBranchAlreadyExists](err); ok {
-		ctx.JSONError(ctx.Tr("repo.editor.branch_already_exists", errAs.BranchName))
-	} else if files_service.IsErrCommitIDDoesNotMatch(err) {
-		ctx.JSONError(ctx.Tr("repo.editor.commit_id_not_matching"))
-	} else if files_service.IsErrCommitIDDoesNotMatch(err) || git.IsErrPushOutOfDate(err) {
-		ctx.JSONError(ctx.Tr("repo.editor.file_changed_while_editing", ctx.Repo.RepoLink+"/compare/"+util.PathEscapeSegments(ctx.Repo.CommitID)+"..."+util.PathEscapeSegments(targetBranchName)))
-	} else if errAs, ok := errorAs[*git.ErrPushRejected](err); ok {
-		if errAs.Message == "" {
-			ctx.JSONError(ctx.Tr("repo.editor.push_rejected_no_message"))
-		} else {
-			editorHandleFileOperationErrorRender(ctx, ctx.Locale.TrString("repo.editor.push_rejected"), ctx.Locale.TrString("repo.editor.push_rejected_summary"), errAs.Message)
-		}
+	} else if _, ok := errors.AsType[git_model.ErrBranchAlreadyExists](err); ok {
+		ctx.JSONError(ctx.Tr("repo.paper.copy_failed"))
+	} else if _, ok := errors.AsType[git.ErrBranchNotExist](err); ok {
+		ctx.JSONError(ctx.Tr("repo.editor.draft_unavailable"))
+	} else if _, ok := errors.AsType[git_model.ErrBranchNotExist](err); ok {
+		ctx.JSONError(ctx.Tr("repo.editor.draft_unavailable"))
+	} else if _, ok := errors.AsType[files_service.ErrCommitIDDoesNotMatch](err); ok {
+		ctx.JSONError(ctx.Tr("repo.editor.draft_changed"))
+	} else if _, ok := errors.AsType[*git.ErrPushOutOfDate](err); ok {
+		ctx.JSONError(ctx.Tr("repo.editor.draft_changed"))
+	} else if errors.Is(err, util.ErrPermissionDenied) {
+		ctx.JSONError(ctx.Tr("repo.editor.save_denied"))
 	} else if errors.Is(err, util.ErrNotExist) {
 		ctx.JSONError(ctx.Tr("error.not_found"))
 	} else {
-		setting.PanicInDevOrTesting("unclear err %T: %v", err, err)
-		editorHandleFileOperationErrorRender(ctx, ctx.Locale.TrString("repo.editor.failed_to_commit"), ctx.Locale.TrString("repo.editor.failed_to_commit_summary"), err.Error())
+		log.Error("Editor save failed for %s: %v", ctx.Repo.RepoLink, err)
+		ctx.JSONError(ctx.Tr("repo.editor.save_failed"))
 	}
 }

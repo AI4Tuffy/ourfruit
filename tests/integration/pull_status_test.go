@@ -52,7 +52,7 @@ func TestPullCreate_EmptyChangesWithSameCommits(t *testing.T) {
 		resp = session.MakeRequest(t, req, http.StatusOK)
 		doc := NewHTMLParser(t, resp.Body)
 		text := strings.TrimSpace(doc.doc.Find(".merge-section").Text())
-		assert.Contains(t, text, "This branch is already included in the target branch. There is nothing to merge.")
+		assert.Contains(t, text, "These changes are already included. There is nothing to accept.")
 
 		// check the "files" tab content
 		req = NewRequest(t, "GET", prURL+"/files")

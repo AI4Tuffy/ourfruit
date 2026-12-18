@@ -116,11 +116,19 @@ func RestoreBranchPost(ctx *context.Context) {
 	}); err != nil {
 		if strings.Contains(err.Error(), "already exists") {
 			log.Debug("RestoreBranch: Can't restore branch '%s', since one with same name already exist", deletedBranch.Name)
-			ctx.JSONError(ctx.Tr("repo.branch.already_exists", deletedBranch.Name))
+			if ctx.FormBool("proposal") {
+				ctx.JSONError(ctx.Tr("repo.paper.restore_failed"))
+			} else {
+				ctx.JSONError(ctx.Tr("repo.branch.already_exists", deletedBranch.Name))
+			}
 			return
 		}
 		log.Error("RestoreBranch: CreateBranch: %v", err)
-		ctx.JSONError(ctx.Tr("repo.branch.restore_failed", deletedBranch.Name))
+		if ctx.FormBool("proposal") {
+			ctx.JSONError(ctx.Tr("repo.paper.restore_failed"))
+		} else {
+			ctx.JSONError(ctx.Tr("repo.branch.restore_failed", deletedBranch.Name))
+		}
 		return
 	}
 
@@ -140,7 +148,11 @@ func RestoreBranchPost(ctx *context.Context) {
 		log.Error("RestoreBranch: Update: %v", err)
 	}
 
-	ctx.Flash.Success(ctx.Tr("repo.branch.restore_success", deletedBranch.Name))
+	if ctx.FormBool("proposal") {
+		ctx.Flash.Success(ctx.Tr("repo.paper.restored_draft"))
+	} else {
+		ctx.Flash.Success(ctx.Tr("repo.branch.restore_success", deletedBranch.Name))
+	}
 	ctx.JSONRedirect("")
 }
 

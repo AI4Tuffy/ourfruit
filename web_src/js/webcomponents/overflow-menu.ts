@@ -9,7 +9,7 @@ window.customElements.define('overflow-menu', class extends HTMLElement {
   menuItemsEl!: HTMLElement;
   resizeObserver!: ResizeObserver;
   mutationObserver!: MutationObserver;
-  lastWidth!: number;
+  lastWidth?: number;
 
   updateButtonActivationState() {
     if (!this.button || !this.popup) return;
@@ -211,10 +211,13 @@ window.customElements.define('overflow-menu', class extends HTMLElement {
       for (const entry of entries) {
         const newWidth = entry.contentBoxSize[0].inlineSize;
         if (newWidth !== this.lastWidth) {
-          requestAnimationFrame(() => {
+          const update = () => {
             this.updateItems();
             this.setAttribute('data-ready', ''); // reveal via CSS [data-ready]
-          });
+          };
+          // the first paint must include the menu, a frame later it would blink on every navigation
+          if (this.lastWidth === undefined) update();
+          else requestAnimationFrame(update);
           this.lastWidth = newWidth;
         }
       }

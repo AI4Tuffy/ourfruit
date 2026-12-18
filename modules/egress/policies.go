@@ -20,17 +20,17 @@ import (
 	"golang.org/x/net/http/httpproxy"
 )
 
-func NewMigrationPolicy() *policy.Policy {
-	return newMigrationPolicy(proxy.Proxy())
-}
-
 // NewGitPolicy is the migration policy for the git proxy, which keeps git's own proxy choice
 func NewGitPolicy() (*policy.Policy, error) {
 	selectProxy, err := gitProxySelector()
 	if err != nil {
 		return nil, err
 	}
-	return newMigrationPolicy(selectProxy), nil
+	return policy.NewPolicy("migrations", policyMode(setting.Migrations.EgressMode),
+		policy.WithAllow(setting.Migrations.AllowedHostList, "migrations.ALLOWED_HOST_LIST"),
+		policy.WithBlock(setting.Migrations.BlockedHostList, "migrations.BLOCKED_HOST_LIST"),
+		policy.WithLocalNeedsIPAllow(),
+		policy.WithProxy(selectProxy)), nil
 }
 
 // gitProxySelector picks proxies like git did: [git.config] http.proxy, else a [proxy] PROXY_URL, else the environment incl. ALL_PROXY
@@ -73,14 +73,6 @@ func normalizeGitProxy(rawURL string) (string, error) {
 		proxyURL.Host = net.JoinHostPort(proxyURL.Hostname(), "1080")
 	}
 	return proxyURL.String(), nil
-}
-
-func newMigrationPolicy(selectProxy func(*http.Request) (*url.URL, error)) *policy.Policy {
-	return policy.NewPolicy("migrations", policyMode(setting.Migrations.EgressMode),
-		policy.WithAllow(setting.Migrations.AllowedHostList, "migrations.ALLOWED_HOST_LIST"),
-		policy.WithBlock(setting.Migrations.BlockedHostList, "migrations.BLOCKED_HOST_LIST"),
-		policy.WithLocalNeedsIPAllow(),
-		policy.WithProxy(selectProxy))
 }
 
 func NewSecurityPolicy(usage string) *policy.Policy {

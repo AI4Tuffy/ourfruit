@@ -27,7 +27,7 @@ func (u *User) CustomAvatarRelativePath() string {
 // GenerateRandomAvatar generates a random avatar for user.
 func GenerateRandomAvatar(ctx context.Context, u *User) error {
 	seed := []byte(util.IfZero(u.Email, u.Name))
-	u.Avatar = avatar.HashAvatar(u.ID, seed)
+	u.Avatar = avatar.HashAvatar(u.ID, append([]byte("fruit-"), seed...)) // change the prefix with the drawing, stored files are never redrawn
 
 	// a failed Stat usually means the file is not there yet
 	if _, err := storage.Avatars.Stat(u.CustomAvatarRelativePath()); err != nil {
@@ -51,21 +51,8 @@ func (u *User) AvatarLinkWithSize(ctx context.Context, size int) string {
 		return avatars.DefaultAvatarLink()
 	}
 
-	useLocalAvatar := false
-	autoGenerateAvatar := false
-
-	disableGravatar := setting.Config().Picture.DisableGravatar.Value(ctx)
-
-	switch {
-	case u.UseCustomAvatar:
-		useLocalAvatar = true
-	case disableGravatar:
-		useLocalAvatar = true
-		autoGenerateAvatar = true
-	}
-
-	if useLocalAvatar {
-		if u.Avatar == "" && autoGenerateAvatar {
+	if u.UseCustomAvatar || setting.Config().Picture.DisableGravatar.Value(ctx) {
+		if u.Avatar == "" {
 			if err := GenerateRandomAvatar(ctx, u); err != nil {
 				log.Error("GenerateRandomAvatar: %v", err)
 			}

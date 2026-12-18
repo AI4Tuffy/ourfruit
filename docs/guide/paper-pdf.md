@@ -21,4 +21,4 @@ pandoc paper.md -o paper.pdf --pdf-engine=typst
 
 推送包含 `paper.pdf` 的提交后，论文阅读页与 PR 成稿预览页会自动显示 **查看 PDF（View PDF）** 与 **下载 PDF（Download PDF）** 入口。
 
-CLI 参数详见 [Paper CLI 使用说明](paper-cli.md)。
+CLI 参数详见 [ourfruit CLI 使用说明](paper-cli.md)。

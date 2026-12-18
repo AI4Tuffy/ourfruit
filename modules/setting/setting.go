@@ -214,7 +214,6 @@ func LoadSettings() {
 	loadMailsFrom(CfgProvider)
 	loadProxyFrom(CfgProvider)
 	loadMigrationsFrom(CfgProvider)
-	loadIndexerFrom(CfgProvider)
 	loadTaskFrom(CfgProvider)
 	LoadQueueSettings()
 	loadMimeTypeMapFrom(CfgProvider)

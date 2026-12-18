@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
@@ -25,11 +26,9 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/emoji"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/references"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-	"github.com/AI4Tuffy/ourfruit/modules/templates/vars"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
@@ -39,7 +38,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/services/notifications"
 	paper_service "github.com/AI4Tuffy/ourfruit/services/paper"
 	pull_service "github.com/AI4Tuffy/ourfruit/services/pull"
-	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
 	user_service "github.com/AI4Tuffy/ourfruit/services/user"
 )
 
@@ -240,37 +238,70 @@ func prepareIssueViewLoad(ctx *context.Context) *issues_model.Issue {
 	return issue
 }
 
-func handleViewIssueRedirectExternal(ctx *context.Context) {
-	if ctx.PathParam("type") == "issues" {
-		// If issue was requested we check if repo has external tracker and redirect
-		extIssueUnit, err := ctx.Repo.Repository.GetUnit(ctx, unit.TypeExternalTracker)
-		if err == nil && extIssueUnit != nil {
-			if extIssueUnit.ExternalTrackerConfig().ExternalTrackerStyle == markup.IssueNameStyleNumeric || extIssueUnit.ExternalTrackerConfig().ExternalTrackerStyle == "" {
-				metas := ctx.Repo.Repository.ComposeCommentMetas(ctx)
-				metas["index"] = ctx.PathParam("index")
-				res, err := vars.ExpandCurlyBrace(extIssueUnit.ExternalTrackerConfig().ExternalTrackerFormat, metas)
-				if err != nil {
-					log.Error("unable to expand template vars for issue url. issue: %s, err: %v", metas["index"], err)
-					ctx.ServerErrorAuto(err)
-					return
-				}
-				ctx.Redirect(res)
-				return
-			}
-		} else if err != nil && !repo_model.IsErrUnitTypeNotExist(err) {
-			ctx.ServerErrorAuto(err)
-			return
+func PrepareDiscussionPassage(ctx *context.Context, commit, section string) error {
+	ctx.Data["DiscussionSection"] = section
+	ctx.Data["DiscussionSectionLabel"] = strings.TrimPrefix(section, "user-content-")
+	ctx.Data["DiscussionPassageURL"] = paper_service.PassageURL(ctx.Repo.RepoLink, commit, section)
+	return preparePaperNavigation(ctx, commit)
+}
+
+func preparePaperNavigation(ctx *context.Context, commit string) error {
+	ctx.Data["PaperCommit"] = commit
+	rev, err := paper_model.GetPaperRevisionByCommit(ctx, ctx.Repo.Repository.ID, commit)
+	if errors.Is(err, util.ErrNotExist) {
+		ctx.Data["PaperSnapshot"] = true
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	ctx.Data["PaperRevision"] = rev
+	return nil
+}
+
+func prepareDiscussionActions(ctx *context.Context, issueID int64) error {
+	anchor := &paper_model.DiscussionAnchor{IssueID: issueID}
+	has, err := db.GetEngine(ctx).Get(anchor)
+	if err != nil || !has {
+		return err
+	}
+	ctx.Data["PaperAnchor"] = anchor
+	if err := PrepareDiscussionPassage(ctx, anchor.CommitID, anchor.Section); err != nil || ctx.PathParam("type") != "discussions" {
+		return err
+	}
+	if anchor.TopicType == "challenge" && anchor.ResolvedRevisionID == 0 && ctx.Repo.Permission.CanWrite(unit.TypeCode) {
+		opts := paper_service.Revisions(ctx.Repo.Repository.ID)
+		opts.ListOptions = db.ListOptionsAll
+		ctx.Data["ResolutionRevisions"], _, err = paper_model.FindPaperRevisions(ctx, &opts)
+		if err != nil {
+			return err
 		}
 	}
+	if anchor.ResolvedRevisionID != 0 {
+		resolved, err := paper_model.ResolvePaperRevision(ctx, ctx.Repo.Repository.ID, anchor.ResolvedRevisionID)
+		if err != nil && !errors.Is(err, util.ErrNotExist) {
+			return err
+		}
+		ctx.Data["ResolvedRevision"] = resolved
+	}
+	if rev, ok := ctx.Data["PaperRevision"].(*paper_model.Revision); ok && rev.RetractedUnix == 0 && ctx.IsSigned && !ctx.Repo.Repository.IsArchived && paper_service.CanReadReportDiscussions(ctx.Repo.Permission, ctx.Doer) {
+		reported, err := db.GetEngine(ctx).Exist(&paper_model.Verification{RevisionID: rev.ID, UserID: ctx.Doer.ID, Kind: paper_service.Attestation})
+		if err != nil {
+			return err
+		}
+		ctx.Data["CanReport"] = true
+		ctx.Data["HasReport"] = reported
+	}
+	var edits []*paper_model.SuggestedEdit
+	if err := db.GetEngine(ctx).Where("issue_id = ?", issueID).And("comment_id = 0 OR comment_id IN (SELECT id FROM comment WHERE issue_id = ?)", issueID).Asc("id").Find(&edits); err != nil {
+		return err
+	}
+	ctx.Data["SuggestedEdits"] = edits
+	return nil
 }
 
 // ViewIssue render issue view page
 func ViewIssue(ctx *context.Context) {
-	handleViewIssueRedirectExternal(ctx)
-	if ctx.Written() {
-		return
-	}
-
 	issue := prepareIssueViewLoad(ctx)
 	if ctx.Written() {
 		return
@@ -297,26 +328,14 @@ func ViewIssue(ctx *context.Context) {
 		if ctx.Written() {
 			return
 		}
+		ctx.Data["PageIsIssueList"] = true
+		ctx.Data["PageIsPaperDiscussions"] = ctx.PathParam("type") == "discussions"
 		if ctx.Repo.Permission.CanRead(unit.TypeCode) {
-			anchor := &paper_model.DiscussionAnchor{IssueID: issue.ID}
-			has, err := db.GetEngine(ctx).Get(anchor)
-			if err != nil {
+			if err := prepareDiscussionActions(ctx, issue.ID); err != nil {
 				ctx.ServerErrorAuto(err)
 				return
 			}
-			if has {
-				var edits []*paper_model.SuggestedEdit
-				if err := db.GetEngine(ctx).Where("issue_id = ?", issue.ID).And("comment_id = 0 OR comment_id IN (SELECT id FROM comment WHERE issue_id = ?)", issue.ID).Asc("id").Find(&edits); err != nil {
-					ctx.ServerErrorAuto(err)
-					return
-				}
-				ctx.Data["SuggestedEdits"] = edits
-				ctx.Data["PaperAnchor"] = anchor
-				ctx.Data["DiscussionPassageURL"] = paper_service.PassageURL(ctx.Repo.RepoLink, anchor.CommitID, anchor.Section)
-			}
 		}
-		ctx.Data["PageIsIssueList"] = true
-		ctx.Data["PageIsPaperDiscussions"] = ctx.PathParam("type") == "discussions"
 		ctx.Data["NewIssueChooseTemplate"] = issue_service.HasTemplatesOrContactLinks(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo)
 	}
 
@@ -335,7 +354,7 @@ func ViewIssue(ctx *context.Context) {
 	}
 	combineXRefComments(issue)
 
-	ctx.Data["Title"] = fmt.Sprintf("#%d - %s", issue.Index, emoji.ReplaceAliases(issue.Title))
+	ctx.Data["Title"] = fmt.Sprintf("#%d - %s", issue.Index, emoji.ReplaceAliases(issue.DisplayTitle()))
 
 	if ctx.IsSigned {
 		// Update issue-user.
@@ -461,27 +480,6 @@ func prepareIssueViewSidebarWatch(ctx *context.Context, issue *issues_model.Issu
 	ctx.Data["IssueWatch"] = iw
 }
 
-func (prInfo *pullRequestViewInfo) prepareMergeBoxDeleteBranch(ctx *context.Context, canDelete bool) {
-	pull := prInfo.issue.PullRequest
-	isPullBranchDeletable := canDelete &&
-		pull.HeadRepo != nil &&
-		(!pull.HasMerged || prInfo.HeadBranchCommitID == prInfo.CompareInfo.HeadCommitID)
-	if isPullBranchDeletable {
-		isPullBranchDeletable, _ = git_model.IsBranchExist(ctx, pull.HeadRepo.ID, pull.HeadBranch)
-	}
-
-	if isPullBranchDeletable {
-		exist, err := issues_model.HasUnmergedPullRequestsByHeadInfo(ctx, pull.HeadRepoID, pull.HeadBranch)
-		if err != nil {
-			ctx.ServerErrorAuto(err)
-			return
-		}
-
-		isPullBranchDeletable = !exist
-	}
-	prInfo.MergeBoxData.IsPullBranchDeletable = isPullBranchDeletable
-}
-
 func prepareIssueViewCommentsAndSidebarParticipants(ctx *context.Context, issue *issues_model.Issue) {
 	var (
 		role                 issues_model.RoleDescriptor
@@ -604,8 +602,6 @@ func prepareIssueViewCommentsAndSidebarParticipants(ctx *context.Context, issue 
 				return
 			}
 			git_model.SignCommitsApplyDoerPermission(ctx, ctx.Doer, comment.Commits)
-		} else if comment.Type == issues_model.CommentTypePRScheduledToAutoMerge {
-			comment.RenderedContent = trMergeStyleShortName(ctx.Locale, repo_model.MergeStyle(comment.Content))
 		} else if comment.Type == issues_model.CommentTypePRUnScheduledToAutoMerge {
 			comment.RenderedContent = trAutoMergeDisabledReason(ctx.Locale, comment.Content)
 		}
@@ -658,15 +654,17 @@ func (prInfo *pullRequestViewInfo) prepareMergeBox(ctx *context.Context, issue *
 	data := &pullMergeBoxData{}
 	prInfo.MergeBoxData = data
 
-	canDelete := false
-
 	pull_service.StartPullRequestCheckOnView(ctx, pull)
 
-	if !prInfo.IsPullRequestBroken {
-		data.ShowUpdatePullInfo = pull.CommitsBehind > 0 && !issue.IsClosed && !pull.IsChecking() && !pull.IsFilesConflicted() && !prInfo.IsPullRequestBroken
-		prInfo.preparePullUpdateActions(ctx)
-		if ctx.Written() {
+	data.ShowUpdatePullInfo = pull.CommitsBehind > 0 && !issue.IsClosed && !pull.IsChecking() && !pull.IsFilesConflicted() && !prInfo.IsPullRequestBroken
+	if data.ShowUpdatePullInfo {
+		styles, err := pull_service.CheckUserAllowedToUpdate(ctx, pull, ctx.Doer)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
 			return
+		}
+		if styles.MergeAllowed || styles.RebaseAllowed {
+			data.UpdateURL = issue.Link() + "/update"
 		}
 	}
 
@@ -680,21 +678,11 @@ func (prInfo *pullRequestViewInfo) prepareMergeBox(ctx *context.Context, issue *
 				return
 			}
 			if perm.CanWrite(unit.TypeCode) {
-				if err := repo_service.CanDeleteBranchWithPermission(ctx, pull.HeadRepo, pull.HeadBranch, ctx.Doer, perm); err != nil {
-					if errors.Is(err, util.ErrPermissionDenied) {
-						log.Trace("CanDeleteBranch: %v", err)
-					} else {
-						log.Error("CanDeleteBranch: %v", err)
-					}
-				} else {
-					canDelete = true
-					ctx.Data["DeleteBranchLink"] = issue.Link() + "/cleanup"
-				}
 				if commentID := lastCommentIDOfType(issue.Comments, issues_model.CommentTypeDeleteBranch); commentID != 0 && !pull.HeadRepo.IsArchived {
 					if branches, err := git_model.GetBranches(ctx, pull.HeadRepo.ID, []string{pull.HeadBranch}, true); err != nil {
 						log.Error("GetBranches: %v", err)
 					} else if len(branches) == 1 && branches[0].IsDeleted && branches[0].CommitID == prInfo.CompareInfo.HeadCommitID {
-						ctx.Data["RestoreBranchLink"] = fmt.Sprintf("%s/branches/restore?branch_id=%d", pull.HeadRepo.Link(), branches[0].ID)
+						ctx.Data["RestoreBranchLink"] = fmt.Sprintf("%s/branches/restore?proposal=true&branch_id=%d", pull.HeadRepo.Link(), branches[0].ID)
 						ctx.Data["RestoreBranchCommentID"] = commentID
 					}
 				}
@@ -726,10 +714,6 @@ func (prInfo *pullRequestViewInfo) prepareMergeBox(ctx *context.Context, issue *
 
 	ctx.Data["PullMergeBoxData"] = data
 	if issue.IsClosed {
-		prInfo.prepareMergeBoxDeleteBranch(ctx, canDelete)
-		if ctx.Written() {
-			return
-		}
 		prInfo.prepareMergeBoxClosedSection(ctx)
 		return
 	}
@@ -739,14 +723,10 @@ func (prInfo *pullRequestViewInfo) prepareMergeBox(ctx *context.Context, issue *
 		return
 	}
 
-	data.ShowPullCommands = pull.HeadRepo != nil
-	data.ShowMergeInstructions = data.ShowPullCommands && ctx.Repo.Permission.CanWrite(unit.TypeCode) &&
-		(prInfo.ProtectedBranchRule == nil || prInfo.ProtectedBranchRule.CanUserPush(ctx, ctx.Doer, ctx.Repo.Permission))
-
+	data.CanCompareManuscript = !prInfo.IsPullRequestBroken && ctx.Repo.Permission.CanRead(unit.TypeCode)
 	prInfo.prepareMergeBoxCommitSigning(ctx)
 
 	prConfig := issue.Repo.MustGetUnit(ctx, unit.TypePullRequests).PullRequestsConfig()
-	data.AutodetectManualMerge = prConfig.AutodetectManualMerge
 
 	isRepoAdmin := ctx.Repo.Permission.IsAdmin()
 
@@ -756,56 +736,13 @@ func (prInfo *pullRequestViewInfo) prepareMergeBox(ctx *context.Context, issue *
 		data.canBypassProtection = git_model.CanBypassBranchProtection(ctx, prInfo.ProtectedBranchRule, ctx.Doer, isRepoAdmin)
 	}
 
-	prInfo.prepareMergeBoxFormProps(ctx, prConfig, ctx.Repo.GitRepo)
+	prInfo.prepareMergeBoxForm(ctx, prConfig)
 
 	needRefreshMergeBox := pull.IsChecking() ||
 		(data.StatusCheckData != nil && data.StatusCheckData.count(statusCheckPending, statusCheckInProgress) > 0)
 	data.ReloadingInterval = util.Iif(needRefreshMergeBox, 5000, 0)
 
 	prInfo.prepareMergeBoxSections(ctx)
-}
-
-func (prInfo *pullRequestViewInfo) preparePullUpdateActions(ctx *context.Context) {
-	pull := prInfo.issue.PullRequest
-	data := prInfo.MergeBoxData
-	userUpdateStyles, err := pull_service.CheckUserAllowedToUpdate(ctx, pull, ctx.Doer)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	if !userUpdateStyles.MergeAllowed && !userUpdateStyles.RebaseAllowed {
-		return
-	}
-
-	issueLink := prInfo.issue.Link()
-	mergeAction := &pullUpdateAction{
-		URL:              issueLink + "/update?style=merge",
-		StyleTitle:       ctx.Tr("repo.pulls.update_branch"),
-		StyleDescription: ctx.Tr("repo.pulls.update_branch_desc"),
-		StyleButtonText:  ctx.Tr("repo.pulls.update_branch_button"),
-	}
-	rebaseAction := &pullUpdateAction{
-		URL:              issueLink + "/update?style=rebase",
-		StyleTitle:       ctx.Tr("repo.pulls.update_branch_rebase"),
-		StyleDescription: ctx.Tr("repo.pulls.update_branch_rebase_desc"),
-		StyleButtonText:  ctx.Tr("repo.pulls.update_branch_rebase_button"),
-	}
-
-	if userUpdateStyles.MergeAllowed {
-		data.UpdateStyleOptions = append(data.UpdateStyleOptions, mergeAction)
-	}
-	if userUpdateStyles.RebaseAllowed {
-		data.UpdateStyleOptions = append(data.UpdateStyleOptions, rebaseAction)
-	}
-
-	if userUpdateStyles.DefaultUpdateStyle == repo_model.UpdateStyleRebase && userUpdateStyles.RebaseAllowed {
-		data.UpdatePrimaryAction = rebaseAction
-	} else if userUpdateStyles.DefaultUpdateStyle == repo_model.UpdateStyleMerge && userUpdateStyles.MergeAllowed {
-		data.UpdatePrimaryAction = mergeAction
-	} else {
-		data.UpdatePrimaryAction = data.UpdateStyleOptions[0]
-	}
-	data.UpdatePrimaryAction.Selected = true
 }
 
 func (prInfo *pullRequestViewInfo) prepareMergeBoxProtectionChecks(ctx *context.Context) {

@@ -30,22 +30,11 @@ func getRepoEditOptionFromRepo(repo *repo_model.Repository) *api.EditRepoOption 
 	private := repo.IsPrivate
 	hasIssues := false
 	var internalTracker *api.InternalTracker
-	var externalTracker *api.ExternalTracker
 	if unit, err := repo.GetUnit(ctx, unit_model.TypeIssues); err == nil {
 		config := unit.IssuesConfig()
 		hasIssues = true
 		internalTracker = &api.InternalTracker{
 			CreationRestriction: new(config.CreationRestriction),
-		}
-	}
-	if unit, err := repo.GetUnit(ctx, unit_model.TypeExternalTracker); err == nil {
-		config := unit.ExternalTrackerConfig()
-		hasIssues = true
-		externalTracker = &api.ExternalTracker{
-			ExternalTrackerURL:           config.ExternalTrackerURL,
-			ExternalTrackerFormat:        config.ExternalTrackerFormat,
-			ExternalTrackerStyle:         config.ExternalTrackerStyle,
-			ExternalTrackerRegexpPattern: config.ExternalTrackerRegexpPattern,
 		}
 	}
 	defaultBranch := repo.DefaultBranch
@@ -81,7 +70,6 @@ func getRepoEditOptionFromRepo(repo *repo_model.Repository) *api.EditRepoOption 
 		Private:                   &private,
 		HasIssues:                 &hasIssues,
 		HasCode:                   &hasCode,
-		ExternalTracker:           externalTracker,
 		InternalTracker:           internalTracker,
 		DefaultBranch:             &defaultBranch,
 		HasPullRequests:           &hasPullRequests,
@@ -186,7 +174,6 @@ func TestAPIRepoEdit(t *testing.T) {
 
 		// Test editing repo1 to use internal issue (default)
 		*repoEditOption.HasIssues = true
-		repoEditOption.ExternalTracker = nil
 		repoEditOption.InternalTracker = &api.InternalTracker{
 			CreationRestriction: new(repo_model.CreationRestrictionReader),
 		}
@@ -200,55 +187,11 @@ func TestAPIRepoEdit(t *testing.T) {
 		repo1edited = unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
 		repo1editedOption = getRepoEditOptionFromRepo(repo1edited)
 		assert.True(t, *repo1editedOption.HasIssues)
-		assert.Nil(t, repo1editedOption.ExternalTracker)
 		assert.Equal(t, *repo1editedOption.InternalTracker, *repoEditOption.InternalTracker)
-
-		// Test editing repo1 to use external issue
-		repoEditOption.ExternalTracker = &api.ExternalTracker{
-			ExternalTrackerURL:    "http://www.somewebsite.com",
-			ExternalTrackerFormat: "http://www.somewebsite.com/{user}/{repo}?issue={index}",
-			ExternalTrackerStyle:  "alphanumeric",
-		}
-		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
-			AddTokenAuth(token2)
-		resp = MakeRequest(t, req, http.StatusOK)
-		repo = DecodeJSON(t, resp, &api.Repository{})
-		assert.NotNil(t, repo)
-		// check repo1 was written to database
-		repo1edited = unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
-		repo1editedOption = getRepoEditOptionFromRepo(repo1edited)
-		assert.True(t, *repo1editedOption.HasIssues)
-		assert.Equal(t, *repo1editedOption.ExternalTracker, *repoEditOption.ExternalTracker)
-		assert.False(t, *repo1editedOption.HasCode)
-
-		repoEditOption.ExternalTracker.ExternalTrackerStyle = "regexp"
-		repoEditOption.ExternalTracker.ExternalTrackerRegexpPattern = `(\d+)`
-		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
-			AddTokenAuth(token2)
-		resp = MakeRequest(t, req, http.StatusOK)
-		repo = DecodeJSON(t, resp, &api.Repository{})
-		assert.NotNil(t, repo)
-		repo1edited = unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
-		repo1editedOption = getRepoEditOptionFromRepo(repo1edited)
-		assert.True(t, *repo1editedOption.HasIssues)
-		assert.Equal(t, *repo1editedOption.ExternalTracker, *repoEditOption.ExternalTracker)
-
-		// Do some tests with invalid URL for external tracker
-		repoEditOption.ExternalTracker.ExternalTrackerURL = "htp://www.somewebsite.com"
-		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
-			AddTokenAuth(token2)
-		MakeRequest(t, req, http.StatusUnprocessableEntity)
-		repoEditOption.ExternalTracker.ExternalTrackerURL = "http://www.somewebsite.com"
-		repoEditOption.ExternalTracker.ExternalTrackerFormat = "http://www.somewebsite.com/{user/{repo}?issue={index}"
-		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
-			AddTokenAuth(token2)
-		MakeRequest(t, req, http.StatusUnprocessableEntity)
-		repoEditOption.ExternalTracker.ExternalTrackerFormat = "http://www.somewebsite.com/{user}/{repo}?issue={index}"
 
 		// Test small repo change through API with issue option not set; It shall not be touched.
 		*repoEditOption.Description = "small change"
 		repoEditOption.HasIssues = nil
-		repoEditOption.ExternalTracker = nil
 		req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
 			AddTokenAuth(token2)
 		resp = MakeRequest(t, req, http.StatusOK)
@@ -259,7 +202,7 @@ func TestAPIRepoEdit(t *testing.T) {
 		repo1editedOption = getRepoEditOptionFromRepo(repo1edited)
 		assert.Equal(t, *repo1editedOption.Description, *repoEditOption.Description)
 		assert.True(t, *repo1editedOption.HasIssues)
-		assert.NotNil(t, *repo1editedOption.ExternalTracker)
+		assert.Equal(t, *repo1editedOption.InternalTracker, *repoEditOption.InternalTracker)
 		assert.False(t, *repo1editedOption.HasCode)
 
 		// reset repo in db

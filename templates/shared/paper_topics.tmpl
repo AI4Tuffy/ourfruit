@@ -1,0 +1,8 @@
+<div class="home-card">
+	<h2>{{.Title}}</h2>
+	<div class="label-list">
+		{{range $topic := .Topics}}
+			<a class="ui label" href="{{AppSubUrl}}/explore/repos?q={{QueryEscape $topic}}&topic=1">{{$topic}}</a>
+		{{end}}
+	</div>
+</div>

@@ -15,7 +15,6 @@ import (
 	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 
 	"github.com/yuin/goldmark"
@@ -25,7 +24,10 @@ import (
 	"golang.org/x/net/html"
 )
 
-const ManuscriptCheckContext = "paper/manuscript"
+const (
+	ManuscriptCheckContext = "paper/manuscript"
+	ManuscriptCheckPassed  = "Manuscript preview passed"
+)
 
 type ValidationSeverity string
 
@@ -35,10 +37,11 @@ const (
 )
 
 type ValidationIssue struct {
-	Code     string             `json:"code"`
-	Severity ValidationSeverity `json:"severity"`
-	Message  string             `json:"message"`
-	Target   string             `json:"target,omitempty"`
+	Reference, DuplicateOf int                `json:"-"`
+	Code                   string             `json:"code"`
+	Severity               ValidationSeverity `json:"severity"`
+	Message                string             `json:"message"`
+	Target                 string             `json:"target,omitempty"`
 }
 
 type ValidationResult struct {
@@ -85,10 +88,13 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 		return nil, fmt.Errorf("ValidateManuscript: %w", err)
 	}
 
-	body, err := markdown.ExtractMetadataBytes(raw, &res.Metadata)
+	meta, body, err := manuscriptFiles(ctx, gitRepo, commit, raw, maxBytes)
+	res.Metadata = meta
 	if err != nil {
 		res.Body = raw
-		if startsWithYAMLFrontmatter(raw) {
+		if meta.MultiFile {
+			res.Issues = append(res.Issues, ValidationIssue{Code: "invalid_files", Severity: ValidationSeverityError, Message: "Check paper.yaml and references.yaml / 请检查论文信息和参考文献文件", Target: "paper.yaml"})
+		} else if startsWithYAMLFrontmatter(raw) {
 			res.Issues = append(res.Issues, ValidationIssue{
 				Code:     "invalid_frontmatter",
 				Severity: ValidationSeverityError,
@@ -105,6 +111,13 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 		}
 	} else {
 		res.Body = body
+		if number, first := duplicateReference(res.Metadata.References); first != 0 {
+			res.Issues = append(res.Issues, ValidationIssue{
+				Code: "duplicate_reference", Severity: ValidationSeverityError,
+				Reference: number, DuplicateOf: first,
+				Message: fmt.Sprintf("Reference %d duplicates reference %d.", number, first),
+			})
+		}
 		if strings.TrimSpace(res.Metadata.Title) == "" {
 			res.Issues = append(res.Issues, ValidationIssue{
 				Code:     "missing_title",
@@ -113,7 +126,7 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 				Target:   "title",
 			})
 		}
-		if strings.TrimSpace(strings.Join(res.Metadata.Authors, "")) == "" {
+		if !meta.MultiFile && strings.TrimSpace(strings.Join(res.Metadata.Authors, "")) == "" {
 			res.Issues = append(res.Issues, ValidationIssue{Code: "missing_authors", Severity: ValidationSeverityWarning, Message: "Frontmatter metadata is missing authors", Target: "authors"})
 		}
 		if strings.TrimSpace(res.Metadata.Abstract) == "" {
@@ -138,7 +151,11 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 	}
 
 	md := goldmark.New(goldmark.WithExtensions(extension.GFM))
-	doc := md.Parser().Parse(text.NewReader(res.Body))
+	source := res.Body
+	if res.Metadata.BodyFormat == BodyFormatLaTeX {
+		source = []byte(res.Metadata.ReadingMarkdown(string(source)))
+	}
+	doc := md.Parser().Parse(text.NewReader(source))
 	if err := ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
@@ -152,14 +169,14 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 			var buf bytes.Buffer
 			for i := 0; i < node.Lines().Len(); i++ {
 				seg := node.Lines().At(i)
-				buf.Write(seg.Value(res.Body))
+				buf.Write(seg.Value(source))
 			}
 			collectHTMLImageSrcs(buf.String(), addImage)
 		case *ast.RawHTML:
 			var buf bytes.Buffer
 			for i := 0; i < node.Segments.Len(); i++ {
 				seg := node.Segments.At(i)
-				buf.Write(seg.Value(res.Body))
+				buf.Write(seg.Value(source))
 			}
 			collectHTMLImageSrcs(buf.String(), addImage)
 		}
@@ -241,7 +258,7 @@ func ValidateManuscript(ctx context.Context, gitRepo *git.Repository, commit *gi
 
 func startsWithYAMLFrontmatter(raw []byte) bool {
 	line, _, _ := bytes.Cut(raw, []byte{'\n'})
-	trimmed := strings.TrimSpace(string(line))
+	trimmed := strings.TrimSpace(strings.TrimPrefix(string(line), "\ufeff"))
 	return len(trimmed) >= 3 && strings.Trim(trimmed, "-") == ""
 }
 

@@ -22,7 +22,7 @@ func mustURL(t *testing.T, raw string) *url.URL {
 	return u
 }
 
-func TestNewMigrationPolicy(t *testing.T) {
+func TestGitPolicyHostRules(t *testing.T) {
 	defer test.MockVariableValue(&setting.Migrations)()
 	for _, tc := range []struct {
 		allow, block, mode, target string
@@ -37,7 +37,9 @@ func TestNewMigrationPolicy(t *testing.T) {
 		setting.Migrations.AllowedHostList, setting.Migrations.BlockedHostList, setting.Migrations.EgressMode = tc.allow, tc.block, tc.mode
 		u, err := url.Parse(tc.target)
 		require.NoError(t, err)
-		err = NewMigrationPolicy().CheckHostIPs(u)
+		gitPolicy, err := NewGitPolicy()
+		require.NoError(t, err)
+		err = gitPolicy.CheckHostIPs(u)
 		assert.Equal(t, tc.want, err == nil, "%+v: %v", tc, err)
 	}
 }

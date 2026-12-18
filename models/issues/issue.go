@@ -364,6 +364,16 @@ func (issue *Issue) PatchURL() string {
 	return ""
 }
 
+// DisplayTitle omits the draft marker already shown by the proposal status.
+func (issue *Issue) DisplayTitle() string {
+	if issue.IsPull {
+		if title, draft := CutWorkInProgressPrefix(issue.Title); draft && strings.TrimSpace(title) != "" {
+			return strings.TrimSpace(title)
+		}
+	}
+	return issue.Title
+}
+
 // State returns string representation of issue status.
 func (issue *Issue) State() api.StateType {
 	if issue.IsClosed {
@@ -624,47 +634,4 @@ func (issue *Issue) GetExternalID() int64 { return issue.OriginalAuthorID }
 // HasOriginalAuthor returns if an issue was migrated and has an original author.
 func (issue *Issue) HasOriginalAuthor() bool {
 	return issue.OriginalAuthor != "" && issue.OriginalAuthorID != 0
-}
-
-// InsertIssues insert issues to database
-func InsertIssues(ctx context.Context, issues ...*Issue) error {
-	return db.WithTx(ctx, func(ctx context.Context) error {
-		for _, issue := range issues {
-			if err := insertIssue(ctx, issue); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
-func insertIssue(ctx context.Context, issue *Issue) error {
-	sess := db.GetEngine(ctx)
-	if _, err := sess.NoAutoTime().Insert(issue); err != nil {
-		return err
-	}
-	issueLabels := make([]IssueLabel, 0, len(issue.Labels))
-	for _, label := range issue.Labels {
-		issueLabels = append(issueLabels, IssueLabel{
-			IssueID: issue.ID,
-			LabelID: label.ID,
-		})
-	}
-	if len(issueLabels) > 0 {
-		if _, err := sess.Insert(issueLabels); err != nil {
-			return err
-		}
-	}
-
-	for _, reaction := range issue.Reactions {
-		reaction.IssueID = issue.ID
-	}
-
-	if len(issue.Reactions) > 0 {
-		if _, err := sess.Insert(issue.Reactions); err != nil {
-			return err
-		}
-	}
-
-	return nil
 }

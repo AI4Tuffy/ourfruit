@@ -3,9 +3,17 @@
 */}}
 {{with .}}
 	{{if .Title}}<h1>{{.Title}}</h1>{{end}}
-	{{if .Authors}}<p>{{StringUtils.Join .Authors " · "}}</p>{{end}}
+	{{if .Authors}}<p class="paper-byline">{{StringUtils.Join .Authors " · "}}</p>{{end}}
+	{{if or .Keywords .Language}}
+		<div class="flex-text-block tw-flex-wrap">
+			{{with .Language}}<span class="ui basic label">{{.}}</span>{{end}}
+			{{range .Keywords}}<span class="ui label">{{.}}</span>{{end}}
+		</div>
+	{{end}}
 	{{if .Abstract}}
-		<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2>
-		<p>{{.Abstract}}</p>
+		<section class="paper-abstract"{{if ctx.RootData.PageIsPaper}} id="paper-abstract"{{end}}>
+			<h2>{{ctx.Locale.Tr "repo.paper.abstract"}}</h2>
+			<p>{{.Abstract}}</p>
+		</section>
 	{{end}}
 {{end}}

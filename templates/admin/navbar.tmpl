@@ -1,8 +1,8 @@
-<div class="flex-container-nav">
+<details class="ui-disclosure flex-container-nav settings-nav" data-global-init="collapseOnMobile" open>
+	<summary>{{ctx.Locale.Tr "admin.settings"}}</summary>
 	<div class="ui fluid vertical menu">
-		<div class="header item">{{ctx.Locale.Tr "admin.settings"}}</div>
 
-		<details class="item" {{if or .PageIsAdminDashboard .PageIsAdminSelfCheck}}open{{end}}>
+		<details class="ui-disclosure item" {{if or .PageIsAdminDashboard .PageIsAdminSelfCheck}}open{{end}}>
 			<summary>{{ctx.Locale.Tr "admin.maintenance"}}</summary>
 			<div class="menu">
 				<a class="{{if .PageIsAdminDashboard}}active {{end}}item" href="{{AppSubUrl}}/-/admin">
@@ -13,7 +13,7 @@
 				</a>
 			</div>
 		</details>
-		<details class="item" {{if or .PageIsAdminUsers .PageIsAdminEmails .PageIsAdminOrganizations .PageIsAdminAuthentications}}open{{end}}>
+		<details class="ui-disclosure item" {{if or .PageIsAdminUsers .PageIsAdminEmails .PageIsAdminOrganizations .PageIsAdminAuthentications}}open{{end}}>
 			<summary>{{ctx.Locale.Tr "admin.identity_access"}}</summary>
 			<div class="menu">
 				<a class="{{if .PageIsAdminAuthentications}}active {{end}}item" href="{{AppSubUrl}}/-/admin/auths">
@@ -30,7 +30,7 @@
 				</a>
 			</div>
 		</details>
-		<details class="item" {{if .PageIsAdminRepositories}}open{{end}}>
+		<details class="ui-disclosure item" {{if .PageIsAdminRepositories}}open{{end}}>
 			<summary>{{ctx.Locale.Tr "admin.assets"}}</summary>
 			<div class="menu">
 				<a class="{{if .PageIsAdminRepositories}}active {{end}}item" href="{{AppSubUrl}}/-/admin/repos">
@@ -43,7 +43,7 @@
 				{{ctx.Locale.Tr "settings.applications"}}
 			</a>
 		{{end}}
-		<details class="item" {{if or .PageIsAdminConfig}}open{{end}}>
+		<details class="ui-disclosure item" {{if or .PageIsAdminConfig}}open{{end}}>
 			<summary>{{ctx.Locale.Tr "admin.config"}}</summary>
 			<div class="menu">
 				<a class="{{if .PageIsAdminConfigSummary}}active {{end}}item" href="{{AppSubUrl}}/-/admin/config">
@@ -57,7 +57,7 @@
 		<a class="{{if .PageIsAdminNotices}}active {{end}}item" href="{{AppSubUrl}}/-/admin/notices">
 			{{ctx.Locale.Tr "admin.notices"}}
 		</a>
-		<details class="item" {{if or .PageIsAdminMonitorStats .PageIsAdminMonitorCron .PageIsAdminMonitorQueue .PageIsAdminMonitorTrace}}open{{end}}>
+		<details class="ui-disclosure item" {{if or .PageIsAdminMonitorStats .PageIsAdminMonitorCron .PageIsAdminMonitorQueue .PageIsAdminMonitorTrace}}open{{end}}>
 			<summary>{{ctx.Locale.Tr "admin.monitor"}}</summary>
 			<div class="menu">
 				<a class="{{if .PageIsAdminMonitorStats}}active {{end}}item" href="{{AppSubUrl}}/-/admin/monitor/stats">
@@ -75,4 +75,4 @@
 			</div>
 		</details>
 	</div>
-</div>
+</details>

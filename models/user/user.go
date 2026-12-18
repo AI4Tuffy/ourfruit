@@ -308,20 +308,12 @@ func (u *User) CanCreateOrganization() bool {
 	return u.IsAdmin || (u.AllowCreateOrganization && !setting.Admin.DisableRegularOrgCreation)
 }
 
-// CanImportLocal returns true if user can migrate repository by local path.
-func (u *User) CanImportLocal() bool {
-	if !setting.ImportLocalPaths || u == nil {
-		return false
-	}
-	return u.IsAdmin || u.AllowImportLocal
-}
-
 // DashboardLink returns the user dashboard page link.
 func (u *User) DashboardLink() string {
 	if u.IsOrganization() {
 		return u.OrganisationLink() + "/dashboard"
 	}
-	return setting.AppSubURL + "/dashboard"
+	return setting.AppSubURL + "/"
 }
 
 // HomeLink returns the user or organization home page link.

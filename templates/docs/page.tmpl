@@ -1,0 +1,52 @@
+{{template "base/head" .}}
+<main class="page-content docs-layout" aria-labelledby="docs-page-title" data-global-init="initDocsPage">
+	<nav class="docs-nav" aria-label="{{ctx.Locale.Tr "docs.title"}}">
+		<details class="ui-disclosure" data-global-init="collapseOnMobile" open>
+			<summary>{{svg "octicon-list-unordered"}} {{ctx.Locale.Tr "docs.title"}}</summary>
+			<form class="docs-nav-search" action="{{AppSubUrl}}/-/docs" method="get" role="search">
+				{{svg "octicon-search"}}
+				<input name="q" type="search" autocomplete="off" placeholder="{{ctx.Locale.Tr "docs.search"}}" aria-label="{{ctx.Locale.Tr "docs.search"}}">
+			</form>
+			<a class="docs-nav-home" href="{{AppSubUrl}}/-/docs">{{svg "octicon-arrow-left"}} {{ctx.Locale.Tr "docs.all_topics"}}</a>
+			{{range $category := .DocsGuide.Categories}}
+				<h2>{{ctx.Locale.Tr (printf "docs.category.%s" $category.Key)}}</h2>
+				<ul lang="{{$.DocsGuide.Lang}}">
+					{{range $page := $category.Pages}}
+						<li><a href="{{AppSubUrl}}/-/docs/{{$page.Slug}}"{{if eq $page $.DocsPage}} aria-current="page"{{end}}>{{$page.Title}}</a></li>
+					{{end}}
+				</ul>
+			{{end}}
+		</details>
+	</nav>
+	<div class="docs-main">
+		<article class="docs-article" lang="{{.DocsGuide.Lang}}">
+			<header>
+				<p class="docs-breadcrumb">{{ctx.Locale.Tr (printf "docs.category.%s" .DocsPage.Category.Key)}}</p>
+				<h1 id="docs-page-title">{{.DocsPage.Title}}</h1>
+				{{if eq .DocsPage.Slug "paper-cli"}}
+					<a class="ui basic button tw-mt-3" href="{{AppSubUrl}}/-/cli">{{svg "octicon-download"}} {{ctx.Locale.Tr "cli.download_client"}}</a>
+				{{end}}
+			</header>
+			<div class="markup markdown">{{.DocsContent}}</div>
+			<nav class="docs-pager" aria-label="{{ctx.Locale.Tr "docs.more"}}">
+				{{with .DocsPage.Previous}}
+					<a class="docs-pager-previous" href="{{AppSubUrl}}/-/docs/{{.Slug}}" rel="prev"><span>{{svg "octicon-chevron-left"}} {{ctx.Locale.Tr "docs.previous"}}</span>{{.Title}}</a>
+				{{end}}
+				{{with .DocsPage.Next}}
+					<a class="docs-pager-next" href="{{AppSubUrl}}/-/docs/{{.Slug}}" rel="next"><span>{{ctx.Locale.Tr "docs.next"}} {{svg "octicon-chevron-right"}}</span>{{.Title}}</a>
+				{{end}}
+			</nav>
+		</article>
+		{{if .DocsHeadings}}
+			<nav class="docs-toc" aria-labelledby="docs-toc-title">
+				<h2 id="docs-toc-title">{{ctx.Locale.Tr "docs.on_this_page"}}</h2>
+				<ul lang="{{.DocsGuide.Lang}}">
+					{{range $heading := .DocsHeadings}}
+						<li><a href="#{{$heading.Fragment}}">{{$heading.Text}}</a></li>
+					{{end}}
+				</ul>
+			</nav>
+		{{end}}
+	</div>
+</main>
+{{template "base/footer" .}}

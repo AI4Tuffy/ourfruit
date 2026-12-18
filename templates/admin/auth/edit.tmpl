@@ -40,6 +40,7 @@
 							</div>
 						</div>
 					</div>
+					{{template "admin/auth/source/callback" .}}
 					<div class="required field">
 						<label for="oauth2_key">{{ctx.Locale.Tr "admin.auths.oauth2_clientID"}}</label>
 						<input id="oauth2_key" name="oauth2_key" value="{{$cfg.ClientID}}" required>
@@ -167,14 +168,6 @@
 					>{{ctx.Locale.Tr "admin.auths.delete"}}</button>
 				</div>
 			</form>
-		</div>
-
-		<h4 class="ui top attached header">
-			{{ctx.Locale.Tr "admin.auths.tips"}}
-		</h4>
-		<div class="ui attached segment">
-			<h5 class="oauth2">{{ctx.Locale.Tr "admin.auths.tips.oauth2.general"}}:</h5>
-			<p class="oauth2">{{ctx.Locale.Tr "admin.auths.tips.oauth2.general.tip"}} <b id="oauth2-callback-url"></b></p>
 		</div>
 	</div>
 {{template "admin/layout_footer" .}}

@@ -1,0 +1,6 @@
+{{$branch := PathEscapeSegments .root.Repository.DefaultBranch}}
+{{$tooltip := Iif .root.PaperDraft "" (ctx.Locale.Tr "repo.paper.add_material_to_draft")}}
+{{if .root.RepositoryUploadEnabled}}
+	<a class="ui {{.submitClass}} button" href="{{.root.RepoLink}}/_upload/{{$branch}}/{{.root.MaterialsDir}}" {{if $tooltip}}data-tooltip-content="{{$tooltip}}"{{end}}>{{svg "octicon-upload"}} {{ctx.Locale.Tr "repo.paper.submit_materials"}}</a>
+{{end}}
+<a class="ui {{.editorClass}} button" href="{{.root.RepoLink}}/_new/{{$branch}}/{{.root.MaterialsDir}}?filename=notes.md" {{if $tooltip}}data-tooltip-content="{{$tooltip}}"{{end}}>{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.document_editor"}}</a>

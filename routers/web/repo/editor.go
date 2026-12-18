@@ -13,7 +13,6 @@ import (
 
 	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	"github.com/AI4Tuffy/ourfruit/models/issues"
-	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/charset"
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -42,6 +41,10 @@ func prepareEditorPage(ctx *context.Context, editorAction string) *context.Commi
 	return prepareEditorPageFormOptions(ctx, editorAction)
 }
 
+func canProposeEditorChanges(ctx *context.Context) bool {
+	return ctx.Repo.PullRequestCtx != nil && ctx.Repo.PullRequestCtx.CanCreateNewPull()
+}
+
 func prepareEditorPageFormOptions(ctx *context.Context, editorAction string) *context.CommitFormOptions {
 	cleanedTreePath := files_service.CleanGitTreePath(ctx.Repo.TreePath)
 	if cleanedTreePath != ctx.Repo.TreePath {
@@ -64,21 +67,47 @@ func prepareEditorPageFormOptions(ctx *context.Context, editorAction string) *co
 		return nil
 	}
 
+	commitFormOptions.CanCreatePullRequest = canProposeEditorChanges(ctx)
 	ctx.Data["BranchLink"] = ctx.Repo.RepoLink + "/src/" + ctx.Repo.RefTypeNameSubURL()
 	ctx.Data["TreePath"] = ctx.Repo.TreePath
 	ctx.Data["CommitFormOptions"] = commitFormOptions
 
 	// for online editor
-	ctx.Data["IsEditingFileOnly"] = ctx.FormString("return_uri") != ""
+	editOnly := ctx.FormString("return_uri") != ""
+	ctx.Data["IsEditingFileOnly"] = editOnly
 	ctx.Data["ReturnURI"] = ctx.FormString("return_uri")
+	if ctx.Repo.BranchName == ctx.Repo.Repository.DefaultBranch && editorAction != "_delete" {
+		prepareDraftEditor(ctx, editorAction)
+	}
 
 	// form fields
 	ctx.Data["commit_summary"] = ""
 	ctx.Data["commit_message"] = ""
-	ctx.Data["commit_choice"] = util.Iif(commitFormOptions.CanCommitToBranch, editorCommitChoiceDirect, editorCommitChoiceNewBranch)
-	ctx.Data["new_branch_name"] = getUniquePatchBranchName(ctx, ctx.Doer.LowerName, commitFormOptions.TargetRepo)
+	propose := ctx.FormBool("propose") && !editOnly && ctx.Data["DraftSaveText"] != nil && commitFormOptions.CanCreatePullRequest
+	ctx.Data["ProposeToDraft"] = propose
+	ctx.Data["commit_choice"] = util.Iif(commitFormOptions.CanCommitToBranch && !propose, editorCommitChoiceDirect, editorCommitChoiceNewBranch)
 	ctx.Data["last_commit"] = ctx.Repo.CommitID
 	return commitFormOptions
+}
+
+// prepareDraftEditor makes the commit form speak about the working draft when the manuscript or its materials are edited.
+func prepareDraftEditor(ctx *context.Context, editorAction string) {
+	switch {
+	case path.Join(ctx.Repo.TreePath, ctx.FormString("filename")) == paper.ManuscriptPath && editorAction != "_upload":
+		ctx.Data["DraftSaveText"] = ctx.Tr("repo.paper.save_manuscript")
+		ctx.Data["ReturnURI"] = util.IfZero(ctx.FormString("return_uri"), ctx.Repo.RepoLink+"?draft=true")
+	case isMaterialsPath(ctx.Repo.TreePath):
+		ctx.Data["DraftSaveText"] = ctx.Tr(util.Iif(editorAction == "_upload", "repo.paper.submit_materials", "repo.paper.save_document"))
+		if editorAction != "_edit" {
+			ctx.Data["IsAddingMaterials"] = true
+			ctx.Data["RepositoryUploadEnabled"] = setting.Repository.Upload.Enabled
+			ctx.Data["ReturnURI"] = util.IfZero(ctx.FormString("return_uri"), ctx.Repo.RepoLink+"/materials?draft=true") // the directory might not exist yet
+		}
+	}
+}
+
+func isMaterialsPath(treePath string) bool {
+	return treePath == paper.MaterialsDir || strings.HasPrefix(treePath, paper.MaterialsDir+"/")
 }
 
 func prepareTreePathFieldsAndPaths(ctx *context.Context, treePath string) {
@@ -106,7 +135,13 @@ func (f *preparedEditorCommitForm[T]) GetCommitMessage(defaultCommitMessage stri
 func prepareEditorCommitSubmittedForm[T forms.CommitCommonFormInterface](ctx *context.Context) *preparedEditorCommitForm[T] {
 	form := web.GetForm[T](ctx)
 	if ctx.HasError() {
-		ctx.JSONError(ctx.GetErrMsg())
+		if ctx.Data["Err_NewBranchName"] == true {
+			ctx.JSONError(ctx.Tr("repo.paper.copy_failed"))
+		} else if ctx.Data["Err_CommitChoice"] == true {
+			ctx.JSONError(ctx.Tr("repo.editor.save_failed"))
+		} else {
+			ctx.JSONError(ctx.GetErrMsg())
+		}
 		return nil
 	}
 
@@ -115,7 +150,7 @@ func prepareEditorCommitSubmittedForm[T forms.CommitCommonFormInterface](ctx *co
 
 	commitFormOptions, err := context.PrepareCommitFormOptions(ctx, ctx.Doer, ctx.Repo.Repository, ctx.Repo.Permission, ctx.Repo.RefFullName)
 	if err != nil {
-		ctx.ServerErrorAuto(err)
+		editorHandleFileOperationError(ctx, err)
 		return nil
 	}
 	if commitFormOptions.NeedFork {
@@ -131,8 +166,15 @@ func prepareEditorCommitSubmittedForm[T forms.CommitCommonFormInterface](ctx *co
 	}
 	commitToNewBranch := commonForm.CommitChoice == editorCommitChoiceNewBranch
 	targetBranchName := util.Iif(commitToNewBranch, commonForm.NewBranchName, ctx.Repo.BranchName)
+	if commitToNewBranch && targetBranchName == "" {
+		targetBranchName = getUniquePatchBranchName(ctx, ctx.Doer.LowerName, commitFormOptions.TargetRepo)
+		if targetBranchName == "" {
+			ctx.JSONError(ctx.Tr("repo.paper.copy_failed"))
+			return nil
+		}
+	}
 	if targetBranchName == ctx.Repo.BranchName && !commitFormOptions.CanCommitToBranch {
-		ctx.JSONError(ctx.Tr("repo.editor.cannot_commit_to_protected_branch", targetBranchName))
+		ctx.JSONError(ctx.Tr("repo.editor.save_denied"))
 		return nil
 	}
 
@@ -152,10 +194,10 @@ func prepareEditorCommitSubmittedForm[T forms.CommitCommonFormInterface](ctx *co
 		// if target branch exists, we should stop
 		targetBranchExists, err := git_model.IsBranchExist(ctx, commitFormOptions.TargetRepo.ID, targetBranchName)
 		if err != nil {
-			ctx.ServerErrorAuto(err)
+			editorHandleFileOperationError(ctx, err)
 			return nil
 		} else if targetBranchExists {
-			ctx.JSONError(ctx.Tr("repo.editor.branch_already_exists", targetBranchName))
+			ctx.JSONError(ctx.Tr("repo.paper.copy_failed"))
 			return nil
 		}
 	}
@@ -178,8 +220,12 @@ func redirectForCommitChoice[T any](ctx *context.Context, parsed *preparedEditor
 		return
 	}
 
-	if parsed.commonForm.CommitChoice == editorCommitChoiceNewBranch && ctx.Repo.Repository.UnitEnabled(ctx, unit.TypePullRequests) {
-		ctx.JSONRedirect(ctx.Repo.RepoLink + "/compare/" + util.PathEscapeSegments(parsed.OldBranchName) + "..." + util.PathEscapeSegments(parsed.NewBranchName))
+	if parsed.commonForm.CommitChoice == editorCommitChoiceNewBranch && canProposeEditorChanges(ctx) {
+		compareURL := ctx.Repo.RepoLink + "/compare/" + util.PathEscapeSegments(parsed.OldBranchName) + "..." + util.PathEscapeSegments(parsed.NewBranchName)
+		if parsed.OldBranchName == ctx.Repo.Repository.DefaultBranch && (treePath == paper.ManuscriptPath || isMaterialsPath(treePath)) {
+			compareURL += "?expand=1"
+		}
+		ctx.JSONRedirect(compareURL)
 		return
 	}
 
@@ -188,7 +234,7 @@ func redirectForCommitChoice[T any](ctx *context.Context, parsed *preparedEditor
 		case treePath == paper.ManuscriptPath:
 			ctx.JSONRedirect(ctx.Repo.RepoLink + "?draft=true")
 			return
-		case treePath == paper.MaterialsDir || strings.HasPrefix(treePath, paper.MaterialsDir+"/"):
+		case isMaterialsPath(treePath):
 			ctx.JSONRedirect(ctx.Repo.RepoLink + "/materials?draft=true")
 			return
 		}
@@ -232,8 +278,7 @@ func EditFile(ctx *context.Context) {
 	// (filename is a misnomer, but kept for compatibility with GitHub)
 	urlQuery := ctx.Req.URL.Query()
 	queryFilename := urlQuery.Get("filename")
-	prefillManuscript := isNewFile && queryFilename == paper.ManuscriptPath && ctx.Repo.TreePath == ""
-	if queryFilename != "" && !prefillManuscript {
+	if queryFilename != "" && !isNewFile {
 		newTreePath := path.Join(ctx.Repo.TreePath, queryFilename)
 		redirectTo := fmt.Sprintf("%s/%s/%s/%s", ctx.Repo.RepoLink, editorAction, util.PathEscapeSegments(ctx.Repo.BranchName), util.PathEscapeSegments(newTreePath))
 		urlQuery.Del("filename")
@@ -245,16 +290,19 @@ func EditFile(ctx *context.Context) {
 	}
 
 	// on the "New File" page, we should add an empty path field to make end users could input a new name
-	prepareTreePathFieldsAndPaths(ctx, util.Iif(isNewFile, ctx.Repo.TreePath+"/", ctx.Repo.TreePath))
+	editTreePath := util.Iif(isNewFile, ctx.Repo.TreePath+"/", ctx.Repo.TreePath)
+	if queryFilename != "" {
+		editTreePath = files_service.CleanGitTreePath(path.Join(ctx.Repo.TreePath, queryFilename))
+	}
+	prepareTreePathFieldsAndPaths(ctx, editTreePath)
 
 	prepareEditorPage(ctx, editorAction)
 	if ctx.Written() {
 		return
 	}
 
-	if prefillManuscript {
-		prepareTreePathFieldsAndPaths(ctx, paper.ManuscriptPath)
-		ctx.Data["TreePath"] = paper.ManuscriptPath
+	if queryFilename != "" {
+		ctx.Data["TreePath"] = editTreePath
 	}
 	if !isNewFile {
 		prefetch, dataRc, fInfo := editFileOpenExisting(ctx)
@@ -282,9 +330,16 @@ func EditFile(ctx *context.Context) {
 		}
 	}
 
-	editorConfig := getCodeEditorConfigByEditorconfig(ctx, ctx.Repo.TreePath)
-	editorConfig.Autofocus = !isNewFile
-	if isNewFile {
+	if editTreePath == paper.ManuscriptPath && ctx.Data["NotEditableReason"] == nil {
+		raw, _ := ctx.Data["FileContent"].(string)
+		prepareManuscriptForm(ctx, raw)
+	}
+	editorConfig := getCodeEditorConfigByEditorconfig(ctx, editTreePath)
+	editorConfig.Autofocus = !isNewFile && ctx.Data["ManuscriptFields"] == nil
+	if ctx.Data["ManuscriptFields"] != nil {
+		editorConfig.LineWrap = true
+	}
+	if isNewFile && queryFilename == "" {
 		editorConfig.Filename = ""
 	}
 	ctx.Data["CodeEditorConfig"] = editorConfig
@@ -316,25 +371,86 @@ func EditFilePost(ctx *context.Context) {
 		return
 	}
 
+	content := parsed.form.Content.Value()
+	var files []*files_service.ChangeRepoFile
+	if ctx.Req.PostForm.Has("paper_fields") {
+		if parsed.form.TreePath != paper.ManuscriptPath || (!isNewFile && (ctx.Repo.TreePath != paper.ManuscriptPath || !parsed.form.Content.Has())) {
+			ctx.JSONError(ctx.Tr("repo.paper.invalid_details"))
+			return
+		}
+		var raw string
+		if !isNewFile {
+			entry, err := paper.ManuscriptEntry(ctx, ctx.Repo.GitRepo, ctx.Repo.Commit)
+			if err != nil {
+				ctx.JSONErrorAuto(err)
+				return
+			}
+			blob := entry.Blob(ctx.Repo.GitRepo)
+			if blob.Size(ctx) >= setting.UI.MaxDisplayFileSize {
+				ctx.JSONError(ctx.Tr("repo.editor.cannot_edit_too_large_file"))
+				return
+			}
+			raw, err = blob.GetBlobContent(ctx, setting.UI.MaxDisplayFileSize)
+			if err != nil {
+				ctx.JSONErrorAuto(err)
+				return
+			}
+		}
+		var draft *paper.Manuscript
+		var err error
+		if !isNewFile {
+			draft, err = splitDraft(ctx)
+		}
+		if err != nil {
+			ctx.JSONErrorAuto(err)
+			return
+		}
+		if draft != nil && draft.Metadata.MultiFile {
+			meta, body, err := editSplitDraft(ctx, draft, content)
+			if err != nil {
+				ctx.JSONErrorAuto(err)
+				return
+			}
+			parts, err := paper.SplitFiles(meta, body)
+			if err != nil {
+				ctx.JSONErrorAuto(err)
+				return
+			}
+			for name, data := range parts {
+				if int64(len(data)) >= setting.UI.MaxDisplayFileSize {
+					ctx.JSONError(ctx.Tr("repo.editor.cannot_edit_too_large_file"))
+					return
+				}
+				files = append(files, &files_service.ChangeRepoFile{Operation: "update", TreePath: name, ContentReader: strings.NewReader(data)})
+			}
+		} else {
+			updated, err := submittedManuscript(ctx, raw, content)
+			if err != nil {
+				ctx.JSONErrorAuto(err)
+				return
+			}
+			content = updated
+		}
+		defaultCommitMessage = ctx.Locale.TrString("repo.paper.save_manuscript")
+	} else {
+		content = strings.ReplaceAll(content, "\r", "")
+	}
+
+	if len(files) == 0 {
+		files = []*files_service.ChangeRepoFile{{Operation: operation, FromTreePath: ctx.Repo.TreePath, TreePath: parsed.form.TreePath, ContentReader: strings.NewReader(content)}}
+	}
 	_, err := files_service.ChangeRepoFiles(ctx, ctx.Repo.Repository, ctx.Doer, &files_service.ChangeRepoFilesOptions{
 		LastCommitID: parsed.form.LastCommit,
 		OldBranch:    parsed.OldBranchName,
 		NewBranch:    parsed.NewBranchName,
 		Message:      parsed.GetCommitMessage(defaultCommitMessage),
-		Files: []*files_service.ChangeRepoFile{
-			{
-				Operation:     operation,
-				FromTreePath:  ctx.Repo.TreePath,
-				TreePath:      parsed.form.TreePath,
-				ContentReader: strings.NewReader(strings.ReplaceAll(parsed.form.Content.Value(), "\r", "")),
-			},
-		},
-		Signoff:   parsed.form.Signoff,
-		Author:    parsed.GitCommitter,
-		Committer: parsed.GitCommitter,
+		Files:        files,
+		Signoff:      parsed.form.Signoff,
+		Author:       parsed.GitCommitter,
+		Committer:    parsed.GitCommitter,
 	})
 	if err != nil {
-		editorHandleFileOperationError(ctx, parsed.NewBranchName, err)
+		editorHandleFileOperationError(ctx, err)
 		return
 	}
 
@@ -368,7 +484,7 @@ func DeleteFilePost(ctx *context.Context) {
 	// Check if the path is a directory
 	entry, err := ctx.Repo.Commit.GetTreeEntryByPath(ctx, ctx.Repo.GitRepo, treePath)
 	if err != nil {
-		ctx.ServerErrorAuto(err)
+		editorHandleFileOperationError(ctx, err)
 		return
 	}
 
@@ -396,7 +512,7 @@ func DeleteFilePost(ctx *context.Context) {
 		Committer: parsed.GitCommitter,
 	})
 	if err != nil {
-		editorHandleFileOperationError(ctx, parsed.NewBranchName, err)
+		editorHandleFileOperationError(ctx, err)
 		return
 	}
 
@@ -440,7 +556,7 @@ func UploadFilePost(ctx *context.Context) {
 		Committer:    parsed.GitCommitter,
 	})
 	if err != nil {
-		editorHandleFileOperationError(ctx, parsed.NewBranchName, err)
+		editorHandleFileOperationError(ctx, err)
 		return
 	}
 	redirectForCommitChoice(ctx, parsed, parsed.form.TreePath)

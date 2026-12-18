@@ -2,123 +2,127 @@
 <main aria-label="{{.Title}}" class="page-content repository diff {{if .PageIsComparePull}}compare pull{{end}}">
 	{{template "repo/header" .}}
 
-	{{$compareSeparator := $.CompareInfo.CompareSeparator}}
-	{{$compareSeparatorSwitch := Iif $.CompareInfo.DirectComparison "..." ".."}}
-	<div class="ui container fluid padded">
+	<div class="ui container{{if not .IsRevisionProposal}} fluid padded{{end}}">
 		<h2 class="ui header">
-			{{if and $.PageIsComparePull $.IsSigned (not .Repository.IsArchived)}}
-				{{ctx.Locale.Tr "repo.compare.title"}}
-				<div class="sub header">{{ctx.Locale.Tr "repo.compare.description"}}</div>
+			{{if .HasPullRequest}}
+				{{ctx.Locale.Tr "repo.pulls.new.already_existed"}}
+			{{else if and .IsRevisionProposal .CanCreatePullRequest}}
+				{{ctx.Locale.Tr "repo.paper.prepare_revision"}}
+				{{if .ExpandNewPrForm}}<div class="sub header">{{ctx.Locale.Tr "repo.pulls.new.description"}}</div>{{end}}
 			{{else}}
-				{{ctx.Locale.Tr "action.compare_commits_general"}}
+				{{ctx.Locale.Tr "repo.compare.title"}}
 			{{end}}
 		</h2>
 		{{template "base/alert" .}}
-		{{$BaseCompareName := $.Repository.FullName -}}
-		{{$HeadCompareName := $.HeadRepo.FullName -}}
+		{{if not .IsRevisionProposal}}
+			{{$compareSeparator := $.CompareInfo.CompareSeparator}}
+			{{$compareSeparatorSwitch := Iif $.CompareInfo.DirectComparison "..." ".."}}
+			{{$BaseCompareName := $.Repository.FullName -}}
+			{{$HeadCompareName := $.HeadRepo.FullName -}}
 
-		<div class="ui segment choose branch">
-			<a class="tw-mr-2" href="{{$.HeadRepo.Link}}/compare/{{PathEscapeSegments $.HeadBranch}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.BaseName}}/{{PathEscape $.Repository.Name}}:{{end}}{{PathEscapeSegments $.BaseBranch}}" title="{{ctx.Locale.Tr "repo.pulls.switch_head_and_base"}}">{{svg "octicon-git-compare"}}</a>
-			<div class="ui dropdown jump select-branch">
-				<div class="ui basic small button">
-					<span class="text">{{if $.PageIsComparePull}}{{ctx.Locale.Tr "repo.pulls.compare_base"}}{{else}}{{ctx.Locale.Tr "repo.compare.compare_base"}}{{end}}: <strong>{{$BaseCompareName}}:{{$.BaseBranch}}</strong></span>
-					{{svg "octicon-triangle-down" 14 "dropdown icon"}}
-				</div>
-				<div class="menu">
-					<div class="ui icon search input">
-						<i class="icon">{{svg "octicon-filter" 16}}</i>
-						<input name="search" placeholder="{{ctx.Locale.Tr "repo.filter_branch_and_tag"}}...">
+			<div class="ui segment choose branch">
+				<a class="tw-mr-2" href="{{$.HeadRepo.Link}}/compare/{{PathEscapeSegments $.HeadBranch}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.BaseName}}/{{PathEscape $.Repository.Name}}:{{end}}{{PathEscapeSegments $.BaseBranch}}" title="{{ctx.Locale.Tr "repo.pulls.switch_head_and_base"}}">{{svg "octicon-git-compare"}}</a>
+				<div class="ui dropdown jump select-branch">
+					<div class="ui basic small button">
+						<span class="text">{{if $.PageIsComparePull}}{{ctx.Locale.Tr "repo.pulls.compare_base"}}{{else}}{{ctx.Locale.Tr "repo.compare.compare_base"}}{{end}}: <strong>{{$BaseCompareName}}:{{$.BaseBranch}}</strong></span>
+						{{svg "octicon-triangle-down" 14 "dropdown icon"}}
 					</div>
-					<div class="header">
-						<div class="ui grid">
-							<div class="two column row">
-								<button type="button" class="btn reference column" data-target=".base-branch-list">
-									<span class="tw-text-text">
-										{{svg "octicon-git-branch"}} {{ctx.Locale.Tr "repo.branches"}}
-									</span>
-								</button>
-								<button type="button" class="btn reference column" data-target=".base-tag-list">
-									<span class="tw-text-text">
-										{{svg "octicon-tag"}} {{ctx.Locale.Tr "repo.tags"}}
-									</span>
-								</button>
+					<div class="menu">
+						<div class="ui icon search input">
+							<i class="icon">{{svg "octicon-filter" 16}}</i>
+							<input name="search" placeholder="{{ctx.Locale.Tr "repo.filter_branch_and_tag"}}...">
+						</div>
+						<div class="header">
+							<div class="ui grid">
+								<div class="two column row">
+									<button type="button" class="btn reference column" data-target=".base-branch-list">
+										<span class="tw-text-text">
+											{{svg "octicon-git-branch"}} {{ctx.Locale.Tr "repo.branches"}}
+										</span>
+									</button>
+									<button type="button" class="btn reference column" data-target=".base-tag-list">
+										<span class="tw-text-text">
+											{{svg "octicon-tag"}} {{ctx.Locale.Tr "repo.tags"}}
+										</span>
+									</button>
+								</div>
 							</div>
 						</div>
-					</div>
-					<div class="scrolling menu reference-list-menu base-branch-list">
-						{{range .Branches}}
-							<a class="item {{if eq $.BaseBranch .}}selected{{end}}" href="{{$.RepoLink}}/compare/{{PathEscapeSegments .}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments $.HeadBranch}}">{{$BaseCompareName}}:{{.}}</a>
-						{{end}}
-						{{if not .PullRequestCtx.SameRepo}}
-							{{range .HeadBranches}}
-								<a class="item" href="{{$.HeadRepo.Link}}/compare/{{PathEscapeSegments .}}{{$compareSeparator}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{PathEscapeSegments $.HeadBranch}}">{{$HeadCompareName}}:{{.}}</a>
-							{{end}}
-						{{end}}
-					</div>
-					<div class="scrolling menu reference-list-menu base-tag-list tw-hidden">
-						{{range .Tags}}
-							<a class="item {{if eq $.BaseBranch .}}selected{{end}}" href="{{$.RepoLink}}/compare/{{PathEscapeSegments .}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments $.HeadBranch}}">{{$BaseCompareName}}:{{.}}</a>
-						{{end}}
-						{{if not .PullRequestCtx.SameRepo}}
-							{{range .HeadTags}}
-								<a class="item" href="{{$.HeadRepo.Link}}/compare/{{PathEscapeSegments .}}{{$compareSeparator}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{PathEscapeSegments $.HeadBranch}}">{{$HeadCompareName}}:{{.}}</a>
-							{{end}}
-						{{end}}
-					</div>
-				</div>
-			</div>
-
-			<a href="{{.RepoLink}}/compare/{{PathEscapeSegments .BaseBranch}}{{$compareSeparatorSwitch}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments $.HeadBranch}}" title="{{ctx.Locale.Tr "repo.pulls.switch_comparison_type"}}">{{svg "octicon-arrow-left" 16}}<div class="compare-separator">{{$compareSeparator}}</div></a>
-
-			<div class="ui dropdown jump select-branch">
-				<div class="ui basic small button">
-					<span class="text">{{if $.PageIsComparePull}}{{ctx.Locale.Tr "repo.pulls.compare_compare"}}{{else}}{{ctx.Locale.Tr "repo.compare.compare_head"}}{{end}}: <strong>{{$HeadCompareName}}:{{$.HeadBranch}}</strong></span>
-					{{svg "octicon-triangle-down" 14 "dropdown icon"}}
-				</div>
-				<div class="menu">
-					<div class="ui icon search input">
-						<i class="icon">{{svg "octicon-filter" 16}}</i>
-						<input name="search" placeholder="{{ctx.Locale.Tr "repo.filter_branch_and_tag"}}...">
-					</div>
-					<div class="header">
-						<div class="ui grid">
-							<div class="two column row">
-								<button type="button" class="btn reference column" data-target=".head-branch-list">
-									<span class="tw-text-text">
-										{{svg "octicon-git-branch"}} {{ctx.Locale.Tr "repo.branches"}}
-									</span>
-								</button>
-								<button type="button" class="btn reference column" data-target=".head-tag-list">
-									<span class="tw-text-text">
-										{{svg "octicon-tag"}} {{ctx.Locale.Tr "repo.tags"}}
-									</span>
-								</button>
-							</div>
-						</div>
-					</div>
-					<div class="scrolling menu reference-list-menu head-branch-list">
-						{{range .HeadBranches}}
-							<a class="{{if eq $.HeadBranch .}}selected{{end}} item" href="{{$.RepoLink}}/compare/{{PathEscapeSegments $.BaseBranch}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments .}}">{{$HeadCompareName}}:{{.}}</a>
-						{{end}}
-						{{if not .PullRequestCtx.SameRepo}}
+						<div class="scrolling menu reference-list-menu base-branch-list">
 							{{range .Branches}}
-								<a class="item" href="{{$.RepoLink}}/compare/{{PathEscapeSegments $.BaseBranch}}{{$compareSeparator}}{{PathEscape $.BaseName}}/{{PathEscape $.Repository.Name}}:{{PathEscapeSegments .}}">{{$BaseCompareName}}:{{.}}</a>
+								<a class="item {{if eq $.BaseBranch .}}selected{{end}}" href="{{$.RepoLink}}/compare/{{PathEscapeSegments .}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments $.HeadBranch}}">{{$BaseCompareName}}:{{.}}</a>
 							{{end}}
-						{{end}}
-					</div>
-					<div class="scrolling menu reference-list-menu head-tag-list tw-hidden">
-						{{range .HeadTags}}
-							<a class="{{if eq $.HeadBranch .}}selected{{end}} item" href="{{$.RepoLink}}/compare/{{PathEscapeSegments $.BaseBranch}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments .}}">{{$HeadCompareName}}:{{.}}</a>
-						{{end}}
-						{{if not .PullRequestCtx.SameRepo}}
+							{{if not .PullRequestCtx.SameRepo}}
+								{{range .HeadBranches}}
+									<a class="item" href="{{$.HeadRepo.Link}}/compare/{{PathEscapeSegments .}}{{$compareSeparator}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{PathEscapeSegments $.HeadBranch}}">{{$HeadCompareName}}:{{.}}</a>
+								{{end}}
+							{{end}}
+						</div>
+						<div class="scrolling menu reference-list-menu base-tag-list tw-hidden">
 							{{range .Tags}}
-								<a class="item" href="{{$.RepoLink}}/compare/{{PathEscapeSegments $.BaseBranch}}{{$compareSeparator}}{{PathEscape $.BaseName}}/{{PathEscape $.Repository.Name}}:{{PathEscapeSegments .}}">{{$BaseCompareName}}:{{.}}</a>
+								<a class="item {{if eq $.BaseBranch .}}selected{{end}}" href="{{$.RepoLink}}/compare/{{PathEscapeSegments .}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments $.HeadBranch}}">{{$BaseCompareName}}:{{.}}</a>
 							{{end}}
-						{{end}}
+							{{if not .PullRequestCtx.SameRepo}}
+								{{range .HeadTags}}
+									<a class="item" href="{{$.HeadRepo.Link}}/compare/{{PathEscapeSegments .}}{{$compareSeparator}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{PathEscapeSegments $.HeadBranch}}">{{$HeadCompareName}}:{{.}}</a>
+								{{end}}
+							{{end}}
+						</div>
+					</div>
+				</div>
+
+				<a href="{{.RepoLink}}/compare/{{PathEscapeSegments .BaseBranch}}{{$compareSeparatorSwitch}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments $.HeadBranch}}" title="{{ctx.Locale.Tr "repo.pulls.switch_comparison_type"}}">{{svg "octicon-arrow-left" 16}}<div class="compare-separator">{{$compareSeparator}}</div></a>
+
+				<div class="ui dropdown jump select-branch">
+					<div class="ui basic small button">
+						<span class="text">{{if $.PageIsComparePull}}{{ctx.Locale.Tr "repo.pulls.compare_compare"}}{{else}}{{ctx.Locale.Tr "repo.compare.compare_head"}}{{end}}: <strong>{{$HeadCompareName}}:{{$.HeadBranch}}</strong></span>
+						{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+					</div>
+					<div class="menu">
+						<div class="ui icon search input">
+							<i class="icon">{{svg "octicon-filter" 16}}</i>
+							<input name="search" placeholder="{{ctx.Locale.Tr "repo.filter_branch_and_tag"}}...">
+						</div>
+						<div class="header">
+							<div class="ui grid">
+								<div class="two column row">
+									<button type="button" class="btn reference column" data-target=".head-branch-list">
+										<span class="tw-text-text">
+											{{svg "octicon-git-branch"}} {{ctx.Locale.Tr "repo.branches"}}
+										</span>
+									</button>
+									<button type="button" class="btn reference column" data-target=".head-tag-list">
+										<span class="tw-text-text">
+											{{svg "octicon-tag"}} {{ctx.Locale.Tr "repo.tags"}}
+										</span>
+									</button>
+								</div>
+							</div>
+						</div>
+						<div class="scrolling menu reference-list-menu head-branch-list">
+							{{range .HeadBranches}}
+								<a class="{{if eq $.HeadBranch .}}selected{{end}} item" href="{{$.RepoLink}}/compare/{{PathEscapeSegments $.BaseBranch}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments .}}">{{$HeadCompareName}}:{{.}}</a>
+							{{end}}
+							{{if not .PullRequestCtx.SameRepo}}
+								{{range .Branches}}
+									<a class="item" href="{{$.RepoLink}}/compare/{{PathEscapeSegments $.BaseBranch}}{{$compareSeparator}}{{PathEscape $.BaseName}}/{{PathEscape $.Repository.Name}}:{{PathEscapeSegments .}}">{{$BaseCompareName}}:{{.}}</a>
+								{{end}}
+							{{end}}
+						</div>
+						<div class="scrolling menu reference-list-menu head-tag-list tw-hidden">
+							{{range .HeadTags}}
+								<a class="{{if eq $.HeadBranch .}}selected{{end}} item" href="{{$.RepoLink}}/compare/{{PathEscapeSegments $.BaseBranch}}{{$compareSeparator}}{{if not $.PullRequestCtx.SameRepo}}{{PathEscape $.HeadUser.Name}}/{{PathEscape $.HeadRepo.Name}}:{{end}}{{PathEscapeSegments .}}">{{$HeadCompareName}}:{{.}}</a>
+							{{end}}
+							{{if not .PullRequestCtx.SameRepo}}
+								{{range .Tags}}
+									<a class="item" href="{{$.RepoLink}}/compare/{{PathEscapeSegments $.BaseBranch}}{{$compareSeparator}}{{PathEscape $.BaseName}}/{{PathEscape $.Repository.Name}}:{{PathEscapeSegments .}}">{{$BaseCompareName}}:{{.}}</a>
+								{{end}}
+							{{end}}
+						</div>
 					</div>
 				</div>
 			</div>
-		</div>
+		{{end}}
 
 		{{$showDiffBox := or .CommitCount .DiffShortStat.NumFiles}}
 		{{if and .IsSigned .PageIsComparePull}}
@@ -135,9 +139,9 @@
 			{{end}}
 			{{if .HasPullRequest}}
 				<div class="ui segment flex-text-block tw-gap-4">
-					{{template "shared/issueicon" .}}
+					{{svg "octicon-file-diff"}}
 					<div class="issue-title tw-break-anywhere">
-						{{ctx.RenderUtils.RenderIssueTitle .PullRequest.Issue.Title $.Repository}}
+						{{ctx.RenderUtils.RenderIssueTitle .PullRequest.Issue.DisplayTitle $.Repository}}
 						<span class="index">#{{.PullRequest.Issue.Index}}</span>
 					</div>
 					<a href="{{$.RepoLink}}/pulls/{{.PullRequest.Issue.Index}}" class="ui compact button primary">
@@ -169,8 +173,8 @@
 	</div>
 
 	{{if $showDiffBox}}
-		<div class="ui container fluid padded tw-my-4">
-			{{template "repo/commits_table" .}}
+		<div class="ui container{{if not .IsRevisionProposal}} fluid padded{{end}} tw-my-4">
+			{{if not .IsRevisionProposal}}{{template "repo/commits_table" .}}{{end}}
 			{{template "repo/diff/box" .}}
 		</div>
 	{{end}}

@@ -8,28 +8,28 @@ import (
 	"html/template"
 	"net/http"
 
-	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
-	"github.com/AI4Tuffy/ourfruit/modules/base"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
-	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	repo_router "github.com/AI4Tuffy/ourfruit/routers/web/repo"
 	"github.com/AI4Tuffy/ourfruit/services/context"
+	issue_service "github.com/AI4Tuffy/ourfruit/services/issue"
 	paper_service "github.com/AI4Tuffy/ourfruit/services/paper"
 )
 
 const tplPullPreview templates.TplName = "paper/pull_preview"
 
-type paperPullPreviewDocument struct {
+type manuscriptPreview struct {
+	Revision   *paper_model.Revision
 	Label      string
 	CommitID   string
-	ShortSHA   string
 	Missing    bool
 	TooLarge   bool
 	Metadata   paper_service.Metadata
+	References []*paper_service.ReadingReference
 	BodyHTML   template.HTML
 	RawLink    string
 	Valid      bool
@@ -40,8 +40,8 @@ type paperPullPreviewDocument struct {
 
 type paperPullPreviewData struct {
 	ViewMode   string
-	Head       *paperPullPreviewDocument
-	Base       *paperPullPreviewDocument
+	Head       *manuscriptPreview
+	Base       *manuscriptPreview
 	HeadCommit string
 	BaseCommit string
 	HasPDF     bool
@@ -49,18 +49,19 @@ type paperPullPreviewData struct {
 	PDFSource  string
 }
 
-func buildPullPreviewDoc(ctx *context.Context, commit *git.Commit, label string, validate bool) (*paperPullPreviewDocument, error) {
+func buildManuscriptPreview(ctx *context.Context, commit *git.Commit, revision *paper_model.Revision, label string, validate bool) (*manuscriptPreview, error) {
 	if commit == nil {
-		return &paperPullPreviewDocument{Label: label, Missing: true}, nil
+		return &manuscriptPreview{Label: label, Missing: true}, nil
 	}
 	sha := commit.ID.String()
-	doc := &paperPullPreviewDocument{
+	doc := &manuscriptPreview{
+		Revision: revision,
 		Label:    label,
 		CommitID: sha,
-		ShortSHA: base.ShortSha(sha),
 		RawLink:  ctx.Repo.RepoLink + "/raw/commit/" + sha + "/" + paper_service.ManuscriptPath,
 	}
 
+	var body []byte
 	if validate {
 		res, err := paper_service.ValidateManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
 		if err != nil {
@@ -71,43 +72,76 @@ func buildPullPreviewDoc(ctx *context.Context, commit *git.Commit, label string,
 		doc.Missing = res.Missing
 		doc.TooLarge = res.TooLarge
 		doc.Metadata = res.Metadata
-		for _, issue := range res.Issues {
+		for i := range doc.Issues {
+			issue := &doc.Issues[i]
+			var key string
+			switch issue.Code {
+			case "duplicate_reference":
+				issue.Message = ctx.Locale.TrString("repo.paper.duplicate_reference", issue.Reference, issue.DuplicateOf)
+			case "missing_title":
+				key = "repo.paper.preview_missing_title"
+			case "missing_authors":
+				key = "repo.paper.preview_missing_authors"
+			case "missing_abstract":
+				key = "repo.paper.preview_missing_abstract"
+			case "missing_frontmatter":
+				key = "repo.paper.preview_missing_details"
+			case "invalid_files":
+				key = "repo.paper.invalid_files"
+			case "invalid_frontmatter":
+				key = "repo.paper.preview_invalid_details"
+			}
+			if key != "" {
+				issue.Message, issue.Target = ctx.Locale.TrString(key), ""
+			}
 			if issue.Severity == paper_service.ValidationSeverityError {
 				doc.HasErrors = true
 				doc.ErrorCount++
 			}
 		}
-		if !res.Missing && !res.TooLarge {
-			rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
-				CurrentRefSubURL: "commit/" + sha,
-			}).WithRelativePath(paper_service.ManuscriptPath)
-			doc.BodyHTML, err = markdown.RenderString(rctx, string(res.Body))
-			if err != nil {
-				return nil, err
-			}
+		body = res.Body
+	} else {
+		var m *paper_service.Manuscript
+		var err error
+		if revision != nil {
+			snapshot := &paper_service.Snapshot{Commit: commit, Revision: revision}
+			m, err = paper_service.ReadSnapshotManuscript(ctx, ctx.Repo.GitRepo, ctx.Repo.Repository.ID, snapshot, setting.UI.MaxDisplayFileSize)
+		} else {
+			m, err = paper_service.ReadManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
 		}
-		return doc, nil
-	}
-
-	m, err := paper_service.ReadManuscript(ctx, ctx.Repo.GitRepo, commit, setting.UI.MaxDisplayFileSize)
-	if errors.Is(err, util.ErrNotExist) {
-		doc.Missing = true
-		return doc, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	doc.TooLarge = m.TooLarge
-	doc.Metadata = m.Metadata
-	if !m.TooLarge {
-		rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
-			CurrentRefSubURL: "commit/" + sha,
-		}).WithRelativePath(paper_service.ManuscriptPath)
-		doc.BodyHTML, err = markdown.RenderString(rctx, string(m.Body))
+		if errors.Is(err, util.ErrNotExist) {
+			doc.Missing = true
+			return doc, nil
+		}
 		if err != nil {
 			return nil, err
 		}
+		doc.TooLarge = m.TooLarge
+		doc.Metadata = m.Metadata
+		body = m.Body
 	}
+	if doc.Missing || doc.TooLarge {
+		return doc, nil
+	}
+	var err error
+	if revision == nil {
+		if err := doc.Metadata.LoadByline(ctx, ctx.Repo.Repository.ID, 0); err != nil {
+			return nil, err
+		}
+	}
+	doc.References, err = paper_service.ReadingReferences(ctx, ctx.Doer, ctx.Repo.Repository.ID, revision, doc.Metadata.References)
+	if err != nil {
+		return nil, err
+	}
+	if doc.Metadata.BodyFormat == paper_service.BodyFormatLaTeX {
+		doc.RawLink = ctx.Repo.RepoLink + "/paper/source/" + sha + "/paper.tex"
+	}
+	manuscript := &paper_service.Manuscript{Metadata: doc.Metadata, Body: body}
+	rendered, err := paper_service.RenderManuscript(ctx, ctx.Repo.Repository, sha, manuscript, nil, doc.References)
+	if err != nil {
+		return nil, err
+	}
+	doc.BodyHTML = rendered.HTML
 	return doc, nil
 }
 
@@ -160,15 +194,22 @@ func ViewPullPaperPreview(ctx *context.Context) {
 		viewMode = "head"
 	}
 
-	headDoc, err := buildPullPreviewDoc(ctx, headCommit, ctx.Locale.TrString("repo.paper.preview_proposed"), true)
+	headDoc, err := buildManuscriptPreview(ctx, headCommit, nil, ctx.Locale.TrString("repo.paper.preview_proposed"), true)
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
 
-	var baseDoc *paperPullPreviewDocument
+	var baseDoc *manuscriptPreview
 	if viewMode == "base" || viewMode == "compare" {
-		baseDoc, err = buildPullPreviewDoc(ctx, baseCommit, ctx.Locale.TrString("repo.paper.preview_base"), false)
+		baseDoc, err = buildManuscriptPreview(ctx, baseCommit, nil, ctx.Locale.TrString("repo.paper.preview_base"), false)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+	}
+	if viewMode == "compare" {
+		ctx.Data["PaperComparison"], err = renderPaperComparison(ctx, baseDoc, headDoc)
 		if err != nil {
 			ctx.ServerErrorAuto(err)
 			return
@@ -176,7 +217,15 @@ func ViewPullPaperPreview(ctx *context.Context) {
 	}
 
 	ctx.Data["HasIssuesOrPullsWritePermission"] = ctx.Repo.Permission.CanWriteIssuesOrPulls(issue.IsPull)
-	ctx.Data["IsIssuePoster"] = ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
+	isPoster := ctx.IsSigned && issue.IsPoster(ctx.Doer.ID)
+	ctx.Data["IsIssuePoster"] = isPoster
+	if viewMode != "base" && ctx.IsSigned && !isPoster && !issue.IsClosed && !ctx.Repo.Repository.IsArchived && !issue_service.IsLockedForDoer(issue, ctx.Repo.Permission) {
+		if err := repo_router.PreparePullReviewForm(ctx, issue, headCommitID); err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		ctx.Data["CanSubmitReview"] = true
+	}
 	repo_router.PrepareBranchList(ctx)
 	if ctx.Written() {
 		return

@@ -7,9 +7,6 @@ DB_TYPE = sqlite3
 PATH    = {{TEST_WORK_PATH}}/gitea-test.db
 SQLITE_JOURNAL_MODE = MEMORY
 
-[queue.issue_indexer]
-TYPE = level
-
 [queue]
 TYPE = immediate
 
@@ -23,6 +20,7 @@ DISABLE_FORKS = false
 SIGNING_KEY = none
 
 [server]
+HTTP_ADDR        = 127.0.0.1
 SSH_ROOT_PATH = {{TEST_WORK_PATH}}/ssh
 SSH_DOMAIN       = localhost
 HTTP_PORT        = {{TEST_HTTP_PORT}}

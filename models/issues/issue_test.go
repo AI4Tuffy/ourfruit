@@ -17,11 +17,25 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 	"xorm.io/builder"
 )
+
+func TestIssueDisplayTitle(t *testing.T) {
+	defer test.MockVariableValue(&setting.Repository.PullRequest.WorkInProgressPrefixes, []string{"WIP:", "[Draft]"})()
+	issue := &issues_model.Issue{Title: "wip: Revise results"}
+	assert.Equal(t, "wip: Revise results", issue.DisplayTitle())
+	issue.IsPull = true
+	assert.Equal(t, "Revise results", issue.DisplayTitle())
+	assert.Equal(t, "wip: Revise results", issue.Title)
+	issue.Title = "[Draft] New methods"
+	assert.Equal(t, "New methods", issue.DisplayTitle())
+	issue.Title = "WIP:"
+	assert.Equal(t, "WIP:", issue.DisplayTitle())
+}
 
 func TestIssue_ReplaceLabels(t *testing.T) {
 	assert.NoError(t, unittest.PrepareTestDatabase())
@@ -378,43 +392,4 @@ func TestIssueLoadAttributes(t *testing.T) {
 			assert.Equal(t, issue.ID, comment.IssueID)
 		}
 	}
-}
-
-func assertCreateIssues(t *testing.T, isPull bool) {
-	assert.NoError(t, unittest.PrepareTestDatabase())
-	reponame := "repo1"
-	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{Name: reponame})
-	owner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
-	label := unittest.AssertExistsAndLoadBean(t, &issues_model.Label{ID: 1})
-	reaction := &issues_model.Reaction{
-		Type:   "heart",
-		UserID: owner.ID,
-	}
-
-	title := "issuetitle1"
-	is := &issues_model.Issue{
-		RepoID:    repo.ID,
-		Repo:      repo,
-		Title:     title,
-		Content:   "issuecontent1",
-		IsPull:    isPull,
-		PosterID:  owner.ID,
-		Poster:    owner,
-		IsClosed:  true,
-		Labels:    []*issues_model.Label{label},
-		Reactions: []*issues_model.Reaction{reaction},
-	}
-	err := issues_model.InsertIssues(t.Context(), is)
-	assert.NoError(t, err)
-
-	i := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{Title: title})
-	unittest.AssertExistsAndLoadBean(t, &issues_model.Reaction{Type: "heart", UserID: owner.ID, IssueID: i.ID})
-}
-
-func TestMigrate_CreateIssuesIsPullFalse(t *testing.T) {
-	assertCreateIssues(t, false)
-}
-
-func TestMigrate_CreateIssuesIsPullTrue(t *testing.T) {
-	assertCreateIssues(t, true)
 }

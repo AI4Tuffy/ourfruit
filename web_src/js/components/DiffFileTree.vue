@@ -14,6 +14,8 @@ const LOCAL_STORAGE_KEY = 'diff_file_tree_visible';
 const props = defineProps<{locale: DiffFileTreeLocale}>();
 
 const store = diffTreeStore();
+const manuscript = store.fullNameMap['paper.md'];
+if (props.locale.manuscript && manuscript) manuscript.DisplayName = props.locale.manuscript;
 
 const visibleTreeItems = computed(() => filterDiffTree(store)?.Children ?? []);
 

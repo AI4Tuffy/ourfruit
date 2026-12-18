@@ -1,10 +1,12 @@
 <div class="tw-text-center tw-p-8">
-	{{svg "octicon-package" 24 "tw-text-placeholder-text"}}
+	{{template "shared/fruit_sprig" "notification"}}
 	<h3 class="tw-my-4">{{ctx.Locale.Tr "home.guide_title"}}</h3>
-	<p class="tw-text-placeholder-text">{{ctx.Locale.Tr "home.guide_desc"}}</p>
+	<p class="tw-text-text-light-2">{{ctx.Locale.Tr "home.guide_desc"}}</p>
 	<div>
-		<a href="{{AppSubUrl}}/explore/repos">{{ctx.Locale.Tr "home.explore_repos"}}</a>
-		<span>·</span>
-		<a href="{{AppSubUrl}}/explore/users">{{ctx.Locale.Tr "home.explore_users"}}</a>
+		<a href="{{AppSubUrl}}/explore">{{ctx.Locale.Tr "home.explore_repos"}}</a>
+		{{if not .UsersPageIsDisabled}}
+			<span>·</span>
+			<a href="{{AppSubUrl}}/explore/users">{{ctx.Locale.Tr "home.explore_users"}}</a>
+		{{end}}
 	</div>
 </div>

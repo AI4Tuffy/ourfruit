@@ -4,6 +4,7 @@
 package paper
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -49,32 +50,56 @@ func GetPaper(ctx *context.APIContext) {
 		ctx.APIErrorAuto(err)
 		return
 	}
-	result := api.PaperSnapshot{Title: repo.Name, Draft: s.Draft, Materials: []api.PaperMaterial{}, Authors: []string{}}
+	result := api.PaperSnapshot{References: []api.PaperSource{}, Title: repo.Name, Draft: s.Draft, Materials: []api.PaperMaterial{}, Authors: []string{}}
+	result.Lifecycle = paper_service.Lifecycle(s.Revision)
 	if s.Commit != nil {
 		result.Commit = s.Commit.ID.String()
 	}
 	if s.Revision != nil {
-		counts, err := paper_model.VerificationCounts(ctx, s.Revision, ctx.Repo.Permission.CanRead(unit.TypeIssues))
+		counts, err := paper_model.VerificationCounts(ctx, s.Revision, paper_service.CanReadReportDiscussions(ctx.Repo.Permission, ctx.Doer))
 		if err != nil {
 			ctx.APIErrorAuto(err)
 			return
 		}
 		result.EvidenceLevel = s.Revision.EvidenceLevel
-		result.Status = paper_service.Status(s.Revision, counts)
+		result.ReportSummary = counts
+		result.EvidenceAssessed = s.Revision.EvidenceAssessed
+		if s.Revision.RetractedUnix != 0 {
+			result.Status = "retracted" // Preserve the withdrawal signal for v1 clients.
+			result.RetractedAt = s.Revision.RetractedUnix.AsTimePtr()
+		}
 		result.RetractionReason = s.Revision.RetractionReason
 		result.RevisionID = s.Revision.ID
 		result.Version = paper_service.FormatVersion(s.Revision.Version)
 	}
-	m, err := paper_service.ReadManuscript(ctx, ctx.Repo.GitRepo, s.Commit, setting.UI.MaxDisplayFileSize)
+	m, err := paper_service.ReadSnapshotManuscript(ctx, ctx.Repo.GitRepo, repo.ID, s, setting.UI.MaxDisplayFileSize)
 	if err != nil && !errors.Is(err, util.ErrNotExist) {
 		ctx.APIErrorAuto(err)
 		return
 	}
 	if m != nil {
+		result.MultiFile, result.Keywords, result.Language = m.Metadata.MultiFile, m.Metadata.Keywords, m.Metadata.Language
 		result.Title = util.IfZero(m.Metadata.Title, repo.Name)
 		result.Authors = append(result.Authors, m.Metadata.Authors...)
 		result.Abstract = m.Metadata.Abstract
-		result.ManuscriptURL = repo.APIURL(ctx) + "/raw/" + paper_service.ManuscriptPath + "?ref=" + result.Commit
+		refs, err := paper_service.ReadingReferences(ctx, ctx.Doer, repo.ID, s.Revision, m.Metadata.References)
+		if err != nil {
+			ctx.APIErrorAuto(err)
+			return
+		}
+		for _, ref := range refs {
+			source := api.PaperSource{DOI: ref.DOI, ArXiv: ref.ArXiv, Version: ref.Version, Relation: string(ref.Relation)}
+			if ref.Repo != nil {
+				source.Paper = ref.Repo.FullName()
+			}
+			result.References = append(result.References, source)
+		}
+		result.BodyFormat = util.IfZero(m.Metadata.BodyFormat, "markdown")
+		if m.Metadata.BodyFormat == paper_service.BodyFormatLaTeX {
+			result.ManuscriptURL = repo.APIURL(ctx) + "/paper/source?paper_commit=" + result.Commit
+		} else {
+			result.ManuscriptURL = repo.APIURL(ctx) + "/raw/" + paper_service.ManuscriptPath + "?ref=" + result.Commit
+		}
 	}
 	files, err := paper_service.Materials(ctx, ctx.Repo.GitRepo, s.Commit)
 	if err != nil {
@@ -113,6 +138,23 @@ func resolveAPIPaperSnapshot(ctx *context.APIContext) (*paper_service.Snapshot, 
 		}
 	}
 	return paper_service.Resolve(ctx, ctx.Repo.GitRepo, repo.ID, head, ctx.Repo.Permission.CanRead(unit.TypeCode), sel)
+}
+
+func GetLaTeXSource(ctx *context.APIContext) {
+	s, err := resolveAPIPaperSnapshot(ctx)
+	if err != nil {
+		ctx.APIErrorAuto(err)
+		return
+	}
+	source, err := paper_service.ReadLaTeXSource(ctx, ctx.Repo.GitRepo, s.Commit)
+	if err != nil {
+		ctx.APIErrorAuto(err)
+		return
+	}
+	ctx.ServeContent(bytes.NewReader(source), httplib.ServeHeaderOptions{
+		ContentType: "application/x-tex", Filename: "paper.tex",
+		ContentDisposition: httplib.ContentDispositionAttachment, LastModified: s.Commit.Committer.When,
+	})
 }
 
 func ListPaperRevisions(ctx *context.APIContext) {
@@ -382,6 +424,10 @@ func GetPullPaperPreview(ctx *context.APIContext) {
 		return
 	}
 
+	if err := res.Metadata.LoadByline(ctx, ctx.Repo.Repository.ID, 0); err != nil {
+		ctx.APIErrorInternal(err)
+		return
+	}
 	preview := api.PaperPullPreview{
 		Valid:      res.Valid,
 		Missing:    res.Missing,
@@ -405,7 +451,7 @@ func GetPullPaperPreview(ctx *context.APIContext) {
 		rctx := renderhelper.NewRenderContextRepoFile(ctx, ctx.Repo.Repository, renderhelper.RepoFileOptions{
 			CurrentRefSubURL: "commit/" + headCommitID,
 		}).WithRelativePath(paper_service.ManuscriptPath)
-		htmlBody, err := markdown.RenderString(rctx, string(res.Body))
+		htmlBody, err := markdown.RenderString(rctx, res.Metadata.ReadingMarkdown(string(res.Body)))
 		if err != nil {
 			ctx.APIErrorInternal(err)
 			return

@@ -1,9 +1,9 @@
 		{{if or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeSignIn)}}
 		{{template "base/alert" .}}
 		{{end}}
-		<h4 class="ui top attached header center">
+		<h1 class="page-title">
 			{{ctx.Locale.Tr "settings.change_password"}}
-		</h4>
+		</h1>
 		<div class="ui attached segment">
 			<form class="ui form tw-max-w-2xl tw-m-auto" action="{{.ChangePasscodeLink}}" method="post">
 			<div class="required field {{if and (.Err_Password) (or (not .LinkAccountMode) (and .LinkAccountMode .LinkAccountModeSignIn))}}error{{end}}">

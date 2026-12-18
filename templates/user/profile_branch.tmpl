@@ -1,0 +1,37 @@
+{{/* the latest published papers hang from the branch, the newest at its tip */}}
+<svg class="profile-branch" viewBox="0 -30 600 220" fill="none">
+	<defs>
+		<g id="profile-fruit-0" transform="translate(70 46)">
+			<path class="profile-stem" d="M0 0C3 22 -2 43 0 62"/>
+			<g transform="translate(-37.4 50.6) scale(1.1)"><use href="#fruit-page"/><use class="profile-fruit-leaf" href="#fruit-page-leaf"/><path d="M21 33H43M21 43H35"/></g>
+		</g>
+		<g id="profile-fruit-1" transform="translate(183 22)">
+			<path class="profile-stem" d="M0 0C3 18 -2 35 0 50"/>
+			<g transform="translate(-37.4 38.6) scale(1.1)"><use href="#fruit-page"/><use class="profile-fruit-leaf" href="#fruit-page-leaf"/><path d="M24 45 32 31 42 42M24 45 42 42"/></g>
+		</g>
+		<g id="profile-fruit-2" transform="translate(292.1 28.7)">
+			<path class="profile-stem" d="M0 0C3 31 -2 62 0 88"/>
+			<g transform="translate(-37.4 76.6) scale(1.1)"><use href="#fruit-page"/><use class="profile-fruit-leaf" href="#fruit-page-leaf"/><path d="M19 30H45V46H19ZM19 38H45M32 30V46"/></g>
+		</g>
+		<g id="profile-fruit-3" transform="translate(407.8 50.4)">
+			<path class="profile-stem" d="M0 0C3 16 -2 32 0 46"/>
+			<g transform="translate(-37.4 34.6) scale(1.1)"><use href="#fruit-page"/><use class="profile-fruit-leaf" href="#fruit-page-leaf"/><path d="M22 47V39M32 47V29M42 47V35"/></g>
+		</g>
+		<g id="profile-fruit-4" transform="translate(512.7 50.2)">
+			<path class="profile-stem" d="M0 0C3 28 -2 56 0 80"/>
+			<g transform="translate(-37.4 68.6) scale(1.1)"><use href="#fruit-page"/><use class="profile-fruit-leaf" href="#fruit-page-leaf"/><path d="M20 46C27 46 28 30 34 30S40 40 45 37"/></g>
+		</g>
+	</defs>
+	<g class="profile-twigs" aria-hidden="true">
+		<path class="profile-limb" d="M610 14C530 62 450 62 350 40C250 18 170 10 70 46"/>
+		<path class="profile-twig" d="M461.7 54.2C430 30 400 2 360 -8"/>
+		<use href="#fruit-leaf" transform="translate(360 -8) rotate(-110)"/>
+		<use href="#fruit-leaf" transform="translate(237 22.2) rotate(-85)"/>
+		<use href="#fruit-leaf" transform="translate(127.9 29.4) rotate(-20)"/>
+		<use href="#fruit-leaf" transform="translate(561.8 37.2) rotate(-80)"/>
+	</g>
+	{{range $i, $repo := .BranchPapers}}
+		{{$title := (index $.BranchPaperMetadata $repo.ID).Title}}
+		<a class="profile-fruit" href="{{$repo.Link}}" aria-label="{{$title}}" data-tooltip-content="{{$title}}"><use href="#profile-fruit-{{$i}}"/></a>
+	{{end}}
+</svg>

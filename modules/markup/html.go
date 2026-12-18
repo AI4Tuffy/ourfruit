@@ -22,13 +22,6 @@ import (
 	"golang.org/x/net/html/atom"
 )
 
-// Issue name styles
-const (
-	IssueNameStyleNumeric      = "numeric"
-	IssueNameStyleAlphanumeric = "alphanumeric"
-	IssueNameStyleRegexp       = "regexp"
-)
-
 type globalVarsType struct {
 	hashCurrentPattern  *regexp.Regexp
 	shortLinkPattern    *regexp.Regexp

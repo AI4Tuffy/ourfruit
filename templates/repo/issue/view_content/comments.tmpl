@@ -105,16 +105,11 @@
 			</div>
 		{{else if eq .Type 28}}
 			<div class="timeline-item event" id="{{.HashTag}}">
-				<span class="badge tw-bg-purple tw-text-white">{{svg "octicon-git-merge"}}</span>
+				<span class="badge tw-bg-purple tw-text-white">{{svg "octicon-check-circle"}}</span>
 				{{template "repo/issue/view_content/comments_avatarlink" dict "comment" .}}
 				<span class="comment-text-line">
 					{{template "repo/issue/view_content/comments_authorlink" dict "comment" .}}
-					{{$link := printf "%s/commit/%s" $.Repository.Link ($.Issue.PullRequest.MergedCommitID|PathEscape)}}
-					{{if eq $.Issue.PullRequest.Status 3}}
-						{{ctx.Locale.Tr "repo.issues.comment_manually_pull_merged_at" (HTMLFormat `<a class="ui sha" href="%[1]s"><b>%[2]s</b></a>` $link (ShortSha $.Issue.PullRequest.MergedCommitID)) (HTMLFormat "<b>%[1]s</b>" $.BaseTarget) $createdStr}}
-					{{else}}
-						{{ctx.Locale.Tr "repo.issues.comment_pull_merged_at" (HTMLFormat `<a class="ui sha" href="%[1]s"><b>%[2]s</b></a>` $link (ShortSha $.Issue.PullRequest.MergedCommitID)) (HTMLFormat "<b>%[1]s</b>" $.BaseTarget) $createdStr}}
-					{{end}}
+					{{ctx.Locale.Tr "repo.paper.revision_accepted_at" $createdStr}}
 				</span>
 			</div>
 		{{else if eq .Type 3 5 6}}
@@ -154,7 +149,7 @@
 					{{ctx.Locale.Tr "repo.issues.commit_ref_at" .EventTag $createdStr}}
 				</span>
 				<div class="detail flex-text-block">
-					{{svg "octicon-git-commit"}}
+					{{svg "octicon-pencil"}}
 					{{/* the content is a link like <a href="{RepoLink}/commit/{CommitID}">message title</a> (from CreateRefComment) */}}
 					<span class="comment-text-line">{{.GetSanitizedContentHTML}}</span>
 				</div>
@@ -212,12 +207,11 @@
 			</div>
 		{{else if eq .Type 11}}
 			<div class="timeline-item event" id="{{.HashTag}}">
-				<span class="badge">{{svg "octicon-git-branch"}}</span>
+				<span class="badge">{{svg "octicon-trash"}}</span>
 				{{template "repo/issue/view_content/comments_avatarlink" dict "comment" .}}
 				<span class="comment-text-line">
 					{{template "repo/issue/view_content/comments_authorlink" dict "comment" .}}
-					{{$oldRef := HTMLFormat `<span class="tw-line-through">%s</span>` .OldRef}}
-					{{ctx.Locale.Tr "repo.issues.delete_branch_at" $oldRef $createdStr}}
+					{{ctx.Locale.Tr "repo.paper.revision_deleted_at" $createdStr}}
 				</span>
 				{{if and $.RestoreBranchLink (eq .ID $.RestoreBranchCommentID)}}
 					<button type="button" class="ui tiny basic button link-action tw-ml-auto" data-url="{{$.RestoreBranchLink}}">{{ctx.Locale.Tr "repo.pulls.restore_branch"}}</button>
@@ -385,11 +379,11 @@
 			</div>
 		{{else if eq .Type 25}}
 			<div class="timeline-item event">
-				<span class="badge">{{svg "octicon-git-branch"}}</span>
+				<span class="badge">{{svg "octicon-file-diff"}}</span>
 				{{template "repo/issue/view_content/comments_avatarlink" dict "comment" .}}
 				<span class="comment-text-line">
 					{{template "repo/issue/view_content/comments_authorlink" dict "comment" .}}
-					{{ctx.Locale.Tr "repo.pulls.change_target_branch_at" .OldRef .NewRef $createdStr}}
+					{{ctx.Locale.Tr "repo.paper.revision_target_changed_at" $createdStr}}
 				</span>
 			</div>
 		{{else if eq .Type 27}}
@@ -416,17 +410,13 @@
 				{{continue}}
 			{{end}}
 			<div class="timeline-item event" id="{{.HashTag}}">
-				<span class="badge">{{svg "octicon-repo-push"}}</span>
+				<span class="badge">{{svg "octicon-pencil"}}</span>
 				<span class="comment-text-line">
 					{{template "shared/user/authorlink" .Poster}}
-					{{if .IsForcePush}}
-						{{ctx.Locale.Tr "repo.issues.force_push_codes" $.Issue.PullRequest.HeadBranch (ShortSha .OldCommit) ($.Issue.Repo.CommitLink .OldCommit) (ShortSha .NewCommit) ($.Issue.Repo.CommitLink .NewCommit) $createdStr}}
-					{{else}}
-						{{ctx.Locale.TrN (len .Commits) "repo.issues.push_commit_1" "repo.issues.push_commits_n" (len .Commits) $createdStr}}
-					{{end}}
+					{{ctx.Locale.Tr "repo.paper.revision_updated_at" $createdStr}}
 				</span>
-				{{if and .IsForcePush $.Issue.PullRequest.BaseRepo.Name}}
-					<a class="ui label comment-text-label tw-ml-auto" href="{{$.Issue.PullRequest.BaseRepo.Link}}/compare/{{PathEscape .OldCommit}}..{{PathEscape .NewCommit}}" rel="nofollow">{{ctx.Locale.Tr "repo.issues.force_push_compare"}}</a>
+				{{if .IsForcePush}}
+					<a class="ui label comment-text-label tw-ml-auto" href="{{$.Issue.Link}}/files">{{ctx.Locale.Tr "repo.paper.review_latest_changes"}}</a>
 				{{end}}
 			</div>
 			{{if not .IsForcePush}}
@@ -478,9 +468,9 @@
 					</div>
 				{{end}}
 			</div>
-		{{else if eq .Type 33}}
+		{{else if and (eq .Type 33) (not .Issue.IsPull)}}
 			<div class="timeline-item event" id="{{.HashTag}}">
-				<span class="badge">{{svg "octicon-git-branch"}}</span>
+				<span class="badge">{{svg "octicon-file-diff"}}</span>
 				{{template "shared/user/avatarlink" dict "user" .Poster}}
 				<span class="comment-text-line">
 					{{template "shared/user/authorlink" .Poster}}
@@ -495,17 +485,16 @@
 			</div>
 		{{else if eq .Type 34}}{{/* auto merge scheduled, Content is the merge style (empty for old comments) */}}
 			<div class="timeline-item event" id="{{.HashTag}}">
-				<span class="badge">{{svg "octicon-git-merge" 16}}</span>
+				<span class="badge">{{svg "octicon-check-circle" 16}}</span>
 				{{template "repo/issue/view_content/comments_avatarlink" dict "comment" .}}
 				<span class="comment-text-line">
 					{{template "repo/issue/view_content/comments_authorlink" dict "comment" .}}
-					{{if .RenderedContent}}{{ctx.Locale.Tr "repo.pulls.auto_merge_enabled_style_comment" .RenderedContent $createdStr}}
-					{{else}}{{ctx.Locale.Tr "repo.pulls.auto_merge_enabled_comment" $createdStr}}{{end}}
+					{{ctx.Locale.Tr "repo.pulls.auto_merge_enabled_comment" $createdStr}}
 				</span>
 			</div>
 		{{else if eq .Type 35}}{{/* auto merge canceled, Content is the reason when it was disabled automatically */}}
 			<div class="timeline-item event" id="{{.HashTag}}">
-				<span class="badge">{{svg "octicon-git-merge" 16}}</span>
+				<span class="badge">{{svg "octicon-check-circle" 16}}</span>
 				{{if .RenderedContent}}
 					<span class="comment-text-line">{{ctx.Locale.Tr "repo.pulls.auto_merge_automatically_disabled_comment" $createdStr}}</span>
 					<div class="detail flex-text-block">

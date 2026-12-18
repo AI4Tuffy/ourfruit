@@ -122,11 +122,6 @@ function initRepoSettingsOptions() {
     toggleTargetContextPanel(el.getAttribute('data-target')!, el.value === 'true');
     toggleTargetContextPanel(el.getAttribute('data-context')!, el.value === 'false');
   }));
-
-  queryElems<HTMLInputElement>(pageContent, '.js-tracker-issue-style', (el) => el.addEventListener('change', () => {
-    const checkedVal = el.value;
-    pageContent.querySelector('#tracker-issue-style-regex-box')!.classList.toggle('disabled', checkedVal !== 'regexp');
-  }));
 }
 
 export function initRepoSettings() {

@@ -1,30 +1,63 @@
 {{$canWrite := and .IsSigned (not .Repository.IsArchived) (.Permission.CanWrite ctx.Consts.RepoUnitTypeCode)}}
-{{range .SuggestedEdits}}
-	<div class="item">
-		<strong>{{ctx.Locale.Tr "repo.paper.suggested_edit"}}</strong>
-		<pre><del>{{.OriginalText}}</del></pre>
-		<pre><ins>{{.SuggestedText}}</ins></pre>
-		{{if .AppliedCommit}}<a href="{{$.RepoLink}}/commit/{{.AppliedCommit}}">{{ShortSha .AppliedCommit}}</a>{{else if $canWrite}}
-			<button type="button" class="ui basic button link-action" data-url="{{$.RepoLink}}/discussions/{{$.Issue.Index}}/suggestions/{{.ID}}/apply">{{ctx.Locale.Tr "repo.paper.apply_edit"}}</button>
+{{$canSuggest := and .IsSigned (not .Repository.IsArchived) (or (not .Issue.IsLocked) .HasIssuesOrPullsWritePermission)}}
+{{$challenge := eq .PaperAnchor.TopicType "challenge"}}
+{{if or .CanReport $canSuggest (and $challenge (or .ResolvedRevision $canWrite))}}
+	<div class="paper-discussion-actions">
+		{{if .CanReport}}
+			<a class="ui-action-row" href="{{.RepoLink}}/verifications?revision={{.PaperRevision.ID}}{{if not .HasReport}}&amp;discussion_index={{.Issue.Index}}{{end}}#signal-attestation">
+				{{svg "octicon-verified"}} <span>{{ctx.Locale.Tr (Iif .HasReport "repo.paper.update_attestation" "repo.paper.submit_attestation")}}</span>
+				<span class="ui small label"><span class="tw-sr-only">· </span>{{DateUtils.AbsoluteShort .PaperRevision.PublishedUnix}}</span>
+			</a>
+		{{end}}
+		{{if $canSuggest}}
+			<details class="ui-disclosure">
+				<summary>{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.suggested_edit"}}</summary>
+				<form method="post" class="ui form form-fetch-action" action="{{.RepoLink}}/discussions/{{.Issue.Index}}/suggest">
+					{{template "paper/shared/edit_fields" .}}
+					<button type="submit" class="ui primary small fluid button">{{ctx.Locale.Tr "repo.paper.suggested_edit"}}</button>
+				</form>
+			</details>
+		{{end}}
+		{{if $challenge}}
+			{{if .ResolvedRevision}}
+				{{$rev := .ResolvedRevision}}
+				<div class="paper-resolution">
+					<a class="ui-action-row" href="{{.RepoLink}}?revision={{$rev.ID}}">
+						{{svg "octicon-check-circle"}} <span>{{ctx.Locale.Tr "repo.paper.resolved_version"}}</span>
+						<span class="ui small label"><span class="tw-sr-only">· </span>{{DateUtils.AbsoluteShort $rev.PublishedUnix}}</span>
+						{{if $rev.RetractedUnix}}<span class="ui small red basic label">{{ctx.Locale.Tr "repo.paper.retracted"}}</span>{{end}}
+					</a>
+					<a class="ui-action-row" href="{{.RepoLink}}/verifications?revision={{$rev.ID}}">
+						{{svg "octicon-report"}} <span>{{ctx.Locale.Tr "repo.paper.list_attestation"}}</span>
+						<span class="ui small label"><span class="tw-sr-only">· </span>{{DateUtils.AbsoluteShort $rev.PublishedUnix}}</span>
+					</a>
+				</div>
+			{{else if $canWrite}}
+				<details class="ui-disclosure">
+					<summary>{{svg "octicon-check-circle"}} {{ctx.Locale.Tr "repo.paper.resolve_challenge"}}</summary>
+					<form method="post" class="ui form form-fetch-action" action="{{.RepoLink}}/discussions/{{.Issue.Index}}/resolve">
+						<div class="field"><label>{{ctx.Locale.Tr "repo.paper.revisions"}}
+							<select name="version" required>
+								{{range .ResolutionRevisions}}
+									<option value="{{.Version}}">{{.PublishedUnix.AsTime.Format "2006-01-02 15:04:05"}}{{if ne .Title .TagName}} · {{.Title}}{{end}}</option>
+								{{end}}
+							</select></label></div>
+						<button type="submit" class="ui primary small fluid button">{{ctx.Locale.Tr "modal.confirm"}}</button>
+					</form>
+				</details>
+			{{end}}
 		{{end}}
 	</div>
 {{end}}
-{{if and .IsSigned (not .Repository.IsArchived) (or (not .Issue.IsLocked) .HasIssuesOrPullsWritePermission)}}
-	<details>
-		<summary>{{ctx.Locale.Tr "repo.paper.suggested_edit"}}</summary>
-		<form method="post" class="ui form form-fetch-action" action="{{.RepoLink}}/discussions/{{.Issue.Index}}/suggest">
-			{{template "paper/shared/edit_fields" .}}
-			<button type="submit" class="ui basic button">{{ctx.Locale.Tr "repo.paper.suggested_edit"}}</button>
-		</form>
-	</details>
-{{end}}
-{{if eq .PaperAnchor.TopicType "challenge"}}
-	{{if .PaperAnchor.ResolvedRevisionID}}
-		<a href="{{.RepoLink}}?revision={{.PaperAnchor.ResolvedRevisionID}}">{{ctx.Locale.Tr "repo.paper.resolved_version"}}</a>
-	{{else if $canWrite}}
-		<form method="post" class="ui form form-fetch-action" action="{{.RepoLink}}/discussions/{{.Issue.Index}}/resolve">
-			<label>{{ctx.Locale.Tr "repo.paper.version_number"}} <input name="version" type="number" min="1" required></label>
-			<button type="submit" class="ui basic button">{{ctx.Locale.Tr "repo.paper.resolve_challenge"}}</button>
-		</form>
-	{{end}}
+{{range .SuggestedEdits}}
+	<div class="paper-suggested-edit">
+		<strong class="flex-text-block">{{svg "octicon-diff"}} {{ctx.Locale.Tr "repo.paper.suggested_edit"}}</strong>
+		<del>{{.OriginalText}}</del>
+		{{if .SuggestedText}}<ins>{{.SuggestedText}}</ins>{{end}}
+		{{if .AppliedCommit}}
+			<a class="ui basic small button" href="{{$.RepoLink}}?paper_commit={{.AppliedCommit}}">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper.view_manuscript"}}</a>
+		{{else if $canWrite}}
+			<button type="button" class="ui basic small button link-action" data-url="{{$.RepoLink}}/discussions/{{$.Issue.Index}}/suggestions/{{.ID}}/apply">{{ctx.Locale.Tr "repo.paper.apply_edit"}}</button>
+		{{end}}
+	</div>
 {{end}}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up ourfruit / 备份 ourfruit
+After=postgresql.service network-online.target
+OnFailure=ourfruit-alert@%p.service
+
+[Service]
+Type=oneshot
+UMask=0077
+EnvironmentFile=-/etc/ourfruit-backup.env
+ExecStart=/usr/local/lib/ourfruit/backup.sh
+TimeoutStartSec=2h

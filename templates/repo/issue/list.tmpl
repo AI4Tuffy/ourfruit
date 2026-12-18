@@ -2,34 +2,34 @@
 <main aria-label="{{.Title}}" class="page-content repository issue-list">
 	{{template "repo/header" .}}
 	<div class="ui container">
-	{{template "base/alert" .}}
+		{{template "base/alert" .}}
 
-	{{template "repo/code/recently_pushed_new_branches" dict "RecentBranchesPromptData" .RecentBranchesPromptData}}
-
-		<div class="list-header flex-text-block">
-			{{template "repo/issue/search" .}}
-			<a class="ui small button" href="{{.RepoLink}}/labels">{{ctx.Locale.Tr "repo.labels"}}</a>
-
-			{{if $.ShowNewIssueButton}}
-				<a class="ui small primary button issue-list-new" href="{{.RepoLink}}/issues/new{{if .NewIssueChooseTemplate}}/choose{{end}}">{{ctx.Locale.Tr "repo.issues.new"}}</a>
-			{{else if $.ShowNewPullButton}}
-				<a class="ui small primary button new-pr-button issue-list-new" href="{{.PullRequestCtx.MakeDefaultCompareLink .Repository.DefaultBranch}}">{{ctx.Locale.Tr "repo.pulls.new"}}</a>
-			{{else if $.ShowCompareBranchButton}}
-				<a class="ui small primary button issue-list-new" href="{{.PullRequestCtx.MakeDefaultCompareLink .Repository.DefaultBranch}}">{{ctx.Locale.Tr "action.compare_commits_general"}}</a>
-			{{end}}
-		</div>
-
-		{{template "repo/issue/filters" .}}
-
-		<div id="issue-actions" class="issue-list-toolbar tw-hidden">
-			<div class="issue-list-toolbar-left">
-				{{template "repo/issue/openclose" .}}
+		{{if .PageIsPullList}}
+			{{template "paper/proposals" .}}
+		{{else}}
+			<h1 class="page-title">{{ctx.Locale.Tr "repo.issues"}}</h1>
+			{{template "repo/code/recently_pushed_new_branches" dict "RecentBranchesPromptData" .RecentBranchesPromptData}}
+			<div class="list-header flex-text-block">
+				{{template "repo/issue/search" .}}
+				<a class="ui small button" href="{{.RepoLink}}/labels">{{ctx.Locale.Tr "repo.labels"}}</a>
+				{{if $.ShowNewIssueButton}}
+					<a class="ui small primary button issue-list-new" href="{{.RepoLink}}/issues/new{{if .NewIssueChooseTemplate}}/choose{{end}}">{{ctx.Locale.Tr "repo.issues.new"}}</a>
+				{{end}}
 			</div>
-			<div class="issue-list-toolbar-right">
-				{{template "repo/issue/filter_actions" .}}
+			{{template "repo/issue/filters" .}}
+		{{end}}
+
+		{{if or (not .PageIsPullList) .Issues}}
+			<div id="issue-actions" class="issue-list-toolbar tw-hidden">
+				<div class="issue-list-toolbar-left">
+					{{if .PageIsPullList}}{{template "paper/shared/review_states" .}}{{else}}{{template "repo/issue/openclose" .}}{{end}}
+				</div>
+				<div class="issue-list-toolbar-right">
+					{{template "repo/issue/filter_actions" .}}
+				</div>
 			</div>
-		</div>
-		{{template "shared/issuelist" dict "listType" "repo"}}
+			{{template "shared/issuelist" dict "listType" "repo"}}
+		{{end}}
 	</div>
 </main>
 {{template "base/footer" .}}

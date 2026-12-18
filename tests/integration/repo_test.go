@@ -184,7 +184,7 @@ func testViewRepo1CloneLinkAnonymous(t *testing.T) {
 
 	link, exists = htmlDoc.doc.Find(".repo-clone-cli").Attr("data-link")
 	assert.True(t, exists, "The template has changed")
-	assert.Equal(t, "gt repo clone user2/repo1", link)
+	assert.Equal(t, "ourfruit repo clone user2/repo1 --url '"+setting.AppURL+"'", link)
 }
 
 func testViewRepo1CloneLinkAuthorized(t *testing.T) {
@@ -207,7 +207,7 @@ func testViewRepo1CloneLinkAuthorized(t *testing.T) {
 
 	link, exists = htmlDoc.doc.Find(".repo-clone-cli").Attr("data-link")
 	assert.True(t, exists, "The template has changed")
-	assert.Equal(t, "gt repo clone user2/repo1", link)
+	assert.Equal(t, "ourfruit repo clone user2/repo1 --url '"+setting.AppURL+"'", link)
 }
 
 func testViewRepoWithSymlinks(t *testing.T) {
@@ -385,8 +385,8 @@ func testViewRepoDirectoryReadme(t *testing.T) {
 
 	// viewing the top level
 	home := session.MakeRequest(t, NewRequest(t, "GET", "/user2/readme-test/"), http.StatusOK)
-	assert.Contains(t, home.Body.String(), "This manuscript has no paper.md at this revision.")
 	assert.NotContains(t, home.Body.String(), "The cake is a lie.")
+	assert.Equal(t, "This version has no manuscript.", NewHTMLParser(t, home.Body).Find(".paper-empty h2").Text())
 
 	// viewing different file extensions
 	check("md", "/user2/readme-test/src/branch/master/", "README.md", "markdown", "The cake is a lie.")

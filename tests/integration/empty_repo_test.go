@@ -57,6 +57,9 @@ func TestEmptyRepoAddFile(t *testing.T) {
 	bodyString := resp.Body.String()
 	assert.Contains(t, bodyString, "Add manuscript")
 	assert.True(t, test.IsNormalPageCompleted(bodyString))
+	guide := "/user30/empty/src/branch/" + setting.Repository.DefaultBranch
+	assert.Contains(t, bodyString, `href="`+guide+`"`)
+	assert.Contains(t, session.MakeRequest(t, NewRequest(t, "GET", guide), http.StatusOK).Body.String(), "git push -u")
 
 	// test api
 	req = NewRequest(t, "GET", "/api/v1/repos/user30/empty/raw/main/README.md").AddTokenAuth(token)

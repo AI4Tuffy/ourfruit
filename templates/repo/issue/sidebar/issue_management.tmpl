@@ -30,6 +30,7 @@
 			</div>
 
 			<form class="ui form form-fetch-action" method="post" action="{{.Issue.Link}}{{if .Issue.IsLocked}}/unlock{{else}}/lock{{end}}">
+				{{if .PageIsPaperDiscussions}}<input type="hidden" name="return_to_discussion" value="true">{{end}}
 
 				{{if not .Issue.IsLocked}}
 					<div class="field">

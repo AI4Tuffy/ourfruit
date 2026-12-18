@@ -6,13 +6,10 @@ package markup
 import (
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/modules/httplib"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/references"
-	"github.com/AI4Tuffy/ourfruit/modules/regexplru"
-	"github.com/AI4Tuffy/ourfruit/modules/templates/vars"
 	"github.com/AI4Tuffy/ourfruit/modules/translation"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 
@@ -57,9 +54,7 @@ func fullIssuePatternProcessor(ctx *RenderContext, node *html.Node) {
 		}
 		isSameRepo := siteURL.OwnerName == ctx.RenderOptions.Metas["user"] && siteURL.RepoName == ctx.RenderOptions.Metas["repo"]
 
-		// external trackers reference local pull requests as "!N", like merge messages
-		_, hasExternalTracker := ctx.RenderOptions.Metas["externalTrackerLinkFormat"]
-		text := util.Iif(isSameRepo && hasExternalTracker && strings.HasPrefix(siteURL.RepoSubPath, "/pulls/"), "!", "#") + node.Data[m[2]:m[3]]
+		text := "#" + node.Data[m[2]:m[3]]
 		// if m[4] and m[5] is not -1, then link is to a comment
 		// indicate that in the text by appending (comment)
 		if m[4] != -1 && m[5] != -1 {
@@ -110,80 +105,30 @@ func issueIndexPatternProcessor(ctx *RenderContext, node *html.Node) {
 	// old logic: crossLinkOnly := ctx.RenderOptions.Metas["mode"] == "document" && !ctx.IsWiki
 	crossLinkOnly := ctx.RenderOptions.Metas["markupAllowShortIssuePattern"] != "true"
 
-	var ref *references.RenderizableReference
-
 	next := node.NextSibling
 	for node != nil && node != next {
-		_, hasExternalTracker := ctx.RenderOptions.Metas["externalTrackerLinkFormat"]
-		hasInternalTracker := ctx.RenderOptions.Metas["internalTrackerEnabled"] == "true"
-		if !hasExternalTracker && !hasInternalTracker {
-			hasInternalTracker = true // legacy logic: if no tracker is enabled, fallback to internal
-		}
-		// Repos with external issue trackers might still need to reference local PRs
-		// We need to concern with the first one that shows up in the text, whichever it is
-		isNumericStyle := ctx.RenderOptions.Metas["style"] == "" || ctx.RenderOptions.Metas["style"] == IssueNameStyleNumeric
-		prOnly := hasExternalTracker && !isNumericStyle
-		refNumeric := references.FindRenderizableReferenceNumeric(node.Data, prOnly, crossLinkOnly)
-
-		useExtTrackerLink := true
-		switch ctx.RenderOptions.Metas["style"] {
-		case "", IssueNameStyleNumeric:
-			ref = refNumeric
-			// when internal tracker is enabled, Numeric (#123) style should only be use for internal tracker
-			useExtTrackerLink = !hasInternalTracker
-		case IssueNameStyleAlphanumeric:
-			ref = references.FindRenderizableReferenceAlphanumeric(node.Data)
-		case IssueNameStyleRegexp:
-			pattern, err := regexplru.UserCache().GetCompiled(ctx.RenderOptions.Metas["regexp"])
-			if err != nil {
-				return
-			}
-			ref = references.FindRenderizableReferenceRegexp(node.Data, pattern)
-		}
-
-		// Repos with external issue trackers might still need to reference local PRs
-		// We need to concern with the first one that shows up in the text, whichever it is
-		if useExtTrackerLink && !isNumericStyle && refNumeric != nil {
-			// If numeric (PR) was found, and it was BEFORE the non-numeric pattern, use that
-			// Allow a free-pass when non-numeric pattern wasn't found.
-			if ref == nil || refNumeric.RefLocation.Start < ref.RefLocation.Start {
-				ref = refNumeric
-			}
-		}
-
+		ref := references.FindRenderizableReferenceNumeric(node.Data, crossLinkOnly)
 		if ref == nil {
 			return
 		}
 
 		var link *html.Node
 		refText := node.Data[ref.RefLocation.Start:ref.RefLocation.End]
-		if useExtTrackerLink && !ref.IsPull {
-			ctx.RenderOptions.Metas["index"] = ref.Issue
+		// Path determines the type of link that will be rendered. It's unknown at this point whether
+		// the linked item is actually a PR or an issue. Luckily it's of no real consequence because
+		// Gitea will redirect on click as appropriate.
+		issueOwner := util.Iif(ref.Owner == "", ctx.RenderOptions.Metas["user"], ref.Owner)
+		issueRepo := util.Iif(ref.Owner == "", ctx.RenderOptions.Metas["repo"], ref.Name)
+		issuePath := util.Iif(ref.IsPull, "pulls", "issues")
+		linkHref := fmt.Sprintf("/:root/%s/%s/%s/%s", issueOwner, issueRepo, issuePath, ref.Issue)
 
-			res, err := vars.ExpandCurlyBrace(ctx.RenderOptions.Metas["externalTrackerLinkFormat"], ctx.RenderOptions.Metas)
-			if err != nil {
-				// here we could just log the error and continue the rendering
-				log.Error("unable to expand template vars for ref %s, err: %v", ref.Issue, err)
-			}
-
-			link = createLink(ctx, res, refText, "ref-issue ref-external-issue")
-		} else {
-			// Path determines the type of link that will be rendered. It's unknown at this point whether
-			// the linked item is actually a PR or an issue. Luckily it's of no real consequence because
-			// Gitea will redirect on click as appropriate.
-			issueOwner := util.Iif(ref.Owner == "", ctx.RenderOptions.Metas["user"], ref.Owner)
-			issueRepo := util.Iif(ref.Owner == "", ctx.RenderOptions.Metas["repo"], ref.Name)
-			issuePath := util.Iif(ref.IsPull, "pulls", "issues")
-			linkHref := fmt.Sprintf("/:root/%s/%s/%s/%s", issueOwner, issueRepo, issuePath, ref.Issue)
-
-			// at the moment, only render the issue index in a full line (or simple line) as icon+title
-			// otherwise it would be too noisy for "take #1 as an example" in a sentence
-			if node.Parent.DataAtom == atom.Li && ref.RefLocation.Start < 20 && ref.RefLocation.End == len(node.Data) {
-				link = createIssueLinkContentWithSummary(ctx, linkHref, ref)
-			}
-			if link == nil {
-				link = createLink(ctx, linkHref, refText, "ref-issue")
-			}
+		// at the moment, only render the issue index in a full line (or simple line) as icon+title
+		// otherwise it would be too noisy for "take #1 as an example" in a sentence
+		if node.Parent.DataAtom == atom.Li && ref.RefLocation.Start < 20 && ref.RefLocation.End == len(node.Data) {
+			link = createIssueLinkContentWithSummary(ctx, linkHref, ref)
+		}
+		if link == nil {
+			link = createLink(ctx, linkHref, refText, "ref-issue")
 		}
 
 		if ref.Action == references.XRefActionNone {
@@ -194,7 +139,7 @@ func issueIndexPatternProcessor(ctx *RenderContext, node *html.Node) {
 
 		// Decorate action keywords if actionable
 		var keyword *html.Node
-		if references.IsXrefActionable(ref, useExtTrackerLink) {
+		if references.IsXrefActionable(ref) {
 			keyword = createKeyword(ctx, node.Data[ref.ActionLocation.Start:ref.ActionLocation.End])
 		} else {
 			keyword = &html.Node{

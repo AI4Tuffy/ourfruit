@@ -10,7 +10,7 @@
 
 	{{if .ProcessStacks}}
 	<div class="ui attached segment">
-		<div class="ui relaxed divided list">
+		<div class="ui relaxed divided list tw-break-anywhere">
 			{{range $process := .ProcessStacks}}
 				{{template "admin/stacktrace-row" dict "Process" $process}}
 			{{end}}

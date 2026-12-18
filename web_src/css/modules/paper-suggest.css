@@ -1,0 +1,75 @@
+.paper-suggest {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  inset-inline: 0;
+  max-height: min(30rem, 70vh);
+  padding: 0.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--border-radius-box);
+  background: var(--color-menu);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text);
+  font-size: 14px;
+  text-align: start;
+}
+
+.paper-suggest-title {
+  padding: 0.5rem 0.625rem 0.25rem;
+  color: var(--color-text-light-2);
+  font-size: 12px;
+}
+
+.paper-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border: 0;
+  border-radius: var(--border-radius);
+  background: none;
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.paper-suggest-item > :is(.svg, img) {
+  flex-shrink: 0;
+  color: var(--color-text-light-2);
+}
+
+.paper-suggest-item > :is(span, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paper-suggest-item small {
+  color: var(--color-text-light-2);
+}
+
+.paper-suggest-item > span > small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.paper-suggest-item:hover,
+.paper-suggest-item[aria-selected="true"] {
+  background: var(--color-hover);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.paper-suggest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem 0.5rem;
+}
+
+.paper-suggest-chips > [aria-selected="true"] {
+  outline: 2px solid var(--color-primary);
+}

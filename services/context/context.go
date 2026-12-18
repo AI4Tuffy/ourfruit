@@ -89,10 +89,9 @@ func NewTemplateContextForWeb(ctx reqctx.RequestContext, req *http.Request, loca
 	tmplCtx["MiscUtils"] = templates.NewMiscUtils(ctx)
 	tmplCtx["RootData"] = ctx.GetData()
 	tmplCtx["Consts"] = map[string]any{
-		"RepoUnitTypeCode":            unit.TypeCode,
-		"RepoUnitTypeIssues":          unit.TypeIssues,
-		"RepoUnitTypePullRequests":    unit.TypePullRequests,
-		"RepoUnitTypeExternalTracker": unit.TypeExternalTracker,
+		"RepoUnitTypeCode":         unit.TypeCode,
+		"RepoUnitTypeIssues":       unit.TypeIssues,
+		"RepoUnitTypePullRequests": unit.TypePullRequests,
 	}
 	return tmplCtx
 }

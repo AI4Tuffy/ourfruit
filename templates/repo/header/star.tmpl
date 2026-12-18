@@ -4,11 +4,11 @@
 		data-fetch-method="post"
 		data-fetch-url="{{$.RepoLink}}/action/{{Iif $.IsStaringRepo "unstar" "star"}}"
 	{{else}}
-		href="{{AppSubUrl}}/user/login"
+		href="{{$.SignInLink}}"
 		data-tooltip-content="{{ctx.Locale.Tr "repo.star_guest_user"}}"
 	{{end}}
 >
 	{{svg (Iif $.IsStaringRepo "octicon-star-fill" "octicon-star")}}
 	<span class="not-mobile" aria-hidden="true">{{$buttonText}}</span>
-	<span class="ui small label">{{CountFmt .Repository.NumStars}}</span>
+	{{with .Repository.NumStars}}<span class="ui small label">{{CountFmt .}}</span>{{end}}
 </a>

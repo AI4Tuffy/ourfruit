@@ -28,15 +28,15 @@ func ListSignals(kind string) func(*context.APIContext) {
 			ctx.APIErrorAuto(err)
 			return
 		}
-		opts := paper_model.VerificationOptions{ListOptions: utils.GetListOptions(ctx), RevisionID: rev.ID, Kind: kind}
-		rows, total, err := db.FindAndCount[paper_model.Verification](ctx, &opts)
+		opts := paper_model.VerificationOptions{ListOptions: utils.GetListOptions(ctx), RevisionID: rev.ID, Kind: kind, Verdict: ctx.FormString("verdict"), CanReadIssues: paper_service.CanReadReportDiscussions(ctx.Repo.Permission, ctx.Doer)}
+		rows, total, err := paper_model.ListVerifications(ctx, opts)
 		if err != nil {
 			ctx.APIErrorAuto(err)
 			return
 		}
 		items := make([]api.PaperSignal, 0, len(rows))
 		for _, r := range rows {
-			items = append(items, api.PaperSignal{PaperSignalOption: api.PaperSignalOption{Revision: r.RevisionID, Verdict: r.Verdict, Summary: r.Summary, EvidenceURL: r.EvidenceURL, DiscussionID: r.DiscussionID}, UserID: r.UserID, SelfReported: r.SelfReported})
+			items = append(items, api.PaperSignal{PaperSignalOption: api.PaperSignalOption{Revision: r.RevisionID, Verdict: r.Verdict, Summary: r.Summary, EvidenceURL: r.EvidenceURL, DiscussionID: r.DiscussionID}, UserID: r.UserID, SelfReported: r.SelfReported, Relation: r.Relation})
 		}
 		ctx.SetLinkHeader(total, opts.PageSize)
 		ctx.SetTotalCountHeader(total)
@@ -46,13 +46,42 @@ func ListSignals(kind string) func(*context.APIContext) {
 
 func RecordSignal(kind string) func(*context.APIContext) {
 	return func(ctx *context.APIContext) {
-		result, err := paper_service.RecordSignal(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Repo.Permission, ctx.Doer, kind, *web.GetForm[*api.PaperSignalOption](ctx))
+		result, err := paper_service.RecordSignal(ctx, ctx.Repo.Repository, ctx.Repo.Permission, ctx.Doer, kind, *web.GetForm[*api.PaperSignalOption](ctx))
 		if err != nil {
 			ctx.APIErrorAuto(err)
 			return
 		}
 		ctx.JSON(http.StatusCreated, result)
 	}
+}
+
+func WithdrawSignal(kind string) func(*context.APIContext) {
+	return func(ctx *context.APIContext) {
+		if err := paper_service.WithdrawSignal(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("id"), ctx.Doer.ID, kind); err != nil {
+			ctx.APIErrorAuto(err)
+			return
+		}
+		ctx.Status(http.StatusNoContent)
+	}
+}
+
+func ConfirmAuthorship(ctx *context.APIContext) {
+	opt := web.GetForm[*api.ConfirmPaperAuthorOption](ctx)
+	err := paper_service.ConfirmAuthorship(ctx, ctx.Repo.Repository, ctx.Repo.GitRepo, ctx.Doer, ctx.PathParamInt64("id"), ctx.PathParamInt64("userID"), opt.Byline)
+	if err != nil {
+		ctx.APIErrorAuto(err)
+		return
+	}
+	ctx.Status(http.StatusNoContent)
+}
+
+func RemoveAuthorship(ctx *context.APIContext) {
+	err := paper_service.RemoveAuthorship(ctx, ctx.Repo.Repository.ID, ctx.PathParamInt64("id"), ctx.Doer, ctx.PathParamInt64("userID"))
+	if err != nil {
+		ctx.APIErrorAuto(err)
+		return
+	}
+	ctx.Status(http.StatusNoContent)
 }
 
 func Retract(ctx *context.APIContext) {
@@ -81,7 +110,7 @@ func RemoveBookmark(ctx *context.APIContext) {
 
 func ListBookmarks(ctx *context.APIContext) {
 	page := utils.GetListOptions(ctx)
-	rows, total, err := paper_model.ListBookmarks(ctx, ctx.Doer, page)
+	rows, total, err := paper_model.ListBookmarks(ctx, ctx.Doer, paper_model.BookmarkListOptions{ListOptions: page})
 	if err != nil {
 		ctx.APIErrorAuto(err)
 		return

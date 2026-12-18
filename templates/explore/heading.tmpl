@@ -1,0 +1,12 @@
+<header class="page-intro explore-heading">
+	<h1 class="page-title">{{.Title}}</h1>
+	{{if not (and .UsersPageIsDisabled .OrganizationsPageIsDisabled)}}
+		{{$query := ""}}{{if .Keyword}}{{$query = print "?q=" (QueryEscape .Keyword)}}{{end}}
+		<nav class="flex-text-block tw-flex-wrap" aria-label="{{ctx.Locale.Tr "search.type_tooltip"}}">
+			<a class="ui basic small button {{if .PageIsExploreRepositories}}active{{end}}" href="{{AppSubUrl}}/explore/repos{{$query}}"{{if .PageIsExploreRepositories}} aria-current="page"{{end}}>{{ctx.Locale.Tr "home.my_papers"}}</a>
+			{{if not .UsersPageIsDisabled}}<a class="ui basic small button {{if .PageIsExploreUsers}}active{{end}}" href="{{AppSubUrl}}/explore/users{{$query}}"{{if .PageIsExploreUsers}} aria-current="page"{{end}}>{{ctx.Locale.Tr "explore.users"}}</a>{{end}}
+			{{if not .OrganizationsPageIsDisabled}}<a class="ui basic small button {{if .PageIsExploreOrganizations}}active{{end}}" href="{{AppSubUrl}}/explore/organizations{{$query}}"{{if .PageIsExploreOrganizations}} aria-current="page"{{end}}>{{ctx.Locale.Tr "explore.organizations"}}</a>{{end}}
+		</nav>
+	{{end}}
+	{{if or .Users .Repos}}{{template "shared/fruit_sprig" "search"}}{{end}}
+</header>

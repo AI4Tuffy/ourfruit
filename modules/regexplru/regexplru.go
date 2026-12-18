@@ -35,7 +35,4 @@ func (regexpCache *RegexpCache) GetCompiled(expr string) (r *regexp.Regexp, err 
 	return v.regexp, v.err
 }
 
-var (
-	UserCache   = sync.OnceValue(func() *RegexpCache { return NewCache(1000) })
-	SystemCache = sync.OnceValue(func() *RegexpCache { return NewCache(1000) })
-)
+var SystemCache = sync.OnceValue(func() *RegexpCache { return NewCache(1000) })

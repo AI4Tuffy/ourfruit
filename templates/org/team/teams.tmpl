@@ -4,15 +4,15 @@
 	<div class="ui container">
 		{{template "base/alert" .}}
 		{{if .IsOrganizationOwner}}
-			<div class="flex-text-block">
-				<div class="tw-flex-1">{{ctx.Locale.Tr "org.teams.manage_team_member_prompt"}}</div>
+			<div class="flex-left-right tw-flex-wrap">
+				<div>{{ctx.Locale.Tr "org.teams.manage_team_member_prompt"}}</div>
 				<a class="ui primary button" href="{{.OrgLink}}/teams/new">{{svg "octicon-plus"}} {{ctx.Locale.Tr "org.create_new_team"}}</a>
 			</div>
 		{{end}}
 
 		<form class="ui form ignore-dirty tw-my-4" method="get" action="{{$.Link}}">
 			<div class="ui fluid action input">
-				<input type="search" name="q" value="{{$.Keyword}}" placeholder="{{ctx.Locale.Tr "search.team_kind"}}" maxlength="255" spellcheck="false">
+				<input type="search" name="q" autocomplete="off" value="{{$.Keyword}}" placeholder="{{ctx.Locale.Tr "search.team_kind"}}" maxlength="255" spellcheck="false">
 				<button class="ui button" type="submit">{{svg "octicon-search"}}</button>
 			</div>
 		</form>
@@ -58,9 +58,13 @@
 						</div>
 					</div>
 				</div>
+			{{else}}
+				<div class="sixteen wide column">
+					{{template "shared/search_empty" .}}
+				</div>
 			{{end}}
 		</div>
-	{{template "base/paginate" .}}
+		{{template "base/paginate" .}}
 	</div>
 </main>
 <dialog class="modal-dialog" id="org-member-leave-team">

@@ -6,8 +6,10 @@ package papercli
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -23,6 +25,8 @@ import (
 type Client struct {
 	BaseURL string
 	Token   string
+	OAuth   bool
+	Scopes  []string
 	HTTP    *http.Client
 }
 
@@ -31,15 +35,15 @@ func NewClient(baseURL, token string, timeout time.Duration) (*Client, error) {
 	if trimmed == "" {
 		return nil, &CLIError{
 			Code:    "missing_url",
-			Message: "server URL is required via --url or OURFRUIT_URL",
+			Message: "server URL is required via --url or OURFRUIT_URL / 请指定站点地址",
 			Exit:    ExitUsage,
 		}
 	}
 	u, err := url.Parse(trimmed)
-	if err != nil || u.Scheme == "" || u.Host == "" {
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
 		return nil, &CLIError{
 			Code:    "invalid_url",
-			Message: fmt.Sprintf("invalid server URL %q", baseURL),
+			Message: "Use an HTTP(S) site URL without credentials, query or fragment / 站点地址须为 HTTP(S)，不含凭据、查询参数或片段",
 			Exit:    ExitUsage,
 		}
 	}
@@ -49,20 +53,37 @@ func NewClient(baseURL, token string, timeout time.Duration) (*Client, error) {
 	return &Client{
 		BaseURL: trimmed,
 		Token:   strings.TrimSpace(token),
-		HTTP:    &http.Client{Timeout: timeout},
+		HTTP: &http.Client{Timeout: timeout, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if !strings.EqualFold(req.URL.Host, u.Host) || req.URL.Scheme != u.Scheme || len(via) >= 10 {
+				return http.ErrUseLastResponse
+			}
+			return nil
+		}},
 	}, nil
 }
 
 func parseOwnerRepo(spec string) (string, string, error) {
 	owner, repo, ok := strings.Cut(strings.TrimSpace(spec), "/")
-	if !ok || owner == "" || repo == "" || strings.Contains(repo, "/") {
+	if !ok || owner == "" || repo == "" || strings.Contains(repo, "/") || owner == "." || owner == ".." || repo == "." || repo == ".." {
 		return "", "", &CLIError{
 			Code:    "invalid_repo",
-			Message: fmt.Sprintf("expected <owner>/<repo>, got %q", spec),
+			Message: fmt.Sprintf("expected <owner>/<repo>, got %q / 仓库格式有误", spec),
 			Exit:    ExitUsage,
 		}
 	}
 	return owner, repo, nil
+}
+
+func repoPath(owner, repo string) string {
+	return "/api/v1/repos/" + url.PathEscape(owner) + "/" + url.PathEscape(repo)
+}
+
+func (c *Client) authorize(req *http.Request) {
+	if c.OAuth {
+		req.Header.Set("Authorization", "Bearer "+c.Token)
+	} else if c.Token != "" {
+		req.Header.Set("Authorization", "token "+c.Token)
+	}
 }
 
 func (c *Client) doJSON(ctx context.Context, method, apiPath string, reqBody, out any) error {
@@ -82,9 +103,7 @@ func (c *Client) doJSON(ctx context.Context, method, apiPath string, reqBody, ou
 	if reqBody != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	if c.Token != "" {
-		req.Header.Set("Authorization", "token "+c.Token)
-	}
+	c.authorize(req)
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		return &CLIError{Code: "network_error", Message: err.Error(), Retryable: true, Exit: ExitError}
@@ -111,9 +130,7 @@ func (c *Client) downloadTo(ctx context.Context, apiPath, outputPath string) (in
 	if err != nil {
 		return 0, &CLIError{Code: "request_error", Message: err.Error(), Exit: ExitError}
 	}
-	if c.Token != "" {
-		req.Header.Set("Authorization", "token "+c.Token)
-	}
+	c.authorize(req)
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		return 0, &CLIError{Code: "network_error", Message: err.Error(), Retryable: true, Exit: ExitError}
@@ -125,6 +142,10 @@ func (c *Client) downloadTo(ctx context.Context, apiPath, outputPath string) (in
 		return 0, MapHTTPStatus(resp.StatusCode, body)
 	}
 
+	return saveDownload(resp.Body, outputPath, true)
+}
+
+func saveDownload(src io.Reader, outputPath string, overwrite bool) (int64, error) {
 	if dir := filepath.Dir(outputPath); dir != "." && dir != "" {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return 0, &CLIError{Code: "write_error", Message: err.Error(), Exit: ExitError}
@@ -143,12 +164,22 @@ func (c *Client) downloadTo(ctx context.Context, apiPath, outputPath string) (in
 		}
 	}()
 
-	written, err := io.Copy(tmp, resp.Body)
+	written, err := io.Copy(tmp, src)
 	if err != nil {
 		return 0, &CLIError{Code: "download_error", Message: err.Error(), Retryable: true, Exit: ExitError}
 	}
 	if err := tmp.Close(); err != nil {
 		return 0, &CLIError{Code: "write_error", Message: err.Error(), Exit: ExitError}
+	}
+	if !overwrite {
+		err := os.Link(tmpName, outputPath)
+		if errors.Is(err, fs.ErrExist) {
+			return 0, &CLIError{Code: "file_exists", Message: "File exists, use --force to replace it / 文件已存在，使用 --force 覆盖", Exit: ExitConflict}
+		}
+		if err != nil {
+			return 0, &CLIError{Code: "write_error", Message: err.Error(), Exit: ExitError}
+		}
+		return written, nil
 	}
 	if err := os.Rename(tmpName, outputPath); err != nil {
 		return 0, &CLIError{Code: "write_error", Message: err.Error(), Exit: ExitError}
@@ -162,7 +193,7 @@ func (c *Client) resolveVersion(ctx context.Context, owner, repo, version string
 	var lastID int64
 	for page := 1; ; page++ {
 		var revisions []api.PaperRevision
-		if err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/api/v1/repos/%s/%s/paper/revisions?limit=100&page=%d", url.PathEscape(owner), url.PathEscape(repo), page), nil, &revisions); err != nil {
+		if err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("%s/paper/revisions?limit=100&page=%d", repoPath(owner, repo), page), nil, &revisions); err != nil {
 			return nil, err
 		}
 		for i := range revisions {
@@ -177,13 +208,16 @@ func (c *Client) resolveVersion(ctx context.Context, owner, repo, version string
 	}
 	return nil, &CLIError{
 		Code:    "not_found",
-		Message: fmt.Sprintf("paper revision %q not found in %s/%s", target, owner, repo),
+		Message: fmt.Sprintf("paper revision %q not found in %s/%s / 找不到指定版本", target, owner, repo),
 		Status:  http.StatusNotFound,
 		Exit:    ExitNotFound,
 	}
 }
 
 func buildSnapshotQuery(version string, revision int64, commit string, draft bool) (string, error) {
+	if revision < 0 {
+		return "", &CLIError{Code: "invalid_selector", Message: "Revision ID must be positive / 修订 ID 需为正整数", Exit: ExitUsage}
+	}
 	count := 0
 	if version != "" {
 		count++
@@ -200,7 +234,7 @@ func buildSnapshotQuery(version string, revision int64, commit string, draft boo
 	if count > 1 {
 		return "", &CLIError{
 			Code:    "invalid_selector",
-			Message: "specify at most one of --version, --revision, --commit, or --draft",
+			Message: "specify at most one of --version, --revision, --commit, or --draft / 只能使用一种版本选择方式",
 			Exit:    ExitUsage,
 		}
 	}

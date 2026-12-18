@@ -93,15 +93,11 @@ func testAPIOrgCreateRename(t *testing.T) {
 		// Check owner team permission
 		ownerTeam, _ := org_model.GetOwnerTeam(t.Context(), apiOrg.ID)
 		for _, ut := range unit_model.AllRepoUnitTypes {
-			up := perm.AccessModeOwner
-			if ut == unit_model.TypeExternalTracker {
-				up = perm.AccessModeRead
-			}
 			unittest.AssertExistsAndLoadBean(t, &org_model.TeamUnit{
 				OrgID:      apiOrg.ID,
 				TeamID:     ownerTeam.ID,
 				Type:       ut,
-				AccessMode: up,
+				AccessMode: perm.AccessModeOwner,
 			})
 		}
 	})
@@ -234,7 +230,7 @@ func testAPIOrgGeneral(t *testing.T) {
 			Name:                    "Empty",
 			IncludesAllRepositories: true,
 			Permission:              "read",
-			Units:                   []string{"repo.code", "repo.issues", "repo.ext_issues", "repo.pulls"},
+			Units:                   []string{"repo.code", "repo.issues", "repo.pulls"},
 		}).AddTokenAuth(user1Token)
 		MakeRequest(t, req, http.StatusCreated)
 

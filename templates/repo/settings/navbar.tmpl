@@ -1,10 +1,10 @@
-<div class="flex-container-nav">
+<details class="ui-disclosure flex-container-nav settings-nav" data-global-init="collapseOnMobile" open>
+	<summary>{{ctx.Locale.Tr "repo.settings"}}</summary>
 	<div class="ui fluid vertical menu">
-		<div class="header item">{{ctx.Locale.Tr "repo.settings"}}</div>
 		<a class="{{if .PageIsSettingsOptions}}active {{end}}item" href="{{.RepoLink}}/settings">
 			{{ctx.Locale.Tr "repo.settings.options"}}
 		</a>
-		{{if or .Repository.IsPrivate .Permission.HasAnyUnitPublicAccess}}
+		{{if or .PageIsSettingsPublicAccess .Repository.IsPrivate .Permission.HasAnyUnitPublicAccess}}
 		<a class="{{if .PageIsSettingsPublicAccess}}active {{end}}item" href="{{.RepoLink}}/settings/public_access">
 			{{ctx.Locale.Tr "repo.settings.public_access"}}
 		</a>
@@ -12,7 +12,7 @@
 		<a class="{{if .PageIsSettingsCollaboration}}active {{end}}item" href="{{.RepoLink}}/settings/collaboration">
 			{{ctx.Locale.Tr "repo.settings.collaboration"}}
 		</a>
-		{{if .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeCode}}
+		{{if or .PageIsSettingsBranches .PageIsSettingsTags}}
 			<a class="{{if .PageIsSettingsBranches}}active {{end}}item" href="{{.RepoLink}}/settings/branches">
 				{{ctx.Locale.Tr "repo.settings.branches"}}
 			</a>
@@ -21,4 +21,4 @@
 			</a>
 		{{end}}
 	</div>
-</div>
+</details>

@@ -12,6 +12,7 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/services/context"
+	paper_service "github.com/AI4Tuffy/ourfruit/services/paper"
 )
 
 func notificationUnreadCount(ctx *context.Context) int64 {
@@ -31,11 +32,23 @@ func notificationUnreadCount(ctx *context.Context) int64 {
 	return count
 }
 
+func sidebarPapers(ctx *context.Context) *paper_service.RecentPapers {
+	papers, err := paper_service.FindRecentPapers(ctx, ctx.Doer, ctx.Doer.ID, 5)
+	if err != nil {
+		if !errors.Is(err, goctx.Canceled) {
+			log.Error("Unable to find recent papers for user:%-v: %v", ctx.Doer, err)
+		}
+		return nil
+	}
+	return papers
+}
+
 type pageGlobalDataType struct {
 	IsSigned    bool
 	IsSiteAdmin bool
 
 	GetNotificationUnreadCount func() int64
+	GetRecentPapers            func() *paper_service.RecentPapers
 }
 
 func PageGlobalData(ctx *context.Context) {
@@ -43,5 +56,6 @@ func PageGlobalData(ctx *context.Context) {
 	data.IsSigned = ctx.Doer != nil
 	data.IsSiteAdmin = ctx.Doer != nil && ctx.Doer.IsAdmin
 	data.GetNotificationUnreadCount = sync.OnceValue(func() int64 { return notificationUnreadCount(ctx) })
+	data.GetRecentPapers = sync.OnceValue(func() *paper_service.RecentPapers { return sidebarPapers(ctx) })
 	ctx.Data["PageGlobalData"] = data
 }

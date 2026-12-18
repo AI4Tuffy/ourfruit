@@ -1,0 +1,7 @@
+[Unit]
+Description=Report failure of %i / 报告 %i 故障
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/logger -p daemon.alert -t ourfruit "Check failed / 检查失败: %i"
+ExecStart=/bin/sh -c 'if test -x /usr/sbin/sendmail; then printf "To: root\nSubject: [ourfruit] %i failed on %H\n\nSee / 查看 journalctl -u %i\n" | /usr/sbin/sendmail root; fi'

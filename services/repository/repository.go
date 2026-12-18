@@ -21,7 +21,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/commitstatus"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/graceful"
-	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/queue"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
@@ -64,14 +63,9 @@ func CreateRepository(ctx context.Context, doer, owner *user_model.User, opts Cr
 }
 
 // DeleteRepository deletes a repository for a user or organization.
-func DeleteRepository(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, notify bool) error {
+func DeleteRepository(ctx context.Context, doer *user_model.User, repo *repo_model.Repository) error {
 	if err := pull_service.CloseRepoBranchesPulls(ctx, doer, repo); err != nil {
 		log.Error("CloseRepoBranchesPulls failed: %v", err)
-	}
-
-	if notify {
-		// If the repo itself has webhooks, we need to trigger them before deleting it...
-		notify_service.DeleteRepository(ctx, doer, repo)
 	}
 
 	return DeleteRepositoryDirectly(ctx, repo.ID)
@@ -172,10 +166,6 @@ func setRepoVisibility(ctx context.Context, repo *repo_model.Repository, private
 				return err
 			}
 		}
-
-		// If visibility is changed, we need to update the issue indexer.
-		// Since the data in the issue indexer have field to indicate if the repo is public or not.
-		issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
 		return nil
 	})
 }
@@ -282,10 +272,6 @@ func updateRepository(ctx context.Context, repo *repo_model.Repository, visibili
 		if err := CheckDaemonExportOK(ctx, repo); err != nil {
 			return err
 		}
-
-		// If visibility is changed, we need to update the issue indexer.
-		// Since the data in the issue indexer have field to indicate if the repo is public or not.
-		issue_indexer.UpdateRepoIndexer(ctx, repo.ID)
 	}
 
 	return nil

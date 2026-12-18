@@ -19,10 +19,7 @@ import (
 	"xorm.io/builder"
 )
 
-const (
-	ManuscriptPDFPath       = "paper.pdf"
-	MaxPDFBytes       int64 = 100 * 1024 * 1024
-)
+const ManuscriptPDFPath = "paper.pdf"
 
 const (
 	PDFSourceGit     = "git"

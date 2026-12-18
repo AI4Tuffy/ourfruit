@@ -2,7 +2,7 @@
 
 <!-- doc-summary: Vue 3 / Tailwind / 原生 TypeScript 模块规范、数据请求封装、DOM 操作与图标 -->
 
-本文说明 ourfruit 前端的框架选型、样式、TypeScript 及模板协作规范。常规协作流程见 [贡献指南](../../CONTRIBUTING.md)，构建与测试见 [日常开发工作流](workflow.md) 和 [测试指南](testing.md)。
+本文说明 ourfruit 前端的框架选型、样式、TypeScript 及模板协作规范。常规协作流程见 [贡献指南](../../CONTRIBUTING.zh-cn.md)，构建与测试见 [日常开发工作流](workflow.md) 和 [测试指南](testing.md)。
 
 ## 技术栈与目录
 

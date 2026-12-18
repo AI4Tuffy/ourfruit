@@ -52,10 +52,6 @@
 		</h4>
 		<div class="ui attached segment">
 			<div class="oauth2">
-				<h5>{{ctx.Locale.Tr "admin.auths.tips.oauth2.general"}}</h5>
-				<p>{{ctx.Locale.Tr "admin.auths.tips.oauth2.general.tip"}} <b id="oauth2-callback-url"></b></p>
-			</div>
-			<div class="oauth2 tw-mt-4">
 				<h5>{{ctx.Locale.Tr "admin.auths.tip.oauth2_provider"}}</h5>
 				<ul>
 					<li>
@@ -80,7 +76,7 @@
 					</li>
 					<li>
 						Google
-						<div>{{ctx.Locale.Tr "admin.auths.tip.google_plus" "https://console.developers.google.com/"}}</div>
+						<div>{{ctx.Locale.Tr "admin.auths.tip.google_plus" (HTMLFormat `<a href="%s" target="_blank" rel="noopener noreferrer">Google Cloud</a>` "https://console.cloud.google.com/auth/clients")}}</div>
 					</li>
 					<li>
 						OpenID Connect

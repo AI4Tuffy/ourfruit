@@ -212,8 +212,8 @@ func (t *Team) UnitAccessModeEx(ctx context.Context, tp unit.Type) (mode perm.Ac
 		}
 	}
 	mode = max(mode, t.AccessMode)
-	if unitDef, ok := unit.Units[tp]; ok {
-		mode = min(mode, unitDef.MaxPerm())
+	if _, ok := unit.Units[tp]; ok {
+		mode = min(mode, perm.AccessModeAdmin)
 	}
 	return mode, exist || t.AccessMode > perm.AccessModeNone
 }

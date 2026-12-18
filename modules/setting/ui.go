@@ -19,7 +19,6 @@ var UI = struct {
 	MembersPagingNum        int
 	FeedMaxCommitNum        int
 	FeedPagingNum           int
-	PackagesPagingNum       int
 	CodeCommentLines        int
 	ReactionMaxUserNum      int
 	MaxDisplayFileSize      int64
@@ -27,15 +26,12 @@ var UI = struct {
 	DefaultTheme            string
 	Themes                  []string
 	Reactions               []string
-	ReleaseReactions        []string
 	ReactionsLookup         container.Set[string] `ini:"-"`
-	ReleaseReactionsLookup  container.Set[string] `ini:"-"`
 	CustomEmojis            []string
 	CustomEmojisMap         map[string]string `ini:"-"`
 	EnabledEmojis           []string
 	EnabledEmojisSet        container.Set[string] `ini:"-"`
 	SearchRepoDescription   bool
-	OnlyShowRelevantRepos   bool
 	ExploreDefaultSort      string `ini:"EXPLORE_PAGING_DEFAULT_SORT"`
 	PreferredTimestampTense string
 
@@ -88,13 +84,11 @@ var UI = struct {
 	MembersPagingNum:        20,
 	FeedMaxCommitNum:        5,
 	FeedPagingNum:           20,
-	PackagesPagingNum:       20,
 	CodeCommentLines:        4,
 	ReactionMaxUserNum:      10,
 	MaxDisplayFileSize:      8388608,
 	DefaultTheme:            `ourfruit-auto`,
 	Reactions:               []string{`+1`, `-1`, `laugh`, `hooray`, `confused`, `heart`, `rocket`, `eyes`},
-	ReleaseReactions:        []string{`+1`, `laugh`, `hooray`, `heart`, `rocket`, `eyes`},
 	CustomEmojis:            []string{`git`, `gitea`, `codeberg`, `gitlab`, `github`, `gogs`},
 	CustomEmojisMap:         map[string]string{"git": ":git:", "gitea": ":gitea:", "codeberg": ":codeberg:", "gitlab": ":gitlab:", "github": ":github:", "gogs": ":gogs:"},
 	ExploreDefaultSort:      "recentupdate",
@@ -163,12 +157,7 @@ func loadUIFrom(rootCfg ConfigProvider) {
 		log.Fatal("ui.PREFERRED_TIMESTAMP_TENSE must be either 'mixed' or 'absolute'")
 	}
 
-	// OnlyShowRelevantRepos=false is important for many private/enterprise instances,
-	// because many private repositories do not have "description/topic", users just want to search by their names.
-	UI.OnlyShowRelevantRepos = sec.Key("ONLY_SHOW_RELEVANT_REPOS").MustBool(false)
-
 	UI.ReactionsLookup = container.SetOf(UI.Reactions...)
-	UI.ReleaseReactionsLookup = container.SetOf(UI.ReleaseReactions...)
 
 	UI.CustomEmojisMap = make(map[string]string)
 	for _, emoji := range UI.CustomEmojis {

@@ -696,6 +696,17 @@ func verifyAuthWithOptionsAPI(options *common.VerifyOptions) func(ctx *context.A
 				ctx.JSON(http.StatusForbidden, map[string]string{"message": msg})
 				return
 			}
+			if ctx.Doer.IsAdmin {
+				needTwoFactor, err := doerNeedTwoFactorAuth(ctx, ctx.Doer)
+				if err != nil {
+					ctx.APIErrorInternal(err)
+					return
+				}
+				if needTwoFactor {
+					ctx.APIError(http.StatusForbidden, ctx.Locale.TrString("auth.twofa_required"))
+					return
+				}
+			}
 		}
 
 		// Redirect to dashboard if user tries to visit any non-login page.
@@ -769,6 +780,9 @@ func Routes() *web.Router {
 		// Misc (public accessible)
 		m.Group("", func() {
 			m.Get("/version", misc.Version)
+			m.Get("/cli", misc.CLI)
+			m.Get("/cli/releases/{version}", misc.CLIRelease)
+			m.Get("/cli/releases/{version}/assets/{asset}", misc.CLIRelease)
 		})
 
 		// Token introspection and deletion endpoint
@@ -806,6 +820,7 @@ func Routes() *web.Router {
 		contextRealOrSystemUser := authenticatedUserAsContextUser(true)
 		m.Get("/user", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryUser), reqToken(), contextRealOrSystemUser, user.GetAuthenticatedUser)
 		m.Group("/user", func() {
+			m.Get("/paper-invitations", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryUser), reqToken(), rejectPublicOnly(), paper_api.ListInvitations)
 			m.Get("/bookmarks", tokenRequiresScopes(auth_model.AccessTokenScopeCategoryUser), reqToken(), rejectPublicOnly(), paper_api.ListBookmarks)
 			m.Get("/orgs", reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization), org.ListMyOrgs)
 			// (admin:public_key scope)
@@ -888,15 +903,21 @@ func Routes() *web.Router {
 				m.Group("/paper", func() {
 					for _, signal := range []struct{ path, kind string }{{"/endorsements", "endorsement"}, {"/attestations", "attestation"}} {
 						m.Get(signal.path, paper_api.ListSignals(signal.kind))
-						m.Post(signal.path, reqToken(), mustNotBeArchived, context.ReferencesGitRepo(), bind(api.PaperSignalOption{}), paper_api.RecordSignal(signal.kind))
+						m.Delete("/revisions/{id}"+signal.path+"/mine", reqToken(), paper_api.WithdrawSignal(signal.kind))
+						m.Post(signal.path, reqToken(), mustNotBeArchived, bind(api.PaperSignalOption{}), paper_api.RecordSignal(signal.kind))
 					}
+					m.Get("/authors", reqToken(), paper_api.ListAuthors)
+					m.Post("/authors", reqToken(), mustNotBeArchived, bind(api.PaperAuthorOption{}), paper_api.ChangeAuthor)
 					m.Combo("/bookmark", reqToken(), rejectPublicOnly()).Put(bind(api.PaperBookmarkOption{}), paper_api.SaveBookmark).Delete(paper_api.RemoveBookmark)
+					m.Put("/revisions/{id}/authors/{userID}", reqToken(), mustNotBeArchived, context.ReferencesGitRepo(), bind(api.ConfirmPaperAuthorOption{}), paper_api.ConfirmAuthorship)
+					m.Delete("/revisions/{id}/authors/{userID}", reqToken(), paper_api.RemoveAuthorship)
 					m.Post("/revisions/{id}/retract", reqToken(), mustNotBeArchived, reqRepoWriter(unit.TypeCode), bind(api.RetractPaperOption{}), paper_api.Retract)
 					m.Get("/citations", paper_api.ListCitations)
 				}, reqRepoReader(unit.TypeCode))
 				m.Get("/paper", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaper)
 				m.Get("/paper/revisions", reqRepoReader(unit.TypeCode), paper_api.ListPaperRevisions)
 				m.Get("/paper/citation", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperCitation)
+				m.Get("/paper/source", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetLaTeXSource)
 				m.Get("/paper/pdf", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperPDF)
 				m.Get("/paper/builds", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo(), paper_api.GetPaperBuildStatus)
 				m.Post("/paper/revisions", reqToken(), mustNotBeArchived, reqRepoWriter(unit.TypeCode), context.ReferencesGitRepo(), bind(api.PublishPaperRevisionOption{}), paper_api.PublishPaperRevision)

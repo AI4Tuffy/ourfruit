@@ -1,6 +1,7 @@
 {{template "base/head" .}}
 <main aria-label="{{.Title}}" class="page-content user signin{{if .LinkAccountMode}} icon{{end}}">
-	<div class="ui container">
+	<div class="auth-panel">
+		{{template "shared/fruit_sprig" "check"}}
 		{{template "user/auth/change_passwd_inner" .}}
 	</div>
 </main>

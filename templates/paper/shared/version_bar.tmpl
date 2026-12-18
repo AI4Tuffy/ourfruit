@@ -1,0 +1,15 @@
+<div class="flex-text-block tw-flex-wrap tw-text-text-light-2">
+	{{if .PaperSnapshot}}
+		<span>{{ctx.Locale.Tr "repo.paper.snapshot"}}</span>
+		<a class="ui basic small button" href="{{or .PaperPageLink .RepoLink}}?draft=true">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
+	{{else if .PaperDraft}}
+		<span>{{ctx.Locale.Tr "repo.paper.working_draft"}}</span>
+	{{end}}
+	{{with .PaperRevision}}
+		{{template "paper/shared/evidence_label" .}}
+		{{if $.ReportSummary}}{{template "paper/shared/report_summary" dict "Summary" $.ReportSummary "Link" (printf "%s/verifications?revision=%d" $.RepoLink .ID)}}{{end}}
+		<span>{{ctx.Locale.Tr (Iif (eq .ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort .PublishedUnix}}</span>
+		{{if ne .Title .TagName}}<span>{{.Title}}</span>{{end}}
+	{{end}}
+</div>
+{{with .PaperRevision}}{{if .RetractedUnix}}<p class="ui warning message">{{ctx.Locale.Tr "repo.paper.retracted"}} · {{DateUtils.AbsoluteShort .RetractedUnix}} · {{.RetractionReason}}</p>{{end}}{{end}}

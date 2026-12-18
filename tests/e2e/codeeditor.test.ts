@@ -38,7 +38,7 @@ test('preview and propose a markdown edit', async ({page, request}) => {
   await page.waitForURL(`${repoPath}/_edit/main/${filePath}`);
 
   const main = page.getByRole('main');
-  const commitButton = main.getByRole('button', {name: 'Commit Changes', exact: true});
+  const commitButton = main.getByRole('button', {name: 'Save changes', exact: true});
   await expect(commitButton).toBeDisabled();
   await main.getByRole('textbox').filter({hasText: unchangedLine}).fill(
     `${unchangedLine}\n\n### ${proposedHeading}\n\n[Notes](notes.md)\n`,
@@ -52,20 +52,24 @@ test('preview and propose a markdown edit', async ({page, request}) => {
   );
 
   await main.getByText('Preview Changes', {exact: true}).click();
-  const addedRow = main.getByRole('row', {name: `3 + ### ${proposedHeading}`, exact: true});
-  const unchangedRow = main.getByRole('row', {name: `1 1 ${unchangedLine}`, exact: true});
-  await expect(addedRow).toBeVisible();
-  await expect(unchangedRow).toBeVisible();
+  const changes = main.locator('.paper-change-list');
+  const heading = changes.getByRole('heading', {name: proposedHeading, exact: true});
+  await expect(heading).toBeVisible();
+  await expect(changes.getByRole('link', {name: 'Notes'})).toHaveAttribute('href', /docs\/notes\.md$/);
+  await expect(changes).not.toContainText(unchangedLine);
+  await expect(changes).not.toContainText('###');
 
   await main.getByRole('radio', {
-    name: 'Create a new branch for this commit and start a pull request.', exact: true,
+    name: 'Save a separate copy and submit it for review on the next page.', exact: true,
   }).check();
-  await main.getByPlaceholder('New branch name…', {exact: true}).fill('docs-preview');
-  await main.getByRole('button', {name: 'Propose file change', exact: true}).click();
-  await page.waitForURL(`${repoPath}/compare/main...docs-preview`);
-  await expect(addedRow).toBeVisible();
-  await expect(unchangedRow).toBeVisible();
+  await expect(main.locator('input[name="new_branch_name"]')).toHaveCount(0);
+  await main.getByRole('button', {name: 'Save and continue to review', exact: true}).click();
+  await page.waitForURL(`${repoPath}/compare/main...*`);
+  await expect(main.locator('.choose.branch')).toHaveCount(0);
+  await expect(heading).toBeVisible();
+  await expect(changes).not.toContainText(unchangedLine);
+  await expect(changes).not.toContainText('###');
 
-  await main.getByRole('button', {name: 'New Pull Request', exact: true}).click();
+  await main.getByRole('button', {name: 'Propose a revision', exact: true}).click();
   await expect(main.getByPlaceholder('Title', {exact: true})).toBeVisible();
 });

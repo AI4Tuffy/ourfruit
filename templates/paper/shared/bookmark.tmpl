@@ -1,0 +1,14 @@
+{{$label := ctx.Locale.Tr (Iif .Bookmark "repo.paper.bookmarks" "repo.paper.bookmark")}}
+{{if .IsSigned}}
+	<button type="button" class="ui compact small basic icon button show-modal {{if .Bookmark}}active{{end}}" data-modal="#paper-bookmark" aria-label="{{$label}}" data-tooltip-content="{{$label}}">{{svg "octicon-bookmark"}}</button>
+	<dialog id="paper-bookmark" class="modal-dialog">
+		<div class="header">{{$label}}</div>
+		<form class="content ui form form-fetch-action" method="post" action="{{.RepoLink}}/bookmark">
+			{{with .PaperRevision}}<input type="hidden" name="revision" value="{{.ID}}">{{end}}
+			<div class="field"><label>{{ctx.Locale.Tr "repo.paper.collection"}} <input name="collection" maxlength="100" value="{{with .Bookmark}}{{.Collection}}{{end}}"></label></div>
+			{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm")}}
+		</form>
+	</dialog>
+{{else}}
+	<a class="ui compact small basic icon button" href="{{.SignInLink}}" aria-label="{{$label}}" data-tooltip-content="{{$label}}">{{svg "octicon-bookmark"}}</a>
+{{end}}

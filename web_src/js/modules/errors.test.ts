@@ -51,3 +51,10 @@ test('processWindowErrorEvent falls back to message without stack', () => {
   expect(msgText).toContain('JavaScript error: script error');
   expect(msgText).toContain('@ 5:10');
 });
+
+test('processWindowErrorEvent ignores skipped view transitions', () => {
+  document.body.innerHTML = '<div class="page-content"></div>';
+  const reason = new DOMException('Transition was aborted because of invalid state. Page already revealed', 'InvalidStateError');
+  processWindowErrorEvent({type: 'unhandledrejection', reason} as ErrorEvent & PromiseRejectionEvent);
+  expect(document.querySelector('.js-global-error')).toBeNull();
+});

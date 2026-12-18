@@ -11,7 +11,6 @@ type Commit = {
   summary: string,
   committer_or_author_name: string,
   time: string,
-  short_sha: string,
 };
 
 type CommitListResult = {
@@ -237,7 +236,7 @@ function commitClickedShift(commit: Commit) {
       :aria-controls="uniqueIdMenu"
       :aria-activedescendant="uniqueIdShowAll"
     >
-      <svg-icon name="octicon-git-commit"/>
+      <svg-icon name="octicon-history"/>
     </button>
     <!-- this dropdown is not managed by Fomantic UI, so it needs some classes like "transition" explicitly -->
     <div class="left menu transition" ref="elMenu" :id="uniqueIdMenu" :class="{visible: menuVisible}" v-show="menuVisible" v-cloak :aria-expanded="menuVisible ? 'true': 'false'">
@@ -247,7 +246,7 @@ function commitClickedShift(commit: Commit) {
           {{ locale.show_all_commits }}
         </div>
         <div class="gt-ellipsis tw-text-text-light-2 tw-mb-0">
-          {{ locale.stats_num_commits }}
+          {{ commits.length }}
         </div>
       </div>
       <!-- only show the show changes since last review if there is a review AND we are commits ahead of the last review -->
@@ -262,7 +261,7 @@ function commitClickedShift(commit: Commit) {
           {{ locale.show_changes_since_your_last_review }}
         </div>
         <div class="gt-ellipsis tw-text-text-light-2">
-          {{ commitsSinceLastReview }} commits
+          {{ commitsSinceLastReview }}
         </div>
       </div>
       <span v-if="!isLoading" class="info tw-text-text-light-2">{{ locale.select_commit_hold_shift_for_range }}</span>
@@ -292,10 +291,7 @@ function commitClickedShift(commit: Commit) {
               </span>
             </div>
           </div>
-          <div class="tw-font-mono flex-text-block">
-            <svg-icon name="octicon-check" :size="14" v-if="isActive(idx)"/>
-            {{ commit.short_sha }}
-          </div>
+          <svg-icon name="octicon-check" :size="14" v-if="isActive(idx)"/>
         </div>
       </template>
     </div>

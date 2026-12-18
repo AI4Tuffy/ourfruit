@@ -1,0 +1,7 @@
+{{if eq .PullRequest.BaseBranch .Repo.DefaultBranch}}
+	{{$autoPublish := (.Repo.MustGetUnit ctx ctx.Consts.RepoUnitTypeCode).CodeConfig.AutoPublishOnMerge}}
+	<div class="flex-text-block tw-basis-full tw-text-sm {{if $autoPublish}}tw-font-semibold{{else}}tw-text-text-light{{end}}">
+		{{svg (Iif $autoPublish "octicon-broadcast" "octicon-book")}}
+		{{ctx.Locale.Tr (Iif $autoPublish "repo.paper.review_publish_hint" "repo.paper.review_draft_hint")}}
+	</div>
+{{end}}

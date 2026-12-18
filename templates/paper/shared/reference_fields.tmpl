@@ -1,0 +1,23 @@
+<li class="paper-source-row">
+	<label class="paper-source-target">
+		<span>{{ctx.Locale.Tr "repo.paper.source_target"}}</span>
+		<input name="cite" maxlength="2048" autocomplete="off" required value="{{if .ArXiv}}arXiv:{{.ArXiv}}{{else}}{{or .DOI .Paper}}{{end}}" placeholder="{{ctx.Locale.Tr "repo.paper.source_placeholder"}}">
+	</label>
+	<input type="hidden" name="cite_version" value="{{.Version}}">
+	<label class="paper-source-key">
+		<span>{{ctx.Locale.Tr "repo.paper.cite_key"}}</span>
+		<input name="cite_key" maxlength="64" autocomplete="off" value="{{.CiteKey}}" placeholder="smith2024">
+	</label>
+	<label class="paper-source-relation{{if or .DOI .ArXiv}} tw-hidden{{end}}">
+		<span>{{ctx.Locale.Tr "repo.paper.source_relation"}}</span>
+		<select name="cite_relation">
+			{{if and .Relation (not .CitationRelation.IsValid)}}
+				<option value="{{.CitationRelation}}" selected>{{.Relation}}</option>
+			{{end}}
+			{{range $relation := StringUtils.Split "cites extends replicates challenges" " "}}
+				<option value="{{$relation}}"{{if and $.Relation (eq $.CitationRelation $relation)}} selected{{end}}>{{ctx.Locale.Tr (printf "repo.paper.relation.%s" $relation)}}</option>
+			{{end}}
+		</select>
+	</label>
+	<button type="button" class="btn interact-bg" data-remove-source aria-label="{{ctx.Locale.Tr "repo.paper.remove_reference"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.remove_reference"}}">{{svg "octicon-trash" 16}}</button>
+</li>

@@ -6,7 +6,6 @@ package notify
 import (
 	"context"
 
-	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -37,10 +36,6 @@ func (*NullNotifier) NewIssue(ctx context.Context, issue *issues_model.Issue, me
 func (*NullNotifier) IssueChangeStatus(ctx context.Context, doer *user_model.User, commitID string, issue *issues_model.Issue, actionComment *issues_model.Comment, isClosed bool) {
 }
 
-// DeleteIssue notify when some issue deleted
-func (*NullNotifier) DeleteIssue(ctx context.Context, doer *user_model.User, issue *issues_model.Issue) {
-}
-
 // NewPullRequest places a place holder function
 func (*NullNotifier) NewPullRequest(ctx context.Context, pr *issues_model.PullRequest, mentions []*user_model.User) {
 }
@@ -61,10 +56,6 @@ func (*NullNotifier) MergePullRequest(ctx context.Context, doer *user_model.User
 func (*NullNotifier) PullRequestSynchronized(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, before, after string) {
 }
 
-// PullRequestChangeTargetBranch places a place holder function
-func (*NullNotifier) PullRequestChangeTargetBranch(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, oldBranch, oldSHA string) {
-}
-
 // PullRequestPushCommits notifies when push commits to pull request's head branch
 func (*NullNotifier) PullRequestPushCommits(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, comment *issues_model.Comment) {
 }
@@ -73,20 +64,8 @@ func (*NullNotifier) PullRequestPushCommits(ctx context.Context, doer *user_mode
 func (*NullNotifier) PullReviewDismiss(ctx context.Context, doer *user_model.User, review *issues_model.Review, comment *issues_model.Comment) {
 }
 
-// UpdateComment places a place holder function
-func (*NullNotifier) UpdateComment(ctx context.Context, doer *user_model.User, c *issues_model.Comment, oldContent string) {
-}
-
-// DeleteComment places a place holder function
-func (*NullNotifier) DeleteComment(ctx context.Context, doer *user_model.User, c *issues_model.Comment) {
-}
-
 // NewPaperRevision places a place holder function
 func (*NullNotifier) NewPaperRevision(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, rev *paper_model.Revision) {
-}
-
-// IssueChangeContent places a place holder function
-func (*NullNotifier) IssueChangeContent(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldContent string) {
 }
 
 // IssueChangeAssignee places a place holder function
@@ -105,10 +84,6 @@ func (*NullNotifier) IssueClearLabels(ctx context.Context, doer *user_model.User
 func (*NullNotifier) IssueChangeTitle(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldTitle string) {
 }
 
-// IssueChangeRef places a place holder function
-func (*NullNotifier) IssueChangeRef(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldTitle string) {
-}
-
 // IssueChangeLabels places a place holder function
 func (*NullNotifier) IssueChangeLabels(ctx context.Context, doer *user_model.User, issue *issues_model.Issue,
 	addedLabels, removedLabels []*issues_model.Label) {
@@ -116,14 +91,6 @@ func (*NullNotifier) IssueChangeLabels(ctx context.Context, doer *user_model.Use
 
 // CreateRepository places a place holder function
 func (*NullNotifier) CreateRepository(ctx context.Context, doer, u *user_model.User, repo *repo_model.Repository) {
-}
-
-// DeleteRepository places a place holder function
-func (*NullNotifier) DeleteRepository(ctx context.Context, doer *user_model.User, repo *repo_model.Repository) {
-}
-
-// MigrateRepository places a place holder function
-func (*NullNotifier) MigrateRepository(ctx context.Context, doer, u *user_model.User, repo *repo_model.Repository) {
 }
 
 // PushCommits notifies commits pushed to notifiers
@@ -164,9 +131,6 @@ func (*NullNotifier) RepoPendingTransfer(ctx context.Context, doer, newOwner *us
 
 // ChangeDefaultBranch places a place holder function
 func (*NullNotifier) ChangeDefaultBranch(ctx context.Context, repo *repo_model.Repository) {
-}
-
-func (*NullNotifier) CreateCommitStatus(ctx context.Context, repo *repo_model.Repository, commit *repository.PushCommit, sender *user_model.User, status *git_model.CommitStatus) {
 }
 
 func (*NullNotifier) NotificationCountChange(_ context.Context, _ int64) {

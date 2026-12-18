@@ -10,6 +10,7 @@ import (
 	"io"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -158,6 +159,13 @@ type SearchCommitsOptions struct {
 	All                 bool
 }
 
+func commitSearchDate(value string) string {
+	if day, err := time.Parse(time.DateOnly, value); err == nil {
+		return day.Format(time.RFC3339) // Git supplies the current clock time for a bare date.
+	}
+	return value
+}
+
 // NewSearchCommitsOptions construct a SearchCommitsOption from a space-delimited search string
 func NewSearchCommitsOptions(searchString string, forAllRefs bool) SearchCommitsOptions {
 	var keywords, authors, committers []string
@@ -171,9 +179,9 @@ func NewSearchCommitsOptions(searchString string, forAllRefs bool) SearchCommits
 		case strings.HasPrefix(k, "committer:"):
 			committers = append(committers, strings.TrimPrefix(k, "committer:"))
 		case strings.HasPrefix(k, "after:"):
-			after = strings.TrimPrefix(k, "after:")
+			after = commitSearchDate(strings.TrimPrefix(k, "after:"))
 		case strings.HasPrefix(k, "before:"):
-			before = strings.TrimPrefix(k, "before:")
+			before = commitSearchDate(strings.TrimPrefix(k, "before:"))
 		default:
 			keywords = append(keywords, k)
 		}

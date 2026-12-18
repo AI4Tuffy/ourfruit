@@ -64,23 +64,6 @@ func (g *Manager) RunWithShutdownContext(run func(context.Context)) {
 	run(ctx)
 }
 
-// RunAtTerminate adds to the terminate wait group and creates a go-routine to run the provided function at termination
-func (g *Manager) RunAtTerminate(terminate func()) {
-	g.terminateWaitGroup.Add(1)
-	g.lock.Lock()
-	defer g.lock.Unlock()
-	g.toRunAtTerminate = append(g.toRunAtTerminate,
-		func() {
-			defer g.terminateWaitGroup.Done()
-			defer func() {
-				if err := recover(); err != nil {
-					log.Error("PANIC during RunAtTerminate: %v\nStacktrace: %s", err, log.Stack(2))
-				}
-			}()
-			terminate()
-		})
-}
-
 // RunAtShutdown creates a go-routine to run the provided function at shutdown
 func (g *Manager) RunAtShutdown(ctx context.Context, shutdown func()) {
 	g.lock.Lock()
@@ -124,7 +107,6 @@ func (g *Manager) doShutdown() {
 		g.doHammerTime(0)
 		<-time.After(1 * time.Second)
 		g.doTerminate()
-		g.terminateWaitGroup.Wait()
 		g.lock.Lock()
 		g.managerCtxCancel()
 		g.lock.Unlock()
@@ -157,10 +139,6 @@ func (g *Manager) doTerminate() {
 		g.terminateCtxCancel()
 		atTerminateCtx := pprof.WithLabels(g.managerCtx, pprof.Labels(process.LabelGracefulLifecycle, "post-terminate"))
 		pprof.SetGoroutineLabels(atTerminateCtx)
-
-		for _, fn := range g.toRunAtTerminate {
-			go fn()
-		}
 	}
 	g.lock.Unlock()
 }

@@ -30,13 +30,18 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/templates/vars"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/services/paper"
-
-	"go.yaml.in/yaml/v4"
 )
 
 // CreateRepoOptions contains the create repository options
 type CreateRepoOptions struct {
+	MultiFile        bool
+	PaperKeywords    []string
+	PaperLanguage    string
 	PaperTitle       string
+	PaperAbstract    string
+	PaperBody        string
+	PaperBodyFormat  string
+	PaperAuthors     []string
 	PaperReferences  []paper.Reference
 	Name             string
 	Description      string
@@ -75,15 +80,41 @@ func writeInitialReadme(ctx context.Context, repo *repo_model.Repository, tmpDir
 	return os.WriteFile(filepath.Join(tmpDir, "README.md"), []byte(res), 0o644)
 }
 
+// InitialManuscript keeps any leading Markdown separators in the body out of the metadata.
+func InitialManuscript(meta paper.Metadata, body string) (string, error) {
+	header, err := paper.UpdateManuscriptMetadata("", meta)
+	if err != nil {
+		return "", err
+	}
+	if meta.BodyFormat != paper.BodyFormatLaTeX {
+		body = "\n" + util.NormalizeStringEOL(body)
+	}
+	return header + body, nil
+}
+
 func prepareRepoCommit(ctx context.Context, repo *repo_model.Repository, tmpDir string, opts CreateRepoOptions) error {
-	meta, err := yaml.Marshal(paper.Metadata{Title: util.IfZero(opts.PaperTitle, repo.Name), References: opts.PaperReferences})
+	meta := paper.Metadata{
+		Keywords: opts.PaperKeywords, Language: opts.PaperLanguage,
+		Title:      util.IfZero(strings.TrimSpace(opts.PaperTitle), repo.Name),
+		Abstract:   strings.TrimSpace(util.NormalizeStringEOL(opts.PaperAbstract)),
+		BodyFormat: opts.PaperBodyFormat,
+		References: opts.PaperReferences,
+		Authors:    opts.PaperAuthors,
+	}
+	files := map[string]string{}
+	var err error
+	if opts.MultiFile {
+		files, err = paper.SplitFiles(meta, opts.PaperBody)
+	} else {
+		files[paper.ManuscriptPath], err = InitialManuscript(meta, opts.PaperBody)
+	}
 	if err != nil {
 		return err
 	}
-	manuscript := append([]byte("---\n"), meta...)
-	manuscript = append(manuscript, "---\n\n"...)
-	if err := os.WriteFile(filepath.Join(tmpDir, paper.ManuscriptPath), manuscript, 0o644); err != nil {
-		return err
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(tmpDir, name), []byte(content), 0o644); err != nil {
+			return err
+		}
 	}
 	if opts.Readme != "" {
 		if err := writeInitialReadme(ctx, repo, tmpDir, opts); err != nil {
@@ -222,7 +253,13 @@ func CreateRepositoryDirectly(ctx context.Context, doer, owner *user_model.User,
 
 	// 1 - create the repository database operations first
 	err := db.WithTx(ctx, func(ctx context.Context) error {
-		return createRepositoryInDB(ctx, doer, owner, repo)
+		if err := createRepositoryInDB(ctx, doer, owner, repo); err != nil {
+			return err
+		}
+		if opts.MultiFile && opts.AutoInit {
+			return paper.StartByline(ctx, repo.ID, doer)
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err

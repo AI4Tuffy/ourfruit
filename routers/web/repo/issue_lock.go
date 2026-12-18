@@ -34,7 +34,7 @@ func LockIssue(ctx *context.Context) {
 		return
 	}
 
-	ctx.JSONRedirect(issue.Link())
+	ctx.JSONRedirect(issueActionRedirect(ctx, issue))
 }
 
 // UnlockIssue unlocks a previously locked issue.
@@ -57,5 +57,5 @@ func UnlockIssue(ctx *context.Context) {
 		return
 	}
 
-	ctx.JSONRedirect(issue.Link())
+	ctx.JSONRedirect(issueActionRedirect(ctx, issue))
 }

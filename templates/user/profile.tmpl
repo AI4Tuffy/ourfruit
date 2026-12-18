@@ -1,42 +1,64 @@
 {{template "base/head" .}}
 <main aria-label="{{.Title}}" class="page-content user profile">
+	{{template "shared/user/profile_big_avatar" .}}
 	<div class="ui container">
-		<div class="ui stackable grid">
-			<div class="ui four wide column">
-				{{template "shared/user/profile_big_avatar" .}}
-			</div>
-			<div class="ui twelve wide column tw-mb-4">
-				{{template "user/overview/header" .}}
-				{{if eq .TabName "activity"}}
-					{{if .ContextUser.KeepActivityPrivate}}
-						<div class="ui info message">
-							<p>{{ctx.Locale.Tr "user.disabled_public_activity"}}</p>
-						</div>
-					{{end}}
-					{{template "user/dashboard/feeds" .}}
-				{{else if eq .TabName "stars"}}
-					<div class="stars">
-						{{template "shared/repo/search" .}}
-						<div class="divider"></div>
-						{{template "shared/repo/list" .}}
-						{{template "base/paginate" .}}
-					</div>
-				{{else if eq .TabName "following"}}
-					{{template "repo/user_cards" .}}
-				{{else if eq .TabName "followers"}}
-					{{template "repo/user_cards" .}}
-				{{else if eq .TabName "overview"}}
-					<div id="readme_profile" class="render-content markup">{{.ProfileReadmeContent}}</div>
-				{{else if eq .TabName "organizations"}}
-					{{template "repo/user_cards" .}}
+		{{template "user/overview/header" .}}
+		{{if eq .TabName "activity"}}
+			{{if .ContextUser.KeepActivityPrivate}}
+				<div class="ui info message">
+					<p>{{ctx.Locale.Tr "user.disabled_public_activity"}}</p>
+				</div>
+			{{end}}
+			{{template "user/profile_activity" .}}
+		{{else if eq .TabName "stars"}}
+			<div class="stars">
+				{{template "shared/repo/search" .}}
+				<div class="divider"></div>
+				{{if and (not .ContextUser.NumStars) (not .Keyword)}}
+					<section class="paper-empty">
+						{{template "shared/fruit_sprig" "bookmark"}}
+						<h2>{{ctx.Locale.Tr "user.no_starred"}}</h2>
+						<a class="ui basic button" href="{{AppSubUrl}}/explore">{{ctx.Locale.Tr "home.explore_repos"}}</a>
+					</section>
 				{{else}}
-					{{template "shared/repo/search" .}}
-					<div class="divider"></div>
 					{{template "shared/repo/list" .}}
 					{{template "base/paginate" .}}
 				{{end}}
 			</div>
-		</div>
+		{{else if eq .TabName "following"}}
+			{{template "repo/user_cards" .}}
+		{{else if eq .TabName "reports"}}
+			{{template "user/profile_reports" .}}
+		{{else if eq .TabName "followers"}}
+			{{template "repo/user_cards" .}}
+		{{else if eq .TabName "overview"}}
+			<div id="readme_profile" class="render-content markup">{{.ProfileReadmeContent}}</div>
+		{{else if eq .TabName "organizations"}}
+			{{template "repo/user_cards" .}}
+		{{else if and (not .RepoCount) (ne .TabName "watching")}}
+			<section class="paper-empty">
+				{{template "shared/fruit_sprig" "chart"}}
+				<h2>{{ctx.Locale.Tr "user.no_papers"}}</h2>
+				{{if eq .SignedUserID .ContextUser.ID}}
+					<p class="tw-text-text-light-2">{{ctx.Locale.Tr "home.publish_desc"}}</p>
+					<a class="ui primary button" href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus"}} {{ctx.Locale.Tr "home.new_paper"}}</a>
+				{{end}}
+			</section>
+		{{else}}
+			<div class="{{if or .MostCitedPapers .PaperTopics}}profile-columns{{end}}">
+				<div>
+					{{template "shared/repo/search" .}}
+					<div class="paper-list-box profile-papers">{{template "shared/repo/list" .}}</div>
+					{{template "base/paginate" .}}
+				</div>
+				{{if or .MostCitedPapers .PaperTopics}}
+					<aside class="home-side">
+						{{template "shared/most_cited" .}}
+						{{if .PaperTopics}}{{template "shared/paper_topics" dict "Title" (ctx.Locale.Tr "user.research_topics") "Topics" .PaperTopics}}{{end}}
+					</aside>
+				{{end}}
+			</div>
+		{{end}}
 	</div>
 </main>
 {{template "base/footer" .}}

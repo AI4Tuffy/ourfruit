@@ -5,9 +5,9 @@ tmp_dir = ".local/air"
 cmd = "make --no-print-directory backend"
 entrypoint = ["./bin/ourfruit"]
 delay = 2000
-include_ext = ["go", "tmpl"]
+include_ext = ["go", "tmpl", "json"]
 include_file = ["main.go"]
-include_dir = ["cmd", "models", "modules", "options", "routers", "services"]
+include_dir = ["cmd", "models", "modules", "options", "routers", "services", "templates"]
 exclude_dir = [
   "models/fixtures",
   "modules/avatar/identicon/testdata",

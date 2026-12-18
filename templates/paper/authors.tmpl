@@ -1,0 +1,58 @@
+{{template "base/head" .}}
+<main class="page-content repository" aria-label="{{.Title}}">
+	{{template "repo/header" .}}
+	<div class="ui container">
+		{{template "base/alert" .}}
+		<header class="paper-page-heading">
+			<div class="flex-left-right tw-flex-wrap">
+				<h1>{{.Title}}</h1>
+				<a class="ui basic small button" href="{{.RepoLink}}?draft=true">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
+			</div>
+			<p>{{ctx.Locale.Tr "repo.paper.authors_help"}}</p>
+		</header>
+		<div class="paper-list-box flex-divided-list items-with-main">
+			{{range $a := .DraftAuthors}}
+				<div class="item">
+					<div class="item-main">
+						<div class="item-title flex-text-block tw-flex-wrap">
+							<strong>{{$a.Name}}</strong>
+							<a class="muted" href="{{AppSubUrl}}/{{PathEscape $a.Login}}">@{{$a.Login}}</a>
+							{{if not $a.Accepted}}<span class="ui basic label">{{ctx.Locale.Tr "repo.paper.pending_invitation"}}</span>{{end}}
+						</div>
+					</div>
+					{{if $.Repository.CanContentChange}}
+						<form method="post" action="{{$.RepoLink}}/authors" class="form-fetch-action flex-text-block tw-flex-wrap">
+							<input type="hidden" name="login" value="{{$a.Login}}">
+							{{if and (eq $a.Login $.SignedUser.Name) (not $a.Accepted)}}
+								<button type="submit" class="ui small primary button" name="action" value="accept">{{ctx.Locale.Tr "repo.paper.join"}}</button>
+								<button type="submit" class="ui small basic button" name="action" value="decline">{{ctx.Locale.Tr "repo.paper.decline"}}</button>
+							{{else if $.ManageAuthors}}
+								{{if and $a.Accepted (ne $a.Login $.FirstAuthor)}}<button type="submit" class="ui basic small button" name="action" value="up">{{ctx.Locale.Tr "repo.paper.earlier"}}</button>{{end}}
+								{{if and $a.Accepted (ne $a.Login $.LastAuthor)}}<button type="submit" class="ui basic small button" name="action" value="down">{{ctx.Locale.Tr "repo.paper.later"}}</button>{{end}}
+								{{if not $a.Creator}}<button type="submit" class="ui small basic red button" name="action" value="remove">{{ctx.Locale.Tr (Iif $a.Accepted "remove" "repo.paper.cancel_invite")}}</button>{{end}}
+							{{else if and (not $a.Creator) (eq $a.Login $.SignedUser.Name)}}
+								<button type="submit" class="ui small basic button" name="action" value="leave">{{ctx.Locale.Tr "repo.paper.leave"}}</button>
+							{{end}}
+						</form>
+					{{end}}
+				</div>
+			{{else}}
+				<p>{{ctx.Locale.Tr "repo.paper.authors_unavailable"}}</p>
+			{{end}}
+		</div>
+		{{if .ManageAuthors}}
+			<form class="ui form form-fetch-action tw-mt-6" method="post" action="{{.RepoLink}}/authors">
+				<input type="hidden" name="action" value="invite">
+				<div class="field">
+					<label for="author-login">{{ctx.Locale.Tr "repo.paper.invite"}}</label>
+					<div class="ui action input">
+						<input id="author-login" name="login" placeholder="@username" required>
+						<button type="submit" class="ui primary button">{{ctx.Locale.Tr "repo.paper.send_invite"}}</button>
+					</div>
+					<p class="help">{{ctx.Locale.Tr "repo.paper.invite_help"}}</p>
+				</div>
+			</form>
+		{{end}}
+	</div>
+</main>
+{{template "base/footer" .}}

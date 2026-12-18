@@ -56,16 +56,12 @@ func (n *paperNotifier) CreateRepository(ctx context.Context, _, _ *user_model.U
 	syncRepoPaperMetadata(ctx, repo)
 }
 
-func (n *paperNotifier) MigrateRepository(ctx context.Context, _, _ *user_model.User, repo *repo_model.Repository) {
-	syncRepoPaperMetadata(ctx, repo)
-}
-
 func (n *paperNotifier) ChangeDefaultBranch(ctx context.Context, repo *repo_model.Repository) {
 	syncRepoPaperMetadata(ctx, repo)
 }
 
 func (n *paperNotifier) PushCommits(ctx context.Context, _ *user_model.User, repo *repo_model.Repository, opts *repository.PushUpdateOptions, _ *repository.PushCommits) {
-	if repo == nil || opts == nil || opts.IsDelRef() || opts.RefFullName != git.RefNameFromBranch(repo.DefaultBranch) {
+	if repo == nil || opts == nil || opts.RefFullName != git.RefNameFromBranch(repo.DefaultBranch) {
 		return
 	}
 	syncRepoPaperMetadata(ctx, repo)
@@ -210,7 +206,7 @@ func validatePullManuscriptStatus(ctx context.Context, doer *user_model.User, pr
 	}
 
 	state := commitstatus.CommitStatusSuccess
-	desc := "Manuscript preview passed"
+	desc := ManuscriptCheckPassed
 	var warnings int
 	for _, issue := range res.Issues {
 		if issue.Severity == ValidationSeverityWarning {
@@ -218,7 +214,7 @@ func validatePullManuscriptStatus(ctx context.Context, doer *user_model.User, pr
 		}
 	}
 	if warnings > 0 {
-		desc = fmt.Sprintf("Manuscript preview passed (%d warning)", warnings)
+		desc = fmt.Sprintf("%s (%d warning)", ManuscriptCheckPassed, warnings)
 	}
 	if !res.Valid {
 		state = commitstatus.CommitStatusFailure

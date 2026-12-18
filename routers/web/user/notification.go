@@ -70,63 +70,15 @@ func prepareUserNotificationsData(ctx *context.Context) {
 		pager = context.NewPagerBuilder(ctx).TotalCount(total).PerPageLimit(perPage).CurPage(page).Build()
 	}
 
-	statuses := []activities_model.NotificationStatus{queryStatus, activities_model.NotificationStatusPinned}
-	nls, err := db.Find[activities_model.Notification](ctx, activities_model.FindNotificationOptions{
-		ListOptions: db.ListOptions{
-			PageSize: perPage,
-			Page:     page,
-		},
-		UserID: ctx.Doer.ID,
-		Status: statuses,
+	notifications, failCount, err := FindNotifications(ctx, activities_model.FindNotificationOptions{
+		ListOptions: db.ListOptions{PageSize: perPage, Page: page},
+		UserID:      ctx.Doer.ID,
+		Status:      []activities_model.NotificationStatus{queryStatus, activities_model.NotificationStatusPinned},
 	})
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
-
-	notifications := activities_model.NotificationList(nls)
-
-	failCount := 0
-
-	repos, failures, err := notifications.LoadRepos(ctx)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	notifications = notifications.Without(failures)
-	if err := repos.LoadAttributes(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	failCount += len(failures)
-	notifications, failures, err = filterNotificationsByRepoAccess(ctx, ctx.Doer, notifications)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	failCount += len(failures)
-
-	failures, err = notifications.LoadIssues(ctx)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	if err = notifications.LoadIssuePullRequests(ctx); err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-
-	notifications = notifications.Without(failures)
-	failCount += len(failures)
-
-	failures, err = notifications.LoadComments(ctx)
-	if err != nil {
-		ctx.ServerErrorAuto(err)
-		return
-	}
-	notifications = notifications.Without(failures)
-	failCount += len(failures)
 
 	if failCount > 0 {
 		ctx.Flash.Error(fmt.Sprintf("ERROR: %d notifications were removed due to missing parts - check the logs", failCount))
@@ -140,6 +92,7 @@ func prepareUserNotificationsData(ctx *context.Context) {
 	}
 
 	ctx.Data["Title"] = ctx.Tr("notifications")
+	ctx.Data["PageIsNotifications"] = true
 	ctx.Data["PageType"] = pageType
 	ctx.Data["Notifications"] = notifications
 	ctx.Data["CurUnreadNotificationIDs"] = strings.Join(base.Int64sToStrings(unreadNotificationIDs), ",")
@@ -149,6 +102,46 @@ func prepareUserNotificationsData(ctx *context.Context) {
 	pager.RemoveParam(container.SetOf("div-only", "sequence-number"))
 	ctx.Data["Page"] = pager
 	ctx.Data["PageQueryParams"] = templates.QueryBuild(pager.GetParams(), "page", page)
+}
+
+// FindNotifications loads notifications ready to render, leaving out and counting those with missing or inaccessible parts.
+func FindNotifications(ctx *context.Context, opts activities_model.FindNotificationOptions) (activities_model.NotificationList, int, error) {
+	nls, err := db.Find[activities_model.Notification](ctx, opts)
+	if err != nil {
+		return nil, 0, err
+	}
+	notifications := activities_model.NotificationList(nls)
+
+	repos, failures, err := notifications.LoadRepos(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	notifications = notifications.Without(failures)
+	if err := repos.LoadAttributes(ctx); err != nil {
+		return nil, 0, err
+	}
+	failCount := len(failures)
+	notifications, failures, err = filterNotificationsByRepoAccess(ctx, ctx.Doer, notifications)
+	if err != nil {
+		return nil, 0, err
+	}
+	failCount += len(failures)
+
+	failures, err = notifications.LoadIssues(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err = notifications.LoadIssuePullRequests(ctx); err != nil {
+		return nil, 0, err
+	}
+	notifications = notifications.Without(failures)
+	failCount += len(failures)
+
+	failures, err = notifications.LoadComments(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	return notifications.Without(failures), failCount + len(failures), nil
 }
 
 func filterNotificationsByRepoAccess(ctx stdCtx.Context, doer *user_model.User, notifications activities_model.NotificationList) (activities_model.NotificationList, []int, error) {
@@ -325,6 +318,7 @@ func NotificationSubscriptions(ctx *context.Context) {
 
 	ctx.Data["Status"] = 1
 	ctx.Data["Title"] = ctx.Tr("notification.subscriptions")
+	ctx.Data["PageIsNotifications"] = true
 
 	// redirect to last page if request page is more than total pages
 	pager := context.NewPagerBuilder(ctx).TotalCount(count).PerPageLimit(setting.UI.IssuePagingNum).CurPage(page).Build()
@@ -414,6 +408,7 @@ func NotificationWatching(ctx *context.Context) {
 
 	ctx.Data["Status"] = 2
 	ctx.Data["Title"] = ctx.Tr("notification.watching")
+	ctx.Data["PageIsNotifications"] = true
 
 	ctx.HTML(http.StatusOK, tplNotificationSubscriptions)
 }

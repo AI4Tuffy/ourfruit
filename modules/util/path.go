@@ -283,12 +283,6 @@ func fileURLToPathInternal(u *url.URL, isWindows bool) (string, error) {
 	return u.Path, nil
 }
 
-// FileURLToPath extracts the path information from a file://... url.
-// It returns an error only if the URL is not a file URL.
-func FileURLToPath(u *url.URL) (string, error) {
-	return fileURLToPathInternal(u, consts.IsWindows)
-}
-
 // HomeDir returns path of '~'(in Linux) on Windows,
 // it returns error when the variable does not exist.
 func HomeDir() (home string, err error) {

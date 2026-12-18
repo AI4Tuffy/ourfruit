@@ -8,8 +8,6 @@ import (
 	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/organization"
-	"github.com/AI4Tuffy/ourfruit/models/perm"
-	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/markup/markdown"
@@ -28,10 +26,6 @@ type Organization struct {
 
 	Team  *organization.Team
 	Teams []*organization.Team
-}
-
-func (org *Organization) CanReadAnyRepoUnit(ctx *Context, unitType unit.Type) bool {
-	return org.Organization.AnyRepoUnitPermission(ctx, ctx.Doer, unitType) >= perm.AccessModeRead
 }
 
 func GetOrganizationByParams(ctx *Context) {
@@ -226,8 +220,6 @@ func OrgAssignment(orgAssignmentOpts OrgAssignmentOptions) func(ctx *Context) {
 			}
 		}
 		ctx.Data["ContextUser"] = ctx.ContextUser
-
-		ctx.Data["CanReadCode"] = ctx.Org.CanReadAnyRepoUnit(ctx, unit.TypeCode)
 
 		ctx.Data["IsFollowing"] = ctx.Doer != nil && user_model.IsFollowing(ctx, ctx.Doer.ID, ctx.ContextUser.ID)
 		if len(ctx.ContextUser.Description) != 0 {

@@ -171,6 +171,14 @@
   width: 100%;
 }
 
+@media (max-width: 767.98px) {
+  .ui.menu.repo-editor-menu > .item {
+    flex-grow: 1;
+    justify-content: center;
+    padding-inline: 0.75rem;
+  }
+}
+
 .repo-editor-header input {
   vertical-align: middle !important;
   width: auto !important;
@@ -235,33 +243,6 @@
     display: none;
   }
 }
-.repository.file.editor .commit-form-wrapper .commit-form .quick-pull-choice .branch-name {
-  display: inline-block;
-  padding: 2px 4px;
-  font: 12px var(--fonts-monospace);
-  color: var(--color-text);
-  background: var(--color-secondary);
-  border-radius: var(--border-radius-label);
-  margin: 0 2px;
-}
-
-.repository.file.editor .commit-form-wrapper .commit-form .quick-pull-choice .new-branch-name-input {
-  position: relative;
-  margin-left: 25px;
-}
-
-.repository.file.editor .commit-form-wrapper .commit-form .quick-pull-choice .new-branch-name-input input {
-  width: 240px !important;
-  padding-left: 26px !important;
-}
-
-.repository.file.editor .commit-form-wrapper .commit-form .quick-pull-choice .octicon-git-branch {
-  position: absolute;
-  top: 9px;
-  left: 10px;
-  color: var(--color-grey);
-}
-
 .repository.options #interval {
   width: 100px !important;
   min-width: 100px;
@@ -293,9 +274,10 @@
 .repository.view.issue .issue-title h1 {
   flex: 1;
   width: 100%;
-  font-weight: var(--font-weight-normal);
-  font-size: 32px;
-  line-height: var(--button-height-small); /* vertically center single-line text with .issue-title-buttons */
+  font-weight: var(--font-weight-semibold);
+  font-size: clamp(1.625rem, 3vw, 2rem);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
   margin: 0;
   padding-right: 0.25rem;
   overflow-wrap: anywhere;
@@ -338,11 +320,6 @@
   margin-right: 4px;
 }
 
-.repository.view.issue .pull-desc code {
-  color: var(--color-primary);
-  background: transparent;
-}
-
 .repository.view.issue .pull.tabs.container {
   width: 100%;
   max-width: 100%;
@@ -356,6 +333,29 @@
 
 .repository.view.issue .pull.tabular.menu .svg {
   margin-right: 5px;
+}
+
+@media (max-width: 767.98px) {
+  .repository.view.issue .pull.tabular.menu .item {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    padding-inline: 0.25rem !important;
+  }
+
+  .repository.view.issue .pull.tabular.menu .active.item {
+    margin-bottom: 0;
+  }
+
+  .repository.view.issue .pull.tabular.menu .item :is(.svg, .label),
+  .repository.view.issue .pull.tabular.menu .resize-for-semibold::before {
+    display: none;
+  }
 }
 
 .repository.view.issue .comment-list {
@@ -892,13 +892,6 @@
   color: inherit;
 }
 
-.repository .activity-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 /* if the element is for a checkbox, then it should have a padding-left to align to the checkbox's text */
 .repository.settings.branches .branch-protection .ui.checkbox .help,
 .repository.settings.branches .branch-protection .checkbox-sub-item {
@@ -1098,31 +1091,6 @@
   max-width: 100% !important;
   margin: 0 !important;
   padding: 1em;
-}
-
-.stats-table {
-  display: table;
-  width: 100%;
-  margin: 6px 0;
-  border-spacing: 2px;
-}
-
-.stats-table .table-cell {
-  display: table-cell;
-}
-
-.stats-table .table-cell.tiny {
-  height: 8px;
-}
-
-.stats-table .table-cell:first-child {
-  border-top-left-radius: 4px;
-  border-bottom-left-radius: 4px;
-}
-
-.stats-table .table-cell:last-child {
-  border-top-right-radius: 4px;
-  border-bottom-right-radius: 4px;
 }
 
 .repo-button-row {
@@ -1373,10 +1341,6 @@ tbody.commit-list {
   border-bottom-right-radius: var(--border-radius-control);
 }
 
-.title_wip_desc {
-  margin-top: 1em;
-}
-
 .diff-file-box:target {
   border-color: var(--color-primary) !important;
   border-radius: var(--border-radius-box) !important;
@@ -1531,40 +1495,6 @@ tbody.commit-list {
   border-left: 1px solid var(--color-secondary);
 }
 
-.migrate-entries {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 25px;
-}
-
-@media (max-width: 767.98px) {
-  .migrate-entries {
-    grid-template-columns: repeat(1, 1fr);
-  }
-}
-
-.migrate-entry.ui.button {
-  flex-direction: column;
-  padding: 0;
-  margin: 0;
-  gap: 0;
-  border-radius: var(--border-radius-box); /* a card, not a control */
-  white-space: normal;
-  line-height: var(--line-height-default);
-}
-
-.migrate-entry-content {
-  align-self: stretch;
-  padding: 1em;
-  border-top: 1px solid var(--color-light-border);
-}
-
-.migrate-entry-title {
-  font-size: 18px;
-  font-weight: var(--font-weight-medium);
-  margin-bottom: 0.5em;
-}
-
 @media (max-width: 767.98px) {
   .repository.view.issue .comment-list,
   .repository.view.issue .comment-list .timeline-item {
@@ -1690,4 +1620,11 @@ tbody.commit-list {
 
 .branch-selector-dropdown .scrolling.menu .loading-indicator {
   height: 4em;
+}
+
+@media (max-width: 767.98px) {
+  .repo-search-input {
+    order: -1; /* a full row of its own above the filters */
+    min-width: 100%;
+  }
 }

@@ -89,7 +89,11 @@ func TestAdminViewUsers(t *testing.T) {
 func TestAdminEditUser(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 
+	user := &user_model.User{ID: 2, AllowImportLocal: true}
+	require.NoError(t, user_model.UpdateUserCols(t.Context(), user, "allow_import_local"))
+
 	testSuccessfulEdit(t, user_model.User{ID: 2, Name: "newusername", LoginName: "otherlogin", Email: "new@e-mail.gitea"})
+	assert.True(t, unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2}).AllowImportLocal)
 }
 
 func testSuccessfulEdit(t *testing.T, formData user_model.User) {

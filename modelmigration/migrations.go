@@ -56,6 +56,13 @@ func prepareMigrationTasks() []*migration {
 		newMigration(376, "Decouple paper_revision from release", v1.DecouplePaperRevisionFromRelease),
 		newMigration(377, "Drop retired forge tables and repository columns", v1.DropRetiredForgeSchema),
 		newMigration(378, "Store paper discussion anchors independently of issue text", v1.StructurePaperDiscussionAnchors),
+		newMigration(379, "Drop retired repository code index status", v1.DropRepoIndexerStatus),
+		newMigration(380, "Classify paper report affiliation and discussion evidence", v1.ClassifyPaperReports),
+		newMigration(381, "Order paper feeds by first publication", v1.AddPaperFirstPublishedUnix),
+		newMigration(382, "Redraw generated user avatars", v1.ResetGeneratedAvatars),
+		newMigration(383, "Replace external issue trackers with built-in discussions", v1.RemoveExternalTrackerUnits),
+		newMigration(384, "Store manuscript metadata and ordered paper references", v1.AddPaperManuscriptTables),
+		newMigration(385, "Index references by cited work across paper versions", v1.AddReferenceWorkKeys),
 	}
 	return preparedMigrations
 }

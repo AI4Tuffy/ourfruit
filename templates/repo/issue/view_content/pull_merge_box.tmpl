@@ -1,15 +1,15 @@
 {{$mergeBoxData := $.PullMergeBoxData}}
 {{$issue := $.Issue}}
-<div class="timeline-item comment pull-merge-box"
+<div class="timeline-item comment pull-merge-box" id="revision-status"
 	data-global-init="initRepoPullMergeBox"
 	{{if $mergeBoxData.ReloadingInterval}}
 		data-pull-merge-box-reloading-interval="{{$mergeBoxData.ReloadingInterval}}"
 		data-pull-link="{{$issue.Link}}"
 	{{end}}
 >
-	<div class="timeline-avatar merge-box-icon{{if $issue.PullRequest.HasMerged}} tw-bg-purple{{else if $mergeBoxData.IsMergeStateClean}} tw-bg-green{{end}}">{{svg "octicon-git-merge" 24}}</div>
+	<div class="timeline-avatar merge-box-icon{{if $issue.PullRequest.HasMerged}} tw-bg-purple{{end}}">{{svg "octicon-file-diff" 22}}</div>
 	<div class="content">
-		<div class="ui segment fitted tw-overflow-hidden{{if $issue.PullRequest.HasMerged}} tw-border-purple{{else if $mergeBoxData.IsMergeStateClean}} tw-border-green{{end}}">
+		<div class="ui segment fitted tw-overflow-hidden{{if $issue.PullRequest.HasMerged}} tw-border-purple{{end}}">
 			<div class="merge-section flex-divided-list items-with-main">
 			{{if $mergeBoxData.ReviewSection}}
 				<div class="item">{{template "repo/issue/view_content/pull_merge_section" (dict "MergeBoxSection" $mergeBoxData.ReviewSection)}}</div>
@@ -17,13 +17,14 @@
 			{{if $mergeBoxData.StatusCheckData}}
 				{{template "repo/issue/view_content/pull_merge_status_checks" (dict "StatusCheckData" $mergeBoxData.StatusCheckData)}}
 			{{end}}
-			<div class="item">
-				{{template "repo/issue/view_content/pull_merge_section" (dict "MergeBoxSection" $mergeBoxData.MergeSection)}}
-				{{if and $mergeBoxData.ShowUpdatePullInfo $mergeBoxData.UpdatePrimaryAction}}{{template "repo/issue/view_content/update_branch_by_merge" (dict "UpdatePrimaryAction" $mergeBoxData.UpdatePrimaryAction "UpdateStyleOptions" $mergeBoxData.UpdateStyleOptions)}}{{end}}
-				{{if $mergeBoxData.IsPullBranchDeletable}}
-					<button type="button" class="ui button link-action delete-branch-after-merge tw-shrink-0" data-url="{{$.DeleteBranchLink}}">{{ctx.Locale.Tr "repo.branch.delete_html"}}</button>
-				{{end}}
-			</div>
+			{{with $mergeBoxData.MergeSection}}
+				<div class="item">
+					{{template "repo/issue/view_content/pull_merge_section" (dict "MergeBoxSection" .)}}
+					{{with $mergeBoxData.UpdateURL}}
+						<button type="button" class="ui button link-action" data-url="{{.}}">{{ctx.Locale.Tr "repo.pulls.update_branch_button"}}</button>
+					{{end}}
+				</div>
+			{{end}}
 			{{if $mergeBoxData.BlockedSection}}
 				<div class="item">{{template "repo/issue/view_content/pull_merge_section" (dict "MergeBoxSection" $mergeBoxData.BlockedSection)}}</div>
 			{{end}}
@@ -32,25 +33,38 @@
 					{{template "repo/issue/view_content/pull_merge_section" (dict "MergeBoxSection" $mergeBoxData.WorkInProgressSection)}}
 					{{if or $.HasIssuesOrPullsWritePermission $.IsIssuePoster}}
 					<button type="button" class="ui button tw-shrink-0" data-global-init="initPullRequestWipToggle" data-title="{{$issue.Title}}" data-wip-prefix="{{$.WorkInProgressPrefix}}" data-update-url="{{$issue.Link}}/title">
-						{{ctx.Locale.Tr "repo.pulls.remove_prefix" $.WorkInProgressPrefix}}
+						{{ctx.Locale.Tr "repo.paper.ready_for_review"}}
 					</button>
 					{{end}}
 				</div>
 			{{end}}
-			{{if or $mergeBoxData.MergeFormProps $mergeBoxData.ShowPullCommands}}
-				<div class="item merge-box-footer tw-items-center tw-bg-box-header">
-					{{if $mergeBoxData.MergeFormProps}}
-						{{/* The merge form is a Vue component, these invisible copies of its initial rows avoid layout shifting until it is mounted */}}
-						<div class="tw-flex-auto tw-min-w-0" data-merge-form-props="{{JsonUtils.EncodeToString $mergeBoxData.MergeFormProps}}">
-							{{if $mergeBoxData.MergeFormProps.canBypassMerge}}<div class="ui checkbox tw-flex tw-mb-4 tw-invisible"><label>{{$mergeBoxData.MergeFormProps.textBypassRules}}</label></div>{{end}}
-							<div class="ui buttons tw-invisible"><button type="button" class="ui button">&nbsp;</button></div>
-						</div>
+			{{if or $mergeBoxData.MergeForm $mergeBoxData.CanCompareManuscript}}
+				<div class="item tw-items-center tw-bg-box-header">
+					{{if $mergeBoxData.MergeForm}}
+						{{template "paper/pull_preview_notice" $issue}}
 					{{end}}
-					{{if $mergeBoxData.ShowPullCommands}}
-						<span class="merge-box-command-link tw-text-12 tw-text-text-light-2">
-							{{if $mergeBoxData.ShowMergeInstructions}}{{ctx.Locale.Tr "repo.pulls.cmd_instruction_merge_hint"}}{{end}}
-							<button type="button" class="interact-link show-modal tw-whitespace-nowrap" data-modal="#pull-merge-cmd-modal">{{ctx.Locale.Tr "repo.pulls.cmd_instruction_hint"}}</button>
-						</span>
+					{{if $mergeBoxData.CanCompareManuscript}}
+						<a class="ui basic button" href="{{$issue.Link}}/preview?view=compare">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper.preview_compare"}}</a>
+					{{end}}
+					{{with $mergeBoxData.MergeForm}}
+						{{$action := ctx.Locale.Tr (Iif (eq $issue.PullRequest.BaseBranch $issue.Repo.DefaultBranch) "repo.paper.apply_edit" "repo.pulls.merge_pull_request")}}
+						<form class="form-fetch-action flex-text-block tw-flex-wrap" method="post" action="{{$issue.Link}}/merge">
+							<input type="hidden" name="head_commit_id" value="{{.HeadCommitID}}">
+							<input type="hidden" name="do" value="{{.Style}}">
+							{{if .Bypass}}
+								<label class="flex-text-inline tw-text-red"><input type="checkbox" name="force_merge" value="true" required> {{ctx.Locale.Tr "repo.pulls.merge_bypass_rules"}}</label>
+							{{end}}
+							<button type="submit" class="ui {{if .Bypass}}red{{else}}primary{{end}} button" data-modal-confirm="#confirm-revision">{{$action}}</button>
+						</form>
+						<dialog class="modal-dialog" id="confirm-revision">
+							<div class="header">{{$action}}</div>
+							<div class="content">
+								<p>{{$issue.DisplayTitle}}</p>
+								{{template "paper/pull_preview_notice" $issue}}
+								{{if .Bypass}}<p class="tw-text-red">{{ctx.Locale.Tr "repo.paper.accept_exception"}}</p>{{end}}
+							</div>
+							{{template "base/modal_actions_confirm" dict "ModalButtonTypes" "confirm" "ModalButtonOkText" (ctx.Locale.Tr "repo.paper.confirm_accept")}}
+						</dialog>
 					{{end}}
 				</div>
 			{{end}}

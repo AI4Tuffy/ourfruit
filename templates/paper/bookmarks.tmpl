@@ -1,21 +1,74 @@
 {{template "base/head" .}}
-<main class="page-content ui container paper-reading-column">
-	<h1>{{.Title}}</h1>
-	{{range .Bookmarks}}
-		<div class="flex-left-right tw-py-3">
-			<div>
-				<a href="{{AppSubUrl}}/{{PathEscape .OwnerName}}/{{PathEscape .Name}}">{{.OwnerName}}/{{.Name}}</a>
-				{{with .Collection}}<span class="ui label">{{.}}</span>{{end}}
-				{{if .LatestVersion}}<span class="muted">{{ctx.Locale.Tr "repo.paper.read_progress" .LastReadVersion .LatestVersion}}</span>{{end}}
+<main class="page-content">
+	<div class="ui container">
+		{{$filtered := or .Keyword .BookmarkView}}
+		<header class="page-intro">
+			<h1 class="page-title">{{.Title}}</h1>
+			{{if or .Bookmarks $filtered}}{{template "shared/fruit_sprig" "bookmark"}}{{end}}
+		</header>
+		{{if or .Bookmarks $filtered}}
+			<div class="bookmark-filters">
+				<nav class="ui secondary pointing menu" aria-label="{{ctx.Locale.Tr "repo.paper.bookmarks"}}">
+					{{$query := print "?" .Page.GetParams}}
+					<a class="item{{if not .BookmarkView}} active{{end}}" href="{{QueryBuild $query "view" ""}}"{{if not .BookmarkView}} aria-current="page"{{end}}>{{ctx.Locale.Tr "all"}}</a>
+					<a class="item{{if eq .BookmarkView "unread"}} active{{end}}" href="{{QueryBuild $query "view" "unread"}}"{{if eq .BookmarkView "unread"}} aria-current="page"{{end}}>{{ctx.Locale.Tr "repo.paper.bookmarks_unread"}}</a>
+					<a class="item{{if eq .BookmarkView "updated"}} active{{end}}" href="{{QueryBuild $query "view" "updated"}}"{{if eq .BookmarkView "updated"}} aria-current="page"{{end}}>{{ctx.Locale.Tr "repo.paper.bookmarks_updated"}}</a>
+				</nav>
+				<form class="ui small action input ignore-dirty" role="search" aria-label="{{ctx.Locale.Tr "repo.paper.bookmarks"}}">
+					{{with .BookmarkView}}<input type="hidden" name="view" value="{{.}}">{{end}}
+					<input type="search" name="q" value="{{.Keyword}}" maxlength="255" placeholder="{{ctx.Locale.Tr "repo.paper.bookmarks_search"}}" aria-label="{{ctx.Locale.Tr "repo.paper.bookmarks_search"}}">
+					{{template "shared/search/button"}}
+				</form>
 			</div>
-			<form class="form-fetch-action" method="post" action="{{AppSubUrl}}/{{PathEscape .OwnerName}}/{{PathEscape .Name}}/bookmark">
-				<input type="hidden" name="remove" value="1">
-				<button type="submit" class="ui basic small button">{{ctx.Locale.Tr "remove"}}</button>
-			</form>
-		</div>
-	{{else}}
-		<p class="muted">{{ctx.Locale.Tr "repo.paper.no_bookmarks"}}</p>
-	{{end}}
-	{{template "base/paginate" .}}
+		{{end}}
+		{{if .Bookmarks}}
+			<div class="flex-divided-list items-with-main paper-list-box">
+				{{range .Bookmarks}}
+					{{$link := printf "%s/%s/%s" AppSubUrl (PathEscape .OwnerName) (PathEscape .Name)}}
+					<div class="item">
+						<div class="item-leading">{{svg "octicon-bookmark"}}</div>
+						<div class="item-main">
+							<div class="item-title"><a class="muted" href="{{$link}}">{{or .Title .Name}}</a></div>
+							<div class="item-body flex-text-block tw-flex-wrap">
+								<span>{{.OwnerName}}/{{.Name}}</span>
+								{{with .Collection}}<span class="ui basic small label">{{.}}</span>{{end}}
+								{{if and .LastReadRevisionID (gt .LatestVersion .LastReadVersion)}}
+									<span class="flex-text-inline">
+										<a class="ui small label" href="{{$link}}?revision={{.LastReadRevisionID}}">{{svg "octicon-history" 14}} {{ctx.Locale.Tr "repo.paper.last_read"}}</a>
+										{{svg "octicon-arrow-right" 14}}
+										<a class="ui small label" href="{{$link}}">{{ctx.Locale.Tr "repo.paper.latest_revision"}}</a>
+									</span>
+									<a class="ui basic small button" href="{{$link}}/revisions/compare?from={{.LastReadVersion}}&amp;to={{.LatestVersion}}">{{svg "octicon-versions" 14}} {{ctx.Locale.Tr "repo.paper.preview_compare"}}</a>
+								{{else if and .LastReadVersion .LatestVersion}}
+									<span>{{ctx.Locale.Tr "repo.paper.read_progress"}}</span>
+								{{else if .LatestVersion}}
+									<span>{{ctx.Locale.Tr "repo.paper.bookmarks_unread"}} · {{ctx.Locale.Tr "repo.paper.latest_revision"}}</span>
+								{{else}}
+									<span>{{ctx.Locale.Tr "repo.paper.working_draft"}}</span>
+								{{end}}
+								{{if .RetractedUnix}}<span class="ui basic small red label">{{ctx.Locale.Tr "repo.paper.retracted"}}</span>{{end}}
+							</div>
+						</div>
+						<form class="form-fetch-action item-trailing" method="post" action="{{$link}}/bookmark">
+							<input type="hidden" name="remove" value="1">
+							<button type="submit" class="ui basic small button">{{ctx.Locale.Tr "remove"}}</button>
+						</form>
+					</div>
+				{{end}}
+			</div>
+			{{template "base/paginate" .}}
+		{{else if $filtered}}
+			<section class="paper-empty">
+				<h2>{{ctx.Locale.Tr "search.no_results"}}</h2>
+				<a class="ui basic button" href="{{AppSubUrl}}/bookmarks">{{ctx.Locale.Tr "filter.clear"}}</a>
+			</section>
+		{{else}}
+			<section class="paper-empty">
+				{{template "shared/fruit_sprig" "bookmark"}}
+				<h2>{{ctx.Locale.Tr "repo.paper.no_bookmarks"}}</h2>
+				<a class="ui basic button" href="{{AppSubUrl}}/explore">{{svg "octicon-telescope"}} {{ctx.Locale.Tr "home.explore_repos"}}</a>
+			</section>
+		{{end}}
+	</div>
 </main>
 {{template "base/footer" .}}

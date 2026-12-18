@@ -1,0 +1,17 @@
+<div data-global-init="initManuscriptBody" class="paper-body-field">
+	<div class="flex-left-right tw-flex-wrap">
+		<h3 class="tw-text-base tw-m-0">{{ctx.Locale.Tr "repo.paper.manuscript"}}</h3>
+		<button type="button" class="ui basic small button" data-import-body>{{svg "octicon-upload" 14}} {{ctx.Locale.Tr "repo.paper.import_body"}}</button>
+		<input type="file" class="tw-hidden" accept=".tex,.docx,.txt,.md,.markdown" aria-label="{{ctx.Locale.Tr "repo.paper.import_body"}}"
+			data-error="{{ctx.Locale.Tr "repo.paper.import_error"}}" data-invalid="{{ctx.Locale.Tr "repo.paper.import_invalid"}}"
+			data-limit="{{ctx.Locale.Tr "repo.paper.import_too_large"}}" data-confirm="{{ctx.Locale.Tr "repo.paper.import_confirm"}}"
+			data-result="{{ctx.Locale.Tr "repo.paper.import_result"}}" data-latex-result="{{ctx.Locale.Tr "repo.paper.latex_import_result"}}">
+	</div>
+	<p class="muted tw-text-sm">{{ctx.Locale.Tr "repo.paper.import_hint"}}</p>
+	<div class="tw-hidden ui message" role="status" data-import-status></div>
+	<input type="hidden" name="paper_body_format" value="{{or .BodyFormat "markdown"}}">
+	<input type="hidden" name="paper_body_eol" value="{{Iif (StringUtils.Contains (or .Body "") "\r\n") "crlf" "lf"}}">
+	{{template "paper/shared/body_editor"}}
+	<textarea {{if .Editing}}id="edit_area" name="content"{{else}}name="paper_body"{{end}} class="tw-hidden" data-manuscript="{{ctx.Locale.Tr "repo.paper.manuscript"}}" aria-label="{{ctx.Locale.Tr "repo.paper.manuscript"}}" placeholder="{{ctx.Locale.Tr "repo.paper.body_placeholder"}}">{{"\n"}}{{.Body}}</textarea>
+	<div class="editor-loading is-loading"></div>
+</div>

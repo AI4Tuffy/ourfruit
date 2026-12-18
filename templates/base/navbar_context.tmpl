@@ -1,0 +1,29 @@
+{{$label := or .Title AppName}}
+{{if .PageIsHome}}
+	{{$label = ctx.Locale.Tr "home_title"}}
+{{else if .PageIsExplore}}
+	{{$label = ctx.Locale.Tr "explore_title"}}
+{{else if .PageIsDashboard}}
+	{{$label = ctx.Locale.Tr "dashboard"}}
+{{else if .PageIsMyPapers}}
+	{{$label = ctx.Locale.Tr "home.own_papers"}}
+{{else if .PageIsDocs}}
+	{{$label = ctx.Locale.Tr "docs.title"}}
+{{else if .PageIsAdmin}}
+	{{$label = ctx.Locale.Tr "admin_panel"}}
+{{else if .PageIsRepoSettings}}
+	{{$label = ctx.Locale.Tr "repo.settings.options"}}
+{{else if or .PageIsUserSettings .PageIsOrgSettings}}
+	{{$label = ctx.Locale.Tr "settings_title"}}
+{{else if or .PageIsPullList .PageIsComparePull .PageIsPullFiles}}
+	{{$label = ctx.Locale.Tr "repo.pulls"}}
+{{else if .PageIsIssueList}}
+	{{$label = ctx.Locale.Tr "repo.issues"}}
+{{else if .PageIsPaperMaterials}}
+	{{$label = ctx.Locale.Tr "repo.paper.materials"}}
+{{else if or .PageIsCommits .PageIsDiff .PageIsTagList}}
+	{{$label = ctx.Locale.Tr "repo.paper.revisions"}}
+{{else if or .PageIsPaper .PageIsViewCode (and .Repository (not .Title))}}
+	{{$label = ctx.Locale.Tr "repo.paper"}}
+{{end}}
+<span class="navbar-context gt-ellipsis tw-text-lg tw-font-semibold" title="{{$label}}">{{$label}}</span>

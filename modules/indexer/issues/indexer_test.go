@@ -4,13 +4,11 @@
 package issues
 
 import (
-	"sync"
 	"testing"
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
-	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues/internal"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 
 	_ "github.com/AI4Tuffy/ourfruit/models"
@@ -27,10 +25,6 @@ func TestMain(m *testing.M) {
 func TestDBSearchIssues(t *testing.T) {
 	require.NoError(t, unittest.PrepareTestDatabase())
 
-	var startup sync.WaitGroup
-	InitIssueIndexer(&startup)
-	startup.Wait()
-
 	t.Run("search issues with keyword", searchIssueWithKeyword)
 	t.Run("search issues by index", searchIssueByIndex)
 	t.Run("search issues in repo", searchIssueInRepo)
@@ -43,6 +37,18 @@ func TestDBSearchIssues(t *testing.T) {
 	t.Run("search issues with order", searchIssueWithOrder)
 	t.Run("search issues with paginator", searchIssueWithPaginator)
 	t.Run("search issues with any assignee", searchIssueWithAnyAssignee)
+
+	t.Run("updated title is immediately searchable", func(t *testing.T) {
+		issue := unittest.AssertExistsAndLoadBean(t, &issues.Issue{ID: 2})
+		issue.Title = "freshly edited title"
+		require.NoError(t, issues.UpdateIssueCols(t.Context(), issue, "name"))
+
+		opts := &SearchOptions{Keyword: issue.Title, RepoIDs: []int64{issue.RepoID}}
+		ids, total, err := SearchIssues(t.Context(), opts)
+		require.NoError(t, err)
+		assert.Equal(t, []int64{issue.ID}, ids)
+		assert.EqualValues(t, 1, total)
+	})
 }
 
 func searchIssueWithKeyword(t *testing.T) {
@@ -370,7 +376,7 @@ func searchIssueWithOrder(t *testing.T) {
 	}{
 		{
 			SearchOptions{
-				SortBy: internal.SortByCreatedAsc,
+				SortBy: SortByCreatedAsc,
 			},
 			[]int64{1, 2, 3, 8, 9, 4, 7, 10, 18, 19, 5, 6, 20, 11, 12, 13, 14, 15, 16, 17, 21, 22},
 		},

@@ -1,0 +1,78 @@
+<div class="cited-by" data-global-init="initCitedBy">
+	<aside class="citation-breakdown" aria-labelledby="citation-breakdown-title">
+		<header class="flex-left-right">
+			<h2 id="citation-breakdown-title">{{ctx.Locale.Tr "repo.paper.citation_breakdown"}}</h2>
+			<button type="button" class="btn tw-text-sm tw-hidden" data-show-all>{{ctx.Locale.Tr "repo.paper.show_all_citations"}}</button>
+		</header>
+		<div class="citation-donut">
+			<svg viewBox="0 0 120 120" fill="none" stroke-width="12" aria-hidden="true">
+				{{range $group := .Groups}}
+					<circle cx="60" cy="60" r="52" pathLength="100" transform="rotate(-90 60 60)" data-relation="{{$group.Relation}}" stroke-dasharray="{{$group.Arc}} 100" stroke-dashoffset="-{{$group.Offset}}"/>
+				{{end}}
+			</svg>
+			<div class="citation-total">
+				<strong>{{.Total}}</strong>
+				<span>{{ctx.Locale.Tr "repo.paper.citation_total"}}</span>
+			</div>
+		</div>
+		<div role="group" aria-labelledby="citation-breakdown-title">
+			{{range $group := .Groups}}
+				<button type="button" class="btn citation-filter" data-relation="{{$group.Relation}}" aria-pressed="false">
+					<span>{{ctx.Locale.Tr (printf "repo.paper.relation.%s" $group.Relation)}}</span>
+					<strong>{{len $group.Items}}</strong>
+					<span class="citation-percent">{{$group.Percent}}%</span>
+				</button>
+			{{end}}
+		</div>
+	</aside>
+	<section class="citing-papers" aria-labelledby="citing-papers-title">
+		<header class="citation-toolbar">
+			<h2 id="citing-papers-title">{{ctx.Locale.Tr "repo.paper.citing_papers"}} <span class="citation-result-count" aria-live="polite" aria-atomic="true"></span></h2>
+			<div class="citation-search">
+				{{svg "octicon-search" 16}}
+				<input type="search" aria-label="{{ctx.Locale.Tr "repo.paper.citation_search"}}" placeholder="{{ctx.Locale.Tr "repo.paper.citing_search_hint"}}">
+			</div>
+			<div class="citation-order">
+				<select aria-label="{{ctx.Locale.Tr "repo.issues.filter_sort"}}">
+					<option value="type">{{ctx.Locale.Tr "repo.paper.sort_relation"}}</option>
+					<option value="latest">{{ctx.Locale.Tr "explore.paper.sort_latest_published"}}</option>
+					<option value="oldest">{{ctx.Locale.Tr "repo.paper.sort_oldest_published"}}</option>
+				</select>
+				{{svg "octicon-chevron-down" 16}}
+			</div>
+		</header>
+		<div class="citation-list">
+			{{range $group := .Groups}}
+				{{$label := ctx.Locale.Tr (printf "repo.paper.relation.%s" $group.Relation)}}
+				{{range $item := $group.Items}}
+					<article class="citing-paper" data-relation="{{$group.Relation}}" data-published="{{$item.PublishedUnix}}">
+						<span class="flex-text-inline citation-type">
+							{{if eq $group.Relation "extends"}}{{svg "octicon-git-branch" 15}}
+							{{else if eq $group.Relation "replicates"}}{{svg "octicon-sync" 15}}
+							{{else if eq $group.Relation "challenges"}}{{svg "octicon-alert" 15}}
+							{{else}}{{svg "octicon-quote" 15}}{{end}}
+							{{$label}}
+						</span>
+						<div class="citation-paper-info">
+							<h3><a href="{{$item.Repo.Link}}?revision={{$item.RevisionID}}">{{$item.Title}}</a></h3>
+							<div class="flex-text-block tw-flex-wrap citation-byline">
+								{{if $item.Authors}}<span class="citation-authors">{{StringUtils.Join $item.Authors " · "}}</span>{{end}}
+								<span>{{DateUtils.AbsoluteShort $item.PublishedUnix}}</span>
+								{{with $item.Summary}}{{template "paper/shared/report_summary" dict "Summary" . "Link" (printf "%s/verifications?revision=%d" $item.Repo.Link $item.RevisionID)}}{{end}}
+							</div>
+							<a class="flex-text-inline citation-repo" href="{{$item.Repo.Link}}">{{svg "octicon-repo" 14}} {{$item.Repo.FullName}}</a>
+						</div>
+						<div class="citation-actions">
+							<a href="{{$item.Repo.Link}}?revision={{$item.RevisionID}}#paper-source-{{$item.CitedID}}" class="flex-text-inline citation-context">{{ctx.Locale.Tr "repo.paper.in_text"}} {{svg "octicon-arrow-right" 15}}</a>
+							<a href="{{$.RepoLink}}?revision={{$item.CitedID}}" class="flex-text-inline citation-revision">{{svg "octicon-history" 14}} <span>{{ctx.Locale.Tr "repo.paper.cited_revision"}} {{DateUtils.AbsoluteShort $item.CitedUnix}}</span></a>
+						</div>
+					</article>
+				{{end}}
+			{{end}}
+		</div>
+		<div class="paper-empty tw-hidden" data-no-matches>
+			<h3>{{ctx.Locale.Tr "search.no_results"}}</h3>
+			<button type="button" class="ui basic button" data-clear>{{ctx.Locale.Tr "filter.clear"}}</button>
+		</div>
+	</section>
+</div>

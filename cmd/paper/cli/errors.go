@@ -57,7 +57,7 @@ func (e silentExitError) ExitCode() int {
 
 // MapHTTPStatus translates a non-2xx HTTP response into a structured CLIError.
 func MapHTTPStatus(status int, body []byte) *CLIError {
-	msg := extractErrorMessage(body)
+	apiCode, msg := extractHTTPError(body)
 	if msg == "" {
 		msg = http.StatusText(status)
 	}
@@ -70,6 +70,11 @@ func MapHTTPStatus(status int, body []byte) *CLIError {
 		return &CLIError{Code: "forbidden", Message: msg, Status: status, Exit: ExitAuth}
 	case http.StatusNotFound:
 		return &CLIError{Code: "not_found", Message: msg, Status: status, Exit: ExitNotFound}
+	case http.StatusGone:
+		if apiCode == "paper_view_retired" {
+			return &CLIError{Code: apiCode, Message: msg, Status: status, Exit: ExitUsage}
+		}
+		return &CLIError{Code: "gone", Message: msg, Status: status, Exit: ExitNotFound}
 	case http.StatusConflict, http.StatusPreconditionFailed:
 		return &CLIError{Code: "conflict", Message: msg, Status: status, Exit: ExitConflict}
 	case http.StatusUnprocessableEntity:
@@ -84,22 +89,23 @@ func MapHTTPStatus(status int, body []byte) *CLIError {
 	}
 }
 
-func extractErrorMessage(body []byte) string {
+func extractHTTPError(body []byte) (code, message string) {
 	trimmed := strings.TrimSpace(string(body))
 	if trimmed == "" {
-		return ""
+		return "", ""
 	}
 	var payload struct {
+		Code    string `json:"code"`
 		Message string `json:"message"`
 		Error   string `json:"error"`
 	}
 	if err := json.Unmarshal([]byte(trimmed), &payload); err == nil {
 		if payload.Message != "" {
-			return payload.Message
+			return payload.Code, payload.Message
 		}
 		if payload.Error != "" {
-			return payload.Error
+			return payload.Code, payload.Error
 		}
 	}
-	return trimmed
+	return "", trimmed
 }

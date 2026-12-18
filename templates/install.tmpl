@@ -8,8 +8,6 @@
 			<div class="ui attached segment">
 				{{template "base/alert" .}}
 
-				<p>{{ctx.Locale.Tr "install.docker_helper" "https://github.com/AI4Tuffy/ourfruit/blob/main/docker/README.md"}}</p>
-
 				<form class="ui form" action="{{AppSubUrl}}/" method="post">
 					<!-- Database Settings -->
 					<h4 class="ui dividing header">{{ctx.Locale.Tr "install.db_title"}}</h4>
@@ -155,8 +153,8 @@
 					<h4 class="ui dividing header">{{ctx.Locale.Tr "install.optional_title"}}</h4>
 					<div>
 						<!-- Email -->
-						<details class="optional field" {{if .Err_SMTP}}open{{end}}>
-							<summary class="right-content tw-py-2 {{if .Err_SMTP}}tw-text-red{{end}}">
+						<details class="ui-disclosure optional field" {{if .Err_SMTP}}open{{end}}>
+							<summary class="right-content{{if .Err_SMTP}} tw-text-red{{end}}">
 								{{ctx.Locale.Tr "install.email_title"}}
 							</summary>
 							<div class="inline field">
@@ -195,8 +193,8 @@
 						</details>
 
 						<!-- Server and other services -->
-						<details class="optional field" {{if .Err_Services}}open{{end}}>
-							<summary class="right-content tw-py-2 {{if .Err_Services}}tw-text-red{{end}}">
+						<details class="ui-disclosure optional field" {{if .Err_Services}}open{{end}}>
+							<summary class="right-content{{if .Err_Services}} tw-text-red{{end}}">
 								{{ctx.Locale.Tr "install.server_service_title"}}
 							</summary>
 							<div class="inline field">
@@ -219,8 +217,8 @@
 						</details>
 
 						<!-- Admin -->
-						<details class="optional field" {{if .Err_Admin}}open{{end}}>
-							<summary class="right-content tw-py-2 {{if .Err_Admin}}tw-text-red{{end}}">
+						<details class="ui-disclosure optional field" {{if .Err_Admin}}open{{end}}>
+							<summary class="right-content{{if .Err_Admin}} tw-text-red{{end}}">
 								{{ctx.Locale.Tr "install.admin_title"}}
 							</summary>
 							<p class="center">{{ctx.Locale.Tr "install.admin_setting_desc"}}</p>
@@ -265,7 +263,7 @@
 							{{ctx.Locale.Tr "install.config_write_file_prompt" $filePath}}
 						</div>
 						<div class="right-content tw-mt-2">
-							{{ctx.Locale.Tr "install.config_edit_helper" "https://github.com/AI4Tuffy/ourfruit/blob/main/custom/conf/app.example.ini"}}
+							{{ctx.Locale.Tr "install.config_edit_helper"}}
 						</div>
 						<div class="tw-mt-4 tw-mb-2 tw-text-center">
 							<button type="submit" class="ui primary button">{{ctx.Locale.Tr "install.install_btn_confirm"}}</button>

@@ -11,10 +11,13 @@ import (
 	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/setting"
+	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/pquerna/otp/totp"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAPITwoFactor(t *testing.T) {
@@ -99,5 +102,25 @@ func TestAPITwoFactor(t *testing.T) {
 		assert.NoError(t, err)
 		resp := MakeRequest(t, NewRequest(t, "GET", "/api/v1/user").AddBasicAuth(user.Name).SetHeader("X-Gitea-OTP", nextPasscode), http.StatusUnauthorized)
 		assert.Contains(t, resp.Body.String(), "too many failed OTP attempts")
+	})
+
+	t.Run("AdminEnrollment", func(t *testing.T) {
+		sess := loginUser(t, "user1")
+		token := getTokenForLoggedInUser(t, sess, auth_model.AccessTokenScopeReadAdmin)
+		defer test.MockVariableValue(&setting.TwoFactorAuthEnforced, true)()
+
+		const enroll = "/user/settings/security/two_factor/enroll"
+		resp := sess.MakeRequest(t, NewRequest(t, "GET", "/-/admin"), http.StatusSeeOther)
+		require.Equal(t, enroll, resp.Header().Get("Location"))
+		MakeRequest(t, NewRequest(t, "GET", "/api/v1/admin/users").AddTokenAuth(token), http.StatusForbidden)
+
+		form := sess.MakeRequest(t, NewRequest(t, "GET", enroll), http.StatusOK)
+		secret := NewHTMLParser(t, form.Body).Find(".twofa img[src^='data:image/png']").AttrOr("alt", "")
+		require.NotEmpty(t, secret)
+		code, err := totp.GenerateCode(secret, time.Now())
+		require.NoError(t, err)
+		sess.MakeRequest(t, NewRequestWithValues(t, "POST", enroll, map[string]string{"passcode": code}), http.StatusSeeOther)
+		sess.MakeRequest(t, NewRequest(t, "GET", "/-/admin"), http.StatusOK)
+		MakeRequest(t, NewRequest(t, "GET", "/api/v1/admin/users").AddTokenAuth(token), http.StatusOK)
 	})
 }

@@ -10,6 +10,7 @@ import (
 	activities_model "github.com/AI4Tuffy/ourfruit/models/activities"
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	"github.com/AI4Tuffy/ourfruit/models/renderhelper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
@@ -47,6 +48,9 @@ func userProfile(ctx *context.Context) {
 	profileDbRepo, profileReadmeBlob := shared_user.FindOwnerProfileReadme(ctx, ctx.Doer)
 
 	prepareUserProfileTabData(ctx, profileDbRepo, profileReadmeBlob)
+	if ctx.Written() {
+		return
+	}
 
 	// prepare the user nav header data after "prepareUserProfileTabData" to avoid re-querying the NumFollowers & NumFollowing
 	// because ctx.Data["NumFollowers"] and "NumFollowing" logic duplicates in both of them
@@ -71,6 +75,7 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 		}
 	}
 	ctx.Data["TabName"] = tab
+	ctx.Data["PageIsMyPapers"] = tab == "repositories" && ctx.IsSigned && ctx.Doer.ID == ctx.ContextUser.ID
 	ctx.Data["HasUserProfileReadme"] = profileReadme != nil
 
 	page := ctx.FormInt("page")
@@ -135,6 +140,7 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 		total = numFollowing
 	case "activity":
 		date := ctx.FormString("date")
+		view, filter := profileActivityFilter(ctx.FormString("view"))
 		pagingNum = setting.UI.FeedPagingNum
 		showPrivate := ctx.IsSigned && (ctx.Doer.IsAdmin || ctx.Doer.ID == ctx.ContextUser.ID)
 		items, feedCount, err := feed_service.GetFeedsForDashboard(ctx, activities_model.GetFeedsOptions{
@@ -142,6 +148,7 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 			Actor:           ctx.Doer,
 			IncludePrivate:  showPrivate,
 			OnlyPerformedBy: true,
+			Filter:          filter,
 			IncludeDeleted:  false,
 			Date:            date,
 			ListOptions: db.ListOptions{
@@ -153,7 +160,14 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 			ctx.ServerErrorAuto(err)
 			return
 		}
-		ctx.Data["Feeds"] = items
+		groups, err := groupProfileActivity(ctx, items)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		ctx.Data["ActivityGroups"] = groups
+		ctx.Data["ActivityView"] = view
+		ctx.Data["ActivityFilters"] = profileActivityFilters
 		ctx.Data["Date"] = date
 		curRows = len(items)
 		total = feedCount
@@ -165,17 +179,18 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 				PageSize: pagingNum,
 				Page:     page,
 			},
-			Actor:              ctx.Doer,
-			Keyword:            keyword,
-			OrderBy:            orderBy,
-			Private:            ctx.IsSigned,
-			StarredByID:        ctx.ContextUser.ID,
-			Collaborate:        optional.Some(false),
-			TopicOnly:          topicOnly,
-			IncludeDescription: setting.UI.SearchRepoDescription,
-			Archived:           archived,
-			Mirror:             mirror,
-			IsPrivate:          private,
+			Actor:                ctx.Doer,
+			Keyword:              keyword,
+			OrderBy:              orderBy,
+			Private:              ctx.IsSigned,
+			StarredByID:          ctx.ContextUser.ID,
+			Collaborate:          optional.Some(false),
+			TopicOnly:            topicOnly,
+			IncludeDescription:   setting.UI.SearchRepoDescription,
+			IncludePaperMetadata: true,
+			Archived:             archived,
+			Mirror:               mirror,
+			IsPrivate:            private,
 		})
 		if err != nil {
 			ctx.ServerErrorAuto(err)
@@ -189,17 +204,18 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 				PageSize: pagingNum,
 				Page:     page,
 			},
-			Actor:              ctx.Doer,
-			Keyword:            keyword,
-			OrderBy:            orderBy,
-			Private:            ctx.IsSigned,
-			WatchedByID:        ctx.ContextUser.ID,
-			Collaborate:        optional.Some(false),
-			TopicOnly:          topicOnly,
-			IncludeDescription: setting.UI.SearchRepoDescription,
-			Archived:           archived,
-			Mirror:             mirror,
-			IsPrivate:          private,
+			Actor:                ctx.Doer,
+			Keyword:              keyword,
+			OrderBy:              orderBy,
+			Private:              ctx.IsSigned,
+			WatchedByID:          ctx.ContextUser.ID,
+			Collaborate:          optional.Some(false),
+			TopicOnly:            topicOnly,
+			IncludeDescription:   setting.UI.SearchRepoDescription,
+			IncludePaperMetadata: true,
+			Archived:             archived,
+			Mirror:               mirror,
+			IsPrivate:            private,
 		})
 		if err != nil {
 			ctx.ServerErrorAuto(err)
@@ -220,6 +236,17 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 				ctx.Data["ProfileReadmeContent"] = profileContent
 			}
 		}
+	case "reports":
+		reports, count, err := paper_model.FindUserVerifications(ctx, ctx.Doer, ctx.ContextUser.ID, db.ListOptions{Page: page, PageSize: pagingNum})
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		if err := prepareProfileReports(ctx, reports); err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
+		total = count
 	case "organizations":
 		orgs, count, err := db.FindAndCount[organization.Organization](ctx, organization.FindOrgOptions{
 			UserID:            ctx.ContextUser.ID,
@@ -240,22 +267,29 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 		ctx.Data["Cards"] = cards // user_cards needs User-only methods
 		total = count
 	default: // default to "repositories"
+		var err error
+		ctx.Data["PaperTopics"], err = paper_model.FindPublishedPaperTopics(ctx, ctx.Doer, ctx.ContextUser.ID, "", 12)
+		if err != nil {
+			ctx.ServerErrorAuto(err)
+			return
+		}
 		repos, count, err = repo_model.SearchRepository(ctx, repo_model.SearchRepoOptions{
 			ListOptions: db.ListOptions{
 				PageSize: pagingNum,
 				Page:     page,
 			},
-			Actor:              ctx.Doer,
-			Keyword:            keyword,
-			OwnerID:            ctx.ContextUser.ID,
-			OrderBy:            orderBy,
-			Private:            ctx.IsSigned,
-			Collaborate:        optional.Some(false),
-			TopicOnly:          topicOnly,
-			IncludeDescription: setting.UI.SearchRepoDescription,
-			Archived:           archived,
-			Mirror:             mirror,
-			IsPrivate:          private,
+			Actor:                ctx.Doer,
+			Keyword:              keyword,
+			OwnerID:              ctx.ContextUser.ID,
+			OrderBy:              orderBy,
+			Private:              ctx.IsSigned,
+			Collaborate:          optional.Some(false),
+			TopicOnly:            topicOnly,
+			IncludeDescription:   setting.UI.SearchRepoDescription,
+			IncludePaperMetadata: true,
+			Archived:             archived,
+			Mirror:               mirror,
+			IsPrivate:            private,
 		})
 		if err != nil {
 			ctx.ServerErrorAuto(err)
@@ -266,8 +300,7 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 	}
 	ctx.Data["Repos"] = repos
 	ctx.Data["Total"] = total
-
-	if _, err := shared_user.RenderUserOrgHeader(ctx); err != nil {
+	if err := prepareProfilePaperCards(ctx, repos); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
@@ -278,6 +311,39 @@ func prepareUserProfileTabData(ctx *context.Context, profileDbRepo *repo_model.R
 		pager.WithUnlimitedPaging(curRows, curRows == pagingNum)
 	}
 	ctx.Data["Page"] = pager
+}
+
+// prepareProfilePaperCards loads what the repository list needs to show papers instead of plain repositories.
+func prepareProfilePaperCards(ctx *context.Context, repos repo_model.RepositoryList) error {
+	metas, err := paper_model.GetPaperMetadataByRepoIDs(ctx, repos.IDs())
+	if err != nil {
+		return err
+	}
+	ctx.Data["PaperMetadataMap"] = metas
+	public := make(repo_model.RepositoryList, 0, len(repos))
+	for _, repo := range repos {
+		if meta := metas[repo.ID]; meta != nil && meta.LatestRevisionID > 0 && !repo.IsPrivate {
+			public = append(public, repo)
+		}
+	}
+	ctx.Data["PaperReportSummaries"], err = paper_model.PublicFeedReportSummaries(ctx, public, metas)
+	return err
+}
+
+func prepareProfileReports(ctx *context.Context, reports []*paper_model.Verification) (err error) {
+	repoIDs, revisionIDs := make([]int64, 0, len(reports)), make([]int64, 0, len(reports))
+	for _, report := range reports {
+		repoIDs, revisionIDs = append(repoIDs, report.RepoID), append(revisionIDs, report.RevisionID)
+	}
+	ctx.Data["Reports"] = reports
+	if ctx.Data["ReportRepos"], err = repo_model.GetRepositoriesMapByIDs(ctx, repoIDs); err != nil {
+		return err
+	}
+	if ctx.Data["ReportPapers"], err = paper_model.GetPaperMetadataByRepoIDs(ctx, repoIDs); err != nil {
+		return err
+	}
+	ctx.Data["ReportDates"], err = paper_model.GetPaperRevisionDates(ctx, revisionIDs)
+	return err
 }
 
 // ActionUserFollow is for follow/unfollow user request

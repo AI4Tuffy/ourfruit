@@ -250,7 +250,7 @@ func deleteIssueComment(ctx *context.APIContext) {
 		return
 	}
 
-	if err = issue_service.DeleteComment(ctx, ctx.Doer, comment); err != nil {
+	if err = issue_service.DeleteComment(ctx, comment); err != nil {
 		ctx.APIErrorInternal(err)
 		return
 	}

@@ -65,8 +65,11 @@ type BuiltinOAuth2Application struct {
 	RedirectURIs []string
 }
 
+const OurfruitCLIClientID = "eb2e0996-7631-4b75-87d6-b8288fb40bff"
+
 func BuiltinApplications() map[string]*BuiltinOAuth2Application {
 	m := make(map[string]*BuiltinOAuth2Application)
+	m[OurfruitCLIClientID] = &BuiltinOAuth2Application{ConfigName: "ourfruit-cli", DisplayName: "ourfruit CLI", RedirectURIs: []string{"http://127.0.0.1/oauth/callback"}}
 	m["a4792ccc-144e-407e-86c9-5e7d8d9c3269"] = &BuiltinOAuth2Application{
 		ConfigName:   "git-credential-oauth",
 		DisplayName:  "git-credential-oauth",

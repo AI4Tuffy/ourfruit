@@ -4,7 +4,6 @@
 package base
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"reflect"
@@ -14,9 +13,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/db" //nolint:depguard // allow to access db in migration
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
-
-	"xorm.io/builder"
-	"xorm.io/xorm/schemas"
 )
 
 type (
@@ -358,18 +354,4 @@ func DropTableColumns(sess Session, tableName string, columnNames ...string) (er
 	}
 
 	return nil
-}
-
-// ModifyColumn will modify column's type or other property. SQLITE is not supported
-func ModifyColumn(_ context.Context, x EngineMigration, tableName string, col *schemas.Column) error {
-	_, err := x.Exec(x.Dialect().ModifyColumnSQL(tableName, col))
-	return err
-}
-
-func Iterate[Bean any](ctx context.Context, cond builder.Cond, f func(ctx context.Context, bean *Bean) error) error {
-	return db.Iterate(ctx, cond, f)
-}
-
-func IterateTableByColumn[Bean any](ctx context.Context, x EngineMigration, sess Session, colName string, cond builder.Cond, f func(ctx context.Context, bean *Bean) error) error {
-	return db.IterateTableByColumn(ctx, x, sess, colName, cond, f)
 }

@@ -29,18 +29,6 @@ type InternalTracker struct {
 	CreationRestriction *string `json:"creation_restriction" binding:"In(,reader,member,writer)"`
 }
 
-// ExternalTracker represents settings for external tracker
-type ExternalTracker struct {
-	// URL of external issue tracker.
-	ExternalTrackerURL string `json:"external_tracker_url"`
-	// External Issue Tracker URL Format. Use the placeholders {user}, {repo} and {index} for the username, repository name and issue index.
-	ExternalTrackerFormat string `json:"external_tracker_format"`
-	// External Issue Tracker Number Format, either `numeric`, `alphanumeric`, or `regexp`
-	ExternalTrackerStyle string `json:"external_tracker_style"`
-	// External Issue Tracker issue regular expression
-	ExternalTrackerRegexpPattern string `json:"external_tracker_regexp_pattern"`
-}
-
 // Repository represents a repository
 type Repository struct {
 	ID          int64  `json:"id"`
@@ -79,7 +67,6 @@ type Repository struct {
 	HasCode                       bool             `json:"has_code"`
 	HasIssues                     bool             `json:"has_issues"`
 	InternalTracker               *InternalTracker `json:"internal_tracker,omitempty"`
-	ExternalTracker               *ExternalTracker `json:"external_tracker,omitempty"`
 	HasPullRequests               bool             `json:"has_pull_requests"`
 	HasReleases                   bool             `json:"has_releases"`
 	IgnoreWhitespaceConflicts     bool             `json:"ignore_whitespace_conflicts"`
@@ -115,10 +102,13 @@ type Repository struct {
 
 // CreateRepoOption options when creating repository
 type CreateRepoOption struct {
+	MultiFile bool `json:"multi_file,omitempty"`
 	// Title of the initial manuscript. Defaults to the repository name.
-	Cite       string `json:"cite,omitempty"`
-	Relation   string `json:"relation,omitempty"`
-	PaperTitle string `json:"paper_title,omitempty" binding:"MaxSize(255)"`
+	Cite            string        `json:"cite,omitempty"`
+	Relation        string        `json:"relation,omitempty"`
+	PaperTitle      string        `json:"paper_title,omitempty" binding:"MaxSize(255)"`
+	PaperAbstract   string        `json:"paper_abstract,omitempty"`
+	PaperReferences []PaperSource `json:"paper_references,omitempty"`
 	// Name of the repository to create
 	//
 	// required: true
@@ -164,8 +154,6 @@ type EditRepoOption struct {
 	HasIssues *bool `json:"has_issues,omitempty"`
 	// set this structure to configure internal issue tracker
 	InternalTracker *InternalTracker `json:"internal_tracker,omitempty"`
-	// set this structure to use external issue tracker
-	ExternalTracker *ExternalTracker `json:"external_tracker,omitempty"`
 	// sets the default branch for this repository.
 	DefaultBranch *string `json:"default_branch,omitempty"`
 	// either `true` to allow pull requests, or `false` to prevent pull request.
@@ -318,24 +306,6 @@ func (gt GitServiceType) Title() string {
 	return ""
 }
 
-// Variants returns the hosting options of gt's provider, which share one entry on the migrate page
-func (gt GitServiceType) Variants() []GitServiceType {
-	switch gt {
-	case BitbucketService, BitbucketServerService:
-		return []GitServiceType{BitbucketService, BitbucketServerService}
-	}
-	return nil
-}
-
-// TokenAuth represents whether a service type supports token-based auth
-func (gt GitServiceType) TokenAuth() bool {
-	switch gt {
-	case GithubService, GiteaService, GitlabService, ForgejoService:
-		return true
-	}
-	return false
-}
-
 // SupportedFullGitService represents all git services supported to migrate issues/labels/prs and etc.
 // TODO: add to this list after new git service added
 var SupportedFullGitService = []GitServiceType{
@@ -361,19 +331,32 @@ type RepoTransfer struct {
 
 // PaperSnapshot represents a manuscript and its materials at one Git commit.
 type PaperSnapshot struct {
-	EvidenceLevel    int             `json:"evidence_level"`
-	Status           string          `json:"status,omitempty"`
-	RetractionReason string          `json:"retraction_reason,omitempty"`
-	Title            string          `json:"title"`
-	Authors          []string        `json:"authors"`
-	Abstract         string          `json:"abstract"`
-	Commit           string          `json:"commit"`
-	Draft            bool            `json:"draft"`
-	RevisionID       int64           `json:"revision_id,omitempty"`
-	Version          string          `json:"version,omitempty"`
-	ManuscriptURL    string          `json:"manuscript_url,omitempty"`
-	PDFURL           string          `json:"pdf_url,omitempty"`
-	Materials        []PaperMaterial `json:"materials"`
+	MultiFile        bool                `json:"multi_file,omitempty"`
+	Keywords         []string            `json:"keywords,omitempty"`
+	Language         string              `json:"language,omitempty"`
+	BodyFormat       string              `json:"body_format,omitempty"`
+	References       []PaperSource       `json:"references"`
+	Lifecycle        string              `json:"lifecycle"`
+	ReportSummary    *PaperReportSummary `json:"report_summary,omitempty"`
+	EvidenceAssessed bool                `json:"evidence_assessed"`
+	RetractedAt      *time.Time          `json:"retracted_at,omitempty"`
+	EvidenceLevel    int                 `json:"evidence_level"`
+	Status           string              `json:"status,omitempty"`
+	RetractionReason string              `json:"retraction_reason,omitempty"`
+	Title            string              `json:"title"`
+	Authors          []string            `json:"authors"`
+	Abstract         string              `json:"abstract"`
+	Commit           string              `json:"commit"`
+	Draft            bool                `json:"draft"`
+	RevisionID       int64               `json:"revision_id,omitempty"`
+	Version          string              `json:"version,omitempty"`
+	ManuscriptURL    string              `json:"manuscript_url,omitempty"`
+	PDFURL           string              `json:"pdf_url,omitempty"`
+	Materials        []PaperMaterial     `json:"materials"`
+}
+
+type ConfirmPaperAuthorOption struct {
+	Byline string `json:"byline" binding:"Required"`
 }
 
 type PaperMaterial struct {
@@ -442,6 +425,14 @@ type PaperBuildStatus struct {
 	PDFSource             string `json:"pdf_source,omitempty"`
 	PDFURL                string `json:"pdf_url,omitempty"`
 	PreviewURL            string `json:"preview_url,omitempty"`
+}
+
+type PaperSource struct {
+	ArXiv    string `json:"arxiv,omitempty"`
+	Paper    string `json:"paper,omitempty"`
+	Version  string `json:"version,omitempty"`
+	Relation string `json:"relation,omitempty"`
+	DOI      string `json:"doi,omitempty"`
 }
 
 type PaperReference struct {

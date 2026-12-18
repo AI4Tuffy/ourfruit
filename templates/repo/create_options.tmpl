@@ -1,0 +1,51 @@
+<div class="paper-destination">
+	<div class="required field {{if .Err_Owner}}error{{end}}">
+		<label>{{ctx.Locale.Tr "repo.owner"}}</label>
+		<div class="ui fluid selection dropdown ellipsis-text-items" id="repo_owner_dropdown">
+			<input type="hidden" name="uid" value="{{.ContextUser.ID}}">
+			<span class="text"></span>
+			{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+			<div class="menu">
+				<div class="item" data-value="{{.SignedUser.ID}}" title="{{.SignedUser.Name}}"
+					{{if not .CanCreateRepoInDoer}}
+						data-create-repo-disallowed-prompt="{{ctx.Locale.TrN .MaxCreationLimitOfDoer "repo.form.reach_limit_of_creation_1" "repo.form.reach_limit_of_creation_n" .MaxCreationLimitOfDoer}}"
+					{{end}}
+				>
+					{{ctx.AvatarUtils.Avatar .SignedUser 28 "mini"}}
+					{{.SignedUser.ShortName 40}}
+				</div>
+				{{range .Orgs}}
+					<div class="item" data-value="{{.ID}}" title="{{.Name}}">
+						{{ctx.AvatarUtils.Avatar . 28 "mini"}}
+						{{.ShortName 40}}
+					</div>
+				{{end}}
+			</div>
+		</div>
+	</div>
+
+	<div class="required field {{if .Err_RepoName}}error{{end}}">
+		<label for="repo_name">{{ctx.Locale.Tr "repo.repo_name"}}</label>
+		<input id="repo_name" name="repo_name" value="{{.repo_name}}" required maxlength="100">
+	</div>
+</div>
+<div class="field">
+	<label>{{ctx.Locale.Tr "repo.visibility"}}</label>
+	<div class="ui checkbox">
+		{{if .IsForcedPrivate}}
+			<input name="private" type="checkbox" checked disabled>
+			<label>{{ctx.Locale.Tr "repo.visibility_helper_forced"}}</label>
+		{{else}}
+			<input name="private" type="checkbox" {{if .private}}checked{{end}}>
+			<label>{{ctx.Locale.Tr "repo.visibility_helper"}}</label>
+		{{end}}
+	</div>
+	<span class="help" data-private>{{ctx.Locale.Tr "repo.visibility_description"}}</span>
+	<span class="help tw-hidden" data-public>{{ctx.Locale.Tr "repo.paper.public_draft"}}</span>
+</div>
+<details class="ui-disclosure tw-mb-4"{{if or .Err_Description .description}} open{{end}}>
+	<summary>{{ctx.Locale.Tr "repo.paper.short_description"}}</summary>
+	<div class="field {{if .Err_Description}}error{{end}}">
+		<textarea aria-label="{{ctx.Locale.Tr "repo.repo_desc"}}" id="description" rows="2" name="description" placeholder="{{ctx.Locale.Tr "repo.repo_desc_helper"}}" maxlength="2048">{{.description}}</textarea>
+	</div>
+</details>

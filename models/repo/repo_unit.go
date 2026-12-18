@@ -65,23 +65,6 @@ func (cfg *UnitConfig) ToDB() ([]byte, error) {
 	return json.Marshal(cfg)
 }
 
-// ExternalTrackerConfig describes external tracker config
-type ExternalTrackerConfig struct {
-	ExternalTrackerURL           string
-	ExternalTrackerFormat        string
-	ExternalTrackerStyle         string
-	ExternalTrackerRegexpPattern string
-}
-
-func (cfg *ExternalTrackerConfig) FromDB(bs []byte) error {
-	db.UnmarshalFromDB(bs, cfg)
-	return nil
-}
-
-func (cfg *ExternalTrackerConfig) ToDB() ([]byte, error) {
-	return json.Marshal(cfg)
-}
-
 const (
 	// CreationRestrictionReader allows any user with read access to the unit to create issues/pull requests (default, legacy behavior)
 	CreationRestrictionReader = "reader"
@@ -233,8 +216,6 @@ func (r *RepoUnit) BeforeSet(colName string, val xorm.Cell) {
 			setting.PanicInDevOrTesting("Unable to convert repo unit (id=%d) type: %v", r.ID, err)
 		}
 		switch r.Type {
-		case unit.TypeExternalTracker:
-			r.Config = new(ExternalTrackerConfig)
 		case unit.TypePullRequests:
 			r.Config = new(PullRequestsConfig)
 		case unit.TypeIssues:
@@ -283,11 +264,6 @@ func (r *RepoUnit) PullRequestsConfig() *PullRequestsConfig {
 // IssuesConfig returns config for unit.TypeIssues
 func (r *RepoUnit) IssuesConfig() *IssuesConfig {
 	return unitConfig[*IssuesConfig](r)
-}
-
-// ExternalTrackerConfig returns config for unit.TypeExternalTracker
-func (r *RepoUnit) ExternalTrackerConfig() *ExternalTrackerConfig {
-	return unitConfig[*ExternalTrackerConfig](r)
 }
 
 func getUnitsByRepoID(ctx context.Context, repoID int64) (units []*RepoUnit, err error) {

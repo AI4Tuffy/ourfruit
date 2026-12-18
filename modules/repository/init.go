@@ -35,7 +35,7 @@ var (
 )
 
 type optionFileList struct {
-	all    []string // all files provided by bindata & custom-path. Sorted.
+	all    []string // all files provided by embedded & custom-path. Sorted.
 	custom []string // custom files provided by custom-path. Non-sorted, internal use only.
 }
 

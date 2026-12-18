@@ -1,7 +1,19 @@
 {{/* need to reload after "watch/unwatch" or "star/unstar" fetch actions */}}
 <div class="user-cards" id="user-cards-container" data-fetch-trigger="fetch-reload">
 	{{if .CardsTitle}}
-		<h2 class="ui dividing header">{{.CardsTitle}}</h2>
+		<h2 class="page-title">{{.CardsTitle}}</h2>
+	{{end}}
+	{{if not .Cards}}
+		<section class="paper-empty">
+			{{template "shared/fruit_sprig" "team"}}
+			{{if eq .TabName "followers"}}
+				<h2>{{ctx.Locale.Tr "user.no_followers"}}</h2>
+			{{else if eq .TabName "following"}}
+				<h2>{{ctx.Locale.Tr "user.no_following"}}</h2>
+			{{else}}
+				<h2>{{ctx.Locale.Tr "no_results_found"}}</h2>
+			{{end}}
+		</section>
 	{{end}}
 	<ul>
 		{{range $card := .Cards}}

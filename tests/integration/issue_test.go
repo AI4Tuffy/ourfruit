@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"path"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -21,11 +20,11 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/references"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
+	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/tests"
 
 	"github.com/PuerkitoBio/goquery"
@@ -74,13 +73,13 @@ func TestIssueListButtons(t *testing.T) {
 		restriction string
 		button      string
 	}{
-		{"issue owner", "issues", true, false, "reader", "New Issue"},
-		{"issue anonymous", "issues", false, false, "reader", "New Issue"},
+		{"issue owner", "issues", true, false, "reader", "Start a discussion"},
+		{"issue anonymous", "issues", false, false, "reader", "Start a discussion"},
 		{"issue restricted", "issues", false, false, "writer", ""},
 		{"issue archived", "issues", true, true, "reader", ""},
-		{"pull owner", "pulls", true, false, "reader", "New Pull Request"},
-		{"pull anonymous", "pulls", false, false, "reader", "Compare commits"},
-		{"pull restricted", "pulls", false, false, "writer", "Compare commits"},
+		{"pull owner", "pulls", true, false, "reader", "Add manuscript"},
+		{"pull anonymous", "pulls", false, false, "reader", ""},
+		{"pull restricted", "pulls", false, false, "writer", ""},
 		// {"pull archived", "pulls", true, true, "reader", ""}, // TODO: the existing behavior is using 404 for archived pulls, maybe it's not right
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -96,7 +95,12 @@ func TestIssueListButtons(t *testing.T) {
 				requestSession = session
 			}
 			resp := requestSession.MakeRequest(t, req, http.StatusOK)
-			button := NewHTMLParser(t, resp.Body).doc.Find(".list-header .issue-list-new")
+			doc := NewHTMLParser(t, resp.Body)
+			if tc.list == "pulls" {
+				AssertHTMLElement(t, doc, `.paper-page-heading a[href$="/branches"]`, 0)
+				AssertHTMLElement(t, doc, `.paper-page-heading a[href="/user2/repo1/_new/master/?filename=paper.md&propose=true"]`, util.Iif(tc.signedIn, 1, 0))
+			}
+			button := doc.doc.Find(".list-header .issue-list-new")
 			if tc.button == "" {
 				assert.Zero(t, button.Length())
 			} else {
@@ -294,12 +298,7 @@ func TestIssueViews(t *testing.T) {
 			RepoID: repo.ID,
 			Index:  1,
 		})
-		issues.UpdateIssueIndexer(t.Context(), issue.ID)
 		const keyword = "first"
-		require.Eventually(t, func() bool {
-			issueIDs, _, err := issues.SearchIssues(t.Context(), &issues.SearchOptions{Keyword: keyword, RepoIDs: []int64{repo.ID}})
-			return err == nil && slices.Contains(issueIDs, issue.ID)
-		}, 10*time.Second, 10*time.Millisecond)
 		req := NewRequestf(t, "GET", "%s/issues?q=%s", repo.Link(), keyword)
 		resp := MakeRequest(t, req, http.StatusOK)
 
@@ -307,10 +306,11 @@ func TestIssueViews(t *testing.T) {
 		issuesSelection := getIssuesSelection(t, htmlDoc)
 		assert.Equal(t, 1, issuesSelection.Length())
 		issuesSelection.Each(func(_ int, selection *goquery.Selection) {
-			issue := getIssue(t, repo.ID, selection)
-			assert.False(t, issue.IsClosed)
-			assert.False(t, issue.IsPull)
-			assertMatch(t, issue, keyword)
+			matched := getIssue(t, repo.ID, selection)
+			assert.Equal(t, issue.ID, matched.ID)
+			assert.False(t, matched.IsClosed)
+			assert.False(t, matched.IsPull)
+			assertMatch(t, matched, keyword)
 		})
 	})
 
@@ -365,15 +365,6 @@ func TestIssueViews(t *testing.T) {
 			resp := session.MakeRequest(t, req, http.StatusSeeOther)
 			assert.Equal(t, expectedURL, test.RedirectURL(resp))
 		}
-
-		// Test external tracker where style not set (shall default numeric)
-		assertRedirect("/org26/repo_external_tracker/issues/1", "https://tracker.com/org26/repo_external_tracker/issues/1")
-
-		// Test external tracker with numeric style
-		assertRedirect("/org26/repo_external_tracker_numeric/issues/1", "https://tracker.com/org26/repo_external_tracker_numeric/issues/1")
-
-		// Test external tracker with alphanumeric style (for a pull request)
-		assertRedirect("/org26/repo_external_tracker_alpha/issues/1", "/org26/repo_external_tracker_alpha/pulls/1")
 
 		// test to check that the PR redirection works if the issue unit is disabled
 		// repo1 is a normal repository with issue unit enabled, visit issue 2(which is a pull request)

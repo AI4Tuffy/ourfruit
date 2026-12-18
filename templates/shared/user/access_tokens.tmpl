@@ -24,7 +24,7 @@
 						</span>
 					</div>
 					<div class="item-main">
-						<details>
+						<details class="ui-disclosure">
 							<summary><span class="item-title">{{$token.Name}}</span></summary>
 							<p class="tw-my-1">
 								{{ctx.Locale.Tr "settings.repo_and_org_access"}}:
@@ -62,9 +62,9 @@
 		</div>
 	</div>
 	<div class="ui bottom attached segment">
-		<details {{if not .Tokens}}open{{end}}>
-			<summary><h4 class="ui header tw-inline-block tw-my-2">{{ctx.Locale.Tr "settings.generate_new_token"}}</h4></summary>
-			<form class="ui form ignore-dirty form-fetch-action" action="{{.Link}}" method="post" data-fetch-sync="$body #access-token-panel">
+		<details class="ui-disclosure" {{if not .Tokens}}open{{end}}>
+			<summary><h4 class="ui header tw-my-0">{{ctx.Locale.Tr "settings.generate_new_token"}}</h4></summary>
+			<form class="ui form tw-mt-2 ignore-dirty form-fetch-action" action="{{.Link}}" method="post" data-fetch-sync="$body #access-token-panel">
 				<div class="field">
 					<label for="name">{{ctx.Locale.Tr "settings.token_name"}}</label>
 					<input id="name" name="name" required maxlength="255">

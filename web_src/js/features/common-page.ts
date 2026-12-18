@@ -10,19 +10,7 @@ import {initRepoSwitcher} from './repo-switcher.ts';
 
 const {appUrl, appSubUrl} = window.config;
 
-function initHeadNavbarContentToggle() {
-  const navbar = document.querySelector('#navbar');
-  const btn = document.querySelector('#navbar-expand-toggle');
-  if (!navbar || !btn) return;
-
-  btn.addEventListener('click', () => {
-    const isExpanded = btn.classList.contains('active');
-    navbar.classList.toggle('navbar-menu-open', !isExpanded);
-    btn.classList.toggle('active', !isExpanded);
-  });
-}
-
-function initNavbarLanguageMenu() {
+function initLanguageMenu() {
   document.querySelector('.ui.dropdown .menu.language-menu')?.addEventListener('click', async (e) => {
     const item = (e.target as HTMLElement).closest('.item');
     if (!item) return;
@@ -32,19 +20,12 @@ function initNavbarLanguageMenu() {
   });
 }
 
-function initNavbarThemeSelector() {
-  const elDropdown = document.querySelector<HTMLElement>('#navbar-theme-selector');
-  if (!elDropdown) return; // some pages don't have navbar, for example: 500.tmpl
+function initThemeSelector() {
+  const elDropdown = document.querySelector<HTMLElement>('#theme-selector');
+  if (!elDropdown) return; // some pages don't have the sidebar, for example: 500.tmpl
   initDropdown(elDropdown, {
-    direction: 'downward',
+    direction: 'upward',
     fetch: {url: `${appSubUrl}/-/web-theme/list`},
-    onShow() {
-      elDropdown._tippy?.hide();
-      elDropdown._tippy?.disable();
-    },
-    onHide() {
-      elDropdown._tippy?.enable();
-    },
   });
   addDelegatedEventListener(elDropdown, 'click', '.menu > .item', async (el) => {
     const themeName = el.getAttribute('data-value')!;
@@ -54,9 +35,8 @@ function initNavbarThemeSelector() {
 }
 
 export function initCommmPageComponents() {
-  initHeadNavbarContentToggle();
-  initNavbarLanguageMenu();
-  initNavbarThemeSelector();
+  initLanguageMenu();
+  initThemeSelector();
 }
 
 export function initGlobalDropdown() {
@@ -96,6 +76,9 @@ export function initGlobalDropdown() {
 }
 
 export function initGlobalComponent() {
+  registerGlobalInitFunc('collapseOnMobile', (details: HTMLDetailsElement) => {
+    if (window.matchMedia('(max-width: 800px)').matches) details.open = false;
+  });
   registerGlobalInitFunc('initTabSwitcher', initTabSwitcher);
   registerGlobalInitFunc('initAvatarUploader', initAvatarUploaderWithCropper);
   registerGlobalInitFunc('initSearchRepoBox', initCompSearchRepoBox);

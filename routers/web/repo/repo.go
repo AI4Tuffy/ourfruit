@@ -19,10 +19,8 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
-	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/templates"
@@ -128,14 +126,12 @@ func getRepoPrivate(ctx *context.Context) bool {
 }
 
 func createCommon(ctx *context.Context) {
+	ctx.Data["AccountByline"] = true
 	ctx.Data["Title"] = ctx.Tr("new_repo")
-	ctx.Data["LabelTemplateFiles"] = repo_module.LabelTemplateFiles
-	ctx.Data["Licenses"] = repo_module.Licenses
+	ctx.Data["ManuscriptFields"] = paper.Metadata{}
 	ctx.Data["IsForcedPrivate"] = setting.Repository.ForcePrivate
 	ctx.Data["CanCreateRepoInDoer"] = ctx.Doer.CanCreateRepoIn(ctx.Doer)
 	ctx.Data["MaxCreationLimitOfDoer"] = ctx.Doer.MaxCreationLimit()
-	ctx.Data["SupportedObjectFormats"] = git.DefaultFeatures().SupportedObjectFormats
-	ctx.Data["DefaultObjectFormat"] = git.ObjectFormatFromName(setting.Repository.DefaultObjectFormat)
 }
 
 // Create render creating repository page
@@ -147,9 +143,7 @@ func Create(ctx *context.Context) {
 	}
 	ctx.Data["ContextUser"] = ctxUser
 
-	ctx.Data["auto_init"] = true
 	ctx.Data["private"] = getRepoPrivate(ctx)
-	ctx.Data["default_branch"] = setting.Repository.DefaultBranch
 	prepareCreateCitation(ctx, ctx.FormString("cite"), ctx.FormString("version"), ctx.FormString("relation"))
 	if ctx.Written() {
 		return
@@ -180,7 +174,7 @@ func prepareCreateCitation(ctx *context.Context, cite, version, relation string)
 	}
 	ref.Version = paper.FormatVersion(citedRel.Version)
 	ref.Paper = citedRepo.FullName()
-	ctx.Data["CiteRef"] = ref
+	ctx.Data["ManuscriptFields"] = paper.Metadata{References: []paper.Reference{ref}}
 	return &ref
 }
 
@@ -220,34 +214,48 @@ func CreatePost(ctx *context.Context) {
 	}
 	ctx.Data["ContextUser"] = ctxUser
 
-	if ctx.HasError() {
-		ctx.HTML(http.StatusOK, tplCreate)
-		return
-	}
-
-	var references []paper.Reference
-	if form.Cite != "" {
+	manuscript := paper.Metadata{Title: form.PaperTitle, Abstract: form.PaperAbstract}
+	if ctx.Req.PostForm.Has("paper_fields") || ctx.Req.PostForm.Has("paper_body") || ctx.Req.PostForm.Has("paper_body_format") {
+		form.PaperBody = manuscriptFormBody(ctx.Req.PostForm, form.PaperBody)
+		meta, step, err := createManuscriptForm(ctx, form.PaperBody)
+		ctx.Data["ManuscriptFields"] = meta
+		if err != nil {
+			ctx.Data["PaperCreateStep"] = step
+			if msg, code := util.ErrorUnwrapForHTML(err, ctx.Locale); code != 0 {
+				ctx.RenderWithErrDeprecated(msg, tplCreate, form)
+			} else {
+				ctx.ServerErrorAuto(err)
+			}
+			return
+		}
+		manuscript = meta
+	} else if form.Cite != "" {
 		ref := prepareCreateCitation(ctx, form.Cite, form.CiteVersion, form.CiteRelation)
 		if ctx.Written() {
 			return
 		}
 		if ref != nil {
-			references = []paper.Reference{*ref}
+			manuscript.References = []paper.Reference{*ref}
 		}
 	}
+	if ctx.HasError() {
+		ctx.HTML(http.StatusOK, tplCreate)
+		return
+	}
+
 	repo, err := repo_service.CreateRepository(ctx, ctx.Doer, ctxUser, repo_service.CreateRepoOptions{
-		Name:             form.RepoName,
-		PaperReferences:  references,
-		Description:      form.Description,
-		IssueLabels:      form.IssueLabels,
-		License:          form.License,
-		Readme:           form.Readme,
-		PaperTitle:       form.PaperTitle,
+		Name:            form.RepoName,
+		PaperReferences: manuscript.References,
+		Description:     form.Description,
+		PaperTitle:      manuscript.Title,
+		PaperAbstract:   manuscript.Abstract,
+		PaperBody:       form.PaperBody,
+		PaperBodyFormat: manuscript.BodyFormat,
+		MultiFile:       true, PaperKeywords: manuscript.Keywords, PaperLanguage: manuscript.Language,
 		IsPrivate:        form.Private || setting.Repository.ForcePrivate,
-		DefaultBranch:    form.DefaultBranch,
-		AutoInit:         form.AutoInit,
+		AutoInit:         true,
 		TrustModel:       repo_model.DefaultTrustModel,
-		ObjectFormatName: form.ObjectFormatName,
+		ObjectFormatName: setting.Repository.DefaultObjectFormat,
 	})
 	if err == nil {
 		log.Trace("Repository created [%d]: %s/%s", repo.ID, ctxUser.Name, repo.Name)

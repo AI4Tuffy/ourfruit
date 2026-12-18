@@ -16,19 +16,44 @@ function initEditPreviewTab(elForm: HTMLFormElement) {
   if (!elTabMenu) return;
 
   const elTreePath = elForm.querySelector<HTMLInputElement>('input#tree_path');
-  const elTextarea = elForm.querySelector<HTMLTextAreaElement>('.tab[data-tab="write"] textarea');
+  const elTextarea = elForm.querySelector<HTMLTextAreaElement>('textarea#edit_area');
   if (!elTreePath || !elTextarea) return;
 
   const repoLink = elTabMenu.getAttribute('data-repo-link')!;
   const refSubUrl = elTabMenu.getAttribute('data-ref-sub-url')!;
   const branchName = elTabMenu.getAttribute('data-branch-name')!;
 
-  const elPreviewTab = elTabMenu.querySelector('a[data-tab="preview"]')!;
+  const elPreviewTab = elTabMenu.querySelector('button[data-tab="preview"]')!;
   const elPreviewPanel = elForm.querySelector('.tab[data-tab="preview"]')!;
 
   const previewFetch = new ExclusiveFetch(), diffFetch = new ExclusiveFetch();
+  const diffUrl = () => `${repoLink}/_preview/${pathEscapeSegments(branchName)}/${pathEscapeSegments(elTreePath.value)}`;
+  const fields = elForm.querySelector('.paper-fields');
+  const manuscriptPreview = async (panel: Element, preview: boolean) => {
+    const data = new URLSearchParams({content: elTextarea.value, paper_preview: String(preview)});
+    for (const field of elForm.querySelectorAll<HTMLInputElement>('.paper-body-field input[type=hidden][name]')) {
+      data.set(field.name, field.value);
+    }
+    for (const input of fields!.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, textarea, select')) {
+      data.append(input.name, input.value);
+    }
+    const request = (preview ? previewFetch : diffFetch).request(diffUrl(), {method: 'POST', data});
+    request.onResponseError(async ({response, message}) => {
+      panel.textContent = message;
+      if (response?.headers.get('content-type')?.includes('application/json')) {
+        const {errorMessage} = await response.json();
+        panel.textContent = errorMessage || message;
+      }
+    });
+    await request.fetchText((value) => panel.innerHTML = value);
+  };
 
   elPreviewTab.addEventListener('click', async () => {
+    if (fields) return manuscriptPreview(elPreviewPanel, true);
+    if (!elTextarea.value.trim()) {
+      renderPreviewPanelContent(elPreviewPanel, html`<p>${elTabMenu.getAttribute('data-text-empty-preview')!}</p>`);
+      return;
+    }
     // "preview context" is the request path directory of the file, the rendered links will be resolved based on this path
     // TODO: MARKUP-RENDER-CONTEXT: due to various hacky patches, this logic is unnecessarily complicated, see the backend
     const previewContext = dirname(`${repoLink}/src/${refSubUrl}/${pathEscapeSegments(elTreePath.value)}`);
@@ -42,14 +67,14 @@ function initEditPreviewTab(elForm: HTMLFormElement) {
     await resp.fetchText((data) => renderPreviewPanelContent(elPreviewPanel, data));
   });
 
-  const elDiffTab = elTabMenu.querySelector('a[data-tab="diff"]');
+  const elDiffTab = elTabMenu.querySelector('button[data-tab="diff"]');
   const elDiffPanel = elForm.querySelector('.tab[data-tab="diff"]');
   if (elDiffTab && elDiffPanel) {
     // the "diff" tab only exists for an existing file, but not for a new file
     elDiffTab.addEventListener('click', async () => {
-      const diffUrl = `${repoLink}/_preview/${pathEscapeSegments(branchName)}/${pathEscapeSegments(elTreePath.value)}`;
+      if (fields) return manuscriptPreview(elDiffPanel, false);
       // don't use FormData, because FormData sends "\r\n" line endings, backend assumes "\n" line endings
-      const resp = diffFetch.request(diffUrl, {method: 'POST', data: new URLSearchParams({content: elTextarea.value})});
+      const resp = diffFetch.request(diffUrl(), {method: 'POST', data: new URLSearchParams({content: elTextarea.value})});
       resp.onResponseError((details) => showErrorToast(`Failed to render diff: ${details.message}`, {duration: 2500}));
       await resp.fetchText((data) => elDiffPanel.innerHTML = data);
     });
@@ -62,13 +87,6 @@ export function initRepoEditor() {
 
   for (const el of queryElems<HTMLInputElement>(document, '.js-quick-pull-choice-option')) {
     el.addEventListener('input', () => {
-      if (el.value === 'commit-to-new-branch') {
-        showElem('.quick-pull-branch-name');
-        document.querySelector<HTMLInputElement>('.quick-pull-branch-name input')!.required = true;
-      } else {
-        hideElem('.quick-pull-branch-name');
-        document.querySelector<HTMLInputElement>('.quick-pull-branch-name input')!.required = false;
-      }
       document.querySelector('#commit-button')!.textContent = el.getAttribute('data-button-text');
     });
   }
@@ -183,6 +201,7 @@ export function initRepoEditor() {
   applyAreYouSure(elForm, (dirty) => commitButton.disabled = !dirty);
 
   initEditPreviewTab(elForm);
+  if (editArea.hasAttribute('data-manuscript')) return;
 
   (async () => {
     const editor = await createCodeEditor(editArea, filenameInput);

@@ -39,7 +39,6 @@ type AdminEditUserForm struct {
 	Active                  bool
 	Admin                   bool
 	Restricted              bool
-	AllowImportLocal        bool
 	AllowCreateOrganization bool
 	ProhibitLogin           bool
 	Reset2FA                bool `form:"reset_2fa"`

@@ -10,9 +10,9 @@
 				{{end}}
 				{{template "shared/repo/search" .}}
 				<div class="divider"></div>
-				{{if not .Repos}}
-					<div class="empty-placeholder">
-						{{svg "octicon-repo" 48}}
+				{{if and (not .Repos) (not .Keyword)}}
+					<div class="paper-empty">
+						{{template "shared/fruit_sprig" "team"}}
 						<h2>{{ctx.Locale.Tr "org.repos.empty"}}</h2>
 						<p>{{ctx.Locale.Tr "org.repos.empty_description"}}</p>
 					</div>

@@ -12,6 +12,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestCommitSearchDates(t *testing.T) {
+	opts := NewSearchCommitsOptions("after:2019-03-02 before:2019-03-04", false)
+	assert.Equal(t, "2019-03-02T00:00:00Z", opts.After)
+	assert.Equal(t, "2019-03-04T00:00:00Z", opts.Before)
+	opts = NewSearchCommitsOptions("after:yesterday before:2019-03-04T12:00:00+08:00", false)
+	assert.Equal(t, "yesterday", opts.After)
+	assert.Equal(t, "2019-03-04T12:00:00+08:00", opts.Before)
+}
+
 func TestGetFullCommitID(t *testing.T) {
 	id, err := GetFullCommitID(t.Context(), mockRepository("repo1_bare"), "8006ff9a")
 	assert.NoError(t, err)

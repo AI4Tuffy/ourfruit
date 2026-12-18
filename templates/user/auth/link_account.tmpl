@@ -15,7 +15,7 @@
 	</overflow-menu>
 	<div class="ui middle very relaxed page grid">
 		<div class="column tw-my-5">
-			{{/* these styles are quite tricky but it needs to be the same as the signin page */}}
+			{{template "shared/fruit_sprig" "team"}}
 			<div class="ui tab {{if not .user_exists}}active{{end}}" data-tab="auth-link-signup-tab">
 				<div class="tw-flex tw-flex-col tw-gap-4 tw-max-w-2xl tw-m-auto">
 				{{if .AutoRegistrationFailedPrompt}}<div class="ui message">{{.AutoRegistrationFailedPrompt}}</div>{{end}}

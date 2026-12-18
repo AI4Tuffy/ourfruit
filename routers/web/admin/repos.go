@@ -23,10 +23,9 @@ func Repos(ctx *context.Context) {
 	ctx.Data["PageIsAdminRepositories"] = true
 
 	explore.RenderRepoSearch(ctx, &explore.RepoSearchOptions{
-		Private:          true,
-		PageSize:         setting.UI.Admin.RepoPagingNum,
-		TplName:          tplRepos,
-		OnlyShowRelevant: false,
+		Private:  true,
+		PageSize: setting.UI.Admin.RepoPagingNum,
+		TplName:  tplRepos,
 	})
 }
 
@@ -38,7 +37,7 @@ func DeleteRepo(ctx *context.Context) {
 		return
 	}
 
-	if err := repo_service.DeleteRepository(ctx, ctx.Doer, repo, true); err != nil {
+	if err := repo_service.DeleteRepository(ctx, ctx.Doer, repo); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}

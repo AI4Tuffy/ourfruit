@@ -11,12 +11,24 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AI4Tuffy/ourfruit/docs/guide"
 	"github.com/AI4Tuffy/ourfruit/modules/reqctx"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 
 	"github.com/stretchr/testify/assert"
 )
+
+func TestDocsTopics(t *testing.T) {
+	for page, topic := range docsTopics {
+		assert.NotNil(t, guide.Chinese.Lookup(topic), "%s links to missing docs page %s", page, topic)
+	}
+	ctx := NewWebContext(NewBaseContextForTest(t, httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil)), nil, nil)
+	assert.Equal(t, "settings", ctx.docsTopic("user/settings/security/twofa_enroll"))
+	assert.Equal(t, "discussions", ctx.docsTopic("repo/issue/view"))
+	ctx.Data["PageIsPullList"] = true
+	assert.Equal(t, "proposals", ctx.docsTopic("repo/issue/view"))
+}
 
 func TestServerErrorFetchActionRespondsJSON(t *testing.T) {
 	req, _ := http.NewRequest(http.MethodPost, "/", nil)

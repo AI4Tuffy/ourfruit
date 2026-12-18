@@ -1,0 +1,51 @@
+<details class="ui-disclosure paper-authorship" {{if gt .AuthorshipPage.Current 1}}open{{end}}>
+	<summary>{{svg "octicon-person"}} {{ctx.Locale.Tr "repo.paper.link_byline"}}</summary>
+	{{if not .Repository.IsArchived}}
+		<p class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.link_byline_hint"}}</p>
+		<form class="ui form form-fetch-action" method="post" action="{{.RepoLink}}/verifications/authorship">
+			<input type="hidden" name="revision" value="{{.PaperRevision.ID}}">
+			{{if eq .SignedUser.ID .PaperRevision.PublisherID}}
+				<div class="field"><label>{{ctx.Locale.Tr "username"}} <input type="text" name="username" required></label></div>
+			{{end}}
+			<div class="field"><label>{{ctx.Locale.Tr "repo.paper.published_byline"}} <input type="text" name="byline" required></label></div>
+			<button class="ui basic small button" type="submit">{{ctx.Locale.Tr "repo.paper.confirm_byline"}}</button>
+		</form>
+	{{end}}
+	{{range $link := .Authorships}}
+		<div class="flex-text-block tw-flex-wrap tw-my-2">
+			<strong>{{$link.Byline}}</strong>
+			{{with index $.SignalUsers $link.UserID}}<a href="{{.HomeLink}}">{{.Name}}</a>{{end}}
+			{{if and $link.UserConfirmed $link.PublisherConfirmed}}
+				<span class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.affiliation_coauthor"}}</span>
+			{{else}}
+				{{if $link.Byline}}<span class="tw-text-text-light-2">{{ctx.Locale.Tr (Iif $link.PublisherConfirmed "repo.paper.byline_waiting_account" "repo.paper.byline_waiting_publisher")}}</span>{{else}}<span class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.affiliation_declared_coauthor"}}</span>{{end}}
+				{{if and (not $.Repository.IsArchived) $link.Byline (or (and (eq $.SignedUser.ID $link.UserID) (not $link.UserConfirmed)) (and (eq $.SignedUser.ID $.PaperRevision.PublisherID) (not $link.PublisherConfirmed)))}}
+					<form class="form-fetch-action" method="post" action="{{$.RepoLink}}/verifications/authorship">
+						<input type="hidden" name="revision" value="{{$.PaperRevision.ID}}">
+						<input type="hidden" name="user_id" value="{{$link.UserID}}">
+						<input type="hidden" name="byline" value="{{$link.Byline}}">
+						<button class="ui basic small button" type="submit">{{ctx.Locale.Tr "repo.paper.confirm_byline"}}</button>
+					</form>
+				{{end}}
+			{{end}}
+			{{if $link.PublisherRemovalRequested}}<span class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.byline_removal_publisher"}}</span>{{end}}
+			{{if $link.UserRemovalRequested}}<span class="tw-text-text-light-2">{{ctx.Locale.Tr "repo.paper.byline_removal_account"}}</span>{{end}}
+			{{if or (and (eq $.SignedUser.ID $link.UserID) (not $link.UserRemovalRequested)) (and (eq $.SignedUser.ID $.PaperRevision.PublisherID) $link.PublisherConfirmed (not $link.PublisherRemovalRequested))}}
+				<form class="form-fetch-action" method="post" action="{{$.RepoLink}}/verifications/authorship/remove">
+					<input type="hidden" name="revision" value="{{$.PaperRevision.ID}}">
+					<input type="hidden" name="user_id" value="{{$link.UserID}}">
+					<button class="ui basic small button" type="submit">{{ctx.Locale.Tr (Iif (and $link.UserConfirmed $link.PublisherConfirmed) "repo.paper.request_remove_byline" "repo.paper.remove_byline")}}</button>
+				</form>
+			{{end}}
+		</div>
+	{{end}}
+	{{with .AuthorshipPage}}
+		{{if or .HasPrevious .HasNext}}
+			{{$query := QueryBuild "?" "revision" $.PaperRevision.ID "verdict" $.Verdict "tab" $.Kind "page" $.Page.Paginator.Current}}
+			<nav class="flex-text-block" aria-label="{{ctx.Locale.Tr "repo.paper.link_byline"}}">
+				{{if .HasPrevious}}<a class="ui basic small button" href="{{QueryBuild $query "author_page" .Previous}}">{{ctx.Locale.Tr "repo.issues.previous"}}</a>{{end}}
+				{{if .HasNext}}<a class="ui basic small button" href="{{QueryBuild $query "author_page" .Next}}">{{ctx.Locale.Tr "repo.issues.next"}}</a>{{end}}
+			</nav>
+		{{end}}
+	{{end}}
+</details>

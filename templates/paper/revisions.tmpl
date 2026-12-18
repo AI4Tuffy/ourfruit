@@ -1,16 +1,18 @@
 {{template "base/head" .}}
 <main class="page-content repository" aria-label="{{.Title}}">
 	{{template "repo/header" .}}
-	<div class="ui container paper-reading-column">
-		<div class="flex-left-right tw-flex-wrap tw-mb-4">
-			<h1 class="tw-m-0">{{ctx.Locale.Tr "repo.paper.revisions"}}</h1>
-			<div class="flex-text-block">
-				<a class="ui basic button" href="{{.RepoLink}}?draft=true">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
-				{{if .PaperPublishCommit}}
-					<button type="button" class="ui primary button show-modal" data-modal="#paper-publish-modal">{{ctx.Locale.Tr "repo.paper.publish_revision"}}</button>
-				{{end}}
+	<div class="ui container">
+		<header class="paper-page-heading">
+			<div class="flex-left-right tw-flex-wrap">
+				<h1 class="tw-m-0">{{ctx.Locale.Tr "repo.paper.revisions"}}</h1>
+				<div class="flex-text-block tw-flex-wrap">
+					<a class="ui basic button" href="{{.RepoLink}}?draft=true">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.working_draft"}}</a>
+					{{if .PaperPublishCommit}}
+						<button type="button" class="ui primary button show-modal" data-modal="#paper-publish-modal">{{ctx.Locale.Tr "repo.paper.publish_revision"}}</button>
+					{{end}}
+				</div>
 			</div>
-		</div>
+		</header>
 		{{if .PaperRevisions}}
 			<div class="paper-timeline">
 				{{range $item := .PaperRevisions}}
@@ -19,47 +21,46 @@
 						<div class="paper-timeline-avatar">{{ctx.AvatarUtils.Avatar $rev.Publisher 32}}</div>
 						<div class="paper-timeline-box">
 							<div class="paper-timeline-header">
-								<a href="{{$.RepoLink}}?revision={{$rev.ID}}"><strong>{{$item.Version}}</strong></a>
+								<a class="ui small label" href="{{$.RepoLink}}?revision={{$rev.ID}}"><strong>{{ctx.Locale.Tr (Iif (eq $rev.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.FullTime $rev.PublishedUnix}}</strong></a>
 								{{if $item.Latest}}<span class="ui basic small label">{{ctx.Locale.Tr "repo.paper.latest_revision"}}</span>{{end}}
-								<span class="muted">{{ctx.Locale.Tr (Iif (eq $rev.ID $.FirstEditionID) "repo.paper.first_published" "repo.paper.revised")}} {{DateUtils.AbsoluteShort $rev.PublishedUnix}}</span>
-								<a class="tw-ml-auto tw-font-mono muted" href="{{$.RepoLink}}/commit/{{$rev.CommitID}}">{{ShortSha $rev.CommitID}}</a>
+								{{if $item.PreviousVersion}}
+									<a class="ui basic small button tw-ml-auto" href="{{$.RepoLink}}/revisions/compare?from={{$item.PreviousVersion}}&amp;to={{$rev.Version}}">{{svg "octicon-versions" 16}} {{ctx.Locale.Tr "repo.paper.preview_compare"}}</a>
+								{{end}}
 							</div>
-							{{if $rev.RetractedUnix}}<p>{{ctx.Locale.Tr "repo.paper.retracted"}} · {{$rev.RetractionReason}}</p>{{else if and $.IsSigned (not $.Repository.IsArchived) ($.Permission.CanWrite ctx.Consts.RepoUnitTypeCode)}}
-								<details>
-									<summary>{{ctx.Locale.Tr "repo.paper.retract"}}</summary>
-									<form method="post" class="ui form form-fetch-action" action="{{$.RepoLink}}/revisions/{{$rev.ID}}/retract">
-										<label>{{ctx.Locale.Tr "repo.paper.reason"}} <input name="reason" maxlength="4000" required></label>
-										<button type="submit" class="ui basic red button">{{ctx.Locale.Tr "repo.paper.retract"}}</button>
-									</form>
-								</details>
-							{{end}}
-							{{if or (ne $rev.Title $rev.TagName) $rev.Note}}
-								<div class="paper-timeline-body">
-									{{if ne $rev.Title $rev.TagName}}<div>{{$rev.Title}}</div>{{end}}
-									{{if $rev.Note}}<div class="muted tw-line-clamp-2">{{$rev.Note}}</div>{{end}}
-								</div>
-							{{end}}
+							<div class="paper-timeline-body flex-relaxed-list">
+								{{if or (ne $rev.Title $rev.TagName) $rev.Note}}
+									<div>
+										{{if ne $rev.Title $rev.TagName}}<div>{{$rev.Title}}</div>{{end}}
+										{{if $rev.Note}}<div class="muted tw-line-clamp-2">{{$rev.Note}}</div>{{end}}
+									</div>
+								{{end}}
+								{{with index $.PaperReportSummaries $rev.ID}}
+									{{template "paper/shared/report_summary" dict "Summary" . "Link" (printf "%s/verifications?revision=%d" $.RepoLink $rev.ID)}}
+								{{end}}
+								{{if $rev.RetractedUnix}}<div class="ui warning message">{{ctx.Locale.Tr "repo.paper.retracted"}} · {{DateUtils.AbsoluteShort $rev.RetractedUnix}} · {{$rev.RetractionReason}}</div>{{else if and $.IsSigned (not $.Repository.IsArchived) ($.Permission.CanWrite ctx.Consts.RepoUnitTypeCode)}}
+									<details class="ui-disclosure paper-retraction">
+										<summary>{{svg "octicon-x-circle"}} {{ctx.Locale.Tr "repo.paper.retract"}}</summary>
+										<form method="post" class="ui form form-fetch-action" action="{{$.RepoLink}}/revisions/{{$rev.ID}}/retract">
+											<div class="field"><label>{{ctx.Locale.Tr "repo.paper.reason"}} <input name="reason" maxlength="4000" required></label></div>
+											<button type="submit" class="ui basic red button">{{ctx.Locale.Tr "repo.paper.retract"}}</button>
+										</form>
+									</details>
+								{{end}}
+							</div>
 						</div>
 					</div>
 				{{end}}
 			</div>
 		{{else}}
-			<p class="muted">{{ctx.Locale.Tr "repo.paper.no_revisions"}}</p>
+			<section class="paper-empty">
+				{{template "shared/fruit_sprig" "history"}}
+				<h2>{{ctx.Locale.Tr "repo.paper.no_revisions"}}</h2>
+			</section>
 		{{end}}
 		{{template "base/paginate" .}}
 	</div>
 	{{if .PaperPublishCommit}}
-		<dialog id="paper-publish-modal" class="modal-dialog">
-			<div class="header">{{ctx.Locale.Tr "repo.paper.publish_revision"}}</div>
-			<form class="content ui form form-fetch-action" method="post" action="{{.RepoLink}}/revisions">
-				<input type="hidden" name="commit" value="{{.PaperPublishCommit}}">
-				<div class="required field">
-					<label for="revision-title">{{ctx.Locale.Tr "repo.paper.revision_summary"}}</label>
-					<input id="revision-title" name="title" maxlength="255" required autofocus>
-				</div>
-				{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm" "ModalButtonOkText" (ctx.Locale.Tr "repo.paper.publish_revision"))}}
-			</form>
-		</dialog>
+		{{template "paper/shared/publish" dict "RepoLink" .RepoLink "Commit" .PaperPublishCommit "First" false}}
 	{{end}}
 </main>
 {{template "base/footer" .}}

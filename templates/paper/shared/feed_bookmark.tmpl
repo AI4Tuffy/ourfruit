@@ -1,0 +1,5 @@
+{{if .Saved}}
+	<a class="ui compact small basic icon button active" href="{{AppSubUrl}}/bookmarks" aria-label="{{ctx.Locale.Tr "repo.paper.bookmarks"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.bookmarks"}}">{{svg "octicon-bookmark"}}</a>
+{{else}}
+	<button type="button" class="ui compact small basic icon button" data-fetch-method="post" data-fetch-url="{{.RepoLink}}/bookmark?save_for_later=1" data-fetch-sync="$this" aria-label="{{ctx.Locale.Tr "repo.paper.bookmark"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.bookmark"}}">{{svg "octicon-bookmark"}}</button>
+{{end}}

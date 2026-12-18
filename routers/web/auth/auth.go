@@ -11,6 +11,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/AI4Tuffy/ourfruit/models/auth"
@@ -237,14 +238,24 @@ type preparedSignInData struct {
 	oauth2Providers []oauth2.Provider
 }
 
+func setLoginProviders(ctx *context.Context, providers []oauth2.Provider) {
+	ctx.Data["OAuth2Providers"] = providers
+	hasGoogle := slices.ContainsFunc(providers, func(provider oauth2.Provider) bool {
+		return provider.Name() == oauth2.ProviderNameGoogle
+	})
+	ctx.Data["ShowGoogleLoginPreview"] = !hasGoogle
+	if hasGoogle && setting.OAuth2Client.EnableAutoRegistration && !setting.Service.DisableRegistration && !setting.Service.AllowOnlyInternalRegistration {
+		ctx.Data["GoogleSignupProvider"] = oauth2.ProviderNameGoogle
+	}
+}
+
 func prepareSignInPageData(ctx *context.Context) (ret preparedSignInData) {
 	var err error
 	ret.oauth2Providers, err = oauth2.GetOAuth2Providers(ctx, optional.Some(true))
 	if err != nil {
 		log.Error("Failed to get OAuth2 providers: %v", err)
 	}
-	ctx.Data["Title"] = ctx.Tr("sign_in")
-	ctx.Data["OAuth2Providers"] = ret.oauth2Providers
+	setLoginProviders(ctx, ret.oauth2Providers)
 	ctx.Data["Title"] = ctx.Tr("sign_in")
 	ctx.Data["SignInLink"] = setting.AppSubURL + "/user/login"
 	ctx.Data["PageIsSignIn"] = true
@@ -511,7 +522,7 @@ func prepareSignUpPageData(ctx *context.Context) bool {
 		ctx.ServerErrorAuto(err)
 		return false
 	}
-	ctx.Data["OAuth2Providers"] = oauth2Providers
+	setLoginProviders(ctx, oauth2Providers)
 
 	prepareCommonAuthPageData(ctx, CommonAuthOptions{
 		EnableCaptcha: setting.Service.EnableCaptcha,

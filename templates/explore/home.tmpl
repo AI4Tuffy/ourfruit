@@ -1,0 +1,77 @@
+{{template "base/head" .}}
+<main aria-label="{{ctx.Locale.Tr "explore_title"}}" class="page-content home">
+	<section class="home-hero{{if not .PlayHeroIntro}} still{{end}}">
+		{{template "home_hero_art" .}}
+		<h1>
+			{{template "shared/wordmark"}}
+		</h1>
+		{{if .PaperTopics}}
+			<nav class="home-trending" aria-label="{{ctx.Locale.Tr "home.popular_topics"}}">
+				<span class="flex-text-inline">{{svg "octicon-flame"}} {{ctx.Locale.Tr "home.popular_topics"}}</span>
+				{{range .PaperTopics}}<a class="ui label" href="{{AppSubUrl}}/explore/repos?q={{QueryEscape .}}&topic=1">{{.}}</a>{{end}}
+			</nav>
+		{{end}}
+		<nav class="explore-directory" aria-label="{{ctx.Locale.Tr "search.type_tooltip"}}">
+			<a class="muted" href="{{AppSubUrl}}/explore/repos">{{svg "octicon-book"}} {{ctx.Locale.Tr "home.my_papers"}}</a>
+			{{if not .UsersPageIsDisabled}}<a class="muted" href="{{AppSubUrl}}/explore/users">{{svg "octicon-person"}} {{ctx.Locale.Tr "explore.users"}}</a>{{end}}
+			{{if not .OrganizationsPageIsDisabled}}<a class="muted" href="{{AppSubUrl}}/explore/organizations">{{svg "octicon-organization"}} {{ctx.Locale.Tr "explore.organizations"}}</a>{{end}}
+		</nav>
+	</section>
+	<div class="ui container home-layout">
+		<section class="home-main" aria-label="{{ctx.Locale.Tr "home.my_papers"}}">
+			{{template "base/alert" .}}
+			{{template "paper/shared/feed_views" .}}
+			{{if .Repos}}
+				<div class="home-paper-list">
+					{{template "shared/repo/list" .}}
+					{{if .NextPage}}<a class="home-more-papers muted" data-global-init="initHomeMorePapers" href="?view={{.PaperView}}&page={{.NextPage}}">{{ctx.Locale.Tr "user.show_more"}}</a>{{end}}
+				</div>
+			{{else}}
+				<p class="home-card muted">{{if or (eq .PaperView "latest") (eq .PaperView "trending")}}{{ctx.Locale.Tr "home.no_papers"}}{{else}}{{ctx.Locale.Tr "search.no_results"}}{{end}}</p>
+			{{end}}
+		</section>
+		<aside class="home-side">
+			{{if .IsSigned}}
+				<section class="home-card">
+					<h2 class="flex-left-right">{{ctx.Locale.Tr "notifications"}} <a class="muted tw-text-sm tw-font-normal" href="{{AppSubUrl}}/notifications">{{ctx.Locale.Tr "home.view_all"}}</a></h2>
+					{{if .HomeNotifications}}
+						<ul class="home-side-list">
+							{{range $one := .HomeNotifications}}
+								<li>
+									<a class="muted" href="{{$one.Link ctx}}">{{if $one.Issue}}{{$one.Issue.Title | ctx.RenderUtils.RenderIssueSimpleTitle}}{{else}}{{$one.Repository.FullName}}{{end}}</a>
+									<div class="tw-text-text-light-2 tw-text-sm">{{$one.Repository.FullName}} · {{if $one.Issue}}{{DateUtils.TimeSince $one.Issue.UpdatedUnix}}{{else}}{{DateUtils.TimeSince $one.UpdatedUnix}}{{end}}</div>
+								</li>
+							{{end}}
+						</ul>
+					{{else}}
+						<p class="tw-text-text-light">{{ctx.Locale.Tr "notification.no_unread"}}</p>
+					{{end}}
+				</section>
+			{{else}}
+				<section class="home-card">
+					<h2>{{ctx.Locale.Tr "home.publish_title"}}</h2>
+					<p class="tw-text-text-light">{{ctx.Locale.Tr "home.publish_desc"}}</p>
+					{{if .ShowRegistrationButton}}
+						<a class="ui primary small button" href="{{AppSubUrl}}/user/sign_up">{{ctx.Locale.Tr "register"}}</a>
+					{{else}}
+						<a class="ui small button" href="{{AppSubUrl}}/user/login">{{ctx.Locale.Tr "sign_in"}}</a>
+					{{end}}
+				</section>
+			{{end}}
+			{{if .RecentDiscussions}}
+				<section class="home-card">
+					<h2>{{ctx.Locale.Tr "home.recent_discussions"}}</h2>
+					<ul class="home-side-list">
+						{{range $issue := .RecentDiscussions}}
+							<li>
+								<a class="muted" href="{{$issue.Link}}">{{$issue.Title | ctx.RenderUtils.RenderIssueSimpleTitle}}</a>
+								<div class="tw-text-text-light-2 tw-text-sm">{{$issue.Repo.FullName}} · {{DateUtils.TimeSince $issue.UpdatedUnix}}</div>
+							</li>
+						{{end}}
+					</ul>
+				</section>
+			{{end}}
+		</aside>
+	</div>
+</main>
+{{template "base/footer" .}}

@@ -3,7 +3,7 @@ set -euo pipefail
 
 GO="${GO:-go}"
 RELEASE_LDFLAGS="-s -w $LDFLAGS"
-RELEASE_TAGS="bindata $TAGS"
+RELEASE_TAGS="$TAGS"
 RELEASE_PATH_PREFIX="${DIST}/binaries/ourfruit-${VERSION##*/}"
 
 RELEASE_PLATFORMS_DEFAULT=(
@@ -43,10 +43,6 @@ build() {
 }
 
 main() {
-  # When building release binaries, some TAGS (bindata) are needed by the release script,
-  # so here it needs to use the TAGS to generate the assets (embed bindata).
-  echo "generating assets with tags=${RELEASE_TAGS}"
-  "$GO" generate -tags "${RELEASE_TAGS}" ./...
   local platform="${1:-}"
   for target in "${RELEASE_PLATFORMS_DEFAULT[@]}"; do
     if [[ -z "$platform" || "$target" == "$platform/"* ]]; then

@@ -19,6 +19,13 @@ type SearchError struct {
 	Error string `json:"error"`
 }
 
+// RetiredPaperView reports a removed discovery view and the available replacements.
+type RetiredPaperView struct {
+	Code    string   `json:"code"`
+	Message string   `json:"message"`
+	Views   []string `json:"views"`
+}
+
 // MarkupOption markup options
 type MarkupOption struct {
 	FormDefaultValidator

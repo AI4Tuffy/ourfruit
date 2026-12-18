@@ -270,7 +270,7 @@ export function initRepoPullRequestReview() {
     let ntr = tr.nextElementSibling;
     if (!ntr?.classList.contains('add-comment')) {
       const tdSplit = html`<td class="add-comment-left" colspan="4"></td><td class="add-comment-right" colspan="4"></td>`;
-      const tdUnified = html`<td class="add-comment-left add-comment-right" colspan="5"></td>`;
+      const tdUnified = html`<td class="add-comment-left add-comment-right" colspan="${tr.childElementCount}"></td>`;
       ntr = createElementFromHTML(html`
         <tr class="add-comment" data-line-type="${lineType}">
           ${isSplit ? htmlRaw(tdSplit) : htmlRaw(tdUnified)}
@@ -325,22 +325,6 @@ export function initRepoIssueReferenceIssue() {
   });
 }
 
-export function initRepoIssueWipNewTitle() {
-  // Toggle WIP for new PR
-  queryElems(document, '.title_wip_desc > a', (el) => el.addEventListener('click', (e) => {
-    e.preventDefault();
-    const wipPrefixes = JSON.parse(el.closest('.title_wip_desc')!.getAttribute('data-wip-prefixes')!);
-    const titleInput = document.querySelector<HTMLInputElement>('#issue_title')!;
-    const titleValue = titleInput.value;
-    for (const prefix of wipPrefixes) {
-      if (titleValue.startsWith(prefix.toUpperCase())) {
-        return;
-      }
-    }
-    titleInput.value = `${wipPrefixes[0]} ${titleValue}`;
-  }));
-}
-
 export function initRepoIssueWipToggle() {
   // Toggle WIP for existing PR
   registerGlobalInitFunc('initPullRequestWipToggle', (toggleWip) => toggleWip.addEventListener('click', async (e) => {
@@ -365,9 +349,7 @@ export function initRepoIssueTitleEdit() {
   const oldTitle = issueTitleInput.getAttribute('data-old-title')!;
   issueTitleDisplay.querySelector('#issue-title-edit-show')!.addEventListener('click', () => {
     hideElem(issueTitleDisplay);
-    hideElem('#pull-desc-display');
     showElem(issueTitleEditor);
-    showElem('#pull-desc-editor');
     if (!issueTitleInput.value.trim()) {
       issueTitleInput.value = oldTitle;
     }
@@ -375,24 +357,7 @@ export function initRepoIssueTitleEdit() {
   });
   issueTitleEditor.querySelector('.ui.cancel.button')!.addEventListener('click', () => {
     hideElem(issueTitleEditor);
-    hideElem('#pull-desc-editor');
     showElem(issueTitleDisplay);
-    showElem('#pull-desc-display');
-  });
-
-  const pullDescEditor = document.querySelector('#pull-desc-editor'); // it may not exist for a merged PR
-  const pullTargetBranch = document.querySelector('#pull-target-branch');
-  const prTargetUpdateUrl = pullDescEditor?.getAttribute('data-target-update-url');
-
-  pullDescEditor?.querySelector('#branch-select')?.addEventListener('click', (e: Event) => {
-    const el = (e.target as HTMLElement).closest('.item[data-branch]');
-    if (!el) return;
-    if (!pullTargetBranch) throw new Error('pullTargetBranch not found');
-    const textCompareBase = pullTargetBranch.getAttribute('data-text-compare-base')!;
-    const baseUserName = pullTargetBranch.getAttribute('data-base-user-name')!;
-    const branchNameNew = el.getAttribute('data-branch')!;
-    pullTargetBranch.textContent = `${textCompareBase}: ${baseUserName}:${branchNameNew}`;
-    pullTargetBranch.setAttribute('data-branch', branchNameNew);
   });
 
   const editSaveButton = issueTitleEditor.querySelector('.ui.primary.button')!;
@@ -401,20 +366,11 @@ export function initRepoIssueTitleEdit() {
     const newTitle = issueTitleInput.value.trim();
     try {
       if (newTitle && newTitle !== oldTitle) {
-        const resp = await POST(editSaveButton.getAttribute('data-update-url')!, {data: new URLSearchParams({title: newTitle})});
+        const prefix = issueTitleInput.getAttribute('data-wip-prefix');
+        const title = prefix && !newTitle.startsWith(prefix) ? `${prefix.trim()} ${newTitle}` : newTitle;
+        const resp = await POST(editSaveButton.getAttribute('data-update-url')!, {data: new URLSearchParams({title})});
         if (!resp.ok) {
           throw new Error(`Failed to update issue title: ${resp.statusText}`);
-        }
-      }
-      if (prTargetUpdateUrl) {
-        if (!pullTargetBranch) throw new Error('pullTargetBranch not found');
-        const newTargetBranch = pullTargetBranch.getAttribute('data-branch');
-        const oldTargetBranch = pullTargetBranch.getAttribute('data-old-target-branch');
-        if (newTargetBranch !== oldTargetBranch) {
-          const resp = await POST(prTargetUpdateUrl, {data: new URLSearchParams({target_branch: String(newTargetBranch)})});
-          if (!resp.ok) {
-            throw new Error(`Failed to update PR target branch: ${resp.statusText}`);
-          }
         }
       }
       ignoreAreYouSure(issueTitleEditor);

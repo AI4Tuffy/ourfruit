@@ -13,14 +13,15 @@
 	{{if $showCloneLinks}}
 		<div class="flex-text-block clone-panel-field">{{svg "octicon-terminal"}} Clone</div>
 		<div class="clone-panel-tab">
-			<!-- gt repo clone also uses the git HTTPS/SSH transports, so the whole clone section is hidden when both are disabled -->
 			{{if $cloneLink.SupportHTTPS}}
 				<button type="button" class="item repo-clone-https" data-link="{{$cloneLink.HTTPS}}">HTTPS</button>
 			{{end}}
 			{{if $cloneLink.SupportSSH}}
 				<button type="button" class="item repo-clone-ssh" data-link="{{$cloneLink.SSH}}">SSH</button>
 			{{end}}
-			<button type="button" class="item repo-clone-cli" data-link="{{$cloneLink.CLI}}">Gitea CLI</button>
+			{{if $cloneLink.SupportHTTPS}}
+				<button type="button" class="item repo-clone-cli" data-link="{{$cloneLink.CLI}}">ourfruit CLI</button>
+			{{end}}
 		</div>
 		<div class="divider"></div>
 

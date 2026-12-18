@@ -5,8 +5,10 @@ package web
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
+	auth_model "github.com/AI4Tuffy/ourfruit/models/auth"
 	"github.com/AI4Tuffy/ourfruit/models/perm"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -215,6 +217,21 @@ func verifyAuthWithOptionsWeb(options *common.VerifyOptions) func(ctx *context.C
 				ctx.HTTPError(http.StatusForbidden)
 				return
 			}
+			if setting.TwoFactorAuthEnforced {
+				enrolled, err := auth_model.HasTwoFactorOrWebAuthn(ctx, ctx.Doer.ID)
+				if err != nil {
+					ctx.ServerErrorAuto(err)
+					return
+				}
+				if !enrolled {
+					ctx.Redirect(setting.AppSubURL + "/user/settings/security/two_factor/enroll")
+					return
+				}
+				if ctx.DoerNeedTwoFactorAuth() {
+					ctx.HTTPError(http.StatusForbidden, ctx.Locale.TrString("auth.twofa_required"))
+					return
+				}
+			}
 			ctx.Data["PageIsAdmin"] = true
 		}
 	}
@@ -236,16 +253,6 @@ func Routes() *web.Router {
 	routes.BeforeRouting(chi_middleware.GetHead)
 	routes.BeforeRouting(user.UsernamePreRoute)
 
-	routes.Head("/", misc.DummyOK) // for health check - doesn't need to be passed through gzip handler
-	routes.Methods("GET, HEAD, OPTIONS", "/assets/*", routing.MarkLogLevelTrace, public.AssetsCors(), public.FileHandlerFunc())
-	routes.Methods("GET, HEAD", "/avatars/*", avatarStorageHandler(setting.Avatar.Storage, "avatars", storage.Avatars))
-	routes.Methods("GET, HEAD", "/repo-avatars/*", avatarStorageHandler(setting.RepoAvatar.Storage, "repo-avatars", storage.RepoAvatars))
-	routes.Methods("GET, HEAD", "/favicon.ico", misc.StaticRedirect("/assets/img/favicon.png"))
-
-	// HINT: USERNAME-AVATAR-APPLE-TOUCH-ICON: these two paths conflict with "/{username}.png"
-	routes.Methods("GET, HEAD", "/apple-touch-icon.png", misc.StaticRedirect("/assets/img/apple-touch-icon.png"))
-	routes.Methods("GET, HEAD", "/apple-touch-icon-precomposed.png", misc.StaticRedirect("/assets/img/apple-touch-icon.png"))
-
 	var mid []any
 
 	if setting.EnableGzip {
@@ -257,6 +264,16 @@ func Routes() *web.Router {
 		}
 		mid = append(mid, wrapper)
 	}
+
+	routes.Head("/", misc.DummyOK) // for health check - doesn't need to be passed through gzip handler
+	routes.Methods("GET, HEAD, OPTIONS", "/assets/*", slices.Concat([]any{routing.MarkLogLevelTrace}, mid, []any{public.AssetsCors(), public.FileHandlerFunc()})...)
+	routes.Methods("GET, HEAD", "/avatars/*", avatarStorageHandler(setting.Avatar.Storage, "avatars", storage.Avatars))
+	routes.Methods("GET, HEAD", "/repo-avatars/*", avatarStorageHandler(setting.RepoAvatar.Storage, "repo-avatars", storage.RepoAvatars))
+	routes.Methods("GET, HEAD", "/favicon.ico", misc.StaticRedirect("/assets/img/favicon.png"))
+
+	// HINT: USERNAME-AVATAR-APPLE-TOUCH-ICON: these two paths conflict with "/{username}.png"
+	routes.Methods("GET, HEAD", "/apple-touch-icon.png", misc.StaticRedirect("/assets/img/apple-touch-icon.png"))
+	routes.Methods("GET, HEAD", "/apple-touch-icon-precomposed.png", misc.StaticRedirect("/assets/img/apple-touch-icon.png"))
 
 	if setting.Service.EnableCaptcha && setting.Service.CaptchaType == setting.ImageCaptcha {
 		routes.Methods("GET,HEAD", `/captcha`, append(mid, imagecaptcha.ServeImage)...)
@@ -350,6 +367,7 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 
 	m.Get("/", optSignInHome, Home)
 	m.Get("/bookmarks", reqSignIn, paper_router.Bookmarks)
+	m.Get("/-/author-invitations", reqSignIn, paper_router.Invitations)
 	m.Get("/dashboard", reqSignIn, user.Dashboard)
 	m.Get("/sitemap.xml", sitemapEnabled, optExploreSignIn, HomeSitemap)
 	m.Group("/.well-known", func() {
@@ -363,20 +381,23 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 
 	m.Post("/-/markup", reqSignIn, web.Bind[*structs.MarkupOption](), misc.Markup)
 	m.Post("/-/web-banner/dismiss", misc.WebBannerDismiss)
+	m.Get("/-/docs", misc.Docs)
+	m.Get("/-/docs/{page}", misc.DocsPage)
+	m.Get("/-/cli", misc.CLI)
+	m.Get("/-/cli/install.{shell:sh|ps1}", misc.CLIInstaller)
 	m.Get("/-/web-theme/list", misc.WebThemeList)
 	m.Post("/-/web-theme/apply", crossOriginProtect, misc.WebThemeApply)
 
 	m.Group("/explore", func() {
-		m.Get("", func(ctx *context.Context) {
-			ctx.Redirect(setting.AppSubURL + "/explore/repos")
-		})
+		m.Get("", ExploreHome)
 		m.Get("/repos", explore.Repos)
 		m.Get("/repos/sitemap-{idx}.xml", sitemapEnabled, explore.Repos)
 		m.Get("/users", explore.Users)
 		m.Get("/users/sitemap-{idx}.xml", sitemapEnabled, explore.Users)
 		m.Get("/organizations", explore.Organizations)
 		m.Get("/topics/search", explore.TopicSearch)
-	}, optExploreSignIn)
+		m.Get("/suggestions", explore.SearchSuggestions)
+	}, optExploreSignIn, ctxDataSet(reqctx.ContextData{"PageIsExplore": true}))
 
 	m.Group("/issues", func() {
 		m.Get("", user.Issues)
@@ -735,6 +756,9 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 
 	m.Group("/repo", func() {
 		m.Get("/create", repo.Create)
+		m.Post("/create/preview", repo.CreatePaperPreview)
+		m.Post("/create/latex-preview", repo.PreviewLaTeX)
+		m.Post("/create/import", repo.ImportManuscript)
 		m.Post("/create", web.Bind[*forms.CreateRepoForm](), repo.CreatePost)
 		m.Get("/search", repo.SearchRepo)
 	}, reqSignIn)
@@ -805,13 +829,21 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 	m.Group("/{username}/{reponame}", func() {
 		m.Get("/materials", context.RepoRefByType(git.RefTypeBranch), paper_router.Materials)
 		m.Get("/citations", paper_router.Citations)
+		m.Get("/citations/passages", paper_router.CitationPassages)
 		m.Post("/bookmark", reqSignIn, paper_router.CheckPaperWrite, paper_router.SetBookmark)
+		m.Get("/authors", reqSignIn, paper_router.Authors)
+		m.Post("/authors", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), paper_router.ChangeAuthor)
 		m.Get("/verifications", context.RepoRefByType(git.RefTypeBranch), paper_router.Verifications)
 		m.Post("/verifications", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), context.RepoRefByType(git.RefTypeBranch), paper_router.SubmitSignal)
+		m.Post("/verifications/withdraw", reqSignIn, paper_router.CheckPaperWrite, paper_router.WithdrawSignal)
+		m.Post("/verifications/authorship", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), context.RepoRefByType(git.RefTypeBranch), paper_router.ConfirmAuthorship)
+		m.Post("/verifications/authorship/remove", reqSignIn, paper_router.CheckPaperWrite, paper_router.RemoveAuthorship)
 		m.Post("/revisions/{id}/retract", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), reqRepoCodeWriter, paper_router.Retract)
 		m.Get("/materials/file/*", repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), paper_router.MaterialFile)
 		m.Get("/paper/pdf/{sha}/paper.pdf", repo.MustBeNotEmpty, paper_router.PDF)
+		m.Get("/paper/source/{sha}/paper.tex", repo.MustBeNotEmpty, paper_router.LaTeXSource)
 		m.Get("/revisions", context.RepoRefByType(git.RefTypeBranch), paper_router.Revisions)
+		m.Get("/revisions/compare", paper_router.CompareRevisions)
 		m.Post("/revisions", reqSignIn, paper_router.CheckPaperWrite, context.RepoMustNotBeArchived(), reqRepoCodeWriter, paper_router.PublishPaperRevision)
 		m.Get("/materials/zip/*", dlSourceEnabled, repo.MustBeNotEmpty, context.RepoRefByType(git.RefTypeCommit), paper_router.DownloadPaperMaterials)
 	}, optSignIn, context.RepoAssignment, reqUnitCodeReader, paper_router.CheckPaperRead)
@@ -875,7 +907,7 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 		// these handlers also check unit permissions internally
 		m.Get("", repo.Issues)
 		m.Get("/{index}", repo.ViewIssue) // also do pull-request redirection (".../issues/{PR-number}" -> ".../pulls/{PR-number}")
-	}, optSignIn, context.RepoAssignment, context.RequireUnitReader(unit.TypeIssues, unit.TypePullRequests, unit.TypeExternalTracker))
+	}, optSignIn, context.RepoAssignment, context.RequireUnitReader(unit.TypeIssues, unit.TypePullRequests))
 	// end "/{username}/{reponame}": issue list, issue view (pull-request redirection), external tracker
 
 	m.Group("/{username}/{reponame}", func() { // edit issues, pulls, labels, milestones, etc

@@ -28,6 +28,7 @@ import (
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/modules/timeutil"
+	"github.com/AI4Tuffy/ourfruit/modules/translation"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/web/auth"
@@ -289,6 +290,7 @@ func TestOAuth2(t *testing.T) {
 	t.Run("Client", func(t *testing.T) {
 		t.Run("OAuthSourceSpecialChars", testOAuthSourceSpecialChars)
 		t.Run("SignInOauthCallbackSyncSSHKeys", testSignInOauthCallbackSyncSSHKeys)
+		t.Run("GoogleLoginPreview", testGoogleLoginPreview)
 	})
 	// TODO: move more tests as sub-tests here, avoid unnecessary PrepareTestEnv
 }
@@ -1422,6 +1424,59 @@ func testOAuth2WellKnown(t *testing.T) {
 
 	defer test.MockVariableValue(&setting.OAuth2.Enabled, false)()
 	MakeRequest(t, NewRequest(t, "GET", urlOpenidConfiguration), http.StatusNotFound)
+}
+
+func testGoogleLoginPreview(t *testing.T) {
+	defer test.MockVariableValue(&setting.Service.DisableRegistration, false)()
+	defer test.MockVariableValue(&setting.Service.AllowOnlyExternalRegistration, true)()
+	defer test.MockVariableValue(&setting.OAuth2Client.EnableAutoRegistration, true)()
+
+	const preset = "/-/admin/auths/new?provider=google"
+	admin := loginUser(t, "user1")
+	list := NewHTMLParser(t, admin.MakeRequest(t, NewRequest(t, "GET", "/-/admin/auths"), http.StatusOK).Body)
+	AssertHTMLElement(t, list, `a[href="`+preset+`"]`, true)
+	form := NewHTMLParser(t, admin.MakeRequest(t, NewRequest(t, "GET", preset), http.StatusOK).Body)
+	assert.Equal(t, "Google", form.GetInputValueByName("name"))
+	assert.Equal(t, "gplus", form.GetInputValueByName("oauth2_provider"))
+	assert.Empty(t, form.GetInputValueByName("oauth2_key"))
+	assert.Empty(t, form.GetInputValueByName("oauth2_secret"))
+	AssertHTMLElement(t, form, `button[data-clipboard-target="#oauth2-callback-url"]`, 1)
+
+	pages := []string{"/user/login", "/user/sign_up"}
+	for _, path := range pages {
+		doc := NewHTMLParser(t, MakeRequest(t, NewRequest(t, "GET", path), http.StatusOK).Body)
+		AssertHTMLElement(t, doc, "button[data-google-login-preview][disabled]", 1)
+		AssertHTMLElement(t, doc, `a[href="/user/oauth2/Google"]`, false)
+	}
+
+	source := &auth_model.Source{
+		Type: auth_model.OAuth2,
+		Name: "test-google",
+		Cfg:  &oauth2.Source{Provider: oauth2.ProviderNameGoogle, ClientID: "test-client-id", ClientSecret: "test-secret"},
+	}
+	require.NoError(t, auth_model.CreateSource(t.Context(), source))
+	list = NewHTMLParser(t, admin.MakeRequest(t, NewRequest(t, "GET", "/-/admin/auths"), http.StatusOK).Body)
+	AssertHTMLElement(t, list, `a[href="`+preset+`"]`, false)
+	AssertHTMLElement(t, list, "td .gitea-google", 1)
+	login := NewHTMLParser(t, MakeRequest(t, NewRequest(t, "GET", "/user/login"), http.StatusOK).Body)
+	AssertHTMLElement(t, login, "button[data-google-login-preview][disabled]", 1)
+	AssertHTMLElement(t, login, "#external-login-navigator small", false)
+
+	source.IsActive = true
+	require.NoError(t, auth_model.UpdateSource(t.Context(), source))
+	defer oauth2.RemoveProviderFromGothic(source.Name)
+	locale := translation.NewLocale("en-US")
+	for _, path := range pages {
+		doc := NewHTMLParser(t, MakeRequest(t, NewRequest(t, "GET", path), http.StatusOK).Body)
+		AssertHTMLElement(t, doc, "[data-google-login-preview]", false)
+		AssertHTMLElement(t, doc, `a[href="/user/oauth2/test-google"]`, 1)
+		assert.Equal(t, locale.TrString("auth.google_auto_register"), doc.Find(`a[href="/user/oauth2/test-google"] + small`).Text())
+		assert.NotContains(t, doc.doc.Text(), locale.TrString("auth.disable_register_prompt"))
+	}
+
+	setting.OAuth2Client.EnableAutoRegistration = false
+	login = NewHTMLParser(t, MakeRequest(t, NewRequest(t, "GET", "/user/login"), http.StatusOK).Body)
+	AssertHTMLElement(t, login, "#external-login-navigator small", false)
 }
 
 func addOAuth2Source(t *testing.T, authName string, cfg oauth2.Source) {

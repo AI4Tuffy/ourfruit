@@ -17,13 +17,28 @@ test.describe('events', () => {
       loginUser(page, owner),
     ]);
     await page.goto('/');
-    const badge = page.locator('#navbar .notification_count');
+    await page.getByRole('button', {name: 'Navigation Menu'}).click();
+    const menu = page.getByRole('navigation', {name: 'Navigation Menu'});
+    await expect(menu.getByRole('link', {name: 'Home'})).toHaveAttribute('aria-current', 'page');
+    await expect(menu.getByRole('link', {name: 'Dashboard'})).toHaveCount(0);
+    const myPapers = menu.getByRole('link', {name: 'My papers'});
+    await expect(myPapers).toHaveAttribute('href', `/${owner}?tab=repositories`);
+    await expect(menu.getByRole('link', {name: 'View all'})).toHaveAttribute('href', `/${owner}?tab=repositories`);
+    await expect(menu.getByRole('link', {name: 'New paper'})).toHaveAttribute('href', '/repo/create');
+    await expect(menu.getByRole('link', {name: repoName})).toBeVisible();
+    await expect(menu.getByRole('link', {name: 'Sign In'})).toHaveCount(0);
+    const badge = menu.locator('.notification_count');
     await expect(badge).toBeHidden();
 
     await expect(page.locator('html[data-user-events-connected]')).toBeAttached();
 
     await apiCreateIssue(request, {owner, repo: repoName, title: 'events-notif', headers: apiUserHeaders(commenter)});
     await expect(badge).toHaveText('1');
+    await expect(badge).toBeVisible();
+    await myPapers.click();
+    await expect(page.locator('#navbar .navbar-context')).toHaveText('My papers');
+    await page.getByRole('button', {name: 'Navigation Menu'}).click();
+    await expect(myPapers).toHaveAttribute('aria-current', 'page');
   });
 
   test('logout propagation', async ({browser, request}) => {

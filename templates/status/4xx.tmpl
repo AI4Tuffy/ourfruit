@@ -4,7 +4,8 @@
 	<div class="ui container">
 		{{template "base/alert" .}}
 		<div class="status-page-error">
-			<div class="status-page-error-title">{{.ErrorCodeStatus}} {{.ErrorCodeText}}</div>
+			{{template "shared/fruit_sprig" "search"}}
+			<h1 class="status-page-error-title">{{.ErrorCodeStatus}} {{.ErrorCodeText}}</h1>
 			<div class="tw-text-center">
 				<div class="tw-my-4">
 				{{if .NotFoundPrompt}}
@@ -14,7 +15,9 @@
 				{{end}}
 				</div>
 				{{if .NotFoundGoBackURL}}
-					<a class="tw-block tw-my-4" href="{{.NotFoundGoBackURL}}">{{ctx.Locale.Tr "go_back"}}</a>
+					<a class="ui primary button" href="{{.NotFoundGoBackURL}}">{{ctx.Locale.Tr "go_back"}}</a>
+				{{else}}
+					<a class="ui primary button" href="{{AppSubUrl}}/">{{ctx.Locale.Tr "home_title"}}</a>
 				{{end}}
 			</div>
 		</div>

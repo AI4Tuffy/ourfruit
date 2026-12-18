@@ -1,9 +1,9 @@
-<div class="ui container flex-container">
+<div class="ui container flex-container org-heading">
 	<div>{{ctx.AvatarUtils.Avatar .Org 100}}</div>
 	<div class="flex-relaxed-list tw-flex-1">
-		<div class="ui header flex-left-right tw-m-0">
-			<div class="flex-text-block">
-				<span class="tw-text-24">{{.Org.DisplayName}}</span>
+		<div class="ui header flex-left-right tw-flex-wrap tw-m-0">
+			<div class="flex-text-block tw-flex-wrap">
+				<h1 class="page-title tw-m-0">{{.Org.DisplayName}}</h1>
 				{{if .Org.Visibility.IsLimited}}<span class="ui large basic horizontal label">{{ctx.Locale.Tr "org.settings.visibility.limited_shortname"}}</span>{{end}}
 				{{if .Org.Visibility.IsPrivate}}<span class="ui large basic horizontal label">{{ctx.Locale.Tr "org.settings.visibility.private_shortname"}}</span>{{end}}
 			</div>

@@ -59,7 +59,8 @@
   --button-height-mini-compact: 26px;
   --input-height: var(--button-height-default); /* text inputs and selects line up with default buttons */
   --navbar-height: 49px;
-  --paper-reading-width: 48rem;
+  --paper-reading-width: 52rem;
+  --color-logo-leaf: #e5484d; /* same in every theme, also in ourfruit-logo.svg */
   --paper-heading-font: Georgia, ui-serif, serif;
   --paper-body-line-height: 1.75;
   --opacity-disabled: 0.55;
@@ -440,6 +441,10 @@ a.label,
   border-radius: var(--border-radius-control);
 }
 
+.ui.form label .native-select > select {
+  height: var(--button-height-small);
+}
+
 /* ::before and ::after pseudo elements don't work on select elements,
    so we need to put it on the parent wrapper element. */
 .native-select::after {
@@ -492,6 +497,17 @@ a.label,
 .status-page-error {
   margin-top: max(45vh - 90px, 80px);
   margin-bottom: 80px;
+}
+
+.status-page-error:has(.fruit-sprig) {
+  margin-top: max(23vh - 6rem, 3rem);
+}
+
+.status-page-error h1.status-page-error-title {
+  margin-top: 1rem;
+  font-size: clamp(2rem, 6vw, 3rem);
+  letter-spacing: -0.025em;
+  color: var(--color-text);
 }
 
 .status-page-error-title {
@@ -644,15 +660,6 @@ overflow-menu .ui.label {
 /* count not loaded yet, keep the reserved space so filling it in does not shift the row */
 overflow-menu .ui.label:empty {
   visibility: hidden;
-}
-
-.activity-bar-graph {
-  background-color: var(--color-primary);
-  color: var(--color-primary-contrast);
-}
-
-.activity-bar-graph-alt {
-  color: var(--color-primary-contrast);
 }
 
 .oauth2-authorize-application-box {

@@ -65,6 +65,11 @@ test('single-selection-interaction-keyboard-and-outside-click', () => {
     expect(inputChangeSpy).toHaveBeenCalledTimes(1);
 
     dropdown.show();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    expect(dropdown.isHidden()).toBe(true);
+    expect(document.activeElement).toBe(root);
+
+    dropdown.show();
     expect(dropdown.isHidden()).toBe(false);
     document.body.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
     expect(dropdown.isHidden()).toBe(true);

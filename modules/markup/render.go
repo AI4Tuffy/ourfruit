@@ -38,6 +38,7 @@ var RenderBehaviorForTesting struct {
 type RenderOptions struct {
 	UseAbsoluteLink bool
 	FeedExcerpt     bool
+	Citations       map[string]int
 
 	// relative path from tree root of the branch
 	RelativePath string

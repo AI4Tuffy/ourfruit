@@ -1,8 +1,8 @@
 {{template "admin/layout_head" (dict "pageClass" "admin user")}}
 	<div class="admin-setting-content">
-		<h4 class="ui top attached header">
+		<h4 class="ui top attached header flex-left-right tw-flex-wrap">
 			{{ctx.Locale.Tr "admin.orgs.org_manage_panel"}} ({{ctx.Locale.Tr "admin.total" .Total}})
-			<div class="ui right">
+			<div class="flex-text-block">
 				<a class="ui primary tiny button" href="{{AppSubUrl}}/org/create">{{ctx.Locale.Tr "admin.orgs.new_orga"}}</a>
 			</div>
 		</h4>

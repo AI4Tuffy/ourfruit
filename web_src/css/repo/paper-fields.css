@@ -1,0 +1,108 @@
+.ui.container.paper-edit {
+  width: 64rem;
+}
+
+.paper-edit .page-intro {
+  margin-bottom: 1.25rem;
+}
+
+.paper-fields {
+  container-type: inline-size;
+}
+
+.paper-edit .paper-fields,
+.paper-edit-preview {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.ui.form .paper-fields #paper-abstract {
+  min-height: 6rem;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.paper-source-fields {
+  border-top: 1px solid var(--color-secondary);
+  padding-block: 1rem;
+}
+
+.paper-source-fields > p {
+  margin-block: 0.5rem 0;
+  line-height: 1.55;
+}
+
+.paper-source-list {
+  padding: 0;
+  margin: 0;
+}
+
+.paper-source-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 8.5rem 8rem auto;
+  align-items: end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  counter-increment: paper-source;
+}
+
+.paper-source-row::before {
+  content: "[" counter(paper-source) "]";
+  color: var(--color-text-light-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 2.75rem;
+}
+
+.paper-source-row label {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+  color: var(--color-text-light);
+  font-size: 0.9375rem;
+}
+
+.paper-source-row:has(.paper-source-relation.tw-hidden) .paper-source-key {
+  grid-column: 3 / -2;
+}
+
+.paper-source-row :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  height: 2.75rem;
+}
+
+.paper-source-row select {
+  border-radius: var(--border-radius-medium);
+  border: 1px solid var(--color-input-border);
+  background: var(--color-input-background);
+  color: var(--color-input-text);
+  padding-inline: 0.625rem;
+}
+
+.paper-source-row button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.75rem;
+  color: var(--color-text-light-2);
+  border-radius: var(--border-radius-medium);
+}
+
+@container (max-width: 36rem) {
+  .paper-source-row {
+    grid-template-columns: auto repeat(2, minmax(0, 1fr)) auto;
+    gap: 0.5rem;
+  }
+
+  .paper-source-target {
+    grid-column: 2 / -2;
+  }
+
+  .paper-source-row .paper-source-key,
+  .paper-source-row:has(.paper-source-relation.tw-hidden) .paper-source-key {
+    grid-column: 2;
+  }
+
+  .paper-source-row button {
+    grid-area: 1 / -2;
+  }
+}

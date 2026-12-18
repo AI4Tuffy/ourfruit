@@ -1,0 +1,15 @@
+<section class="paper-source-fields" aria-labelledby="paper-sources-title">
+	<div class="flex-left-right tw-flex-wrap">
+		<h3 class="tw-text-base tw-m-0" id="paper-sources-title">{{ctx.Locale.Tr "repo.paper.references"}}</h3>
+		<button class="ui basic small button" type="button" data-add-source>{{svg "octicon-plus" 14}} {{ctx.Locale.Tr "repo.paper.add_reference"}}</button>
+	</div>
+	<p class="muted tw-text-sm">{{ctx.Locale.Tr "repo.paper.reference_hint"}}</p>
+	<div class="ui warning message tw-hidden" role="status" data-unmatched-citations>
+		{{ctx.Locale.Tr "repo.paper.unmatched_citations"}} <strong></strong>
+	</div>
+	<ol class="paper-source-list">
+		{{range .References}}{{template "paper/shared/reference_fields" .}}{{end}}
+	</ol>
+	<template data-source-template>{{template "paper/shared/reference_fields" (dict "Paper" "" "CiteKey" "" "Version" "" "Relation" "" "DOI" "" "ArXiv" "")}}</template>
+	<input type="hidden" name="reference_order">
+</section>

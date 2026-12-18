@@ -141,21 +141,11 @@ func ChangeIssueRef(ctx context.Context, issue *issues_model.Issue, doer *user_m
 	oldRef := issue.Ref
 	issue.Ref = ref
 
-	if err := issues_model.ChangeIssueRef(ctx, issue, doer, oldRef); err != nil {
-		return err
-	}
-
-	notify_service.IssueChangeRef(ctx, doer, issue, oldRef)
-
-	return nil
+	return issues_model.ChangeIssueRef(ctx, issue, doer, oldRef)
 }
 
 // DeleteIssue deletes an issue
-func DeleteIssue(ctx context.Context, doer *user_model.User, issue *issues_model.Issue) error {
-	// load issue before deleting it
-	if err := issue.LoadAttributes(ctx); err != nil {
-		return err
-	}
+func DeleteIssue(ctx context.Context, issue *issues_model.Issue) error {
 	if err := issue.LoadPullRequest(ctx); err != nil {
 		return err
 	}
@@ -180,8 +170,6 @@ func DeleteIssue(ctx context.Context, doer *user_model.User, issue *issues_model
 			}
 		}
 	}
-
-	notify_service.DeleteIssue(ctx, doer, issue)
 
 	return nil
 }

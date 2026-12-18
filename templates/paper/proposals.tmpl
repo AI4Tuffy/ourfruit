@@ -1,0 +1,79 @@
+{{$filtered := or .Keyword (ne .ViewType "all") .SelectLabels .AssigneeID .PosterUsername}}
+{{$empty := not (or .OpenCount .ClosedCount $filtered)}}
+{{$branch := PathEscapeSegments .Repository.DefaultBranch}}
+{{$editor := printf "%s/_edit/%s/paper.md?propose=true" .RepoLink $branch}}
+<header class="paper-page-heading">
+	<div class="list-header flex-left-right tw-flex-wrap">
+		<h1 class="tw-m-0">{{ctx.Locale.Tr "repo.pulls"}}</h1>
+		{{if and .CanProposeDraft (not $empty) .RepositoryUploadEnabled}}
+			<div class="ui small primary floating dropdown jump button">
+				{{svg "octicon-plus"}} {{ctx.Locale.Tr "repo.pulls.new"}} {{svg "octicon-chevron-down" 14 "dropdown icon"}}
+				<div class="menu flex-items-menu">
+					<a class="item" href="{{$editor}}">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.edit_draft"}}</a>
+					<a class="item" href="{{.RepoLink}}/_upload/{{$branch}}/{{.MaterialsDir}}?propose=true">{{svg "octicon-upload"}} {{ctx.Locale.Tr "repo.paper.submit_materials"}}</a>
+				</div>
+			</div>
+		{{else if and .CanProposeDraft (not $empty)}}
+			<a class="ui small primary button" href="{{$editor}}">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.pulls.new"}}</a>
+		{{else if .CanStartManuscript}}
+			<a class="ui small primary button issue-list-new" href="{{.RepoLink}}/_new/{{$branch}}/?filename=paper.md&amp;propose=true">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.add_manuscript"}}</a>
+		{{else if and .SuggestCommit (not $empty)}}
+			<a class="ui small primary button" href="{{.RepoLink}}/discussions?commit={{.SuggestCommit}}&amp;suggest=true#new-discussion">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.suggested_edit"}}</a>
+		{{end}}
+	</div>
+	{{range .RecentBranchesPromptData.RecentlyPushedNewBranches}}
+		<a class="ui-action-row" href="{{QueryBuild .BranchCompareURL "expand" 1}}">
+			{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.review_resume" (DateUtils.TimeSince .PushedTime)}}
+		</a>
+	{{end}}
+	{{if not $empty}}
+		<div id="issue-filters" class="paper-review-filters">
+			<div class="issue-list-toolbar-left">
+				{{if and .CanWriteIssuesOrPulls .Issues}}
+					<input type="checkbox" autocomplete="off" class="issue-checkbox-all tw-mr-4" title="{{ctx.Locale.Tr "repo.issues.action_check_all"}}" data-global-init="initRepoIssueListCheckboxes">
+				{{end}}
+				{{template "paper/shared/review_states" .}}
+			</div>
+			<details class="ui-disclosure"{{if or $filtered .SortType}} open{{end}}>
+				<summary>{{svg "octicon-filter"}} {{ctx.Locale.Tr "filter_title"}}</summary>
+				<div class="paper-review-options issue-list-toolbar">
+					{{template "repo/issue/search" .}}
+					<div class="issue-list-toolbar-right">
+						<div class="ui secondary filter menu labels">
+							{{template "repo/issue/filter_list" .}}
+							<a class="item" href="{{.RepoLink}}/labels">{{ctx.Locale.Tr "repo.labels"}}</a>
+						</div>
+					</div>
+				</div>
+			</details>
+		</div>
+	{{end}}
+</header>
+{{if $empty}}
+	<div class="paper-empty">
+		{{template "shared/fruit_sprig" "write"}}
+		<h2>{{ctx.Locale.Tr "repo.paper.no_proposals"}}</h2>
+		{{if .CanProposeDraft}}
+			<p class="muted">{{ctx.Locale.Tr "repo.paper.review_start_hint"}}</p>
+			<div class="flex-text-block tw-flex-wrap tw-justify-center">
+				<a class="ui primary button" href="{{$editor}}">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.edit_draft"}}</a>
+				{{if .RepositoryUploadEnabled}}
+					<a class="ui basic button" href="{{.RepoLink}}/_upload/{{$branch}}/{{.MaterialsDir}}?propose=true">{{svg "octicon-upload"}} {{ctx.Locale.Tr "repo.paper.submit_materials"}}</a>
+				{{end}}
+			</div>
+		{{else if .CanStartManuscript}}
+			<p class="muted">{{ctx.Locale.Tr "repo.paper.review_start_hint"}}</p>
+		{{else if .SuggestCommit}}
+			<p class="muted">{{ctx.Locale.Tr "repo.paper.review_reader_hint"}}</p>
+			<a class="ui primary button" href="{{.RepoLink}}/discussions?commit={{.SuggestCommit}}&amp;suggest=true#new-discussion">{{svg "octicon-pencil"}} {{ctx.Locale.Tr "repo.paper.suggested_edit"}}</a>
+		{{else if .Permission.CanRead ctx.Consts.RepoUnitTypeIssues}}
+			<a class="ui basic button" href="{{.RepoLink}}/discussions">{{svg "octicon-comment-discussion"}} {{ctx.Locale.Tr "repo.paper.discussions"}}</a>
+		{{end}}
+	</div>
+{{else if not .Issues}}
+	<div class="paper-empty">
+		{{template "shared/fruit_sprig" "search"}}
+		<h2>{{ctx.Locale.Tr "repo.paper.no_proposal_matches"}}</h2>
+		<a class="ui basic button" href="{{.RepoLink}}/pulls?state=all{{with .SuggestCommit}}&amp;paper_commit={{.}}{{end}}">{{ctx.Locale.Tr "repo.issues.filter_type.all_pull_requests"}}</a>
+	</div>
+{{end}}

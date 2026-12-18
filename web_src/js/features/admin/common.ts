@@ -3,9 +3,8 @@ import {hideElem, queryElems, showElem, toggleElem} from '../../utils/dom.ts';
 import {POST} from '../../modules/fetch.ts';
 import {showModal} from '../../modules/modal.ts';
 import {pathEscape} from '../../utils/url.ts';
-import {registerGlobalInitFunc} from '../../modules/observer.ts';
 
-const {appSubUrl} = window.config;
+const {appUrl} = window.config;
 
 export function initAdminCommon(): void {
   if (!document.querySelector('.page-content.admin')) return;
@@ -16,33 +15,6 @@ export function initAdminCommon(): void {
   initAdminUser();
   initAdminAuthentication();
   initAdminNotice();
-  registerGlobalInitFunc('initRunnerBulkToolbar', initAdminRunnerBulk);
-}
-
-function initAdminRunnerBulk(toolbar: HTMLElement) {
-  const actionButtons = toolbar.querySelectorAll<HTMLButtonElement>('.runner-bulk-action');
-  const formRunnerIds = toolbar.querySelector<HTMLInputElement>('form input[name="ids"]')!;
-  const rowCheckboxes = document.querySelectorAll<HTMLInputElement>('.runner-bulk-select');
-  const selectAll = document.querySelector<HTMLInputElement>('.runner-bulk-select-all');
-  if (!selectAll) return;
-
-  const refresh = () => {
-    const checked = Array.from(rowCheckboxes).filter((c) => c.checked);
-    formRunnerIds.value = checked.map((c) => c.getAttribute('data-runner-id')!).join(',');
-    toggleElem(toolbar, checked.length > 0);
-    for (const btn of actionButtons) {
-      btn.querySelector<HTMLElement>('.runner-bulk-count')!.textContent = `(${checked.length})`;
-    }
-    selectAll.checked = checked.length > 0 && checked.length === rowCheckboxes.length;
-    selectAll.indeterminate = checked.length > 0 && checked.length < rowCheckboxes.length;
-  };
-
-  selectAll.addEventListener('change', () => {
-    for (const cb of rowCheckboxes) cb.checked = selectAll.checked;
-    refresh();
-  });
-  for (const cb of rowCheckboxes) cb.addEventListener('change', refresh);
-  refresh();
 }
 
 function initAdminUser() {
@@ -175,9 +147,10 @@ function initAdminAuthentication() {
   }
 
   const elAuthName = document.querySelector<HTMLInputElement>('#auth_name')!;
+  const callback = pageContent.querySelector<HTMLElement>('#oauth2-callback-url')!;
   const onAuthNameChange = function () {
-    // appSubUrl is either empty or is a path that starts with `/` and doesn't have a trailing slash.
-    document.querySelector('#oauth2-callback-url')!.textContent = `${window.location.origin}${appSubUrl}/user/oauth2/${pathEscape(elAuthName.value)}/callback`;
+    toggleElem('#oauth2-callback', elAuthName.value !== '');
+    callback.textContent = `${appUrl}user/oauth2/${pathEscape(elAuthName.value)}/callback`;
   };
   elAuthName.addEventListener('input', onAuthNameChange);
   onAuthNameChange();

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode"
 
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/modules/citation"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
@@ -83,6 +84,21 @@ func ResolveCitation(ctx context.Context, gitRepo *git.Repository, repo *repo_mo
 		return nil, fmt.Errorf("ResolveCitation: %w", err)
 	}
 
+	if m.Metadata.MultiFile && repo != nil {
+		var revisionID int64
+		if version != "" {
+			rev, err := paper_model.GetPaperRevisionByCommit(ctx, repo.ID, commit.ID.String())
+			if err != nil && !errors.Is(err, util.ErrNotExist) {
+				return nil, err
+			}
+			if rev != nil {
+				revisionID = rev.ID
+			}
+		}
+		if err := m.Metadata.LoadByline(ctx, repo.ID, revisionID); err != nil {
+			return nil, err
+		}
+	}
 	title := strings.TrimSpace(m.Metadata.Title)
 	if title == "" && repo != nil {
 		title = repo.Name

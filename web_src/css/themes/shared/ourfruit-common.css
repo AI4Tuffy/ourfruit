@@ -3,7 +3,6 @@
 :root {
   --fonts-proportional: "Inter Variable", "Inter", -apple-system, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial;
   --paper-heading-font: var(--fonts-regular);
-  --paper-reading-width: 44rem;
   --paper-body-line-height: 1.8;
   --navbar-height: 56px;
 

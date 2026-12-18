@@ -9,6 +9,7 @@ import (
 
 	"github.com/AI4Tuffy/ourfruit/models/db"
 	"github.com/AI4Tuffy/ourfruit/models/organization"
+	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	access_model "github.com/AI4Tuffy/ourfruit/models/perm/access"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	"github.com/AI4Tuffy/ourfruit/models/unit"
@@ -67,12 +68,54 @@ func prepareContextForProfileBigAvatar(ctx *context.Context) {
 		_, ctx.Data["NumFollowing"], _ = user_model.GetUserFollowing(ctx, ctx.ContextUser, ctx.Doer, db.ListOptions{PageSize: 1, Page: 1})
 	}
 
+	if err := prepareProfilePapers(ctx); err != nil {
+		ctx.ServerErrorAuto(err)
+		return
+	}
+
 	if ctx.Doer != nil {
 		ctx.Data["UserBlocking"], err = user_model.GetBlocking(ctx, ctx.Doer.ID, ctx.ContextUser.ID)
 		if err != nil && !errors.Is(err, util.ErrNotExist) {
 			ctx.ServerErrorAuto(err)
 		}
 	}
+}
+
+// prepareProfilePapers loads the publication record shown next to the user's name.
+func prepareProfilePapers(ctx *context.Context) error {
+	repos, published, err := repo_model.SearchRepository(ctx, repo_model.SearchRepoOptions{
+		ListOptions:   db.ListOptions{Page: 1, PageSize: 5}, // one per fruit in user/profile_branch
+		Actor:         ctx.Doer,
+		OwnerID:       ctx.ContextUser.ID,
+		Private:       ctx.IsSigned,
+		Collaborate:   optional.Some(false),
+		OrderBy:       repo_model.OrderByFlatMap["latestpublished"],
+		PublishedOnly: true,
+	})
+	if err != nil {
+		return err
+	}
+	ctx.Data["NumPublishedPapers"] = published
+	ctx.Data["BranchPapers"] = repos
+	if ctx.Data["BranchPaperMetadata"], err = paper_model.GetPaperMetadataByRepoIDs(ctx, repos.IDs()); err != nil {
+		return err
+	}
+
+	cited, err := paper_model.FindMostCitedPapers(ctx, ctx.Doer, ctx.ContextUser.ID, 0)
+	if err != nil {
+		return err
+	}
+	var citations int64
+	for _, row := range cited {
+		citations += row.Count
+	}
+	ctx.Data["NumCitations"] = citations
+	if ctx.Data["MostCitedPapers"], err = paper_model.LoadCitedPapers(ctx, cited[:min(len(cited), 5)]); err != nil {
+		return err
+	}
+
+	_, ctx.Data["NumReports"], err = paper_model.FindUserVerifications(ctx, ctx.Doer, ctx.ContextUser.ID, db.ListOptions{Page: 1, PageSize: 1})
+	return err
 }
 
 func FindOwnerProfileReadme(ctx *context.Context, doer *user_model.User, optProfileRepoName ...string) (profileDbRepo *repo_model.Repository, profileReadmeBlob *git.Blob) {

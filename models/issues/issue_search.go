@@ -37,6 +37,7 @@ type IssuesOptions struct { //nolint:revive // export stutter
 	SubscriberID       int64
 	IsClosed           optional.Option[bool]
 	IsPull             optional.Option[bool]
+	HasMerged          optional.Option[bool]
 	LabelIDs           []int64
 	IncludedLabelNames []string
 	ExcludedLabelNames []string
@@ -50,19 +51,6 @@ type IssuesOptions struct { //nolint:revive // export stutter
 	Owner          *user_model.User   // issues permission scope, it could be an organization or a user
 	Team           *organization.Team // issues permission scope
 	Doer           *user_model.User   // issues permission scope
-}
-
-// Copy returns a copy of the options.
-// Be careful, it's not a deep copy, so `IssuesOptions.RepoIDs = {...}` is OK while `IssuesOptions.RepoIDs[0] = ...` is not.
-func (o *IssuesOptions) Copy(edit ...func(options *IssuesOptions)) *IssuesOptions {
-	if o == nil {
-		return nil
-	}
-	v := *o
-	for _, e := range edit {
-		e(&v)
-	}
-	return &v
 }
 
 // applySorts sort an issues-related session based on the provided
@@ -192,6 +180,10 @@ func applyConditions(sess db.Session, opts *IssuesOptions) {
 
 	if opts.IsClosed.Has() {
 		sess.And("issue.is_closed=?", opts.IsClosed.Value())
+	}
+	if opts.HasMerged.Has() {
+		sess.Join("INNER", "pull_request", "pull_request.issue_id = issue.id").
+			And("pull_request.has_merged = ?", opts.HasMerged.Value())
 	}
 
 	applyAssigneeCondition(sess, opts.AssigneeID)
@@ -458,7 +450,7 @@ func IssueIDs(ctx context.Context, opts *IssuesOptions, otherConds ...builder.Co
 	applyLimit(sess, opts)
 	applySorts(sess, opts.SortType, opts.PriorityRepoID)
 
-	var res []int64
+	res := make([]int64, 0)
 	total, err := sess.Select("`issue`.id").Table(&Issue{}).FindAndCount(&res)
 	if err != nil {
 		return nil, 0, err

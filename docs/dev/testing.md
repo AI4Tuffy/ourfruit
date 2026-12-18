@@ -53,17 +53,19 @@ make clean build
 
 ### 在 PostgreSQL 上运行
 
+使用 Linux 本地文件存储时，先安装 PostgreSQL 服务端和客户端工具，再以普通用户执行 `make test-postgres`。该命令通过 `pg_config` 查找程序，使用临时目录和独立 Unix 套接字运行迁移与集成测试，结束后清理临时集群。
+
 设置 `OURFRUIT_TEST_DATABASE=pgsql` 及对应的 `TEST_*` 连接环境变量即可。以下示例命令会启动临时容器（按 `Ctrl-C` 停止并自动删除）并执行测试。
 
-PostgreSQL 集成测试同时需要一个 MinIO 容器提供对象存储：
+自行指定 PostgreSQL 服务时务必使用可清空的测试数据库。默认使用 MinIO 提供对象存储，设置 `TEST_PGSQL_STORAGE=local` 可改用本地存储。
 
 ```bash
-docker run -e "POSTGRES_DB=test" -e "POSTGRES_USER=postgres" -e "POSTGRES_PASSWORD=postgres" -p 5432:5432 --rm --name pgsql postgres:latest
-docker run --rm -p 9000:9000 -e MINIO_ROOT_USER=123456 -e MINIO_ROOT_PASSWORD=12345678 --name minio bitnamilegacy/minio:2023.8.31
+docker run -e "POSTGRES_DB=test" -e "POSTGRES_USER=postgres" -e "POSTGRES_PASSWORD=postgres" -p 127.0.0.1:5432:5432 --rm --name pgsql postgres:latest
+docker run --rm -p 127.0.0.1:9000:9000 -e MINIO_ROOT_USER=123456 -e MINIO_ROOT_PASSWORD=12345678 --name minio bitnamilegacy/minio:2023.8.31
 ```
 
 ```bash
-OURFRUIT_TEST_DATABASE=pgsql TEST_MINIO_ENDPOINT=localhost:9000 TEST_PGSQL_HOST=localhost:5432 TEST_PGSQL_DBNAME=postgres TEST_PGSQL_USERNAME=postgres TEST_PGSQL_PASSWORD=postgres make test-integration
+OURFRUIT_TEST_DATABASE=pgsql TEST_MINIO_ENDPOINT=localhost:9000 TEST_PGSQL_HOST=localhost:5432 TEST_PGSQL_DBNAME=ourfruit_test TEST_PGSQL_USERNAME=postgres TEST_PGSQL_PASSWORD=postgres make test-integration
 ```
 
 ## Git 测试夹具

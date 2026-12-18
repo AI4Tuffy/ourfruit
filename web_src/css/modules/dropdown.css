@@ -82,6 +82,10 @@
   border-top-width: 0;
 }
 
+.ui.dropdown .menu > .item + .item {
+  margin-top: 2px; /* keeps adjacent hover and selected highlights apart */
+}
+
 .ui.dropdown .menu .hidden { /* for hidden items and dividers */
   display: none;
 }
@@ -575,12 +579,12 @@ select.ui.dropdown {
   top: auto;
   bottom: 100%;
   box-shadow: var(--shadow-overlay);
-  border-radius: var(--border-radius-overlay) var(--border-radius-overlay) 0 0;
 }
 
 .ui.upward.selection.dropdown .menu {
   border-top-width: 1px !important;
   border-bottom-width: 0 !important;
+  border-radius: var(--border-radius-overlay) var(--border-radius-overlay) 0 0;
   box-shadow: var(--shadow-overlay);
 }
 

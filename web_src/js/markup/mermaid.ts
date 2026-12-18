@@ -87,6 +87,7 @@ export async function initMarkupCodeMermaid(elMarkup: HTMLElement): Promise<void
     themeVariables: {dropShadow: 'none', useGradient: false}, // hide ugly shadows and gradients from neo
     themeCSS: '[filter] { filter: none; }', // sequence diagrams hardcode the neo drop shadow as an attribute
     securityLevel: 'strict',
+    secure: ['dompurifyConfig'], // Mermaid adds these keys to its protected defaults
     suppressErrorRendering: true,
   });
 
@@ -109,6 +110,7 @@ export async function initMarkupCodeMermaid(elMarkup: HTMLElement): Promise<void
 
       // create an iframe to sandbox the svg with styles, and set correct height by reading svg's viewBox height
       const iframe = document.createElement('iframe');
+      iframe.sandbox.add('allow-same-origin'); // the parent controls zoom and pan
       iframe.classList.add('markup-content-iframe', 'tw-invisible');
       iframe.srcdoc = html`<style>body { margin: 0; overflow: hidden; } #mermaid { display: block; margin: 0 auto; }</style>`;
       const viewBox = svgNode.viewBox.baseVal;

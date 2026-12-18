@@ -1,5 +1,6 @@
 {{$queryLink := QueryBuild "?" "q" $.Keyword "type" $.ViewType "sort" $.SortType "state" $.State "labels" $.SelectLabels "assignee" $.AssigneeID "poster" $.PosterUsername "archived_labels" (Iif $.ShowArchivedLabels "true")}}
 
+{{with .SuggestCommit}}{{$queryLink = QueryBuild $queryLink "paper_commit" .}}{{end}}
 {{template "repo/issue/filter_item_label" dict "Labels" .Labels "QueryLink" $queryLink "SupportArchivedLabel" true}}
 
 {{template "repo/issue/filter_item_user_fetch" dict

@@ -15,6 +15,7 @@ import (
 // IssueStats represents issue statistic information.
 type IssueStats struct {
 	OpenCount, ClosedCount int64
+	MergedCount            int64
 	YourRepositoriesCount  int64
 	AssignCount            int64
 	CreateCount            int64
@@ -98,6 +99,7 @@ func GetIssueStats(ctx context.Context, opts *IssuesOptions) (*IssueStats, error
 		}
 		accum.OpenCount += stats.OpenCount
 		accum.ClosedCount += stats.ClosedCount
+		accum.MergedCount += stats.MergedCount
 		accum.YourRepositoriesCount += stats.YourRepositoriesCount
 		accum.AssignCount += stats.AssignCount
 		accum.CreateCount += stats.CreateCount
@@ -115,17 +117,31 @@ func getIssueStatsChunk(ctx context.Context, opts *IssuesOptions, issueIDs []int
 	sess := db.GetEngine(ctx).
 		Join("INNER", "repository", "`issue`.repo_id = `repository`.id")
 
-	var err error
-	stats.OpenCount, err = applyIssuesOptions(sess, opts, issueIDs).
-		And("issue.is_closed = ?", false).
-		Count(new(Issue))
-	if err != nil {
-		return stats, err
+	fields := "issue.is_closed"
+	if opts.IsPull.Value() {
+		sess.Join("INNER", "pull_request", "pull_request.issue_id = issue.id")
+		fields += ", pull_request.has_merged"
 	}
-	stats.ClosedCount, err = applyIssuesOptions(sess, opts, issueIDs).
-		And("issue.is_closed = ?", true).
-		Count(new(Issue))
-	return stats, err
+	var counts []struct {
+		IsClosed  bool
+		HasMerged bool
+		Count     int64
+	}
+	if err := applyIssuesOptions(sess, opts, issueIDs).
+		Table("issue").Select(fields + ", COUNT(*) AS count").GroupBy(fields).Find(&counts); err != nil {
+		return nil, err
+	}
+	for _, c := range counts {
+		if !c.IsClosed {
+			stats.OpenCount += c.Count
+			continue
+		}
+		stats.ClosedCount += c.Count
+		if c.HasMerged {
+			stats.MergedCount += c.Count
+		}
+	}
+	return stats, nil
 }
 
 func applyIssuesOptions(sess db.Session, opts *IssuesOptions, issueIDs []int64) db.Session {

@@ -36,6 +36,9 @@ import {initCommonIssueListQuickGoto} from './features/common-issue-list.ts';
 import {initRepoDiffCommitBranchesAndTags} from './features/repo-diff-commit.ts';
 import {initGlobalSelectorObserver} from './modules/observer.ts';
 import {initRepositorySearch} from './features/repo-search.ts';
+import {initHome} from './features/home.ts';
+import {initDocs} from './features/docs.ts';
+import {initPaperSearch} from './features/paper-search.ts';
 import {initColorPickers} from './features/colorpicker.ts';
 import {initAdminSelfCheck} from './features/admin/selfcheck.ts';
 import {initOAuth2SettingsDisableCheckbox} from './features/oauth2-settings.ts';
@@ -77,6 +80,7 @@ const initPerformanceTracer = callInitFunctions([
 
   initCommmPageComponents,
 
+  initDocs,
   initMarkupAnchors,
   initMarkupContent,
   initRefIssueContextPopup,
@@ -110,6 +114,8 @@ const initPerformanceTracer = callInitFunctions([
   initRepoViewFileTree,
   initRepository,
   initRepositorySearch,
+  initHome,
+  initPaperSearch,
   initRepoWatch,
 
   initCommitStatuses,

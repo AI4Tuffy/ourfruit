@@ -289,7 +289,7 @@ Hello from 2
 
 		selection := htmlDoc.doc.Find(".ui.dropdown.select-branch")
 		assert.Lenf(t, selection.Nodes, 2, "The template has changed")
-		assert.Contains(t, body, "These branches do not share a common merge base")
+		assert.Contains(t, body, "These drafts have no common version.")
 		assert.Equal(t, 1, htmlDoc.doc.Find(`a.item[href="/user2/repo1/compare/master...unrelated-history"]`).Length())
 		assert.Equal(t, 1, htmlDoc.doc.Find(`a.item[href="/user2/repo1/compare/master...master"]`).Length())
 		assert.Equal(t, 0, htmlDoc.doc.Find(".pullrequest-form").Length())

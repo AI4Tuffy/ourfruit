@@ -30,11 +30,6 @@
   line-height: 24px;
 }
 
-.merge-section:has(form) > .item:not(.merge-box-footer),
-.merge-section:has(form) .merge-box-command-link {
-  display: none;
-}
-
 .merge-box-detail {
   color: var(--color-text-light-2);
 }
@@ -97,21 +92,4 @@
 [aria-expanded="true"] ~ .merge-box-chevron,
 [aria-expanded="true"] > .merge-box-chevron {
   transform: rotate(90deg);
-}
-
-.merge-box-menu .item > .svg {
-  align-self: flex-start;
-  margin-top: 2px;
-}
-
-.merge-box-menu .item[aria-checked="false"] > .svg {
-  visibility: hidden;
-}
-
-.merge-box-menu .item small {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--color-text-light-2);
 }

@@ -43,7 +43,7 @@
 | 版本、引用、PDF 与构建 | `GET /api/v1/repos/{owner}/{repo}/paper/revisions` 列出已发布版本，`/paper/citation` 返回 APA/BibTeX 引用，`/paper/pdf` 获取当前或指定版本 PDF，`/paper/builds` 查询 PR 或提交的校验与构建状态。 |
 | PR 成稿预览 | `GET /api/v1/repos/{owner}/{repo}/pulls/{index}/paper-preview` 返回基准稿、候选稿渲染 HTML、PDF 链接与静态校验结果。 |
 
-PDF 构建工作流配置详见 [PDF 构建与预览](../guide/paper-pdf.md)，命令行用法详见 [Paper CLI 使用说明](../guide/paper-cli.md)。
+PDF 构建工作流配置详见 [PDF 构建与预览](../guide/paper-pdf.md)，命令行用法详见 [ourfruit CLI 使用说明](../guide/paper-cli.md)。
 
 ## 1. 当前 Gitea 底座能复用什么
 
@@ -71,10 +71,10 @@ PDF 构建工作流配置详见 [PDF 构建与预览](../guide/paper-pdf.md)，�
 - 论文首页默认打开最新已发布版，展示标题、作者、摘要、目录、正文，以及顶栏的「收藏（Bookmark）」「感兴趣（Star）」「引用（Cited by N）」与正文的「下载 PDF」「认可此版」「订阅（Watch）」。点击「引用」可复制 APA/BibTeX 或「基于此文新建论文」（只预填版本级 `references` 元数据，不拷贝原正文与署名）；点击被引用计数进入 `/citations` 查看引用与被引用谱系。标题下的稿次选择器显示「11 月 20 日修订」或「11 月 8 日首次发布」，旁边用一句话交代本次改动。导航中的「修订记录」列出历次发布日期和修订摘要。跨年时补年份，同日多次修订时补时间。首次发布前，有仓库读取权限的人看到「草稿」。
 - 把原先混杂在 `Star` 中的反馈拆成清晰动作：
   - **收藏（Bookmark）**：「先存着以后看」的私有书签/阅读清单，绑定整篇论文，默认仅自己可见，不计入公开热度、榜单排序或信誉计算。
-  - **感兴趣（Star）**：「觉得有意思」的公开热度信号，绑定整篇论文，沿用原有 Star 接口与计数，新版本发布后保留；仅反映关注热度与驱动待验发现，不代表科学正确性。
-  - **认可此版（Endorse）**：「读过并认可」的版本级信誉背书，需绑定具体已发布版本并附简短理由，发布新版后重新累计，用于高质量论文筛选（详见 [开放科学对抗验证与社区筛选设计](paper-arena.md)）。
+  - **感兴趣（Star）** 表示对整篇论文的公开关注，跨版本保留。读者可主动选择按热度排序。
+  - **认可此版（Endorse）** 表示「读过并认可」，绑定具体已发布版本并附简短理由。每版单列认可数，新版从零计起。
   - **订阅（Watch）**：用于接收新版本发布或关键讨论通知。发布页显示版本、日期、修改说明、源提交和关联 PR，论文的学术评审状态单独展示。
-- 「发现论文」首版收录公开且已发布的论文，按标题、作者或关键词检索，可按学科主题筛选，按最新发布或公开热度（Star）排序；进入公网对抗筛选阶段后，主榜切换为按信誉加权认可（`Weighted Endorsements`）与独立复现排序，并增设「高热待验」等视图（详见 [paper-arena.md](paper-arena.md)）。每篇只显示一条结果，点击进入最新版。私有仓库的阅读页、附件、预览和 API 均沿用仓库可见性。
+- 发现页默认「最新发表」收录最新发布版仍公开且未撤回的论文，每篇一条。读者可检索标题、作者和关键词，按学科主题筛选，或切换「有可查材料」「有质疑记录」。这三个视图均按论文首次发布时间降序排列，同秒按仓库 ID 降序排列，发布新版本不改变名次。「经受检验」暂停。私有仓库的阅读页、附件、预览和 API 均沿用仓库可见性。
 
 ### 从正文发起讨论、提出修改
 
@@ -104,7 +104,7 @@ PDF 构建工作流配置详见 [PDF 构建与预览](../guide/paper-pdf.md)，�
 
 首版交付一个可指向自托管实例的用户端 CLI（命令为 `ourfruit paper ...` 或独立二进制 `paper`）。创建论文、查询或下载指定版本、Star、发起和回复讨论、创建与评审 PR、合并、查构建、发布及导出引用都应能无浏览器完成。协作命令复用现有 REST API。论文接口补充话题定位、预览、发布任务、版本和引用。上游 Gitea 的 `gt` 已提供通用协作命令，可参考它的 JSON 输出和退出码约定。[Gitea CLI](https://blog.gitea.com/release-of-gitea-cli-1.0.0/)
 
-以下为**流程示意**（实际已实现子命令与参数以 [Paper CLI 使用说明](../guide/paper-cli.md) 为准）。例如，作者 Agent 用 `paper create lab/atlas --template markdown --visibility public --json` 建论文，外部研究者 Agent 可用 `paper create chenmo/atlas-repro --cite lab/atlas@v1 --relation replicates --json` 引用已有版本并新建独立论文，读者 Agent 用 `paper star lab/atlas --json` 表达公开感兴趣（私有书签与版本级 `paper endorse` 使用独立命令与接口，互不混淆）；规划中还将提供 `/api/v1/repos/{owner}/{repo}/paper/citations` 读写双向引用图谱。下面的修订流程假设各账号已配置实例和相应权限的令牌，且仅具备同仓写权限的作者团队或授权协作者通过同仓分支推送修订；外部读者则通过讨论中的行内建议修改或引用新建独立论文参与协作。
+以下为**流程示意**（实际已实现子命令与参数以 [ourfruit CLI 使用说明](../guide/paper-cli.md) 为准）。例如，作者 Agent 用 `paper create lab/atlas --template markdown --visibility public --json` 建论文，外部研究者 Agent 可用 `paper create chenmo/atlas-repro --cite lab/atlas@v1 --relation replicates --json` 引用已有版本并新建独立论文，读者 Agent 用 `paper star lab/atlas --json` 表达公开感兴趣（私有书签与版本级 `paper endorse` 使用独立命令与接口，互不混淆）；规划中还将提供 `/api/v1/repos/{owner}/{repo}/paper/citations` 读写双向引用图谱。下面的修订流程假设各账号已配置实例和相应权限的令牌，且仅具备同仓写权限的作者团队或授权协作者通过同仓分支推送修订；外部读者则通过讨论中的行内建议修改或引用新建独立论文参与协作。
 
 ```sh
 paper discussion create lab/atlas --version v1 --section results --title "表 2 是怎么处理重复样本的？" --json
@@ -138,13 +138,13 @@ paper job get lab/atlas "$JOB_ID" --wait --json
   - Web 阅读页「引用此版」在缺少 `CITATION.cff` / `CITATION.bib` 时支持基于 `paper.md` frontmatter 兜底生成引用。
   - 补齐 `zh-CN` 论文界面文案（需先确认是否自行维护非英文 locale）。
   - 为已有实例提供存量仓库论文索引回填命令。
-  - 实现已发布版本撤回机制（填写撤回原因、首页提示并保留历史版本可读）。
+  - 已按版本提供复现、质疑、反证三类报告的可见计数。注明已知关联方，身份关系未核实的保留为未知。认可与未结质疑讨论各自计数。
   - CLI 补齐 `pr create --discussion`、`pr review`、`publish --request-id` 幂等键，以及 `create --cite ... --relation ...`。
   - **去 Fork 化与双向引用**：`已完成` 物理删除 Fork 能力（含 Web / API 入口与同步上游）、顶栏 `引用（Cited by N）`、`paper.md` 的 `references` 字段与 `paper_citation` 索引（发布修订时写入，只解析到已发布版本，按读者权限过滤）、`/citations` 谱系页与「基于此文新建论文」。`待补齐` 讨论中的行内建议修改（Suggested Edit）、`/paper/citations` API 与 CLI `create --cite`、存量修订的引用回填。
 - **验收与测试待补充**：
   - 补充浏览器 E2E 测试，覆盖论文阅读、锚点讨论、PR 成稿预览与 PDF 切换。
 - **后续阶段（P1 / P2）**：按上表推进 LaTeX 多文件与 BibTeX 工程、纯 PDF 导入、渲染级版本对比、按版本具名同行评审、ORCID 关联与可选 DOI 归档，以及结构化复现报告、跨论文引用图谱（`cites` / `extends` / `replicates` / `challenges`）、订阅和基于同套 API 的 MCP 工具。
-- **公网筛选与对抗验证方向**：公网开放部署采用物种中立（不区分人类与 AI）的红蓝对抗验证与信誉筛选机制，并将单一 `Star` 明确拆分为私有收藏（`Bookmark`）、公开热度（`Star`）与版本级信誉背书（`Endorse`），详见 [开放科学对抗验证与社区筛选设计](paper-arena.md)。
+- **后续科学审议**。人类与 AI 账号适用同一报告规则。Phase 2 的科学结论须限定到具体版本的具体主张，公开依据并允许复核。详见[开放科学对抗验证与社区筛选设计](paper-arena.md)。
 
 ## 5. 设计取舍的依据
 

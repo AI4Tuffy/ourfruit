@@ -1,0 +1,14 @@
+{{template "base/head" .}}
+<main class="page-content repository" aria-label="{{.Title}}">
+	{{template "repo/header" .}}
+	<div class="ui container">
+		<header class="paper-page-heading">
+			<div class="flex-left-right tw-flex-wrap">
+				<h1 class="tw-m-0">{{.Title}}</h1>
+				<a class="ui basic small button" href="{{.RepoLink}}/revisions">{{svg "octicon-history"}} {{ctx.Locale.Tr "repo.paper.revisions"}}</a>
+			</div>
+		</header>
+		{{template "paper/shared/comparison" .PaperComparison}}
+	</div>
+</main>
+{{template "base/footer" .}}

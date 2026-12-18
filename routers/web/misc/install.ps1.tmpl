@@ -1,0 +1,30 @@
+& {
+    $ErrorActionPreference = 'Stop'
+    $arch = $env:PROCESSOR_ARCHITEW6432
+    if (!$arch) { $arch = $env:PROCESSOR_ARCHITECTURE }
+    switch ($arch) {
+        {{- range .Assets}}{{if eq .OS "windows"}}
+        '{{.Arch}}' {
+            $url = '{{.BrowserDownloadURL}}'
+            $expected = '{{.SHA256}}'
+        }
+        {{- end}}{{end}}
+        default { throw 'Unsupported CPU / 不支持此处理器' }
+    }
+
+    $tmp = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()))
+    try {
+        $zip = Join-Path $tmp.FullName 'cli.zip'
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
+        if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
+            throw 'SHA-256 mismatch / 安装包校验失败'
+        }
+        Expand-Archive -LiteralPath $zip -DestinationPath $tmp.FullName
+        & (Join-Path $tmp.FullName 'ourfruit.exe') install
+        if ($LASTEXITCODE -ne 0) { throw 'Installation failed / 安装失败' }
+        $bin = Join-Path $HOME '.local\bin'
+        if (($env:Path -split ';') -notcontains $bin) { $env:Path = "$bin;$env:Path" }
+    } finally {
+        Remove-Item -LiteralPath $tmp.FullName -Recurse -Force
+    }
+}

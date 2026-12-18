@@ -1,0 +1,53 @@
+{{$graph := .CitationGraph}}
+{{if $graph.Edges}}
+	<div class="citation-graph" data-global-init="initCitationGraph" style="aspect-ratio: {{$graph.Width}} / {{$graph.Height}}; max-height: min(100vh - 19rem, {{$graph.Height}}px)">
+		<div class="citation-graph-canvas" style="width: {{$graph.Width}}px; height: {{$graph.Height}}px">
+			<svg width="{{$graph.Width}}" height="{{$graph.Height}}">
+				{{range $relation := .CitationRelations}}
+					<marker id="citation-arrow-{{$relation}}" class="citation-{{$relation}}" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z"/></marker>
+				{{end}}
+				{{range $ring := $graph.Rings}}
+					<ellipse class="citation-ring" cx="50%" cy="50%" rx="{{$ring.RX}}" ry="{{$ring.RY}}"/>
+				{{end}}
+				{{range $edge := $graph.Edges}}
+					<a href="{{$edge.SourceLink}}" aria-label="{{ctx.Locale.Tr "repo.paper.citation_context" $edge.From.Title $edge.To.Title}}">
+						<path class="citation-edge-hit" d="{{$edge.Path}}"/>
+					</a>
+					<path class="citation-edge citation-{{$edge.Relation}}{{if $edge.CrossLink}} cross-link{{end}}" d="{{$edge.Path}}" marker-end="url(#citation-arrow-{{$edge.Relation}})" data-from="{{$edge.From.Index}}" data-to="{{$edge.To.Index}}"/>
+				{{end}}
+			</svg>
+			{{range $node := $graph.Nodes}}
+				<a class="citation-node{{if $node.ExternalSource}} citation-node-external{{end}}" href="{{$node.Link}}" title="{{$node.Title}}" draggable="false" data-id="{{$node.Index}}" {{if not $node.Ring}}aria-current="true"{{end}} {{if $node.ExternalSource}}rel="nofollow noreferrer"{{end}} style="left: {{$node.X}}px; top: {{$node.Y}}px">
+					{{if $node.ExternalSource}}
+						<span class="citation-node-source">{{$node.ExternalSource}} {{svg "octicon-link-external" 12}}</span>
+						<span class="citation-node-title">{{$node.Title}}</span>
+					{{else}}
+						<span class="citation-node-title">{{$node.Title}}</span>
+						<span class="citation-node-authors">{{if $node.Authors}}{{StringUtils.Join $node.Authors " · "}}{{else}}{{$node.Repo.FullName}}{{end}}</span>
+					{{end}}
+				</a>
+			{{end}}
+		</div>
+		<div class="citation-graph-controls flex-text-block">
+			<button type="button" class="ui small compact icon button" data-zoom="in" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.citation_graph_zoom_in"}}" aria-label="{{ctx.Locale.Tr "repo.paper.citation_graph_zoom_in"}}">{{svg "octicon-zoom-in"}}</button>
+			<button type="button" class="ui small compact icon button" data-zoom="out" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.citation_graph_zoom_out"}}" aria-label="{{ctx.Locale.Tr "repo.paper.citation_graph_zoom_out"}}">{{svg "octicon-zoom-out"}}</button>
+			<button type="button" class="ui small compact icon button" data-zoom="fit" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.citation_graph_fit"}}" aria-label="{{ctx.Locale.Tr "repo.paper.citation_graph_fit"}}">{{svg "octicon-screen-full"}}</button>
+		</div>
+	</div>
+	<div class="citation-legend">
+		{{range $relation := .CitationRelations}}
+			{{if not ($graph.HasRelation $relation)}}{{continue}}{{end}}
+			<span><svg width="28" height="8" aria-hidden="true"><path class="citation-edge citation-{{$relation}}" d="M0 4H28" marker-end="url(#citation-arrow-{{$relation}})"/></svg> {{ctx.Locale.Tr (printf "repo.paper.relation.%s" $relation)}}</span>
+		{{end}}
+		{{if $graph.HasExternal}}<span class="citation-legend-external">{{ctx.Locale.Tr "repo.paper.citation_graph_external"}}</span>{{end}}
+		<span>{{ctx.Locale.Tr "repo.paper.citation_graph_direction"}}</span>
+		<span>{{ctx.Locale.Tr "repo.paper.citation_graph_usage"}}</span>
+		{{if $graph.Truncated}}<span>{{ctx.Locale.Tr "repo.paper.citation_graph_truncated"}}</span>{{end}}
+		{{if $graph.ExternalTruncated}}<span>{{ctx.Locale.Tr "repo.paper.citation_graph_external_truncated"}}</span>{{end}}
+	</div>
+{{else}}
+	<section class="paper-empty">
+		{{template "shared/fruit_sprig" "citation"}}
+		<h2>{{ctx.Locale.Tr "repo.paper.no_citation_graph"}}</h2>
+	</section>
+{{end}}

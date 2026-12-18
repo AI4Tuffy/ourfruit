@@ -78,6 +78,7 @@ const tplStatus500 templates.TplName = "status/500"
 // HTML calls Context.HTML and renders the template to HTTP response
 func (ctx *Context) HTML(status int, name templates.TplName) {
 	log.Debug("Template: %s", name)
+	ctx.Data["DocsTopic"] = ctx.docsTopic(name)
 
 	tmplStartTime := time.Now()
 	if !setting.IsProd {

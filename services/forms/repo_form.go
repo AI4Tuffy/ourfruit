@@ -9,7 +9,6 @@ import (
 
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
-	"github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
 	"github.com/AI4Tuffy/ourfruit/modules/web/middleware"
 )
@@ -18,101 +17,31 @@ import (
 type CreateRepoForm struct {
 	middleware.FormDefaultValidator
 	PaperTitle    string `binding:"MaxSize(255)"`
-	Cite          string `binding:"MaxSize(255)"`
+	PaperAbstract string
+	PaperBody     string
+	Cite          string `binding:"MaxSize(2048)"`
 	CiteVersion   string `binding:"MaxSize(20)"`
 	CiteRelation  string `binding:"MaxSize(20)"`
 	UID           int64  `binding:"Required"`
 	RepoName      string `binding:"Required;AlphaDashDot;MaxSize(100)"`
 	Private       bool
 	Description   string `binding:"MaxSize(2048)"`
-	DefaultBranch string `binding:"GitRefName;MaxSize(100)"`
-	AutoInit      bool
-	IssueLabels   string `binding:"MaxSize(255)"`
-	License       string `binding:"MaxSize(100)"`
-	Readme        string `binding:"MaxSize(255)"`
-
-	ObjectFormatName string
-}
-
-// MigrateRepoForm form for migrating repository
-// this is used to interact with web ui
-type MigrateRepoForm struct {
-	middleware.FormDefaultValidator
-	// required: true
-	CloneAddr    string                 `json:"clone_addr" binding:"Required"`
-	Service      structs.GitServiceType `json:"service"`
-	AuthUsername string                 `json:"auth_username"`
-	AuthPassword string                 `json:"auth_password"`
-	AuthToken    string                 `json:"auth_token"`
-	// required: true
-	UID int64 `json:"uid" binding:"Required"`
-	// required: true
-	RepoName       string `json:"repo_name" binding:"Required;AlphaDashDot;MaxSize(100)"`
-	Mirror         bool   `json:"mirror"`
-	Private        bool   `json:"private"`
-	Description    string `json:"description" binding:"MaxSize(2048)"`
-	Labels         bool   `json:"labels"`
-	Issues         bool   `json:"issues"`
-	PullRequests   bool   `json:"pull_requests"`
-	Releases       bool   `json:"releases"`
-	MirrorInterval string `json:"mirror_interval"`
-
-	AWSAccessKeyID     string `json:"aws_access_key_id"`
-	AWSSecretAccessKey string `json:"aws_secret_access_key"`
 }
 
 // RepoSettingForm form for changing repository settings
 type RepoSettingForm struct {
 	middleware.FormDefaultValidator
-	RepoName               string `binding:"TrimSpace;Required;AlphaDashDot;MaxSize(100)"`
-	Description            string `binding:"MaxSize(2048)"`
-	Website                string `binding:"ValidUrl;MaxSize(1024)"`
-	Interval               string
-	MirrorAddress          string
-	MirrorUsername         string
-	MirrorPassword         string
-	PushMirrorID           int64
-	PushMirrorAddress      string
-	PushMirrorUsername     string
-	PushMirrorPassword     string
-	PushMirrorSyncOnCommit bool
-	PushMirrorInterval     string
-	EnablePrune            bool
+	RepoName    string `binding:"TrimSpace;Required;AlphaDashDot;MaxSize(100)"`
+	Description string `binding:"MaxSize(2048)"`
+	Website     string `binding:"ValidUrl;MaxSize(1024)"`
 
 	// Advanced settings
-	EnableCode bool
-
-	EnableInternalTracker                 bool
-	EnableExternalTracker                 bool
-	ExternalTrackerURL                    string `binding:"TrimSpace"`
-	TrackerURLFormat                      string `binding:"TrimSpace"`
-	TrackerIssueStyle                     string
-	ExternalTrackerRegexpPattern          string `binding:"TrimSpace"`
-	EnableCloseIssuesViaCommitInAnyBranch bool
-
+	EnableCode                 bool
+	EnableInternalTracker      bool
 	ReleasesAutoPublishOnMerge bool
-
-	EnablePulls                      bool
-	PullsIgnoreWhitespace            bool
-	PullsAllowMerge                  bool
-	PullsAllowRebase                 bool
-	PullsAllowRebaseMerge            bool
-	PullsAllowSquash                 bool
-	PullsAllowFastForwardOnly        bool
-	PullsAllowManualMerge            bool
-	PullsDefaultMergeStyle           string
-	EnableAutodetectManualMerge      bool
-	PullsAllowMergeUpdate            bool
-	PullsAllowRebaseUpdate           bool
-	PullsDefaultUpdateStyle          string
-	PullsDefaultSquashMergeMessage   string
-	DefaultDeleteBranchAfterMerge    bool
-	DefaultAllowMaintainerEdit       bool
-	DefaultTargetBranch              string
-	PullsCreationRestriction         string `binding:"In(reader,member,writer)"`
-	EnableTimetracker                bool
-	AllowOnlyContributorsToTrackTime bool
-	IssuesCreationRestriction        string `binding:"In(reader,member,writer)"`
+	EnablePulls                bool
+	PullsCreationRestriction   string `binding:"In(reader,member,writer)"`
+	IssuesCreationRestriction  string `binding:"In(reader,member,writer)"`
 
 	// Signing Settings
 	TrustModel string

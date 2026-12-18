@@ -141,14 +141,36 @@ code.language-math.is-loading::after {
   }
 }
 
-/* cross-fade page navigations, browsers without support keep plain navigations */
-@view-transition {
-  navigation: auto;
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
+::view-transition-group(*) {
   animation-duration: var(--duration-fast);
+}
+
+/* Keep the navigation and moving tab indicator crisp during the page crossfade. */
+::view-transition-old(navbar),
+::view-transition-old(sidebar),
+::view-transition-old(*.tab-bar) {
+  display: none;
+}
+
+::view-transition-new(navbar),
+::view-transition-new(sidebar),
+::view-transition-new(*.tab-bar) {
+  animation: none;
+}
+
+::view-transition-group(*.tab-bar) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+::view-transition-new(*.tab-bar) {
+  height: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {

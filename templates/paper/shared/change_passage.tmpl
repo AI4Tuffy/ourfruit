@@ -1,0 +1,35 @@
+{{$canComment := and ctx.RootData.PageIsPullFiles ctx.RootData.SignedUserID (not ctx.RootData.Repository.IsArchived)}}
+<div class="paper-passage" data-side="{{.Side}}">
+	<div class="paper-passage-label">{{ctx.Locale.Tr .Label}}</div>
+	<table class="paper-passage-text" role="presentation" data-paste-markdown-skip>
+		<tbody>
+			{{range $i, $line := .Lines}}
+				{{if and $.Content $i (not $line.Comments)}}{{continue}}{{end}}
+				{{$idx := Iif (eq $.Side "left") $line.LeftIdx $line.RightIdx}}
+				<tr class="{{$line.GetHTMLDiffLineType}}-code" data-line-type="{{$line.GetHTMLDiffLineType}}">
+					<td>
+						<div class="paper-passage-row">
+							{{if and $.Content (not $i)}}
+								<article class="markup markdown paper-passage-prose" data-anchor-scope="{{$.Scope}}-{{$.Side}}">{{$.Content}}</article>
+							{{else if and $line.Comments (or $.Content (not $line.Content))}}
+								<div class="paper-passage-plain muted">{{(ctx.RenderUtils.ReviewPassage (index $line.Comments 0)).Excerpt}}</div>
+							{{else}}
+								<div class="paper-passage-plain">{{if gt (len $line.Content) 1}}{{($.Section.GetComputedInlineDiffFor $line ctx.Locale).Content}}{{else}}<em class="muted">{{ctx.Locale.Tr "repo.paper.paragraph_break"}}</em>{{end}}</div>
+							{{end}}
+							{{if $canComment}}
+								<button type="button" class="btn interact-fg add-code-comment{{if not $line.CanComment}} tw-invisible{{end}}" aria-label="{{ctx.Locale.Tr "repo.paper.comment_passage"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.comment_passage"}}" data-side="{{$.Side}}" data-idx="{{$idx}}">{{svg "octicon-comment" 16}}</button>
+							{{end}}
+						</div>
+					</td>
+				</tr>
+				{{if $line.Comments}}
+					<tr class="add-comment" data-line-type="{{$line.GetHTMLDiffLineType}}">
+						<td class="add-comment-left add-comment-right">
+							{{template "repo/diff/conversation" dict "comments" $line.Comments}}
+						</td>
+					</tr>
+				{{end}}
+			{{end}}
+		</tbody>
+	</table>
+</div>

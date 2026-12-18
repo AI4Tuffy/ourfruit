@@ -1,0 +1,123 @@
+.fruit-sprig {
+  display: block;
+  width: min(15rem, 100%);
+  margin-inline: auto;
+  color: var(--color-text-light-2);
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+
+.sprig-page {
+  color: var(--color-text);
+  stroke-width: 2;
+}
+
+.sprig-accent {
+  fill: var(--color-logo-leaf);
+  stroke: var(--color-logo-leaf);
+}
+
+.page-title,
+.paper-page-heading h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.625rem, 3vw, 2rem);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.page-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem 1.5rem;
+}
+
+.page-intro .page-title {
+  margin: 0;
+}
+
+.page-intro .fruit-sprig {
+  width: min(13rem, 32%);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.auth-panel {
+  max-width: 29rem;
+  margin: clamp(1rem, 4vh, 3rem) auto;
+  padding-inline: 1rem;
+}
+
+.auth-panel .page-title {
+  margin-block: 0.75rem 1.75rem;
+  text-align: center;
+}
+
+.auth-panel .ui.attached.segment {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.auth-panel .ui.form .field > input,
+.auth-panel .ui.form .primary.button,
+.auth-panel #external-login-navigator .ui.button {
+  min-height: 2.75rem;
+}
+
+.auth-panel #external-login-navigator .ui.button {
+  margin: 0;
+  padding-inline: 1rem;
+}
+
+.auth-panel .ui.button.external-login-preview {
+  --opacity-disabled: 0.9;
+  background: transparent;
+}
+
+.auth-panel .ui.form .primary.button {
+  width: 100%;
+}
+
+.auth-panel .ui.form .primary.button + a {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.ui.container.creation-form {
+  width: 42rem;
+}
+
+.creation-form .page-intro {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-secondary);
+}
+
+.creation-form .ui.form .field > .help {
+  display: block;
+  margin-top: 0.375rem;
+  padding-bottom: 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--color-text-light-2);
+  text-wrap: pretty;
+}
+
+.creation-form details {
+  padding: 1rem 1.25rem;
+  border-radius: var(--border-radius-box);
+  background: var(--color-box-header);
+}
+
+@media (max-width: 575.98px) {
+  .page-intro .fruit-sprig {
+    width: 7.5rem;
+  }
+}

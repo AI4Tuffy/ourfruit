@@ -16,13 +16,7 @@
   grid-row: 1;
 }
 
-.repo-home-sidebar-bottom {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.repo-home-sidebar-top a:hover,
-.repo-home-sidebar-bottom a:hover {
+.repo-home-sidebar-top a:hover {
   text-decoration-line: none;
 }
 
@@ -44,11 +38,6 @@
   .repo-home-sidebar-top {
     grid-column: 1;
     grid-row: 1;
-    padding-left: 0;
-  }
-  .repo-home-sidebar-bottom {
-    grid-column: 1;
-    grid-row: 3;
     padding-left: 0;
   }
 }
@@ -80,31 +69,4 @@
 .repo-view-content {
   flex: 1;
   min-width: 0;
-}
-
-.language-stats {
-  display: flex;
-  gap: 2px;
-  padding: 0;
-  height: 10px;
-  white-space: nowrap;
-  border-radius: 5px;
-  overflow: hidden;
-  width: 100%;
-  margin: 5px 0;
-}
-
-.language-stats-details {
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.language-stats-details .item {
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25em;
-  padding: 0 0.5em; /* make the UI look better for narrow (mobile) view */
-  text-decoration: none;
 }

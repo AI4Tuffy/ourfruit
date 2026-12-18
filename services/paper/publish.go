@@ -14,6 +14,7 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
+	"github.com/AI4Tuffy/ourfruit/modules/globallock"
 	"github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
@@ -30,6 +31,11 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 	if err := repo.MustNotBeArchived(); err != nil {
 		return nil, err
 	}
+	release, err := globallock.Lock(ctx, manuscriptLockKey(repo.ID))
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	tag := RevisionTagPrefix + expected
 	findPublished := func() (*paper_model.Revision, bool, error) {
 		rev, err := paper_model.GetPaperRevisionByTag(ctx, repo.ID, tag)
@@ -68,7 +74,29 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 		return nil, util.ErrorWrapTranslatable(util.ErrUnprocessableContent, "repo.paper.publish_missing")
 	}
 	if !check.Valid {
+		for _, issue := range check.Issues {
+			if issue.Code == "duplicate_reference" {
+				return nil, util.ErrorWrapTranslatable(util.ErrUnprocessableContent, "repo.paper.duplicate_reference", issue.Reference, issue.DuplicateOf)
+			}
+		}
 		return nil, util.ErrorWrapTranslatable(util.ErrUnprocessableContent, "repo.paper.publish_invalid")
+	}
+	authors, err := authorRows(ctx, repo.ID, 0)
+	if err != nil {
+		return nil, err
+	}
+	if len(authors) != 0 && !check.Metadata.MultiFile {
+		return nil, util.ErrorWrapTranslatable(util.ErrUnprocessableContent, "repo.paper.invalid_files")
+	}
+	if check.Metadata.MultiFile {
+		for _, a := range authors {
+			if a.Accepted {
+				check.Metadata.Authors = append(check.Metadata.Authors, a.Name)
+			}
+		}
+		if len(check.Metadata.Authors) == 0 {
+			return nil, util.ErrorWrapTranslatable(util.ErrUnprocessableContent, "repo.paper.authors_unavailable")
+		}
 	}
 	if git.IsTagExist(ctx, repo, tag) {
 		target, err := gitRepo.GetTagCommit(ctx, tag)
@@ -111,10 +139,13 @@ func PublishPaper(ctx context.Context, repo *repo_model.Repository, gitRepo *git
 		if err != nil {
 			return nil, err
 		}
-		if err := IndexRevisionCitations(ctx, repo, gitRepo, rev); err != nil {
+		if err := freezeAuthors(ctx, rev, authors); err != nil {
 			return nil, err
 		}
-		if err := SyncPaperMetadata(ctx, repo, gitRepo); err != nil {
+		if err := saveManuscriptSnapshot(ctx, repo.ID, rev.ID, expected, check.Metadata, true); err != nil {
+			return nil, err
+		}
+		if err := indexManuscript(ctx, repo, check.Metadata, rev); err != nil {
 			return nil, err
 		}
 		return rev, nil

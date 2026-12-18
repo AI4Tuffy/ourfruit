@@ -12,6 +12,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/AI4Tuffy/ourfruit/modules/container"
@@ -50,6 +51,29 @@ func Local(name, base string, sub ...string) *Layer {
 	root := util.FilePathJoinAbs(base, sub...)
 	return &Layer{name: name, fs: os.DirFS(root), localPath: root}
 }
+
+// Embedded returns a new Layer with the given name, it serves files embedded in the binary.
+func Embedded(name string, fs fs.FS) *Layer {
+	return &Layer{name: name, fs: fs}
+}
+
+// GetExecutableModTime returns the modification time of the executable file.
+// Embedded files have no ModTime, the executable's one changes whenever they may change.
+var GetExecutableModTime = sync.OnceValue(func() (modTime time.Time) {
+	exePath, err := os.Executable()
+	if err != nil {
+		return modTime
+	}
+	exePath, err = filepath.EvalSymlinks(exePath)
+	if err != nil {
+		return modTime
+	}
+	st, err := os.Stat(exePath)
+	if err != nil {
+		return modTime
+	}
+	return st.ModTime()
+})
 
 // LayeredFS is a layered asset file-system. It works like http.FileSystem, but it can have multiple layers.
 // The first layer is the top layer, and it will be used first.

@@ -1,141 +1,65 @@
 {{template "base/head" .}}
 <main aria-label="{{.Title}}" class="page-content repository new-repo">
-	<div class="ui container medium-width">
-		<h3 class="ui top attached header">
-			{{ctx.Locale.Tr "repo.paper.new"}}
-		</h3>
-		<div class="ui attached segment">
-			{{template "base/alert" .}}
-			<form class="ui form left-right-form" action="{{.Link}}" method="post" data-global-init="initRepoNew">
-				<div id="create-repo-error-message" class="ui negative message tw-text-center tw-hidden"></div>
-				<div class="inline required field {{if .Err_Owner}}error{{end}}">
-					<label>{{ctx.Locale.Tr "repo.owner"}}</label>
-					<div class="ui selection dropdown ellipsis-text-items" id="repo_owner_dropdown">
-						<input type="hidden" name="uid" value="{{.ContextUser.ID}}">
-						<span class="text"></span>
-						{{svg "octicon-triangle-down" 14 "dropdown icon"}}
-						<div class="menu">
-							<div class="item" data-value="{{.SignedUser.ID}}" title="{{.SignedUser.Name}}"
-								{{if not .CanCreateRepoInDoer}}
-									data-create-repo-disallowed-prompt="{{ctx.Locale.TrN .MaxCreationLimit "repo.form.reach_limit_of_creation_1" "repo.form.reach_limit_of_creation_n" .MaxCreationLimitOfDoer}}"
-								{{end}}
-							>
-								{{ctx.AvatarUtils.Avatar .SignedUser 28 "mini"}}
-								{{.SignedUser.ShortName 40}}
-							</div>
-							{{range .Orgs}}
-								<div class="item" data-value="{{.ID}}" title="{{.Name}}">
-									{{ctx.AvatarUtils.Avatar . 28 "mini"}}
-									{{.ShortName 40}}
-								</div>
-							{{end}}
-						</div>
-					</div>
-					<span class="help">{{ctx.Locale.Tr "repo.owner_helper"}}</span>
-				</div>
-
-				<div class="inline required field {{if .Err_RepoName}}error{{end}}">
-					<label for="repo_name">{{ctx.Locale.Tr "repo.repo_name"}}</label>
-					<input id="repo_name" name="repo_name" value="{{.repo_name}}" autofocus required maxlength="100">
-					<span class="help" data-help-for-repo-name>{{ctx.Locale.Tr "repo.repo_name_helper"}}</span>
-					<span class="help tw-hidden" data-help-for-repo-name=".profile">{{ctx.Locale.Tr "repo.repo_name_profile_public_hint"}}</span>
-					<span class="help tw-hidden" data-help-for-repo-name=".profile-private">{{ctx.Locale.Tr "repo.repo_name_profile_private_hint"}}</span>
-				</div>
-
-				<div class="inline field">
-					<label>{{ctx.Locale.Tr "repo.visibility"}}</label>
-					<div class="ui checkbox">
-						{{if .IsForcedPrivate}}
-							<input name="private" type="checkbox" checked disabled>
-							<label>{{ctx.Locale.Tr "repo.visibility_helper_forced"}}</label>
-						{{else}}
-							<input name="private" type="checkbox" {{if .private}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.visibility_helper"}}</label>
+	<div class="ui container creation-form paper-creation">
+		<header class="page-intro">
+			<div>
+				<h1 class="page-title">{{ctx.Locale.Tr "repo.paper.new"}}</h1>
+				<p class="muted">{{ctx.Locale.Tr "repo.paper.create_hint"}}</p>
+			</div>
+			{{template "shared/fruit_sprig" "write"}}
+		</header>
+		{{template "base/alert" .}}
+		<form class="ui form" action="{{.Link}}" method="post" enctype="multipart/form-data" data-global-init="initRepoNew"
+			data-start-step="{{if .PaperCreateStep}}{{.PaperCreateStep}}{{else if or .Err_RepoName .Err_Owner .Err_Description}}4{{else}}1{{end}}"
+			data-preview-error="{{ctx.Locale.Tr "repo.paper.preview_error"}}">
+			<ol class="paper-steps" aria-label="{{ctx.Locale.Tr "repo.paper.new"}}">
+				{{range $i, $key := StringUtils.Split "manuscript_details write_body references check_draft" " "}}
+					<li><button type="button" class="btn" {{if $i}}disabled{{else}}aria-current="step"{{end}}>
+						<span class="paper-step-mark" aria-hidden="true">{{svg "octicon-check" 16}}</span>
+						{{ctx.Locale.Tr (printf "repo.paper.%s" $key)}}
+					</button></li>
+				{{end}}
+			</ol>
+			<div class="paper-creation-card">
+				<div class="ui negative message tw-hidden" role="alert" data-step-error></div>
+				<div class="paper-fields" data-global-init="initManuscriptFields">
+					<section data-paper-step aria-label="{{ctx.Locale.Tr "repo.paper.manuscript_details"}}">
+						{{if and .ManuscriptFields.References (not .repo_name)}}
+							<p class="flex-text-block muted">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper.reference_prefilled"}} {{with index .ManuscriptFields.References 0}}<strong>{{.Paper}}</strong>{{end}}</p>
 						{{end}}
-					</div>
-					<span class="help">{{ctx.Locale.Tr "repo.visibility_description"}}</span>
-				</div>
-				<div class="inline field {{if .Err_Description}}error{{end}}">
-					<label for="description">{{ctx.Locale.Tr "repo.repo_desc"}}</label>
-					<textarea id="description" rows="2" name="description" placeholder="{{ctx.Locale.Tr "repo.repo_desc_helper"}}" maxlength="2048">{{.description}}</textarea>
-				</div>
-				<div id="non_template">
-					{{if .CiteRef}}
-						<input type="hidden" name="cite" value="{{.CiteRef.Paper}}">
-						<input type="hidden" name="cite_version" value="{{.CiteRef.Version}}">
-						<input type="hidden" name="cite_relation" value="{{.CiteRef.Relation}}">
-						<div class="ui info message">{{svg "octicon-quote"}} {{ctx.Locale.Tr "repo.paper.create_cites" .CiteRef.Paper .CiteRef.Version}}</div>
-					{{end}}
-					<div class="inline field {{if .Err_PaperTitle}}error{{end}}">
-						<label for="paper-title">{{ctx.Locale.Tr "repo.paper.title"}}</label>
-						<input id="paper-title" name="paper_title" value="{{.paper_title}}" maxlength="255">
-					</div>
-					<div class="inline field">
-						<label>{{ctx.Locale.Tr "repo.issue_labels"}}</label>
-						<div class="ui search selection dropdown">
-							<input type="hidden" name="issue_labels" value="{{.issueLabels}}">
-							<div class="default text">{{ctx.Locale.Tr "repo.issue_labels_helper"}}</div>
-							<div class="menu">
-								<div class="item" data-value="">{{ctx.Locale.Tr "repo.issue_labels_helper"}}</div>
-								{{range .LabelTemplateFiles}}
-									<div class="item" data-value="{{.DisplayName}}">{{.DisplayName}}<br><i>({{.Description}})</i></div>
-								{{end}}
-							</div>
+						<div class="paper-latex-import">
+							<button class="ui basic small button" type="button" data-import-latex>{{svg "octicon-upload" 14}} {{ctx.Locale.Tr "repo.paper.latex_import"}}</button>
+							<span class="muted tw-text-sm">{{ctx.Locale.Tr "repo.paper.latex_import_hint"}}</span>
+						</div>
+						<div class="tw-hidden ui message" role="status" data-latex-status></div>
+						{{template "paper/shared/manuscript_fields" .ManuscriptFields}}
+					</section>
+					<section data-paper-step class="tw-hidden" aria-label="{{ctx.Locale.Tr "repo.paper.write_body"}}">
+						{{template "paper/shared/manuscript_body" dict "BodyFormat" .ManuscriptFields.BodyFormat "Body" .paper_body "Editing" false}}
+					</section>
+					<div data-paper-step class="tw-hidden">
+						{{template "paper/shared/reference_list" .ManuscriptFields}}
+						<div class="paper-sources-empty">
+							{{template "shared/fruit_sprig" "citation"}}
+							<p>{{ctx.Locale.Tr "repo.paper.references_optional"}}</p>
 						</div>
 					</div>
-
-					<div class="divider"></div>
-
-					<div class="inline field">
-						<label>{{ctx.Locale.Tr "repo.license"}}</label>
-						<div class="ui search selection dropdown">
-							<input type="hidden" name="license" value="{{.license}}">
-							<div class="default text">{{ctx.Locale.Tr "repo.license_helper"}}</div>
-							<div class="menu">
-								<div class="item" data-value="">{{ctx.Locale.Tr "repo.license_helper"}}</div>
-								{{range .Licenses}}
-									<div class="item" data-value="{{.}}">{{.}}</div>
-								{{end}}
-							</div>
-						</div>
-						<span class="help">{{ctx.Locale.Tr "repo.license_helper_desc" "https://choosealicense.com/"}}</span>
-					</div>
-
-					<div class="inline field">
-						<label></label>
-						<div class="ui checkbox" id="auto-init">
-							<input name="auto_init" type="checkbox" {{if .auto_init}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.paper.initialize"}}</label>
-						</div>
-					</div>
-					<div class="inline field">
-						<label for="default_branch">{{ctx.Locale.Tr "repo.default_branch"}}</label>
-						<input id="default_branch" name="default_branch" value="{{.default_branch}}" placeholder="{{.default_branch}}">
-						<span class="help">{{ctx.Locale.Tr "repo.default_branch_helper"}}</span>
-					</div>
-					<div class="inline field">
-						<label>{{ctx.Locale.Tr "repo.object_format"}}</label>
-						<div class="ui selection dropdown">
-							<input type="hidden" name="object_format_name" value="{{or .object_format_name .DefaultObjectFormat.Name}}">
-							<div class="default text">{{.DefaultObjectFormat.Name}}</div>
-							<div class="menu">
-								{{range $objFmt := .SupportedObjectFormats}}
-									<div class="item" data-value="{{$objFmt.Name}}">{{$objFmt.Name}}</div>
-								{{end}}
-							</div>
-						</div>
-						<span class="help">{{ctx.Locale.Tr "repo.object_format_helper"}}</span>
-					</div>
 				</div>
-				<br>
-				<div class="inline field">
-					<label></label>
-					<button type="submit" class="ui primary button">
-						{{ctx.Locale.Tr "repo.paper.new"}}
-					</button>
-				</div>
-			</form>
-		</div>
+				<section data-paper-step class="tw-hidden" aria-label="{{ctx.Locale.Tr "repo.paper.check_draft"}}">
+					<div id="create-repo-error-message" class="ui negative message tw-hidden" role="alert"></div>
+					{{template "repo/create_options" .}}
+					<div class="paper-creation-preview" data-preview></div>
+					<p class="muted tw-hidden" data-empty-body>{{ctx.Locale.Tr "repo.paper.empty_draft_hint"}}</p>
+				</section>
+				<footer class="paper-creation-actions">
+					<button class="ui basic button tw-hidden" type="button" data-back>{{svg "octicon-arrow-left"}} {{ctx.Locale.Tr "repo.paper.back"}}</button>
+					<div class="flex-text-block">
+						<button class="ui primary button" type="button" data-next>{{ctx.Locale.Tr "repo.paper.next"}} {{svg "octicon-arrow-right"}}</button>
+						<button class="ui primary button tw-hidden" type="submit">{{svg "octicon-check"}} {{ctx.Locale.Tr "repo.paper.create_draft"}}</button>
+					</div>
+				</footer>
+			</div>
+		</form>
 	</div>
 </main>
 {{template "base/footer" .}}

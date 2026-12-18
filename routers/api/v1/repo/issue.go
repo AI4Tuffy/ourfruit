@@ -357,7 +357,7 @@ func DeleteIssue(ctx *context.APIContext) {
 		return
 	}
 
-	if err := issue_service.DeleteIssue(ctx, ctx.Doer, issue); err != nil {
+	if err := issue_service.DeleteIssue(ctx, issue); err != nil {
 		ctx.APIErrorInternal(err)
 		return
 	}

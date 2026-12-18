@@ -6,7 +6,6 @@ package notify
 import (
 	"context"
 
-	git_model "github.com/AI4Tuffy/ourfruit/models/git"
 	issues_model "github.com/AI4Tuffy/ourfruit/models/issues"
 	paper_model "github.com/AI4Tuffy/ourfruit/models/paper"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
@@ -74,15 +73,6 @@ func IssueChangeStatus(ctx context.Context, doer *user_model.User, commitID stri
 	}
 }
 
-// DeleteIssue notify when some issue deleted
-func DeleteIssue(ctx context.Context, doer *user_model.User, issue *issues_model.Issue) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.DeleteIssue(ctx, doer, issue)
-	}
-}
-
 // MergePullRequest notifies merge pull request to notifiers
 func MergePullRequest(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest) {
 	defer recoverPanic()
@@ -143,15 +133,6 @@ func PullRequestCodeComment(ctx context.Context, pr *issues_model.PullRequest, c
 	}
 }
 
-// PullRequestChangeTargetBranch notifies when a pull request's target branch was changed
-func PullRequestChangeTargetBranch(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, oldBranch, oldSHA string) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.PullRequestChangeTargetBranch(ctx, doer, pr, oldBranch, oldSHA)
-	}
-}
-
 // PullRequestPushCommits notifies when push commits to pull request's head branch
 func PullRequestPushCommits(ctx context.Context, doer *user_model.User, pr *issues_model.PullRequest, comment *issues_model.Comment) {
 	defer recoverPanic()
@@ -170,47 +151,12 @@ func PullReviewDismiss(ctx context.Context, doer *user_model.User, review *issue
 	}
 }
 
-// UpdateComment notifies update comment to notifiers
-func UpdateComment(ctx context.Context, doer *user_model.User, c *issues_model.Comment, oldContent string) {
-	defer recoverPanic()
-
-	if !shouldSendCommentChangeNotification(ctx, c) {
-		return
-	}
-
-	for _, notifier := range notifiers {
-		notifier.UpdateComment(ctx, doer, c, oldContent)
-	}
-}
-
-// DeleteComment notifies delete comment to notifiers
-func DeleteComment(ctx context.Context, doer *user_model.User, c *issues_model.Comment) {
-	defer recoverPanic()
-
-	if !shouldSendCommentChangeNotification(ctx, c) {
-		return
-	}
-
-	for _, notifier := range notifiers {
-		notifier.DeleteComment(ctx, doer, c)
-	}
-}
-
 // NewPaperRevision notifies a newly published paper revision to notifiers
 func NewPaperRevision(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, rev *paper_model.Revision) {
 	defer recoverPanic()
 
 	for _, notifier := range notifiers {
 		notifier.NewPaperRevision(ctx, doer, repo, rev)
-	}
-}
-
-// IssueChangeContent notifies change content to notifiers
-func IssueChangeContent(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldContent string) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.IssueChangeContent(ctx, doer, issue, oldContent)
 	}
 }
 
@@ -250,15 +196,6 @@ func IssueChangeTitle(ctx context.Context, doer *user_model.User, issue *issues_
 	}
 }
 
-// IssueChangeRef notifies change reference to notifiers
-func IssueChangeRef(ctx context.Context, doer *user_model.User, issue *issues_model.Issue, oldRef string) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.IssueChangeRef(ctx, doer, issue, oldRef)
-	}
-}
-
 // IssueChangeLabels notifies change labels to notifiers
 func IssueChangeLabels(ctx context.Context, doer *user_model.User, issue *issues_model.Issue,
 	addedLabels, removedLabels []*issues_model.Label,
@@ -285,15 +222,6 @@ func TransferRepository(ctx context.Context, doer *user_model.User, repo *repo_m
 
 	for _, notifier := range notifiers {
 		notifier.TransferRepository(ctx, doer, repo, oldOwner)
-	}
-}
-
-// DeleteRepository notifies delete repository to notifiers
-func DeleteRepository(ctx context.Context, doer *user_model.User, repo *repo_model.Repository) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.DeleteRepository(ctx, doer, repo)
 	}
 }
 
@@ -348,14 +276,6 @@ func ChangeDefaultBranch(ctx context.Context, repo *repo_model.Repository) {
 
 	for _, notifier := range notifiers {
 		notifier.ChangeDefaultBranch(ctx, repo)
-	}
-}
-
-func CreateCommitStatus(ctx context.Context, repo *repo_model.Repository, commit *repository.PushCommit, sender *user_model.User, status *git_model.CommitStatus) {
-	defer recoverPanic()
-
-	for _, notifier := range notifiers {
-		notifier.CreateCommitStatus(ctx, repo, commit, sender, status)
 	}
 }
 

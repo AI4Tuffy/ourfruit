@@ -1,5 +1,5 @@
 {{$citeText := ctx.Locale.Tr "repo.paper.cite_short"}}
-<div class="ui compact small labeled button">
+<div class="{{if .PaperCitedByCount}}ui compact small labeled button{{else}}tw-contents{{end}}">
 	{{if and $.PageIsPaper $.CitationFileName}}
 		<button type="button" class="ui compact small basic button show-modal" data-modal="#cite-repo-modal" aria-label="{{$citeText}}">
 			{{svg "octicon-quote"}}<span class="not-mobile">{{$citeText}}</span>
@@ -9,5 +9,7 @@
 			{{svg "octicon-quote"}}<span class="not-mobile">{{$citeText}}</span>
 		</a>
 	{{end}}
-	<a class="ui basic label" href="{{$.RepoLink}}/citations" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.cited_by_count" $.PaperCitedByCount}}">{{CountFmt $.PaperCitedByCount}}</a>
+	{{if .PaperCitedByCount}}
+		<a class="ui basic label" href="{{$.RepoLink}}/citations?tab=cited_by" data-tooltip-content="{{ctx.Locale.Tr "repo.paper.cited_by_count" $.PaperCitedByCount}}">{{CountFmt $.PaperCitedByCount}}</a>
+	{{end}}
 </div>

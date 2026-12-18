@@ -46,8 +46,7 @@ func NewComment(ctx *context.Context) {
 		return
 	}
 
-	issueType := util.Iif(issue.IsPull, "pulls", "issues")
-	redirect := fmt.Sprintf("%s/%s/%d", ctx.Repo.RepoLink, issueType, issue.Index)
+	redirect := issueActionRedirect(ctx, issue)
 	attachments := util.Iif(setting.Attachment.Enabled, form.Files, nil)
 
 	// allow empty content if there are attachments
@@ -228,7 +227,7 @@ func DeleteComment(ctx *context.Context) {
 		return
 	}
 
-	if err := issue_service.DeleteComment(ctx, ctx.Doer, comment); err != nil {
+	if err := issue_service.DeleteComment(ctx, comment); err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}

@@ -190,14 +190,13 @@ type Repository struct {
 
 	Units []*RepoUnit `xorm:"-"`
 
-	Size                            int64              `xorm:"NOT NULL DEFAULT 0"`
-	GitSize                         int64              `xorm:"NOT NULL DEFAULT 0"`
-	LFSSize                         int64              `xorm:"NOT NULL DEFAULT 0"`
-	CodeIndexerStatus               *RepoIndexerStatus `xorm:"-"`
-	IsFsckEnabled                   bool               `xorm:"NOT NULL DEFAULT true"`
-	CloseIssuesViaCommitInAnyBranch bool               `xorm:"NOT NULL DEFAULT false"`
-	Topics                          []string           `xorm:"TEXT JSON"`
-	ObjectFormatName                string             `xorm:"VARCHAR(6) NOT NULL DEFAULT 'sha1'"`
+	Size                            int64    `xorm:"NOT NULL DEFAULT 0"`
+	GitSize                         int64    `xorm:"NOT NULL DEFAULT 0"`
+	LFSSize                         int64    `xorm:"NOT NULL DEFAULT 0"`
+	IsFsckEnabled                   bool     `xorm:"NOT NULL DEFAULT true"`
+	CloseIssuesViaCommitInAnyBranch bool     `xorm:"NOT NULL DEFAULT false"`
+	Topics                          []string `xorm:"TEXT JSON"`
+	ObjectFormatName                string   `xorm:"VARCHAR(6) NOT NULL DEFAULT 'sha1'"`
 
 	TrustModel TrustModelType
 
@@ -368,8 +367,6 @@ func (repo *Repository) MustGetUnit(ctx context.Context, tp unit.Type) *RepoUnit
 	}
 	ru = &RepoUnit{RepoID: repo.ID, Type: tp}
 	switch tp {
-	case unit.TypeExternalTracker:
-		ru.Config = new(ExternalTrackerConfig)
 	case unit.TypePullRequests:
 		ru.Config = new(PullRequestsConfig)
 	case unit.TypeIssues:
@@ -429,24 +426,6 @@ func (repo *Repository) composeCommonMetas(ctx context.Context) map[string]strin
 		metas := map[string]string{
 			"user": repo.OwnerName,
 			"repo": repo.Name,
-		}
-
-		unitInternalTracker, _ := repo.GetUnit(ctx, unit.TypeIssues)
-		unitExternalTracker, _ := repo.GetUnit(ctx, unit.TypeExternalTracker)
-		if unitInternalTracker != nil {
-			metas["internalTrackerEnabled"] = "true"
-		}
-		if unitExternalTracker != nil {
-			metas["externalTrackerLinkFormat"] = unitExternalTracker.ExternalTrackerConfig().ExternalTrackerFormat
-			switch unitExternalTracker.ExternalTrackerConfig().ExternalTrackerStyle {
-			case markup.IssueNameStyleAlphanumeric:
-				metas["style"] = markup.IssueNameStyleAlphanumeric
-			case markup.IssueNameStyleRegexp:
-				metas["style"] = markup.IssueNameStyleRegexp
-				metas["regexp"] = unitExternalTracker.ExternalTrackerConfig().ExternalTrackerRegexpPattern
-			default:
-				metas["style"] = markup.IssueNameStyleNumeric
-			}
 		}
 
 		repo.MustOwner(ctx)
@@ -585,9 +564,10 @@ func composeSSHCloneURL(doer *user_model.User, ownerName, repoName string, useUR
 	return fmt.Sprintf("%s@%s:%s/%s.git", sshUser, sshHost, url.PathEscape(ownerName), url.PathEscape(repoName))
 }
 
-// ComposeCLICloneCommand returns the gt (gitea-cli) clone command based on the given owner and repository name.
+// ComposeCLICloneCommand returns the ourfruit CLI command for this site.
 func ComposeCLICloneCommand(ctx context.Context, owner, repo string) string {
-	return fmt.Sprintf("gt repo clone %s/%s", url.PathEscape(owner), url.PathEscape(repo))
+	site := strings.ReplaceAll(httplib.GuessCurrentAppURL(ctx), "'", "%27")
+	return fmt.Sprintf("ourfruit repo clone %s/%s --url '%s'", url.PathEscape(owner), url.PathEscape(repo), site)
 }
 
 func (repo *Repository) cloneLink(ctx context.Context, doer *user_model.User, repoPathName string) *CloneLink {

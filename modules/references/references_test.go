@@ -298,39 +298,6 @@ func TestFindAllIssueReferences(t *testing.T) {
 			}
 		})
 	}
-
-	type alnumFixture struct {
-		input          string
-		issue          string
-		refLocation    *RefSpan
-		action         XRefAction
-		actionLocation *RefSpan
-	}
-
-	alnumFixtures := []alnumFixture{
-		{
-			"This ref ABC-123 is alphanumeric",
-			"ABC-123", &RefSpan{Start: 9, End: 16},
-			XRefActionNone, nil,
-		},
-		{
-			"This closes ABCD-1234 alphanumeric",
-			"ABCD-1234", &RefSpan{Start: 12, End: 21},
-			XRefActionCloses, &RefSpan{Start: 5, End: 11},
-		},
-	}
-
-	for _, fixture := range alnumFixtures {
-		ref := FindRenderizableReferenceAlphanumeric(fixture.input)
-		if fixture.issue == "" {
-			assert.Nil(t, ref, "Failed to parse: {%s}", fixture.input)
-		} else {
-			assert.Equal(t, fixture.issue, ref.Issue, "Failed to parse: {%s}", fixture.input)
-			assert.Equal(t, fixture.refLocation, ref.RefLocation, "Failed to parse: {%s}", fixture.input)
-			assert.Equal(t, fixture.action, ref.Action, "Failed to parse: {%s}", fixture.input)
-			assert.Equal(t, fixture.actionLocation, ref.ActionLocation, "Failed to parse: {%s}", fixture.input)
-		}
-	}
 }
 
 func testFixtures(t *testing.T, fixtures []testFixture, context string) {
@@ -519,43 +486,6 @@ func TestRegExp_issueNumericPattern(t *testing.T) {
 	}
 	for _, testCase := range falseTestCases {
 		assert.False(t, globalVars().issueNumericPattern.MatchString(testCase))
-	}
-}
-
-func TestRegExp_issueAlphanumericPattern(t *testing.T) {
-	trueTestCases := []string{
-		"ABC-1234",
-		"A-1",
-		"RC-80",
-		"ABCDEFGHIJ-1234567890987654321234567890",
-		"ABC-123.",
-		"(ABC-123)",
-		"[ABC-123]",
-		"ABC-123:",
-		"\"ABC-123\"",
-		"'ABC-123'",
-		"ABC-123, unknown PR",
-	}
-	falseTestCases := []string{
-		"RC-08",
-		"PR-0",
-		"ABCDEFGHIJK-1",
-		"PR_1",
-		"",
-		"#ABC",
-		"",
-		"ABC",
-		"GG-",
-		"rm-1",
-		"/home/gitea/ABC-1234",
-		"MY-STRING-ABC-123",
-	}
-
-	for _, testCase := range trueTestCases {
-		assert.True(t, globalVars().issueAlphanumericPattern.MatchString(testCase))
-	}
-	for _, testCase := range falseTestCases {
-		assert.False(t, globalVars().issueAlphanumericPattern.MatchString(testCase))
 	}
 }
 

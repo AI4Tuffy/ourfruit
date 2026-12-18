@@ -1,6 +1,7 @@
+{{$paper := or .PageIsPullFiles .IsRevisionProposal}}
 {{$showFileTree := (and (not .DiffNotAvailable) (gt .DiffShortStat.NumFiles 1))}}
-<div>
-	<div class="diff-detail-box">
+<div{{if $paper}} class="paper-changes"{{end}}>
+	<div class="{{if $paper}}paper-changes-bar{{else}}diff-detail-box{{end}}">
 		<div class="flex-text-block tw-flex-wrap tw-ml-0.5">
 			{{if $showFileTree}}
 				<button type="button" class="diff-toggle-file-tree-button not-mobile btn interact-fg" data-show-text="{{ctx.Locale.Tr "repo.diff.show_file_tree"}}" data-hide-text="{{ctx.Locale.Tr "repo.diff.hide_file_tree"}}">
@@ -17,14 +18,21 @@
 					diffTreeBtn.setAttribute('data-tooltip-content', diffTreeBtn.getAttribute(diffTreeVisible ? 'data-hide-text' : 'data-show-text'));
 				</script>
 			{{end}}
-			{{if .ShowDiffSummaryInToolbar}}
+			{{if and $paper (not .DiffNotAvailable)}}
+				{{if and (eq .DiffShortStat.NumFiles 1) (index .PaperChanges "paper.md")}}
+					{{$n := (index .PaperChanges "paper.md").Count}}
+					<strong class="paper-changes-summary">{{ctx.Locale.TrN $n "repo.paper.change_count_1" "repo.paper.change_count_n" $n}}</strong>
+				{{else}}
+					<strong class="paper-changes-summary">{{ctx.Locale.TrN .DiffShortStat.NumFiles "repo.paper.changed_items_1" "repo.paper.changed_items_n" .DiffShortStat.NumFiles}}</strong>
+				{{end}}
+			{{else if .ShowDiffSummaryInToolbar}}
 				<div class="diff-detail-stats tw-flex tw-items-center tw-flex-wrap">
 					{{svg "octicon-diff" 16 "tw-mr-1"}}{{ctx.Locale.Tr "repo.diff.stats_desc" .DiffShortStat.NumFiles .DiffShortStat.TotalAddition .DiffShortStat.TotalDeletion}}
 				</div>
 			{{end}}
 		</div>
 		<div class="diff-detail-actions">
-			{{if and .PageIsPullFiles $.SignedUserID (not .DiffNotAvailable)}}
+			{{if and .PageIsPullFiles $.SignedUserID $showFileTree .IsShowingAllCommits}}
 				<div class="not-mobile tw-flex tw-items-center tw-flex-col tw-whitespace-nowrap tw-mr-1">
 					<label for="viewed-files-summary" id="viewed-files-summary-label" data-text-changed-template="{{ctx.Locale.Tr "repo.pulls.viewed_files_label"}}">
 						{{ctx.Locale.Tr "repo.pulls.viewed_files_label" .NumViewedFiles .DiffShortStat.NumFiles}}
@@ -32,18 +40,21 @@
 					<progress id="viewed-files-summary" value="{{.NumViewedFiles}}" max="{{.DiffShortStat.NumFiles}}"></progress>
 				</div>
 			{{end}}
-			{{template "repo/diff/whitespace_dropdown" .}}
-			{{template "repo/diff/options_dropdown" .}}
-			{{if .PageIsPullFiles}}
+			{{if not $paper}}{{template "repo/diff/whitespace_dropdown" .}}{{end}}
+			{{if or (not $paper) $showFileTree}}{{template "repo/diff/options_dropdown" .}}{{end}}
+			{{if and .PageIsPullFiles (gt .NumCommits 1)}}
 				<div id="diff-commit-select" data-global-init="initDiffCommitSelect" data-merge-base="{{$.CompareInfo.CompareBase}}" data-issuelink="{{$.Issue.Link}}"
 					{{if not $.IsShowingAllCommits}}data-before-commit="{{$.BeforeCommitID}}" data-after-commit="{{$.AfterCommitID}}"{{end}}
 					data-queryparams="?style={{if $.IsSplitStyle}}split{{else}}unified{{end}}&whitespace={{$.WhitespaceBehavior}}&show-outdated={{$.ShowOutdatedComments}}"
 					data-text-filter-changes-by-commit="{{ctx.Locale.Tr "repo.pulls.filter_changes_by_commit"}}">
 					{{/* the following will be replaced by vue component, but this avoids any loading artifacts till the vue component is initialized */}}
 					<div class="ui jump dropdown tiny basic button custom">
-						{{svg "octicon-git-commit"}}
+						{{svg "octicon-history"}}
 					</div>
 				</div>
+			{{end}}
+			{{if and .PageIsPullFiles .IsShowingAllCommits (index .PaperChanges "paper.md")}}
+				<a class="ui basic small button" href="{{.Issue.Link}}/preview?view=compare">{{svg "octicon-book"}} {{ctx.Locale.Tr "repo.paper.compare_full"}}</a>
 			{{end}}
 			{{if and .PageIsPullFiles $.SignedUserID}}
 				{{template "repo/diff/new_review" .}}
@@ -55,13 +66,14 @@
 			{{template "repo/diff/single_commit_bar" .}}
 		{{else if and (not .IsShowingAllCommits) .PageIsPullFiles}}
 			<div class="ui info message">
-				<div>{{ctx.Locale.Tr "repo.pulls.showing_specified_commit_range" (ShortSha .BeforeCommitID) (ShortSha .AfterCommitID)}} - <a href="{{$.Issue.Link}}/files?style={{if $.IsSplitStyle}}split{{else}}unified{{end}}&whitespace={{$.WhitespaceBehavior}}&show-outdated={{$.ShowOutdatedComments}}">{{ctx.Locale.Tr "repo.pulls.show_all_commits"}}</a></div>
+				<div>{{ctx.Locale.Tr "repo.paper.selected_changes"}} · <a href="{{$.Issue.Link}}/files?style={{if $.IsSplitStyle}}split{{else}}unified{{end}}&whitespace={{$.WhitespaceBehavior}}&show-outdated={{$.ShowOutdatedComments}}">{{ctx.Locale.Tr "repo.pulls.show_all_commits"}}</a></div>
 			</div>
 		{{end}}
 	{{end}}
 	<div id="diff-container">
 		{{if $showFileTree}}
 			<div id="diff-file-tree" data-global-init="initDiffFileTree" class="tw-hidden not-mobile" data-locale="{{JsonUtils.EncodeToString (dict
+				"manuscript" (Iif $paper (ctx.Locale.Tr "repo.paper.manuscript") "")
 				"filterFiles" (ctx.Locale.Tr "repo.diff.filter_files")
 				"filterFilesClear" (ctx.Locale.Tr "repo.diff.filter_files_clear")
 				"filterByFileExtension" (ctx.Locale.Tr "repo.diff.filter_by_file_extension")
@@ -85,6 +97,10 @@
 				{{end}}
 				<div id="diff-file-boxes">
 				{{range $file := .Diff.Files}}
+					{{if $paper}}
+						{{template "paper/shared/change_file" dict "File" $file "Changes" (index $.PaperChanges $file.Name)}}
+						{{continue}}
+					{{end}}
 					{{/*notice: the index of Diff.Files should not be used for element ID, because the index will be restarted from 0 when doing load-more for PRs with a lot of files*/}}
 					{{$isImage:= $file.IsBlobTypeImage}}
 					{{$isCsv := $file.IsBlobTypeCsv}}

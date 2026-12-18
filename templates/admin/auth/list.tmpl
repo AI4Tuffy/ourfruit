@@ -1,40 +1,64 @@
 {{template "admin/layout_head" (dict "pageClass" "admin authentication")}}
 	<div class="admin-setting-content">
-		<h4 class="ui top attached header">
+		<h4 class="ui top attached header flex-left-right tw-flex-wrap">
 			{{ctx.Locale.Tr "admin.auths.auth_manage_panel"}} ({{ctx.Locale.Tr "admin.total" .Total}})
-			<div class="ui right">
+			<div class="flex-text-block">
 				<a class="ui primary tiny button" href="{{AppSubUrl}}/-/admin/auths/new">{{ctx.Locale.Tr "admin.auths.new"}}</a>
 			</div>
 		</h4>
-		<div class="ui attached table segment">
-			<table class="ui very basic table unstackable">
-				<thead>
-					<tr>
-						<th>ID</th>
-						<th>{{ctx.Locale.Tr "admin.auths.name"}}</th>
-						<th>{{ctx.Locale.Tr "admin.auths.type"}}</th>
-						<th>{{ctx.Locale.Tr "admin.auths.enabled"}}</th>
-						<th>{{ctx.Locale.Tr "admin.auths.updated"}}</th>
-						<th>{{ctx.Locale.Tr "admin.users.created"}}</th>
-						<th>{{ctx.Locale.Tr "admin.users.edit"}}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{{range .Sources}}
+		{{if not .GoogleSources}}
+			<section class="ui attached segment">
+				<div class="admin-google-login tw-flex tw-flex-wrap tw-items-center tw-gap-4">
+					<span class="admin-google-icon tw-flex tw-items-center tw-justify-center">{{svg "gitea-google" 24}}</span>
+					<div class="tw-flex tw-flex-col tw-items-start tw-gap-1 tw-flex-1">
+						<div class="flex-text-block tw-flex-wrap">
+							<strong>{{ctx.Locale.Tr "sign_in_with_provider" "Google"}}</strong>
+							<span class="ui small label">{{ctx.Locale.Tr "settings.permission_not_set"}}</span>
+						</div>
+						<div class="flex-text-block tw-text-sm tw-text-text-light-2">
+							OAuth2 · <a class="muted" href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Google Cloud {{svg "octicon-link-external" 13}}</a>
+						</div>
+					</div>
+					<a class="ui small basic button" href="{{AppSubUrl}}/-/admin/auths/new?provider=google">
+						{{svg "octicon-plus" 14}} {{ctx.Locale.Tr "add"}} Google
+					</a>
+				</div>
+			</section>
+		{{end}}
+		{{if .Sources}}
+			<div class="ui attached table segment">
+				<table class="ui very basic table unstackable">
+					<thead>
 						<tr>
-							<td>{{.ID}}</td>
-							<td><a href="{{AppSubUrl}}/-/admin/auths/{{.ID}}">{{.Name}}</a></td>
-							<td>{{.TypeName}}</td>
-							<td>{{svg (Iif .IsActive "octicon-check" "octicon-x")}}</td>
-							<td>{{DateUtils.AbsoluteShort .UpdatedUnix}}</td>
-							<td>{{DateUtils.AbsoluteShort .CreatedUnix}}</td>
-							<td><a href="{{AppSubUrl}}/-/admin/auths/{{.ID}}">{{svg "octicon-pencil"}}</a></td>
+							<th>ID</th>
+							<th>{{ctx.Locale.Tr "admin.auths.name"}}</th>
+							<th>{{ctx.Locale.Tr "admin.auths.type"}}</th>
+							<th>{{ctx.Locale.Tr "admin.auths.enabled"}}</th>
+							<th>{{ctx.Locale.Tr "admin.auths.updated"}}</th>
+							<th>{{ctx.Locale.Tr "admin.users.created"}}</th>
+							<th>{{ctx.Locale.Tr "admin.users.edit"}}</th>
 						</tr>
-					{{else}}
-						<tr><td class="tw-text-center" colspan="7">{{ctx.Locale.Tr "no_results_found"}}</td></tr>
-					{{end}}
-				</tbody>
-			</table>
-		</div>
+					</thead>
+					<tbody>
+						{{range .Sources}}
+							<tr>
+								<td>{{.ID}}</td>
+								<td>
+									<a class="flex-text-inline" href="{{AppSubUrl}}/-/admin/auths/{{.ID}}">
+										{{if index $.GoogleSources .ID}}{{svg "gitea-google" 16}}{{end}}
+										{{.Name}}
+									</a>
+								</td>
+								<td>{{.TypeName}}</td>
+								<td>{{svg (Iif .IsActive "octicon-check" "octicon-x")}}</td>
+								<td>{{DateUtils.AbsoluteShort .UpdatedUnix}}</td>
+								<td>{{DateUtils.AbsoluteShort .CreatedUnix}}</td>
+								<td><a href="{{AppSubUrl}}/-/admin/auths/{{.ID}}">{{svg "octicon-pencil"}}</a></td>
+							</tr>
+						{{end}}
+					</tbody>
+				</table>
+			</div>
+		{{end}}
 	</div>
 {{template "admin/layout_footer" .}}

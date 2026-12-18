@@ -8,7 +8,6 @@ type SearchModeType string
 const (
 	SearchModeExact SearchModeType = "exact"
 	SearchModeWords SearchModeType = "words"
-	SearchModeFuzzy SearchModeType = "fuzzy"
 )
 
 type SearchMode struct {

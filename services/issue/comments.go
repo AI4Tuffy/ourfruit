@@ -92,6 +92,7 @@ func CreateIssueComment(ctx context.Context, doer *user_model.User, repo *repo_m
 	if err != nil {
 		return nil, err
 	}
+	issue.Repo = repo
 
 	notify_service.CreateIssueComment(ctx, doer, repo, issue, comment, mentions)
 
@@ -138,23 +139,14 @@ func UpdateComment(ctx context.Context, c *issues_model.Comment, contentVersion 
 		}
 	}
 
-	notify_service.UpdateComment(ctx, doer, c, oldContent)
-
 	return nil
 }
 
 // DeleteComment deletes the comment
-func DeleteComment(ctx context.Context, doer *user_model.User, comment *issues_model.Comment) error {
-	err := db.WithTx(ctx, func(ctx context.Context) error {
+func DeleteComment(ctx context.Context, comment *issues_model.Comment) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
 		return issues_model.DeleteComment(ctx, comment)
 	})
-	if err != nil {
-		return err
-	}
-
-	notify_service.DeleteComment(ctx, doer, comment)
-
-	return nil
 }
 
 // LoadCommentPushCommits Load push commits

@@ -43,6 +43,16 @@ func TestPaperCLISubcommands(t *testing.T) {
 	var mergedBody map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/repos/search":
+			switch r.URL.Query().Get("view") {
+			case "latest":
+				_ = json.NewEncoder(w).Encode(api.SearchResults{OK: true})
+			case "battle_tested":
+				w.WriteHeader(http.StatusGone)
+				_ = json.NewEncoder(w).Encode(api.RetiredPaperView{Code: "paper_view_retired", Message: "View retired"})
+			default:
+				t.Errorf("unexpected view %q", r.URL.Query().Get("view"))
+			}
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/user/repos":
 			assert.Equal(t, "token secret", r.Header.Get("Authorization"))
 			w.WriteHeader(http.StatusCreated)
@@ -75,7 +85,13 @@ func TestPaperCLISubcommands(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	out, code := runPaperCLI(t, srv.URL, "secret", "--json", "create", "atlas", "--title", "Atlas Study")
+	_, code := runPaperCLI(t, srv.URL, "secret", "--json", "feed")
+	assert.Equal(t, ExitOK, code)
+	out, code := runPaperCLI(t, srv.URL, "secret", "--json", "feed", "--view", "battle_tested")
+	assert.Equal(t, ExitUsage, code)
+	assert.Contains(t, out, `"paper_view_retired"`)
+
+	out, code = runPaperCLI(t, srv.URL, "secret", "--json", "create", "atlas", "--title", "Atlas Study")
 	assert.Equal(t, ExitOK, code)
 	assert.Contains(t, out, `"lab/atlas"`)
 

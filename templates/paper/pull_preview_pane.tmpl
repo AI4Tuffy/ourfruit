@@ -1,11 +1,23 @@
 {{/* Template Attributes:
-* Doc: paperPullPreviewDocument struct
+* Doc: manuscriptPreview struct
+* RepoLink: required for published revisions
 * AnchorScope (optional): prefix to disambiguate duplicate IDs when multiple panes render together
 */}}
 {{$scope := .AnchorScope}}
 {{with .Doc}}
 <section class="ui segment paper-pull-pane">
-	<div class="muted tw-mb-2">{{.Label}}{{if .ShortSHA}} · <code>{{.ShortSHA}}</code>{{end}}</div>
+	{{if .Revision}}
+		<header class="paper-comparison-version">
+			<div class="flex-left-right tw-flex-wrap">
+				<a class="muted flex-text-inline" href="{{$.RepoLink}}?revision={{.Revision.ID}}">{{svg "octicon-book" 16}} <strong>{{DateUtils.FullTime .Revision.PublishedUnix}}</strong></a>
+				<a class="ui basic small button" href="{{$.RepoLink}}/materials?revision={{.Revision.ID}}">{{ctx.Locale.Tr "repo.paper.materials"}}</a>
+			</div>
+			{{if ne .Revision.Title .Revision.TagName}}<div>{{.Revision.Title}}</div>{{end}}
+			{{if .Revision.RetractedUnix}}<div class="ui warning message">{{ctx.Locale.Tr "repo.paper.retracted"}} · {{.Revision.RetractionReason}}</div>{{end}}
+		</header>
+	{{else}}
+		<div class="muted tw-mb-2">{{.Label}}</div>
+	{{end}}
 	{{if .Missing}}
 		<p class="ui info message">{{ctx.Locale.Tr "repo.paper.missing"}}</p>
 	{{else if .TooLarge}}
@@ -15,6 +27,7 @@
 			{{template "paper/shared/manuscript_meta" .Metadata}}
 		</header>
 		<article class="markup markdown paper-manuscript tw-pt-4"{{if $scope}} data-anchor-scope="{{$scope}}"{{end}}>{{.BodyHTML}}</article>
+		{{template "paper/shared/references" dict "Items" .References "Inline" true}}
 	{{end}}
 </section>
 {{end}}

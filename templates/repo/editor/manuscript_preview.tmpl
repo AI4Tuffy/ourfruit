@@ -1,0 +1,5 @@
+<article class="render-preview paper-edit-preview">
+	<header class="paper-heading">{{template "paper/shared/manuscript_meta" .PaperMeta}}</header>
+	{{template "paper/shared/preview_body" .}}
+	{{template "paper/shared/references" dict "Items" .References "Inline" true}}
+</article>

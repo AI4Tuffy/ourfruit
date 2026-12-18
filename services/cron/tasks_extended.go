@@ -11,7 +11,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/system"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
-	issue_indexer "github.com/AI4Tuffy/ourfruit/modules/indexer/issues"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	asymkey_service "github.com/AI4Tuffy/ourfruit/services/asymkey"
 	repo_service "github.com/AI4Tuffy/ourfruit/services/repository"
@@ -148,16 +147,6 @@ func registerDeleteOldSystemNotices() {
 	})
 }
 
-func registerRebuildIssueIndexer() {
-	RegisterTaskFatal("rebuild_issue_indexer", &BaseConfig{
-		Enabled:    false,
-		RunAtStart: false,
-		Schedule:   "@annually",
-	}, func(ctx context.Context, _ *user_model.User, _ *BaseConfig) error {
-		return issue_indexer.PopulateIssueIndexer(ctx)
-	})
-}
-
 func initExtendedTasks() {
 	registerDeleteInactiveUsers()
 	registerDeleteRepositoryArchives()
@@ -170,5 +159,4 @@ func initExtendedTasks() {
 	registerRemoveRandomAvatars()
 	registerDeleteOldActions()
 	registerDeleteOldSystemNotices()
-	registerRebuildIssueIndexer()
 }

@@ -40,12 +40,13 @@ test('execPseudoSelectorCommands', () => {
   expect(ret.targets).toEqual(Array.from(document.querySelectorAll('#d1 .x')));
 });
 
-test('handleFetchActionSuccessJson', () => {
+test('handleFetchActionSuccessJson', async () => {
   const navigations = captureNavigations();
   handleFetchActionSuccessJson(document.body, {redirect: '/'});
   handleFetchActionSuccessJson(document.body, {redirect: ''});
+  await expect.poll(() => navigations.length).toBe(2); // WebKit dispatches reload asynchronously.
   handleFetchActionSuccessJson(document.body, {});
-  expect(navigations.map((n) => n.type)).toEqual(['push', 'reload', 'reload']);
+  await expect.poll(() => navigations.map((n) => n.type)).toEqual(['push', 'reload', 'reload']);
 });
 
 test('handleFetchActionErrorFields', () => {

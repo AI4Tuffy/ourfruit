@@ -1,14 +1,12 @@
 {{$queryParams := QueryBuild "?" "style" (Iif $.IsSplitStyle "split" "unified") "whitespace" $.WhitespaceBehavior "show-outdated" (Iif $.ShowOutdatedComments "true" "false")}}
-{{$commit := $.SingleCommit}}{{$commitID := $commit.ID.String}}
+{{$commit := $.SingleCommit}}
 {{$prevID := $.SingleCommitPrevID}}{{$nextID := $.SingleCommitNextID}}
-{{$repoLink := $.RepoLink}}
 {{$prLink := $.Issue.Link}}
 <div class="ui info message flex-left-right" data-commit-single-index="{{$.SingleCommitIndex}}" data-commit-total-count="{{$.SingleCommitCount}}">
 	<div class="flex-relaxed-list">
 		<div class="flex-text-block tw-flex-wrap">
-			{{svg "octicon-git-commit"}}
-			<a class="tw-font-mono muted" href="{{$repoLink}}/commit/{{PathEscape $commitID}}">{{ShortSha $commitID}}</a>
-			<strong class="gt-ellipsis">{{$commit.MessageTitle | ctx.RenderUtils.RenderEmoji}}</strong>
+			{{svg "octicon-history"}}
+			<strong class="gt-ellipsis">{{if gt $commit.ParentCount 1}}{{ctx.Locale.Tr "repo.pulls.update_branch_success"}}{{else}}{{$commit.MessageTitle | ctx.RenderUtils.RenderEmoji}}{{end}}</strong>
 		</div>
 		<div class="flex-text-block tw-flex-wrap tw-text-text-light-2">
 			<div class="flex-text-block">

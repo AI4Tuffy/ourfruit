@@ -1,0 +1,45 @@
+<section class="citation-overlap">
+	<header class="citation-overlap-header">
+		<svg viewBox="0 0 76 48" width="76" height="48" aria-hidden="true" fill="none">
+			<circle cx="24" cy="24" r="21" stroke="currentColor" stroke-width="1.5"/>
+			<circle cx="52" cy="24" r="21" stroke="currentColor" stroke-width="1.5"/>
+			<path d="M38 8.35a21 21 0 0 1 0 31.3a21 21 0 0 1 0-31.3Z" fill="var(--color-primary)"/>
+		</svg>
+		<div>
+			<h2>{{ctx.Locale.Tr "repo.paper.overlap_heading"}}</h2>
+			{{if .Overlap.Version}}
+				<a class="muted" href="{{.Repo.Link}}?revision={{.Overlap.RevisionID}}">{{.Repo.FullName}}</a>
+				<span class="muted"> · {{ctx.Locale.Tr "repo.paper.overlap_sources" .Overlap.Total}}</span>
+			{{end}}
+			<p class="muted">{{ctx.Locale.Tr "repo.paper.overlap_formula"}}</p>
+		</div>
+	</header>
+	{{if .Matches}}
+		<div class="citation-overlap-list">
+			{{range $match := .Matches}}
+				<article class="citation-match">
+					<div class="citation-match-paper">
+						<h3><a href="{{$match.Repo.Link}}?revision={{$match.RevisionID}}">{{$match.Title}}</a></h3>
+						<div class="muted tw-text-sm">{{$match.Repo.FullName}} · {{ctx.Locale.Tr "repo.paper.overlap_sources" $match.Total}}</div>
+					</div>
+					<div class="citation-match-score">
+						<span>{{ctx.Locale.Tr "repo.paper.overlap_ratio" (len $match.Shared) $match.Union}}</span>
+						<strong>{{$match.Percent}}%</strong>
+						<meter aria-label="{{ctx.Locale.Tr "repo.paper.overlap"}}" value="{{len $match.Shared}}" min="0" max="{{$match.Union}}"></meter>
+					</div>
+					<details>
+						<summary>{{ctx.Locale.Tr "repo.paper.overlap_shared" (len $match.Shared)}}</summary>
+						{{template "paper/shared/references" dict "Items" $match.Shared "NoHeading" true}}
+					</details>
+				</article>
+			{{end}}
+		</div>
+		{{if .Overlap.Truncated}}<p class="muted tw-text-sm">{{ctx.Locale.Tr "repo.paper.overlap_limit" (len .Matches)}}</p>{{end}}
+	{{else}}
+		<div class="paper-empty">
+			{{template "shared/fruit_sprig" "citation"}}
+			<h2>{{ctx.Locale.Tr (Iif .Overlap.Total "repo.paper.overlap_none" "repo.paper.overlap_missing")}}</h2>
+			{{if not .Overlap.Total}}<p class="muted">{{ctx.Locale.Tr "repo.paper.overlap_missing_hint"}}</p>{{end}}
+		</div>
+	{{end}}
+</section>

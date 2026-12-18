@@ -293,7 +293,6 @@ func TestTeam_UnitAccessModeEx(t *testing.T) {
 	assert.Equal(t, perm.AccessModeWrite, mode)
 	assert.Equal(t, perm.AccessModeWrite, team.UnitAccessMode(t.Context(), unit.TypeIssues))
 	assert.Equal(t, perm.AccessModeAdmin, team.UnitAccessMode(t.Context(), unit.TypePullRequests))
-	assert.Equal(t, perm.AccessModeRead, team.UnitAccessMode(t.Context(), unit.TypeExternalTracker)) // limited by unit definition
 
 	team = &organization.Team{AccessMode: perm.AccessModeOwner, Units: []*organization.TeamUnit{}}
 	mode, exist = team.UnitAccessModeEx(t.Context(), unit.TypePullRequests)

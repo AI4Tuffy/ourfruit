@@ -104,7 +104,7 @@ func goldmarkDefaultParser() parser.Parser {
 func SpecializedMarkdown(ctx *markup.RenderContext) goldmark.Markdown {
 	// TODO: it could use a pool to cache the renderers to reuse them with different contexts
 	// at the moment it is fast enough (see the benchmarks)
-	return goldmark.New(
+	md := goldmark.New(
 		goldmark.WithParser(goldmarkDefaultParser()),
 		goldmark.WithExtensions(
 			extension.NewTable(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute)),
@@ -129,6 +129,10 @@ func SpecializedMarkdown(ctx *markup.RenderContext) goldmark.Markdown {
 			renderer.WithNodeRenderers(util.Prioritized(NewHTMLRenderer(&ctx.RenderInternal), 10)),
 		),
 	)
+	if len(ctx.RenderOptions.Citations) > 0 {
+		md.Parser().AddOptions(parser.WithInlineParsers(util.Prioritized(citationParser(ctx.RenderOptions.Citations), 150)))
+	}
+	return md
 }
 
 // render calls goldmark render to convert Markdown to HTML

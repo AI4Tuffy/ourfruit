@@ -85,7 +85,7 @@ trap cleanup EXIT
 if [ "$PLAYWRIGHT_MODE" = "container" ]; then
   PLAYWRIGHT_SERVER_PORT=$(free_port)
   # --network=host: container needs host loopback to reach ourfruit.
-  "$CONTAINER_RUNTIME" run --network=host --name "$CONTAINER_NAME" -d --rm --init --workdir /home/pwuser --user pwuser "$PLAYWRIGHT_IMAGE" /bin/sh -c "npx -y playwright@${PLAYWRIGHT_VERSION} run-server --port ${PLAYWRIGHT_SERVER_PORT} --host 0.0.0.0"
+  "$CONTAINER_RUNTIME" run --network=host --name "$CONTAINER_NAME" -d --rm --init --workdir /home/pwuser --user pwuser "$PLAYWRIGHT_IMAGE" /bin/sh -c "npx -y playwright@${PLAYWRIGHT_VERSION} run-server --port ${PLAYWRIGHT_SERVER_PORT} --host 127.0.0.1"
 
   if ! wait_for_container; then
     exit 1
@@ -100,6 +100,7 @@ DB_TYPE = sqlite3
 PATH = $WORK_DIR/data/ourfruit.db
 
 [server]
+HTTP_ADDR = 127.0.0.1
 HTTP_PORT = $FREE_PORT
 ROOT_URL = http://localhost:$FREE_PORT
 STATIC_ROOT_PATH = $(pwd)
@@ -119,12 +120,6 @@ EVENT_SOURCE_UPDATE_TIME = 500ms
 MODE = console
 LEVEL = Warn
 
-[markup.test-external]
-ENABLED = true
-FILE_EXTENSIONS = .external
-RENDER_COMMAND = cat
-IS_INPUT_FILE = false
-RENDER_CONTENT_MODE = iframe
 EOF
 
 export OURFRUIT_WORK_DIR="$WORK_DIR"

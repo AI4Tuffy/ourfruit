@@ -85,10 +85,11 @@ test('pr review flow', async ({page, request}) => {
   await expect(fileBox.locator('.diff-file-header .file-link')).toHaveText('added.txt');
   await expect(fileBox.locator('tr.add-code')).toHaveCount(2);
 
-  // commits tab badge reflects the single PR commit, and the diff stats header counts one changed file
-  const commitsTab = page.locator('.ui.pull.tabular.menu a.item', {has: page.locator('.octicon-git-commit')});
+  // The revision has one edit and one changed item.
+  const commitsTab = page.getByRole('link', {name: /Edit history/});
   await expect(commitsTab.locator('.label')).toHaveText('1');
-  await expect(page.locator('.diff-detail-stats')).toContainText(/1 changed file/);
+  await expect(page.locator('.paper-changes-summary')).toHaveText('1 changed item');
+  await expect(page.locator('.diff-detail-stats, .lines-num, .blob-hunk')).toHaveCount(0);
 
   // poster replies to the reviewer's inline comment
   const conversation = fileBox.locator('.conversation-holder');
@@ -104,11 +105,11 @@ test('pr review flow', async ({page, request}) => {
   await logout(page);
   await loginUser(page, reviewer);
   await page.goto(`${pullUrl}/files`);
-  await fileBox.locator('tr.add-code').nth(1).getByRole('button', {name: 'Add line comment', exact: true}).click();
+  await fileBox.locator('tr.add-code').nth(1).getByRole('button', {name: 'Comment on this passage', exact: true}).click();
   const pendingForm = fileBox.locator('form').filter({has: page.getByRole('button', {name: 'Start review', exact: true})});
   await pendingForm.getByRole('button', {name: 'Cancel', exact: true}).click();
   await expect(pendingForm).toHaveCount(0);
-  await fileBox.locator('tr.add-code').nth(1).getByRole('button', {name: 'Add line comment', exact: true}).click();
+  await fileBox.locator('tr.add-code').nth(1).getByRole('button', {name: 'Comment on this passage', exact: true}).click();
   await pendingForm.getByRole('textbox', {name: 'Leave a comment', exact: true}).fill('pending review comment');
   await pendingForm.getByRole('button', {name: 'Start review', exact: true}).click();
   const counter = page.locator('.review-box-button .review-comments-counter');
@@ -135,6 +136,12 @@ test('pr review flow', async ({page, request}) => {
   const reviewComment = page.locator('.timeline-item').filter({hasText: `First approval from ${reviewer}`});
   await expect(reviewComment).toBeVisible();
   await expect(reviewComment.locator('[data-clipboard-text]')).toHaveAttribute('data-clipboard-text', /\/pulls\/\d+#issuecomment-\d+$/);
+
+  const thread = page.locator('.conversation-holder').filter({hasText: 'inline to reply to'});
+  await expect(thread.getByRole('blockquote')).toHaveText('new content');
+  await expect(thread).toContainText('my reply body');
+  await expect(thread.getByRole('link', {name: 'View change', exact: true})).toHaveAttribute('href', /\/files#issuecomment-\d+$/);
+  await expect(thread.locator('.code-diff, .lines-num')).toHaveCount(0);
 
   await reRequestAndApprove(reviewer, 'Uncounted approval', 'tw-text-text-light', false);
 

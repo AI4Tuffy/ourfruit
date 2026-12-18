@@ -2,8 +2,8 @@
 <main aria-label="{{.Title}}" class="page-content repository quickstart">
 	{{template "repo/header" .}}
 	<div class="ui container">
-		<div class="ui grid">
-			<div class="sixteen wide column content">
+		<div class="ui grid tw-mx-0">
+			<div class="sixteen wide column content tw-px-0">
 				{{template "base/alert" .}}
 				{{if .Repository.IsArchived}}
 					<div class="ui warning message tw-text-center">

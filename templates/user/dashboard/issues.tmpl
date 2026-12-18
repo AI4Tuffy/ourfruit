@@ -1,6 +1,7 @@
 {{template "base/head" .}}
 <main aria-label="{{.Title}}" class="page-content dashboard issues">
 	<div class="ui container">
+		<h1 class="page-title">{{ctx.Locale.Tr (Iif .PageIsPulls "repo.pulls" "repo.issues")}}</h1>
 		{{template "base/alert" .}}
 		<div class="flex-container">
 			{{$queryLink := QueryBuild "?" "type" $.ViewType "sort" $.SortType "state" $.State "q" $.Keyword "labels" .SelectLabels "search_mode" $.SelectedSearchMode}}

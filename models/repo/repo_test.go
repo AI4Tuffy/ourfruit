@@ -6,10 +6,8 @@ package repo
 import (
 	"testing"
 
-	"github.com/AI4Tuffy/ourfruit/models/unit"
 	"github.com/AI4Tuffy/ourfruit/models/unittest"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
@@ -88,27 +86,6 @@ func TestMetas(t *testing.T) {
 	metas := repo.ComposeCommentMetas(t.Context())
 	assert.Equal(t, "testRepo", metas["repo"])
 	assert.Equal(t, "testOwner", metas["user"])
-
-	externalTracker := RepoUnit{
-		Type: unit.TypeExternalTracker,
-		Config: &ExternalTrackerConfig{
-			ExternalTrackerFormat: "https://someurl.com/{user}/{repo}/{issue}",
-		},
-	}
-
-	for _, style := range []string{"", markup.IssueNameStyleAlphanumeric, markup.IssueNameStyleNumeric, markup.IssueNameStyleRegexp} {
-		externalTracker.ExternalTrackerConfig().ExternalTrackerStyle = style
-		repo.Units = []*RepoUnit{&externalTracker}
-		repo.commonRenderingMetas = nil
-		metas := repo.ComposeCommentMetas(t.Context())
-		if style == "" {
-			style = markup.IssueNameStyleNumeric
-		}
-		assert.Equal(t, style, metas["style"])
-		assert.Equal(t, "testRepo", metas["repo"])
-		assert.Equal(t, "testOwner", metas["user"])
-		assert.Equal(t, "https://someurl.com/{user}/{repo}/{issue}", metas["externalTrackerLinkFormat"])
-	}
 
 	repo, err := GetRepositoryByID(t.Context(), 3)
 	assert.NoError(t, err)

@@ -18,7 +18,6 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
 )
@@ -132,11 +131,6 @@ func (r *stripRenderer) processLink(link []byte) {
 // GetLinks returns the list of link data collected while parsing
 func (r *stripRenderer) GetLinks() []string {
 	return r.links
-}
-
-// AddOptions adds given option to this renderer.
-func (r *stripRenderer) AddOptions(...renderer.Option) {
-	// no-op
 }
 
 // StripMarkdown parses markdown content by removing all markup and code blocks

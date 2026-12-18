@@ -1,6 +1,6 @@
-<div class="flex-container-nav">
+<details class="ui-disclosure flex-container-nav settings-nav" data-global-init="collapseOnMobile" open>
+	<summary>{{ctx.Locale.Tr "org.settings"}}</summary>
 	<div class="ui fluid vertical menu">
-		<div class="header item">{{ctx.Locale.Tr "org.settings"}}</div>
 		<a class="{{if .PageIsSettingsOptions}}active {{end}}item" href="{{.OrgLink}}/settings">
 			{{ctx.Locale.Tr "org.settings.options"}}
 		</a>
@@ -16,4 +16,4 @@
 			{{ctx.Locale.Tr "user.block.list"}}
 		</a>
 	</div>
-</div>
+</details>

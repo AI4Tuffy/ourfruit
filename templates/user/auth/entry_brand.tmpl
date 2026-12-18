@@ -1,0 +1,8 @@
+<div class="signin-brand">
+	{{if eq . "signup"}}
+		{{template "user/auth/signup_art"}}
+	{{else}}
+		{{template "user/auth/signin_art"}}
+	{{end}}
+	<a class="signin-wordmark" href="{{AppSubUrl}}/" aria-label="{{ctx.Locale.Tr "home_title"}}">{{template "shared/wordmark"}}</a>
+</div>

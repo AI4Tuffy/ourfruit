@@ -1,0 +1,59 @@
+.ui-action-row,
+.ui-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-block);
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--border-radius-box);
+  list-style: none;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+  transition: var(--transition-control);
+}
+
+.ui-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (max-width: 767.98px), (pointer: coarse) {
+  .ui-action-row,
+  .ui-disclosure > summary {
+    min-height: 44px;
+  }
+}
+
+.ui-action-row:hover,
+.ui-disclosure > summary:hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.ui-action-row:focus-visible,
+.ui-disclosure > summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.ui-action-row > .svg,
+.ui-disclosure > summary > .svg {
+  color: var(--color-text-light);
+  flex-shrink: 0;
+}
+
+.ui-disclosure > summary::after {
+  content: "";
+  flex: 0 0 16px;
+  height: 16px;
+  margin-inline-start: auto;
+  background: var(--color-text-light-2);
+  mask: var(--octicon-chevron-right) center / contain no-repeat;
+  transition: transform var(--duration-fast) var(--easing-standard);
+}
+
+.ui-disclosure[open] > summary::after {
+  transform: rotate(90deg);
+}

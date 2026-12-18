@@ -1,0 +1,26 @@
+{{template "base/head" .}}
+<main class="page-content">
+	<div class="ui container">
+		<header class="page-intro"><h1 class="page-title">{{.Title}}</h1></header>
+		{{if .Invitations}}
+			<p>{{ctx.Locale.Tr "repo.paper.authors_help"}}</p>
+			<div class="paper-list-box flex-divided-list items-with-main">
+				{{range .Invitations}}
+					{{$link := printf "%s/%s/%s" AppSubUrl (PathEscape .OwnerName) (PathEscape .Name)}}
+					<div class="item">
+						<div class="item-main"><a class="item-title" href="{{$link}}?draft=true">{{.OwnerName}}/{{.Name}}</a></div>
+						<form class="form-fetch-action flex-text-block tw-flex-wrap" action="{{$link}}/authors" method="post">
+							<input type="hidden" name="inbox" value="1">
+							<button type="submit" class="ui primary small button" name="action" value="accept">{{ctx.Locale.Tr "repo.paper.join"}}</button>
+							<button type="submit" class="ui basic small button" name="action" value="decline">{{ctx.Locale.Tr "repo.paper.decline"}}</button>
+						</form>
+					</div>
+				{{end}}
+			</div>
+			{{template "base/paginate" .}}
+		{{else}}
+			<section class="paper-empty"><h2>{{ctx.Locale.Tr "repo.paper.no_invitations"}}</h2></section>
+		{{end}}
+	</div>
+</main>
+{{template "base/footer" .}}

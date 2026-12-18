@@ -450,6 +450,14 @@ func Home(ctx *context.Context) {
 	if isViewHomeOnlyContent(ctx) {
 		ctx.HTML(http.StatusOK, tplRepoViewContent)
 	} else if ctx.Repo.TreePath != "" {
+		if !entry.IsDir() && ctx.Repo.RefFullName.RefType() == git.RefTypeCommit && isMaterialsPath(ctx.Repo.TreePath) {
+			ctx.Data["PageIsPaperMaterials"] = true
+			ctx.Data["Title"] = ctx.Repo.TreePath
+			if err := preparePaperNavigation(ctx, ctx.Repo.Commit.ID.String()); err != nil {
+				ctx.ServerErrorAuto(err)
+				return
+			}
+		}
 		ctx.HTML(http.StatusOK, tplRepoView)
 	} else {
 		ctx.HTML(http.StatusOK, tplRepoHome)

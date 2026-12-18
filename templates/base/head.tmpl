@@ -20,13 +20,18 @@
 <body>
 	{{template "custom/body_outer_pre" .}}
 
+	{{$hasNav := not (or .PageIsInstall (and .IsSigned .MustChangePassword))}}
 	<div class="full height">
+		{{template "shared/fruit_symbols"}}
 		<noscript>{{ctx.Locale.Tr "enable_javascript"}}</noscript>
 
 		{{template "custom/body_inner_pre" .}}
 
 		{{if not .PageIsInstall}}
 			{{template "base/head_navbar" .}}
+		{{end}}
+		{{if $hasNav}}
+			{{template "base/sidebar" .}}
 		{{end}}
 
 {{if false}}

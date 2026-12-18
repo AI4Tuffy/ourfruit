@@ -1,0 +1,19 @@
+{{$file := .File}}
+<div class="paper-change-list" data-paste-markdown-skip data-path="{{$file.Name}}"{{if ctx.RootData.PageIsPullFiles}} data-new-comment-url="{{ctx.RootData.Issue.Link}}/files/reviews/new_comment"{{end}}>
+	{{range $index, $part := .Changes}}
+		{{$scope := printf "change-%s-%d" $file.NameHash $index}}
+		<section class="paper-change" id="{{$scope}}">
+			{{if and $part.Heading (or (gt (len $.Changes) 1) (not ctx.RootData.PaperChanges))}}
+				<h3 class="paper-change-title">{{$part.Heading}}</h3>
+			{{end}}
+			<div class="paper-change-grid">
+				{{if $part.Before}}
+					{{template "paper/shared/change_passage" dict "Scope" $scope "Section" $part.Section "Lines" $part.Before "Content" $part.Original "Side" "left" "Label" (Iif $part.After "repo.paper.before_change" "repo.paper.removed_passage")}}
+				{{end}}
+				{{if $part.After}}
+					{{template "paper/shared/change_passage" dict "Scope" $scope "Section" $part.Section "Lines" $part.After "Content" $part.Revised "Side" "right" "Label" (Iif $part.Context "repo.paper.commented_passage" (Iif $part.Before "repo.paper.after_change" "repo.paper.added_passage"))}}
+				{{end}}
+			</div>
+		</section>
+	{{end}}
+</div>

@@ -6,14 +6,15 @@ test('diff sidebar filtering and folded file navigation', async ({page, request}
   await apiCreateUser(request, user);
   const headers = apiUserHeaders(user);
   const repo = `e2e-difffilter-${randomString(8)}`;
-  await apiCreateRepo(request, {name: repo, headers});
+  await apiCreateRepo(request, {name: repo, headers, autoInit: false});
+  await apiCreateFiles(request, user, repo, [{path: 'README.md', content: 'Study\n'}], {headers});
 
   await apiCreateFiles(request, user, repo, [
     {path: 'src/a.ts', content: 'a\n'},
     {path: 'src/b.ts', content: 'b\n'},
     {path: 'src/.eslintrc', content: 'e\n'}, // dotfiles count as "No extension"
     {path: 'styles/x.css', content: 'x\n'.repeat(150)},
-    {path: 'docs/intro.md', content: 'r\n'},
+    {path: 'paper.md', content: 'r\n'},
     {path: 'Makefile', content: 'm\n'},
   ], {branch: 'main', newBranch: 'feat', headers});
   const prIndex = await apiCreatePR(request, user, repo, 'feat', 'main', 'diff filter test', {headers});
@@ -34,13 +35,16 @@ test('diff sidebar filtering and folded file navigation', async ({page, request}
   const treeWidth = (await tree.boundingBox())!.width;
   expect(boxesWidth).toBeGreaterThan(treeWidth * 2);
 
-  await page.getByLabel('Diff Options').click();
+  await page.getByLabel('Display options').click();
   await page.getByRole('menuitem', {name: 'Collapse all files'}).click();
   await tree.getByRole('link', {name: 'x.css'}).click();
   const cssFileHeader = page.getByRole('link', {name: 'styles/x.css', exact: true});
   await expect.poll(async () => (await cssFileHeader.boundingBox())!.y).toBeLessThan(page.viewportSize()!.height / 2);
 
   // search filters tree and file boxes
+  await search.fill('Manuscript');
+  await expect(items).toHaveText(['Manuscript']);
+  await expect(page.locator('.diff-file-box[data-new-filename="paper.md"]')).toBeVisible();
   await search.fill('a.ts');
   await expect(items).toHaveText([/a\.ts/]);
   await expect(page.locator('.diff-file-box[data-new-filename="src/a.ts"]')).toBeVisible();

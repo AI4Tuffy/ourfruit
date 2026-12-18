@@ -77,11 +77,11 @@
 							<div class="help">
 								{{ctx.Locale.Tr "settings.ssh_token_help"}}
 								<pre class="command-block">echo -n '{{$.TokenToSign}}' | ssh-keygen -Y sign -n gitea -f /path_to_PrivateKey_or_RelatedPublicKey</pre>
-								<details>
+								<details class="ui-disclosure">
 									<summary>Windows PowerShell</summary>
 									<pre class="command-block">'{{$.TokenToSign}}' | ssh-keygen -Y sign -n gitea -f /path_to_PrivateKey_or_RelatedPublicKey</pre>
 								</details>
-								<details>
+								<details class="ui-disclosure">
 									<summary>Windows CMD</summary>
 									<pre class="command-block">echo {{$.TokenToSign}}| ssh-keygen -Y sign -n gitea -f /path_to_PrivateKey_or_RelatedPublicKey</pre>
 								</details>

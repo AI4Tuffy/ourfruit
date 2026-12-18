@@ -22,8 +22,7 @@ import (
 
 // getUniquePatchBranchName Gets a unique branch name for a new patch branch
 // It will be in the form of <username>-patch-<num> where <num> is the first branch of this format
-// that doesn't already exist. If we exceed 1000 tries or an error is thrown, we just return "" so the user has to
-// type in the branch name themselves (will be an empty field)
+// that doesn't already exist. Return "" if no name could be allocated.
 func getUniquePatchBranchName(ctx context.Context, prefixName string, repo *repo_model.Repository) string {
 	prefix := prefixName + "-patch-"
 	for i := 1; i <= 1000; i++ {

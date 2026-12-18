@@ -1,0 +1,233 @@
+.ui.container.paper-creation {
+  width: 56rem;
+}
+
+.paper-creation .page-intro {
+  border: 0;
+  margin: 0;
+}
+
+.paper-creation .page-intro p {
+  margin: 0.625rem 0 0;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.paper-creation form {
+  scroll-margin-top: 1.5rem;
+}
+
+.paper-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  counter-reset: step;
+}
+
+.paper-steps li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr;
+  counter-increment: step;
+}
+
+.paper-steps li:not(:last-child)::after {
+  content: "";
+  height: 1px;
+  margin-inline: clamp(0.5rem, 2vw, 1.5rem);
+  background: var(--color-input-border);
+}
+
+.paper-steps button {
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  font-size: 1rem;
+  color: var(--color-text);
+  border-radius: var(--border-radius-medium);
+}
+
+.paper-steps [aria-current] {
+  font-weight: var(--font-weight-semibold);
+}
+
+.paper-step-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--color-input-border);
+  border-radius: 50%;
+  font-size: 0.9375rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.paper-steps button:not(.is-complete) .paper-step-mark::before {
+  content: counter(step);
+}
+
+.paper-steps button:not(.is-complete) .svg {
+  display: none;
+}
+
+.paper-steps button:enabled:not([aria-current]):hover .paper-step-mark,
+.paper-steps .is-complete .paper-step-mark {
+  background: var(--color-hover);
+}
+
+.paper-steps [aria-current] .paper-step-mark {
+  color: var(--color-primary-button-contrast);
+  background: var(--color-primary-button);
+  border-color: transparent;
+}
+
+.paper-creation-card {
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--color-card);
+  border: 1px solid var(--color-secondary);
+  border-radius: var(--border-radius-box);
+}
+
+.paper-latex-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  line-height: 1.5;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-secondary);
+}
+
+.paper-latex-import span {
+  flex: 1 1 18rem;
+}
+
+.paper-creation-card .paper-source-fields {
+  padding: 0;
+  border: none;
+}
+
+.paper-creation-card .paper-fields .field {
+  margin-bottom: 1.25rem;
+}
+
+.paper-creation-card .paper-fields .field:last-child {
+  margin: 0;
+}
+
+.ui.form .paper-fields #paper-title {
+  font-size: 1.125rem;
+  min-height: 3rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui.form .paper-fields #paper-authors {
+  min-height: 4.75rem;
+  resize: vertical;
+}
+
+.paper-sources-empty {
+  text-align: center;
+  color: var(--color-text-light);
+  padding-block: 2rem 1rem;
+}
+
+.paper-sources-empty .fruit-sprig {
+  width: min(11rem, 70%);
+}
+
+.paper-source-fields:has(.paper-source-row) + .paper-sources-empty {
+  display: none;
+}
+
+.paper-creation-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-secondary);
+}
+
+.paper-creation-actions > div {
+  margin-inline-start: auto;
+}
+
+.paper-creation-actions .ui.button {
+  min-height: 2.625rem;
+  margin: 0;
+}
+
+.paper-destination {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 0 1rem;
+  margin-bottom: 1rem;
+}
+
+.paper-destination .field {
+  min-width: 0;
+}
+
+.paper-creation-preview {
+  border-top: 1px solid var(--color-secondary);
+  overflow-wrap: anywhere;
+}
+
+.paper-creation-preview .paper-edit-preview {
+  padding: 1.625rem 0 0;
+}
+
+.paper-edit .paper-fields {
+  padding-bottom: 0;
+}
+
+.paper-edit-body {
+  border-top: 1px solid var(--color-secondary);
+  padding: 1.25rem clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
+}
+
+.paper-body-field > p {
+  margin: 0.5rem 0 1rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 767.98px) {
+  .paper-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 1rem;
+  }
+
+  .paper-steps li {
+    position: relative;
+    grid-template-columns: 1fr;
+  }
+
+  .paper-steps button {
+    flex-direction: column;
+    gap: 0.375rem;
+    font-size: 0.875rem;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .paper-steps li:not(:last-child)::after {
+    position: absolute;
+    top: 1rem;
+    inset-inline-start: calc(50% + 1.375rem);
+    width: calc(100% - 2.75rem);
+    margin: 0;
+  }
+
+  .paper-destination {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paper-creation-actions .ui.button {
+    padding-inline: 0.875rem;
+  }
+}

@@ -20,10 +20,7 @@ func Organizations(ctx *context.Context) {
 		return
 	}
 
-	ctx.Data["UsersPageIsDisabled"] = setting.Service.Explore.DisableUsersPage
-	ctx.Data["CodePageIsDisabled"] = setting.Service.Explore.DisableCodePage
-	ctx.Data["Title"] = ctx.Tr("explore_title")
-	ctx.Data["PageIsExplore"] = true
+	ctx.Data["Title"] = ctx.Tr("explore.organizations")
 	ctx.Data["PageIsExploreOrganizations"] = true
 
 	visibleTypes := []structs.VisibleType{structs.VisibleTypePublic}

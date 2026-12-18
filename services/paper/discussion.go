@@ -27,11 +27,24 @@ import (
 
 type DiscussionOptions struct {
 	db.ListOptions
-	RepoID int64
+	RepoID              int64
+	OpenChallengeCommit string
+	View                string
 }
 
 func (o DiscussionOptions) ToConds() builder.Cond {
-	return builder.Eq{"repo_id": o.RepoID, "is_pull": false}
+	cond := builder.Eq{"repo_id": o.RepoID, "is_pull": false}
+	if o.OpenChallengeCommit != "" || o.View == "challenges" {
+		challenges := repo_model.OpenPaperChallenges("a.issue_id").And(builder.Eq{"issue.repo_id": o.RepoID})
+		if o.OpenChallengeCommit != "" {
+			challenges.And(builder.Eq{"a.commit_id": o.OpenChallengeCommit})
+		}
+		return cond.And(builder.In("id", challenges))
+	}
+	if o.View == "suggestions" {
+		return cond.And(builder.Eq{"is_closed": false}, builder.In("id", paper_model.PendingSuggestionIssues()))
+	}
+	return cond
 }
 
 func (DiscussionOptions) ToOrders() string { return "updated_unix DESC, id DESC" }
@@ -68,7 +81,7 @@ func NewDiscussion(ctx context.Context, repo *repo_model.Repository, gitRepo *gi
 			if err != nil {
 				return nil, err
 			}
-			rendered, err := RenderManuscript(ctx, repo, opt.Commit, manuscript.Body, nil)
+			rendered, err := RenderManuscript(ctx, repo, opt.Commit, manuscript, nil, nil)
 			if err != nil {
 				return nil, err
 			}
@@ -84,11 +97,11 @@ func NewDiscussion(ctx context.Context, repo *repo_model.Repository, gitRepo *gi
 		if kind == "challenge" {
 			rev, err := paper_model.GetPaperRevisionByCommit(ctx, repo.ID, opt.Commit)
 			if errors.Is(err, util.ErrNotExist) {
-				rev = &paper_model.Revision{CommitID: opt.Commit}
+				rev = &paper_model.Revision{RepoID: repo.ID, CommitID: opt.Commit}
 			} else if err != nil {
 				return nil, err
 			}
-			anchor.SelfReported, err = IsRevisionAuthor(ctx, gitRepo, permission, author, rev)
+			anchor.SelfReported, err = HasRevisionAffiliation(ctx, permission, author, rev)
 			if err != nil {
 				return nil, err
 			}

@@ -50,7 +50,7 @@ async function showRefIssuePopup(link: HTMLAnchorElement, info: IssuePathInfo) {
 }
 
 export function initRefIssueContextPopup() {
-  const selector = 'a[href]:not([data-ref-issue-popup]):not(.ref-external-issue)';
+  const selector = 'a[href]:not([data-ref-issue-popup])';
   addDelegatedEventListener<HTMLAnchorElement, MouseEvent>(document, 'mouseover', selector, (link) => {
     const issuePathInfo = parseIssueHref(link.getAttribute('href')!);
     if (!issuePathInfo) return;

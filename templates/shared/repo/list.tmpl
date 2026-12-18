@@ -10,7 +10,7 @@
 			</div>
 			<div class="item-main">
 				{{$paper := and $.PaperMetadataMap (index $.PaperMetadataMap .ID)}}
-				<div class="item-header">
+				<div class="item-header{{if $paper}} tw-flex-nowrap tw-items-start{{end}}">
 					<div class="item-title">
 						{{if $paper}}
 							<a class="tw-text-primary name" href="{{.Link}}">{{$paper.Title}}</a>
@@ -31,13 +31,13 @@
 									<span class="ui basic label">{{ctx.Locale.Tr "repo.desc.internal"}}</span>
 								{{end}}
 							{{end}}
-							{{if eq .ObjectFormatName "sha256"}}
+							{{if and (not $paper) (eq .ObjectFormatName "sha256")}}
 								<span class="ui basic label">{{ctx.Locale.Tr "repo.desc.sha256"}}</span>
 							{{end}}
 						</span>
 					</div>
 					<div class="item-trailing muted-links">
-						{{if not $.DisableStars}}
+						{{if and (not $.DisableStars) (or (not $paper) .NumStars)}}
 							<a class="flex-text-inline" href="{{.Link}}/stars">
 								<span class="tw-contents" aria-label="{{ctx.Locale.Tr "repo.stars"}}">{{svg "octicon-star" 16}}</span>
 								<span {{if ge .NumStars 1000}}data-tooltip-content="{{.NumStars}}"{{end}}>{{CountFmt .NumStars}}</span>
@@ -48,6 +48,9 @@
 							<span class="tw-contents" aria-label="{{ctx.Locale.Tr "repo.pulls"}}">{{svg "octicon-git-pull-request" 16}}</span>
 							<span {{if ge .NumOpenPulls 1000}}data-tooltip-content="{{.NumOpenPulls}}"{{end}}>{{CountFmt .NumOpenPulls}}</span>
 						</a>
+						{{end}}
+						{{if and $.IsSigned $.PaperView $paper $paper.LatestRevisionID}}
+							{{template "paper/shared/feed_bookmark" dict "RepoLink" .Link "Saved" ($.BookmarkedPapers.Contains .ID)}}
 						{{end}}
 						{{$watch := and $.Watches (index $.Watches .ID)}}
 						{{if $watch}}
@@ -68,11 +71,19 @@
 						<span>{{if and $.ShowRepoOwnerOnList .Owner}}<a class="muted" href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a>/{{end}}<a class="muted" href="{{.Link}}">{{.Name}}</a></span>
 						<span>·</span>
 						{{if gt $paper.LatestRevisionID 0}}
-							<span>{{ctx.Locale.Tr "explore.paper.published_badge"}} {{DateUtils.AbsoluteShort $paper.LatestPublishedUnix}}</span>
+							<span>{{ctx.Locale.Tr "explore.paper.published_badge"}} {{DateUtils.AbsoluteShort $paper.FirstPublishedUnix}}</span>
+							{{if ne $paper.LatestPublishedUnix $paper.FirstPublishedUnix}}
+								<span>·</span>
+								<span>{{ctx.Locale.Tr "explore.paper.updated_badge"}} {{DateUtils.AbsoluteShort $paper.LatestPublishedUnix}}</span>
+							{{end}}
 						{{else}}
 							<span>{{ctx.Locale.Tr "repo.paper.working_draft"}}</span>
 						{{end}}
 					</div>
+					{{$repoLink := .Link}}
+					{{with $.PaperReportSummaries}}{{with index . $paper.LatestRevisionID}}
+						<div class="item-body">{{template "paper/shared/report_summary" dict "Summary" . "Link" (printf "%s/verifications?revision=%d" $repoLink $paper.LatestRevisionID)}}{{if eq $.PaperView "challenges"}}{{with .OpenChallenges}} · <span class="muted">{{ctx.Locale.Tr "repo.paper.open_challenges"}} · {{.}}</span>{{end}}{{end}}</div>
+					{{end}}{{end}}
 					{{if $paper.Abstract}}
 						<div class="item-body paper-explore-abstract">{{$paper.Abstract}}</div>
 					{{else}}
@@ -96,9 +107,7 @@
 			</div>
 		</div>
 	{{else}}
-	<div>
-		{{ctx.Locale.Tr "search.no_results"}}
-	</div>
+		{{template "shared/search_empty" .}}
 	{{end}}
 	{{if $.Watches}}{{template "repo/watch_options_modal"}}{{end}}
 </div>

@@ -10,9 +10,11 @@ test('mermaid diagram in issue', async ({page, request}) => {
   const {index} = await apiCreateIssue(request, {owner, repo: repoName, title: 'mermaid test', body: `\`\`\`mermaid\n${source}\n\`\`\`\n`});
   await page.goto(`/${owner}/${repoName}/issues/${index}`);
 
-  const svg = page.frameLocator('iframe.markup-content-iframe').locator('svg');
+  const frame = page.locator('iframe.markup-content-iframe');
+  await expect(frame).toHaveAttribute('sandbox', 'allow-same-origin');
+  const svg = frame.contentFrame().locator('svg');
   await expect(svg).toContainText(/Alpha[\s\S]*Beta[\s\S]*Gamma/);
-  const [iframeWidth, iframeHeight, svgWidth, svgHeight] = await page.locator('iframe.markup-content-iframe').evaluate((iframe: HTMLIFrameElement) => {
+  const [iframeWidth, iframeHeight, svgWidth, svgHeight] = await frame.evaluate((iframe: HTMLIFrameElement) => {
     const iframeRect = iframe.getBoundingClientRect();
     const svgRect = iframe.contentDocument!.querySelector('svg')!.getBoundingClientRect();
     return [iframeRect.width, iframeRect.height, svgRect.width, svgRect.height];
@@ -21,6 +23,8 @@ test('mermaid diagram in issue', async ({page, request}) => {
   expect(svgHeight).toBeCloseTo(iframeHeight, 0);
 
   await svg.hover();
+  await page.locator('[data-control-action="zoom-in"]').click();
+  await expect(svg).toHaveCSS('transform', /matrix\(1\.2,/);
   await page.locator('.code-copy').click();
   await assertClipboardText(page, source);
 

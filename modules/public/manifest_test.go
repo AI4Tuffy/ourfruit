@@ -61,6 +61,10 @@ func TestViteManifest(t *testing.T) {
 		assert.Equal(t, "/assets/js/index.C6Z2MRVQ.js", AssetURI("web_src/js/index.ts"))
 		assert.Equal(t, "/assets/css/theme-gitea-dark.CyAaQnn5.css", AssetURI("web_src/css/themes/theme-gitea-dark.css"))
 
+		assert.True(t, IsHashedAsset("css/index.B3zrQPqD.css"))
+		assert.True(t, IsHashedAsset("fonts/inter-latin-wght-normal.EeEeEeEe.woff2"))
+		assert.False(t, IsHashedAsset("css/theme-custom.css"))
+
 		// custom theme not in the manifest falls back to the static asset location
 		assert.Equal(t, "/assets/css/theme-custom.css", AssetURI("web_src/css/themes/theme-custom.css"))
 

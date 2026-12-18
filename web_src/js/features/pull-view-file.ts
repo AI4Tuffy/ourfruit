@@ -12,7 +12,8 @@ const collapseFilesBtnSelector = '#collapse-files-btn';
 // Refreshes the summary of viewed files
 // The data used will be window.config.pageData.prReview.numberOf{Viewed}Files
 function refreshViewedFilesSummary() {
-  const viewedFilesProgress = document.querySelector('#viewed-files-summary')!;
+  const viewedFilesProgress = document.querySelector('#viewed-files-summary');
+  if (!viewedFilesProgress) return;
   viewedFilesProgress.setAttribute('value', String(prReview.numberOfViewedFiles));
   const summaryLabel = document.querySelector<HTMLElement>('#viewed-files-summary-label')!;
   const trText = summaryLabel.getAttribute('data-text-changed-template')!;
@@ -49,7 +50,7 @@ export function initDiffFileViewedForm(el: Element) {
     const fileName = checkbox.getAttribute('name')!;
 
     // check if the file is in our diffTreeStore and if we find it -> change the IsViewed status
-    updateDiffTreeViewed(fileName, this.checked);
+    if (document.querySelector('#diff-file-tree')) updateDiffTreeViewed(fileName, this.checked);
 
     // Unfortunately, actual forms cause too many problems, hence another approach is needed
     const files: Record<string, boolean> = {};

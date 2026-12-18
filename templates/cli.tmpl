@@ -1,0 +1,92 @@
+{{template "base/head" .}}
+<main class="page-content cli-page" aria-labelledby="cli-title">
+	<header class="cli-hero">
+		<div class="cli-intro">
+			<div class="flex-text-block tw-flex-wrap tw-gap-3">
+				<h1 id="cli-title">ourfruit CLI</h1>
+				{{with .CLIRelease}}<a class="cli-version" href="{{AppSubUrl}}/api/v1/cli/releases/latest" title="{{ctx.Locale.Tr "cli.manifest"}}">{{.Version}}</a>{{end}}
+			</div>
+			<p>{{ctx.Locale.Tr "cli.description"}}</p>
+			<div class="flex-text-block tw-flex-wrap tw-gap-5">
+				<a class="flex-text-inline muted" href="{{AppSubUrl}}/-/docs/paper-cli">{{svg "octicon-book"}} {{ctx.Locale.Tr "cli.guide"}}</a>
+				<a class="flex-text-inline muted" href="{{AppSubUrl}}/user/settings/applications">{{svg "octicon-key"}} {{ctx.Locale.Tr "cli.token"}}</a>
+				<a class="flex-text-inline muted" href="{{AppSubUrl}}/api/v1/cli">{{svg "octicon-code"}} API</a>
+			</div>
+		</div>
+		{{if .CLIRelease}}
+			<div class="cli-terminal">
+				<div class="cli-terminal-head">
+					{{svg "octicon-terminal" 18}}
+					<div class="cli-shell-switch" role="radiogroup" aria-label="{{ctx.Locale.Tr "cli.terminal"}}">
+						<label><input type="radio" class="tw-sr-only" name="cli-shell" value="sh"{{if not .CLIWindows}} checked{{end}}>macOS / Linux</label>
+						<label><input type="radio" class="tw-sr-only" name="cli-shell" value="ps"{{if .CLIWindows}} checked{{end}}>PowerShell</label>
+					</div>
+					<button type="button" class="btn cli-copy" data-clipboard-target="#cli-sh" aria-label="{{ctx.Locale.Tr "cli.copy_commands"}}" data-tooltip-content="{{ctx.Locale.Tr "cli.copy_commands"}}">{{svg "octicon-copy"}}</button>
+					<button type="button" class="btn cli-copy" data-clipboard-target="#cli-ps" aria-label="{{ctx.Locale.Tr "cli.copy_commands"}}" data-tooltip-content="{{ctx.Locale.Tr "cli.copy_commands"}}">{{svg "octicon-copy"}}</button>
+				</div>
+				<p>{{ctx.Locale.Tr "cli.install"}}</p>
+				<pre id="cli-sh"><code><span>curl</span> -fsSL '{{.CLISite}}/-/cli/install.sh' | <span>sh</span> &amp;&amp; <span>export</span> PATH="$HOME/.local/bin:$PATH"</code></pre>
+				<pre id="cli-ps"><code><span>Invoke-RestMethod</span> '{{.CLISite}}/-/cli/install.ps1' | <span>Invoke-Expression</span></code></pre>
+				<dl class="cli-actions">
+					{{if .CLIOAuth}}
+						<dt>{{ctx.Locale.Tr "cli.login"}}</dt>
+						<dd>
+							<code>ourfruit{{if not .CLIIsDefaultSite}} --url '{{.CLISite}}'{{end}} auth login</code>
+							<small class="tw-block tw-mt-1">{{ctx.Locale.Tr "cli.login_hint"}}</small>
+						</dd>
+					{{end}}
+					<dt>{{ctx.Locale.Tr "cli.uninstall"}}</dt>
+					<dd><code>ourfruit uninstall</code></dd>
+				</dl>
+			</div>
+		{{end}}
+	</header>
+	<section aria-labelledby="cli-downloads">
+		<div class="cli-download-head">
+			<div>
+				<h2 id="cli-downloads">{{ctx.Locale.Tr "cli.downloads"}}</h2>
+				{{if .CLIRelease}}<p>{{ctx.Locale.Tr "cli.choose"}}</p>{{end}}
+			</div>
+			{{with .CLIRelease}}
+				<a class="flex-text-inline muted" download href="{{.ChecksumsURL}}">{{svg "octicon-shield-check"}} {{ctx.Locale.Tr "cli.checksums"}} {{svg "octicon-download" 14}}</a>
+			{{end}}
+		</div>
+		{{if .CLIRelease}}
+			<div class="cli-platforms">
+				{{range $platform := .CLIPlatforms}}
+					<section class="cli-platform">
+						<h3>{{$platform.Name}}</h3>
+						{{range $asset := $platform.Assets}}
+							{{$arch := Iif (eq $asset.Arch "amd64") "x64" "ARM64"}}
+							{{if eq $asset.OS "darwin"}}{{$arch = Iif (eq $asset.Arch "amd64") "Intel" (ctx.Locale.TrString "cli.silicon")}}{{end}}
+							<div class="cli-asset">
+								<div>
+									<strong>{{$arch}}</strong>
+									<button type="button" class="btn cli-digest" data-clipboard-text="{{$asset.SHA256}}" aria-label="{{ctx.Locale.Tr "cli.copy_hash" $asset.Name}}" data-tooltip-content="{{$asset.SHA256}}">
+										SHA-256 {{svg "octicon-copy" 12}}
+									</button>
+								</div>
+								<a class="ui compact basic button" download href="{{$asset.BrowserDownloadURL}}" aria-label="{{ctx.Locale.Tr "cli.download" $platform.Name $arch}}" title="{{$asset.Name}}">
+									{{svg "octicon-download" 15}} ZIP · {{FormatByteSize $asset.Size}}
+								</a>
+							</div>
+						{{end}}
+					</section>
+				{{end}}
+			</div>
+			<details class="cli-verify ui-disclosure">
+				<summary>{{ctx.Locale.Tr "cli.verify"}}</summary>
+				<p>{{ctx.Locale.Tr "cli.verify_help"}}</p>
+				<dl>
+					<dt>macOS</dt><dd><code>shasum -a 256 ourfruit-cli-*.zip</code></dd>
+					<dt>Windows</dt><dd><code>Get-FileHash .\ourfruit-cli-*.zip -Algorithm SHA256</code></dd>
+					<dt>Linux</dt><dd><code>sha256sum ourfruit-cli-*.zip</code></dd>
+				</dl>
+			</details>
+		{{else}}
+			<p>{{ctx.Locale.Tr "cli.unavailable"}}</p>
+			<code>ourfruit paper --help</code>
+		{{end}}
+	</section>
+</main>
+{{template "base/footer" .}}

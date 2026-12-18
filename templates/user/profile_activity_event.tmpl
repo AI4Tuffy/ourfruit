@@ -1,0 +1,36 @@
+{{$repoLink := .Repo.Link}}
+<div class="activity-event">
+	{{if .Revision}}
+		{{svg "octicon-versions" 16}}
+		<div class="flex-text-block tw-flex-wrap">
+			<a class="activity-kind muted" href="{{$repoLink}}/revisions">{{ctx.Locale.Tr "repo.paper.revisions"}}</a>
+			<a class="activity-subject muted" href="{{$repoLink}}?revision={{.Revision.ID}}"><span class="ui small label">{{DateUtils.AbsoluteShort .Revision.PublishedUnix}}</span> {{if ne .Revision.Title .Revision.TagName}}{{.Revision.Title | ctx.RenderUtils.RenderEmoji}}{{end}}</a>
+			{{if .Revision.RetractedUnix}}<span class="ui basic small red label">{{ctx.Locale.Tr "repo.paper.retracted"}}</span>{{end}}
+		</div>
+	{{else if .OpType.InActions "create_issue" "comment_issue" "close_issue" "reopen_issue"}}
+		{{$info := .GetIssueInfos}}
+		{{$index := index $info 0}}
+		{{$thread := printf "%s/discussions/%s" $repoLink $index}}
+		{{if .Comment}}{{$thread = printf "%s#%s" $thread .Comment.HashTag}}{{end}}
+		{{svg (Iif (.OpType.InActions "create_issue") "octicon-comment-discussion" (printf "octicon-%s" (ActionIcon .OpType))) 16}}
+		<div>
+			<div class="flex-text-block tw-flex-wrap">
+				<span class="activity-kind">
+					{{if .OpType.InActions "comment_issue"}}{{ctx.Locale.Tr "repo.issues.review.commented"}}
+					{{else if .OpType.InActions "close_issue"}}{{ctx.Locale.Tr "repo.issues.closed_title"}}
+					{{else if .OpType.InActions "reopen_issue"}}{{ctx.Locale.Tr "repo.issues.reopen_issue"}}
+					{{else}}{{ctx.Locale.Tr "repo.paper.discussion"}}{{end}} #{{$index}}
+				</span>
+				<a class="activity-subject muted" href="{{$thread}}">{{if .OpType.InActions "create_issue"}}{{index $info 1 | ctx.RenderUtils.RenderIssueSimpleTitle}}{{else}}{{.GetIssueTitle ctx | ctx.RenderUtils.RenderIssueSimpleTitle}}{{end}}</a>
+			</div>
+			{{if .OpType.InActions "comment_issue"}}
+				{{with index $info 1 | ctx.RenderUtils.FeedExcerptToHtml}}
+					<div class="activity-excerpt markup">{{.}}</div>
+				{{end}}
+			{{end}}
+		</div>
+	{{else}}
+		{{svg (printf "octicon-%s" (ActionIcon .OpType)) 16}}
+		{{template "user/dashboard/feed_action" .Action}}
+	{{end}}
+</div>

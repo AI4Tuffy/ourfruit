@@ -7,5 +7,4 @@
 /services/migrations/_mock_data/** linguist-generated
 /tests/integration/_mock_data/** linguist-generated
 /vendor/** -text -eol linguist-vendored
-Dockerfile.* linguist-language=Dockerfile
 Makefile.* linguist-language=Makefile

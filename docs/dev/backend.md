@@ -2,7 +2,7 @@
 
 <!-- doc-summary: Go 包分层与单向依赖、paper 领域包、事务与 XORM 注意事项、Git 调用、模板与 API v1 规范 -->
 
-本文说明 ourfruit 后端的包结构、数据访问、模板与 API 设计规范。常规协作流程见 [贡献指南](../../CONTRIBUTING.md)，构建与测试见 [日常开发工作流](workflow.md) 和 [测试指南](testing.md)。
+本文说明 ourfruit 后端的包结构、数据访问、模板与 API 设计规范。常规协作流程见 [贡献指南](../../CONTRIBUTING.zh-cn.md)，构建与测试见 [日常开发工作流](workflow.md) 和 [测试指南](testing.md)。
 
 ## 技术栈概览
 

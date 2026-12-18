@@ -70,21 +70,10 @@ var IssueTemplateCandidates = []string{
 	".github/issue_template.yml",
 }
 
-// MustEnableIssues check if repository enable internal issues
+// MustEnableIssues check if the repository has discussions enabled
 func MustEnableIssues(ctx *context.Context) {
-	if !ctx.Repo.Permission.CanRead(unit.TypeIssues) &&
-		!ctx.Repo.Permission.CanRead(unit.TypeExternalTracker) {
+	if !ctx.Repo.Permission.CanRead(unit.TypeIssues) {
 		ctx.NotFound()
-		return
-	}
-
-	unitExtTracker, err := ctx.Repo.Repository.GetUnit(ctx, unit.TypeExternalTracker)
-	if err == nil {
-		extURL := unitExtTracker.ExternalTrackerConfig().ExternalTrackerURL
-		if extURL != "" && !ctx.Repo.Permission.CanRead(unit.TypeIssues) {
-			ctx.Redirect(extURL)
-			return
-		}
 	}
 }
 
@@ -114,6 +103,13 @@ func GetActionIssue(ctx *context.Context, accessModeOpt ...perm.AccessMode) *iss
 		return nil
 	}
 	return issue
+}
+
+func issueActionRedirect(ctx *context.Context, issue *issues_model.Issue) string {
+	if !issue.IsPull && ctx.FormBool("return_to_discussion") {
+		return fmt.Sprintf("%s/discussions/%d", ctx.Repo.RepoLink, issue.Index)
+	}
+	return issue.Link()
 }
 
 func getActionIssues(ctx *context.Context, accessMode perm.AccessMode) issues_model.IssueList {

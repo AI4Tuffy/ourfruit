@@ -70,14 +70,10 @@
 				{{template "repo/issue/view_content/pull_merge_box" (dict
 					"PullMergeBoxData" $.PullMergeBoxData
 					"Issue" $.Issue
-					"DeleteBranchLink" $.DeleteBranchLink
 					"HasIssuesOrPullsWritePermission" $.HasIssuesOrPullsWritePermission
 					"IsIssuePoster" $.IsIssuePoster
 					"WorkInProgressPrefix" $.WorkInProgressPrefix
 				)}}
-				{{if $.PullMergeBoxData.ShowPullCommands}}
-					{{template "repo/issue/view_content/pull_merge_instruction" dict "PullRequest" $.Issue.PullRequest "MergeBoxData" $.PullMergeBoxData}}
-				{{end}}
 			{{end}}
 
 			{{if .IsSigned}}
@@ -89,6 +85,7 @@
 					<div class="content">
 						<div class="ui segment avatar-content-left-arrow">
 							<form class="ui form form-fetch-action" id="comment-form" action="{{$.RepoLink}}/issues/{{.Issue.Index}}/comments" method="post">
+								{{if .PageIsPaperDiscussions}}<input type="hidden" name="return_to_discussion" value="true">{{end}}
 								{{template "repo/issue/comment_tab" .}}
 								<div class="field footer">
 									<div class="flex-text-block tw-justify-end">
@@ -97,13 +94,13 @@
 											{{if .Issue.IsClosed}}
 												{{$btnValue = "reopen"}}
 												{{$btnIconColor = "tw-text-green"}}
-												{{$btnIcon = Iif .Issue.IsPull "octicon-git-pull-request" "octicon-issue-reopened"}}
+												{{$btnIcon = Iif .Issue.IsPull "octicon-sync" "octicon-issue-reopened"}}
 												{{$btnTextNoComment = ctx.Locale.Tr (Iif .Issue.IsPull "repo.pulls.reopen" (Iif .PageIsPaperDiscussions "repo.paper.reopen_discussion" "repo.issues.reopen_issue"))}}
 												{{$btnTextWithComment = ctx.Locale.Tr "repo.issues.reopen_comment_issue"}}{{/* general: Reopen with Comment */}}
 											{{else}}
 												{{$btnValue = "close"}}
 												{{$btnIconColor = "tw-text-red"}}
-												{{$btnIcon = Iif .Issue.IsPull "octicon-git-pull-request-closed" "octicon-issue-closed"}}
+												{{$btnIcon = Iif .Issue.IsPull "octicon-x-circle" "octicon-issue-closed"}}
 												{{$btnTextNoComment = ctx.Locale.Tr (Iif .Issue.IsPull "repo.pulls.close" (Iif .PageIsPaperDiscussions "repo.paper.close_discussion" "repo.issues.close"))}}
 												{{$btnTextWithComment = ctx.Locale.Tr "repo.issues.close_comment_issue"}}{{/* general: Close with Comment */}}
 											{{end}}

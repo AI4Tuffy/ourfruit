@@ -24,4 +24,4 @@ body:
     id: environment
     attributes:
       label: How are you running ourfruit?
-      description: Install method (binary, Docker, package), operating system, and database.
+      description: Install method (binary or package), operating system, and database.

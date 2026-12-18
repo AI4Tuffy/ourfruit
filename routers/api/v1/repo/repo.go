@@ -19,15 +19,14 @@ import (
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	unit_model "github.com/AI4Tuffy/ourfruit/models/unit"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
+	"github.com/AI4Tuffy/ourfruit/modules/citationid"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
-	"github.com/AI4Tuffy/ourfruit/modules/markup"
 	"github.com/AI4Tuffy/ourfruit/modules/optional"
 	repo_module "github.com/AI4Tuffy/ourfruit/modules/repository"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	api "github.com/AI4Tuffy/ourfruit/modules/structs"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
-	"github.com/AI4Tuffy/ourfruit/modules/validation"
 	"github.com/AI4Tuffy/ourfruit/modules/web"
 	"github.com/AI4Tuffy/ourfruit/routers/api/v1/utils"
 	"github.com/AI4Tuffy/ourfruit/services/context"
@@ -88,6 +87,14 @@ func Search(ctx *context.APIContext) {
 	opts.OrderBy = orderBy
 	if ctx.FormString("view") != "" || ctx.FormString("min_evidence") != "" {
 		if err := opts.SetPaperView(util.IfZero(ctx.FormString("view"), "latest"), ctx.FormString("min_evidence")); err != nil {
+			if errors.Is(err, repo_model.ErrPaperViewRetired) {
+				ctx.JSON(http.StatusGone, api.RetiredPaperView{
+					Code:    repo_model.ErrPaperViewRetired.Error(),
+					Message: "This paper view was retired. Supported views: " + strings.Join(repo_model.PaperViews, ", "),
+					Views:   repo_model.PaperViews,
+				})
+				return
+			}
 			ctx.APIErrorAuto(err)
 			return
 		}
@@ -137,7 +144,37 @@ func CreateUserRepo(ctx *context.APIContext, owner *user_model.User, opt api.Cre
 	}
 
 	var refs []paper_service.Reference
-	if opt.Cite != "" {
+	if len(opt.PaperReferences) > 0 {
+		if !opt.AutoInit || opt.Cite != "" {
+			ctx.APIErrorAuto(util.ErrInvalidArgument)
+			return
+		}
+		for _, item := range opt.PaperReferences {
+			target := item.Paper
+			if item.DOI != "" || item.ArXiv != "" {
+				if target != "" || item.Version != "" || item.Relation != "" || (item.DOI != "" && item.ArXiv != "") {
+					ctx.APIErrorAuto(util.ErrInvalidArgument)
+					return
+				}
+				if item.DOI != "" {
+					target = citationid.NormalizeDOI(item.DOI)
+				} else {
+					target = citationid.NormalizeArXiv(item.ArXiv)
+				}
+			}
+			if target == "" {
+				ctx.APIErrorAuto(util.ErrInvalidArgument)
+				return
+			}
+			refs = append(refs, paper_service.Reference{Paper: target, Version: item.Version, Relation: item.Relation})
+		}
+		meta, err := paper_service.ValidateManuscriptReferences(ctx, ctx.Doer, 0, paper_service.Metadata{References: refs}, paper_service.Metadata{})
+		if err != nil {
+			ctx.APIErrorAuto(err)
+			return
+		}
+		refs = meta.References
+	} else if opt.Cite != "" {
 		name, version, ok := strings.Cut(opt.Cite, "@")
 		relation := paper_model.CitationRelation(util.IfZero(opt.Relation, "extends"))
 		if !ok || version == "" || !relation.IsValid() || !opt.AutoInit {
@@ -169,7 +206,9 @@ func CreateUserRepo(ctx *context.APIContext, owner *user_model.User, opt api.Cre
 		IssueLabels:      opt.IssueLabels,
 		License:          opt.License,
 		Readme:           opt.Readme,
+		MultiFile:        opt.MultiFile,
 		PaperTitle:       opt.PaperTitle,
+		PaperAbstract:    opt.PaperAbstract,
 		PaperReferences:  refs,
 		IsPrivate:        opt.Private || setting.Repository.ForcePrivate,
 		AutoInit:         opt.AutoInit,
@@ -380,33 +419,7 @@ func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 	var deleteUnitTypes []unit_model.Type
 
 	if opts.HasIssues != nil && *opts.HasIssues {
-		if opts.ExternalTracker != nil && !unit_model.TypeExternalTracker.UnitGlobalDisabled() {
-			if (opts.InternalTracker == nil || opts.ExternalTracker.ExternalTrackerURL != "") && !validation.IsValidURL(opts.ExternalTracker.ExternalTrackerURL) {
-				return util.ErrorWrap(util.ErrUnprocessableContent, "external tracker URL not valid")
-			}
-			if opts.InternalTracker != nil && (opts.ExternalTracker.ExternalTrackerStyle == "" || opts.ExternalTracker.ExternalTrackerStyle == markup.IssueNameStyleNumeric) {
-				return util.ErrorWrap(util.ErrUnprocessableContent, "external tracker style Numeric is only used for internal tracker")
-			}
-			if opts.ExternalTracker.ExternalTrackerFormat != "" && !validation.IsValidExternalTrackerURLFormat(opts.ExternalTracker.ExternalTrackerFormat) {
-				return util.ErrorWrap(util.ErrUnprocessableContent, "External tracker URL format not valid")
-			}
-
-			units = append(units, repo_model.RepoUnit{
-				RepoID: repo.ID,
-				Type:   unit_model.TypeExternalTracker,
-				Config: &repo_model.ExternalTrackerConfig{
-					ExternalTrackerURL:           opts.ExternalTracker.ExternalTrackerURL,
-					ExternalTrackerFormat:        opts.ExternalTracker.ExternalTrackerFormat,
-					ExternalTrackerStyle:         opts.ExternalTracker.ExternalTrackerStyle,
-					ExternalTrackerRegexpPattern: opts.ExternalTracker.ExternalTrackerRegexpPattern,
-				},
-			})
-		} else {
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
-		}
-
-		if (opts.ExternalTracker == nil || opts.InternalTracker != nil) && !unit_model.TypeIssues.UnitGlobalDisabled() {
-			// Default to built-in tracker
+		if !unit_model.TypeIssues.UnitGlobalDisabled() {
 			unit, err := repo.GetUnit(ctx, unit_model.TypeIssues)
 			if err != nil && !errors.Is(err, util.ErrNotExist) {
 				return err
@@ -424,7 +437,6 @@ func updateRepoUnits(ctx *context.APIContext, opts api.EditRepoOption) error {
 		}
 	}
 	if opts.HasIssues != nil && !*opts.HasIssues {
-		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
 		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeIssues)
 	}
 
@@ -548,7 +560,7 @@ func Delete(ctx *context.APIContext) {
 		ctx.Repo.GitRepo.Close()
 	}
 
-	if err := repo_service.DeleteRepository(ctx, ctx.Doer, repo, true); err != nil {
+	if err := repo_service.DeleteRepository(ctx, ctx.Doer, repo); err != nil {
 		ctx.APIErrorInternal(err)
 		return
 	}

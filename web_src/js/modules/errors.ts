@@ -43,6 +43,7 @@ export function showGlobalErrorMessage(msg: string, msgType: Intent = 'error', d
   const msgSummary = msgElem.querySelector('summary')!;
   msgSummary.textContent = msg + (msgCount > 1 ? ` (${msgCount})` : '');
   if (details) {
+    msgElem.classList.add('ui-disclosure');
     let msgDetailsPre = msgElem.querySelector('pre');
     if (!msgDetailsPre) msgDetailsPre = document.createElement('pre');
     msgDetailsPre.textContent = details;
@@ -77,6 +78,9 @@ export function processWindowErrorEvent({error, reason, message, type, filename,
   // Don't show network errors and aborts, happens on ref-issue when clicking on the
   // issue link while the fetch request is still running.
   if (isNetworkError(err) || errorName(err) === 'AbortError') return;
+
+  // Browsers skip the cross-document view transition when the page loads in the background, it is only cosmetic.
+  if (errorName(err) === 'InvalidStateError' && err.message?.startsWith('Transition was aborted')) return;
 
   // Filter out errors from browser extensions or other non-Gitea scripts.
   if (!isGiteaError(filename ?? '', err?.stack ?? '')) return;

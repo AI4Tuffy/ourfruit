@@ -1,17 +1,5 @@
-{{if .File}}
-<div class="diff-file-box">
-	<div class="ui attached table segment">
-		<div class="file-body file-code code-diff code-diff-unified unicode-escaped">
-			<table data-paste-markdown-skip>
-				<tbody>
-					{{template "repo/diff/section_unified" dict "file" .File}}
-				</tbody>
-			</table>
-		</div>
-	</div>
-</div>
+{{if .Changes}}
+	{{template "paper/shared/changes" dict "Changes" .Changes "File" .File}}
 {{else}}
-<div class="tw-p-6 tw-text-center">
-	{{ctx.Locale.Tr "repo.editor.no_changes_to_show"}}
-</div>
+	<div class="tw-p-6 tw-text-center">{{ctx.Locale.Tr "repo.editor.no_changes_to_show"}}</div>
 {{end}}

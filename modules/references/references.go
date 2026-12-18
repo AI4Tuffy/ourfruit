@@ -24,7 +24,6 @@ var globalVars = sync.OnceValue(func() (ret struct {
 	validNamePattern                  *regexp.Regexp
 	mentionPattern                    *regexp.Regexp
 	issueNumericPattern               *regexp.Regexp
-	issueAlphanumericPattern          *regexp.Regexp
 	crossReferenceIssueNumericPattern *regexp.Regexp
 	crossReferenceCommitPattern       *regexp.Regexp
 	timeLogPattern                    *regexp.Regexp
@@ -44,8 +43,6 @@ var globalVars = sync.OnceValue(func() (ret struct {
 	// issueNumericPattern matches string that references to a numeric issue, e.g. #1287
 	// TODO: REFERENCE-REGEXP-PATTERN: findValidReferenceIndex checks a non-ASCII trailing character
 	ret.issueNumericPattern = regexp.MustCompile(`(?:\s|^|\(|\[|\'|\"|[^\x00-\x7f])([#!][0-9]+)(?:\s|$|\)|\]|\'|\"|[:;,.?!]\s|[:;,.?!]$|[^\x00-\x7f])`)
-	// issueAlphanumericPattern matches string that references to an alphanumeric issue, e.g. ABC-1234
-	ret.issueAlphanumericPattern = regexp.MustCompile(`(?:\s|^|\(|\[|\"|\')([A-Z]{1,10}-[1-9][0-9]*)(?:\s|$|\)|\]|:|\.(\s|$)|\"|\'|,)`)
 	// crossReferenceIssueNumericPattern matches string that references a numeric issue in a different repository
 	// e.g. org/repo#12345
 	// TODO: REFERENCE-REGEXP-PATTERN: findValidReferenceIndex checks a non-ASCII trailing character
@@ -376,7 +373,7 @@ func findValidReferenceIndex(pattern *regexp.Regexp, content []byte, pos int) []
 }
 
 // FindRenderizableReferenceNumeric returns the first unvalidated reference found in a string.
-func FindRenderizableReferenceNumeric(content string, prOnly, crossLinkOnly bool) *RenderizableReference {
+func FindRenderizableReferenceNumeric(content string, crossLinkOnly bool) *RenderizableReference {
 	contentBytes := util.UnsafeStringToBytes(content)
 	var match []int
 	if !crossLinkOnly {
@@ -387,7 +384,7 @@ func FindRenderizableReferenceNumeric(content string, prOnly, crossLinkOnly bool
 			return nil
 		}
 	}
-	r := getCrossReference(contentBytes, match[2], match[3], false, prOnly)
+	r := getCrossReference(contentBytes, match[2], match[3], false)
 	if r == nil {
 		return nil
 	}
@@ -421,54 +418,6 @@ func FindRenderizableCommitCrossReference(content string) (bool, *RenderizableRe
 	}
 }
 
-// FindRenderizableReferenceRegexp returns the first regexp unvalidated references found in a string.
-func FindRenderizableReferenceRegexp(content string, pattern *regexp.Regexp) *RenderizableReference {
-	match := pattern.FindStringSubmatchIndex(content)
-	if len(match) < 4 {
-		return nil
-	}
-
-	// The external tracker pattern can use alternatives with separate capture
-	// groups. Pick the first group that participated in this match instead of
-	// assuming the first group always did.
-	issueStart, issueEnd := -1, -1
-	for i := 2; i+1 < len(match); i += 2 {
-		if match[i] >= 0 {
-			issueStart, issueEnd = match[i], match[i+1]
-			break
-		}
-	}
-	if issueStart < 0 {
-		return nil
-	}
-
-	action, location := findActionKeywords([]byte(content), issueStart)
-	return &RenderizableReference{
-		Issue:          content[issueStart:issueEnd],
-		RefLocation:    &RefSpan{Start: match[0], End: match[1]},
-		Action:         action,
-		ActionLocation: location,
-		IsPull:         false,
-	}
-}
-
-// FindRenderizableReferenceAlphanumeric returns the first alphanumeric unvalidated references found in a string.
-func FindRenderizableReferenceAlphanumeric(content string) *RenderizableReference {
-	match := globalVars().issueAlphanumericPattern.FindStringSubmatchIndex(content)
-	if match == nil {
-		return nil
-	}
-
-	action, location := findActionKeywords([]byte(content), match[2])
-	return &RenderizableReference{
-		Issue:          content[match[2]:match[3]],
-		RefLocation:    &RefSpan{Start: match[2], End: match[3]},
-		Action:         action,
-		ActionLocation: location,
-		IsPull:         false,
-	}
-}
-
 // FindAllIssueReferencesBytes returns a list of unvalidated references found in a byte slice.
 // originalContent is optional and used to detect closing/reopening keywords for URL references.
 func findAllIssueReferencesBytes(content []byte, links []string, originalContent []byte) []*rawReference {
@@ -480,7 +429,7 @@ func findAllIssueReferencesBytes(content []byte, links []string, originalContent
 	// ...\s#ref1\s#ref2\s...	--> ...`\s#ref1\s`, (not) `#ref2,\s...`
 	for _, pattern := range []*regexp.Regexp{globalVars().issueNumericPattern, globalVars().crossReferenceIssueNumericPattern} {
 		for match := findValidReferenceIndex(pattern, content, 0); match != nil; match = findValidReferenceIndex(pattern, content, match[3]) {
-			if ref := getCrossReference(content, match[2], match[3], false, false); ref != nil {
+			if ref := getCrossReference(content, match[2], match[3], false); ref != nil {
 				ret = append(ret, ref)
 			}
 		}
@@ -509,7 +458,7 @@ func findAllIssueReferencesBytes(content []byte, links []string, originalContent
 				continue
 			}
 			refBytes := []byte(parts[1] + "/" + parts[2] + sep + parts[4])
-			if ref := getCrossReference(refBytes, 0, len(refBytes), true, false); ref != nil {
+			if ref := getCrossReference(refBytes, 0, len(refBytes), true); ref != nil {
 				ref.refLocation = nil
 				// Detect closing/reopening keywords by finding the URL position in original content
 				if originalContent != nil {
@@ -569,15 +518,12 @@ func findAllIssueReferencesBytes(content []byte, links []string, originalContent
 	return ret
 }
 
-func getCrossReference(content []byte, start, end int, fromLink, prOnly bool) *rawReference {
+func getCrossReference(content []byte, start, end int, fromLink bool) *rawReference {
 	sep := bytes.IndexAny(content[start:end], "#!")
 	if sep < 0 {
 		return nil
 	}
 	isPull := content[start+sep] == '!'
-	if prOnly && !isPull {
-		return nil
-	}
 	repo := string(content[start : start+sep])
 	issue := string(content[start+sep+1 : end])
 	index, err := strconv.ParseInt(issue, 10, 64)
@@ -638,10 +584,6 @@ func findActionKeywords(content []byte, start int) (XRefAction, *RefSpan) {
 }
 
 // IsXrefActionable returns true if the xref action is actionable (i.e. produces a result when resolved)
-func IsXrefActionable(ref *RenderizableReference, extTracker bool) bool {
-	if extTracker {
-		// External issues cannot be automatically closed
-		return false
-	}
+func IsXrefActionable(ref *RenderizableReference) bool {
 	return ref.Action == XRefActionCloses || ref.Action == XRefActionReopens
 }

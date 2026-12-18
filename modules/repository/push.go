@@ -33,36 +33,6 @@ func (opts *PushUpdateOptions) IsDelRef() bool {
 	return err == nil && commitID.IsZero()
 }
 
-// IsUpdateRef return true if it's an update operation
-func (opts *PushUpdateOptions) IsUpdateRef() bool {
-	return !opts.IsNewRef() && !opts.IsDelRef()
-}
-
-// IsNewTag return true if it's a creation to a tag
-func (opts *PushUpdateOptions) IsNewTag() bool {
-	return opts.RefFullName.IsTag() && opts.IsNewRef()
-}
-
-// IsDelTag return true if it's a deletion to a tag
-func (opts *PushUpdateOptions) IsDelTag() bool {
-	return opts.RefFullName.IsTag() && opts.IsDelRef()
-}
-
-// IsNewBranch return true if it's the first-time push to a branch
-func (opts *PushUpdateOptions) IsNewBranch() bool {
-	return opts.RefFullName.IsBranch() && opts.IsNewRef()
-}
-
-// IsUpdateBranch return true if it's not the first push to a branch
-func (opts *PushUpdateOptions) IsUpdateBranch() bool {
-	return opts.RefFullName.IsBranch() && opts.IsUpdateRef()
-}
-
-// IsDelBranch return true if it's a deletion to a branch
-func (opts *PushUpdateOptions) IsDelBranch() bool {
-	return opts.RefFullName.IsBranch() && opts.IsDelRef()
-}
-
 // RefName returns simple name for ref
 func (opts *PushUpdateOptions) RefName() string {
 	return opts.RefFullName.ShortName()

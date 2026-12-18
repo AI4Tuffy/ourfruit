@@ -19,7 +19,6 @@ import (
 	"github.com/AI4Tuffy/ourfruit/models/organization"
 	repo_model "github.com/AI4Tuffy/ourfruit/models/repo"
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
-	"github.com/AI4Tuffy/ourfruit/modules/container"
 	"github.com/AI4Tuffy/ourfruit/modules/htmlutil"
 	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
@@ -1141,40 +1140,4 @@ func UpdateIssueNumCommentsBuilder(issueID int64) *builder.Builder {
 func UpdateIssueNumComments(ctx context.Context, issueID int64) error {
 	_, err := db.GetEngine(ctx).Exec(UpdateIssueNumCommentsBuilder(issueID))
 	return err
-}
-
-// InsertIssueComments inserts many comments of issues.
-func InsertIssueComments(ctx context.Context, comments []*Comment) error {
-	if len(comments) == 0 {
-		return nil
-	}
-
-	issueIDs := container.FilterSlice(comments, func(comment *Comment) (int64, bool) {
-		return comment.IssueID, true
-	})
-
-	return db.WithTx(ctx, func(ctx context.Context) error {
-		for _, comment := range comments {
-			if _, err := db.GetEngine(ctx).NoAutoTime().Insert(comment); err != nil {
-				return err
-			}
-
-			for _, reaction := range comment.Reactions {
-				reaction.IssueID = comment.IssueID
-				reaction.CommentID = comment.ID
-			}
-			if len(comment.Reactions) > 0 {
-				if err := db.Insert(ctx, comment.Reactions); err != nil {
-					return err
-				}
-			}
-		}
-
-		for _, issueID := range issueIDs {
-			if err := UpdateIssueNumComments(ctx, issueID); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
 }

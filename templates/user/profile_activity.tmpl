@@ -1,0 +1,96 @@
+{{$base := print .ContextUser.HomeLink "?tab=activity"}}
+{{if or .ActivityGroups .ActivityView .Date (not .ContextUser.KeepActivityPrivate)}}
+	<div class="profile-columns profile-activity">
+		<aside class="home-side">
+			<nav class="home-card activity-filters" aria-label="{{ctx.Locale.Tr "filter_title"}}">
+				<h2>{{ctx.Locale.Tr "user.activity"}}</h2>
+				<div class="activity-filter-list">
+					{{range $filter := .ActivityFilters}}
+						<a class="muted" href="{{QueryBuild $base "date" $.Date "view" $filter.View}}"{{if eq $.ActivityView $filter.View}} aria-current="page"{{end}}>
+							{{svg $filter.Icon 16}} {{ctx.Locale.Tr $filter.Label}}
+						</a>
+					{{end}}
+				</div>
+				<div class="ui floating dropdown jump activity-filter-menu">
+					<div class="ui basic small button">
+						{{svg "octicon-filter" 14}}
+						{{range $filter := .ActivityFilters}}{{if eq $.ActivityView $filter.View}}{{ctx.Locale.Tr $filter.Label}}{{end}}{{end}}
+						{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+					</div>
+					<div class="menu flex-items-menu">
+						{{range $filter := .ActivityFilters}}
+							<a class="item{{if eq $.ActivityView $filter.View}} active selected{{end}}" href="{{QueryBuild $base "date" $.Date "view" $filter.View}}">{{svg $filter.Icon}} {{ctx.Locale.Tr $filter.Label}}</a>
+						{{end}}
+					</div>
+				</div>
+			</nav>
+			{{template "shared/most_cited" .}}
+		</aside>
+		<div id="activity-feed" data-ref-issue-container>
+			{{with .Date}}
+				<a class="ui basic small button tw-mb-3" href="{{QueryBuild $base "view" $.ActivityView}}" aria-label="{{ctx.Locale.Tr "filter.clear"}}">{{.}} {{svg "octicon-x"}}</a>
+			{{end}}
+			{{if .ActivityGroups}}
+				{{$lastDate := ""}}
+				{{range $group := .ActivityGroups}}
+					{{if ne $lastDate $group.Created.FormatDate}}
+						<h2 class="activity-date">
+							<svg viewBox="-2 -25 27 27" width="14" height="14" aria-hidden="true"><use href="#fruit-leaf"/></svg>
+							{{DateUtils.AbsoluteShort $group.Created}}
+						</h2>
+						{{$lastDate = $group.Created.FormatDate}}
+					{{end}}
+					<article class="item activity-paper">
+						<header>
+							<h3>
+								<a class="muted" href="{{$group.Repo.Link}}">{{or $group.Title $group.Repo.FullName}}</a>
+								{{if $group.Repo.IsPrivate}}{{svg "octicon-lock" 14}}{{end}}
+							</h3>
+							{{if $group.Title}}<span class="tw-text-sm tw-text-text-light-2">{{$group.Repo.FullName}}</span>{{end}}
+						</header>
+						{{range $event := $group.Events}}
+							{{template "user/profile_activity_event" $event}}
+						{{end}}
+						{{if $group.Changes}}
+							<details class="ui-disclosure activity-changes"{{if not $group.Events}} open{{end}}>
+								<summary>{{svg "octicon-git-branch" 15}} {{ctx.Locale.Tr (Iif (eq $.ActivityView "commits") "repo.commits" "repo.pulls.status_checks_details")}} <span class="ui small label">{{len $group.Changes}}</span></summary>
+								<div class="flex-relaxed-list">
+									{{range $change := $group.Changes}}
+										<div class="activity-event">
+											{{svg (printf "octicon-%s" (ActionIcon $change.OpType)) 16}}
+											{{if $change.OpType.InActions "commit_repo"}}
+												<div class="flex-relaxed-list">
+													<div class="flex-text-block tw-flex-wrap tw-text-text-light-2">
+														{{ctx.Locale.Tr "repo.branch"}}
+														<a class="muted" href="{{$change.GetRefLink ctx}}">{{$change.GetBranch}}</a>
+														{{if not $change.Content}}· {{ctx.Locale.Tr "repo.issues.content_history.created"}}{{end}}
+														· {{DateUtils.TimeSince $change.CreatedUnix}}
+													</div>
+													{{if $change.Content}}{{template "user/dashboard/feed_commits" $change}}{{end}}
+												</div>
+											{{else}}
+												{{template "user/dashboard/feed_action" $change}}
+											{{end}}
+										</div>
+									{{end}}
+								</div>
+							</details>
+						{{end}}
+					</article>
+				{{end}}
+			{{else}}
+				<section class="paper-empty">
+					{{template "shared/fruit_sprig" "history"}}
+					{{if or .ActivityView .Date}}
+						<h2>{{ctx.Locale.Tr "search.no_results"}}</h2>
+						<a class="ui basic button" href="{{$base}}">{{ctx.Locale.Tr "filter.clear"}}</a>
+					{{else}}
+						<h2>{{ctx.Locale.Tr "settings.no_activity"}}</h2>
+						<a class="ui basic button" href="{{.ContextUser.HomeLink}}?tab=repositories">{{ctx.Locale.Tr "home.my_papers"}}</a>
+					{{end}}
+				</section>
+			{{end}}
+			{{template "base/paginate" .}}
+		</div>
+	</div>
+{{end}}

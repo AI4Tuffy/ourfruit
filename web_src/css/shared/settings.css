@@ -3,33 +3,6 @@
   padding: 0;
 }
 
-.ui.vertical.menu > details.item summary {
-  display: flex;
-  justify-content: space-between; /* make the "::after" right-aligned */
-  align-items: center;
-  padding: 16px 13px; /* match Fomantic menu item padding */
-}
-
-.ui.vertical.menu > details.item > summary::marker, /* Chrome, Edge, Firefox */
-.ui.vertical.menu > details.item > summary::-webkit-details-marker /* Safari */ {
-  display: none;
-}
-
-.ui.vertical.menu > details.item > summary::after {
-  transition: transform 0.25s ease;
-  content: "";
-  width: 14px;
-  height: 14px;
-  mask-size: cover;
-  mask-image: var(--octicon-chevron-right);
-  background: currentcolor;
-  border: 1px solid var(--color-body); /* workaround https://bugzilla.mozilla.org/show_bug.cgi?id=1671784 */
-}
-
-.ui.vertical.menu > details.item[open] > summary::after {
-  transform: rotate(90deg);
-}
-
 /* default toggleable details menu: items don't have menu item padding, don't change background color on hover or active */
 .ui.vertical.menu > details.item > .menu {
   margin: 0 0 10px; /* only need the space between the current details menu and next item */
@@ -50,4 +23,49 @@
 
 .ui.vertical.menu > details.item > .menu.items-full-width > .item:hover {
   background: var(--color-hover); /* ".ui.vertical.menu .menu .item" resets the hover background, so we need to add it again */
+}
+
+.settings-nav {
+  height: fit-content;
+  padding: 0.5rem;
+  background: var(--color-box-header);
+  border-radius: var(--border-radius-box);
+}
+
+.settings-nav > summary {
+  padding: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.settings-nav > .ui.fluid.vertical.menu {
+  margin: 0;
+  background: transparent;
+  border: none;
+}
+
+.settings-nav > .ui.fluid.vertical.menu > .item::before {
+  display: none;
+}
+
+.settings-nav > .ui.vertical.menu > a.item,
+.settings-nav > .ui.vertical.menu > details.item > summary {
+  padding: 0.75rem;
+  line-height: 1.35;
+  border-radius: var(--border-radius-control);
+}
+
+.settings-nav > .ui.vertical.menu .active.item {
+  background: var(--color-active);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--border-radius-control);
+}
+
+.flex-container-main .ui.top.attached.header,
+.organization.new.team .ui.top.attached.header,
+.repository.quickstart .ui.top.attached.header {
+  padding-block: 1rem;
+  font-size: 1.2rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
 }

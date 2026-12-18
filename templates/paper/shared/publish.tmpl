@@ -1,0 +1,12 @@
+<dialog id="paper-publish-modal" class="modal-dialog">
+	<div class="header">{{ctx.Locale.Tr (Iif .First "repo.paper.publish_first" "repo.paper.publish_revision")}}</div>
+	<form class="content ui form form-fetch-action" method="post" action="{{.RepoLink}}/revisions">
+		<input type="hidden" name="commit" value="{{.Commit}}">
+		{{if .First}}<p>{{ctx.Locale.Tr "repo.paper.first_prompt"}}</p>{{end}}
+		<div class="required field">
+			<label for="revision-title">{{ctx.Locale.Tr (Iif .First "repo.paper.version_note" "repo.paper.revision_summary")}}</label>
+			<input id="revision-title" name="title" maxlength="255" required autofocus{{if .First}} value="{{ctx.Locale.Tr "repo.paper.first_summary"}}"{{end}}>
+		</div>
+		{{template "base/modal_actions_confirm" (dict "ModalButtonTypes" "confirm" "ModalButtonOkText" (ctx.Locale.Tr (Iif .First "repo.paper.publish_first" "repo.paper.publish_revision")))}}
+	</form>
+</dialog>

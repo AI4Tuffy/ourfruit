@@ -8,12 +8,13 @@
 				{{template "base/disable_form_autofill"}}
 				<input type="hidden" name="action" value="update">
 				<div class="required field {{if .Err_RepoName}}error{{end}}">
-					<label>{{ctx.Locale.Tr "repo.repo_name"}}</label>
+					<label>{{ctx.Locale.Tr "repo.paper.settings_path"}}</label>
 					<input name="repo_name" value="{{.Repository.Name}}" data-repo-name="{{.Repository.Name}}" required>
+					<span class="help">{{ctx.Locale.Tr "repo.repo_name_helper"}}</span>
 				</div>
 				<div class="inline field">
-					<label>{{ctx.Locale.Tr "repo.repo_size"}}</label>
-					<span {{if not (eq .Repository.Size 0)}} data-tooltip-content="{{.Repository.SizeDetailsString}}"{{end}}>{{FormatByteSize .Repository.Size}}</span>
+					<label>{{ctx.Locale.Tr "repo.paper.settings_storage"}}</label>
+					<span>{{FormatByteSize .Repository.Size}}</span>
 				</div>
 				<div class="field {{if .Err_Description}}error{{end}}">
 					<label for="description">{{ctx.Locale.Tr "repo.repo_desc"}}</label>
@@ -40,9 +41,8 @@
 			</form>
 		</div>
 
-		{{/* FIXME: need to split the "Advance Settings" by units, there are too many options here */}}
 		<h4 class="ui top attached header">
-			{{ctx.Locale.Tr "repo.settings.advanced_settings"}}
+			{{ctx.Locale.Tr "repo.paper.settings_collaboration"}}
 		</h4>
 		<div class="ui attached segment">
 			<form class="ui form form-fetch-action" method="post">
@@ -52,10 +52,10 @@
 				{{$isCodeGlobalDisabled := ctx.Consts.RepoUnitTypeCode.UnitGlobalDisabled}}
 				{{$codeUnit := .Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeCode}}
 				<div class="inline field">
-					<label>{{ctx.Locale.Tr "repo.code"}}</label>
+					<label>{{ctx.Locale.Tr "repo.paper"}}</label>
 					<div class="ui checkbox{{if $isCodeGlobalDisabled}} disabled{{end}}"{{if $isCodeGlobalDisabled}} data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
 						<input class="enable-system" name="enable_code" type="checkbox" data-target="#code_box"{{if $isCodeEnabled}} checked{{end}}>
-						<label>{{ctx.Locale.Tr "repo.code.desc"}}</label>
+						<label>{{ctx.Locale.Tr "repo.paper.settings_enable_manuscript"}}</label>
 					</div>
 				</div>
 				<div class="field tw-pl-4{{if not $isCodeEnabled}} disabled{{end}}" id="code_box">
@@ -64,91 +64,31 @@
 						<label>{{ctx.Locale.Tr "repo.settings.releases_auto_publish_on_merge"}}</label>
 					</div>
 					<span class="help">
-						{{ctx.Locale.Tr "repo.settings.releases_auto_publish_on_merge_desc" .Repository.DefaultBranch}}
+						{{ctx.Locale.Tr "repo.paper.settings_publish_hint"}}
 						{{if and $codeUnit.CodeConfig.AutoPublishOnMerge $codeUnit.CodeConfig.AutoPublishEnabledByName}}
 							{{ctx.Locale.Tr "repo.settings.releases_auto_publish_enabled_by" $codeUnit.CodeConfig.AutoPublishEnabledByName}}
 						{{end}}
 					</span>
 				</div>
 
+				<div class="divider"></div>
 				{{$isIssuesGlobalDisabled := ctx.Consts.RepoUnitTypeIssues.UnitGlobalDisabled}}
-				{{$isExternalTrackerGlobalDisabled := ctx.Consts.RepoUnitTypeExternalTracker.UnitGlobalDisabled}}
-				{{$isIssuesAndExternalGlobalDisabled := and $isIssuesGlobalDisabled $isExternalTrackerGlobalDisabled}}
-				<div class="field">
+				{{$isInternalTrackerEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeIssues}}
+				<div class="inline field">
 					<label>{{ctx.Locale.Tr "repo.issues"}}</label>
-					{{$isInternalTrackerEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeIssues}}
-					<div class="field">
-						<div class="ui checkbox {{if $isIssuesGlobalDisabled}}disabled{{end}}"{{if $isIssuesGlobalDisabled}} data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
-							<input class="enable-system" name="enable_internal_tracker" type="checkbox" data-target="#internal_issue_box" {{if $isInternalTrackerEnabled}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.settings.use_internal_issue_tracker"}}</label>
-						</div>
+					<div class="ui checkbox {{if $isIssuesGlobalDisabled}}disabled{{end}}"{{if $isIssuesGlobalDisabled}} data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
+						<input class="enable-system" name="enable_internal_tracker" type="checkbox" data-target="#internal_issue_box" {{if $isInternalTrackerEnabled}}checked{{end}}>
+						<label>{{ctx.Locale.Tr "repo.settings.use_internal_issue_tracker"}}</label>
 					</div>
-					<div class="field tw-pl-4 {{if not $isInternalTrackerEnabled}}disabled{{end}}" id="internal_issue_box">
-						{{$issuesCreationRestriction := (.Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeIssues).IssuesConfig.CreationRestriction}}
-						<div class="field">
-							<p>{{ctx.Locale.Tr "repo.settings.issues.creation_restriction_desc"}}</p>
-							<select class="ui selection dropdown" name="issues_creation_restriction">
-								<option value="reader" {{if eq $issuesCreationRestriction "reader"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_reader"}}</option>
-								<option value="member" {{if eq $issuesCreationRestriction "member"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_member"}}</option>
-								<option value="writer" {{if eq $issuesCreationRestriction "writer"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_writer"}}</option>
-							</select>
-						</div>
-						<div class="ui checkbox">
-							<input name="enable_close_issues_via_commit_in_any_branch" type="checkbox" {{if .Repository.CloseIssuesViaCommitInAnyBranch}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.settings.admin_enable_close_issues_via_commit_in_any_branch"}}</label>
-						</div>
-					</div>
-
-					{{$isExternalTrackerEnabled := .Repository.UnitEnabled ctx ctx.Consts.RepoUnitTypeExternalTracker}}
-					<div class="field">
-						<div class="ui checkbox {{if $isExternalTrackerGlobalDisabled}}disabled{{end}}" {{if $isExternalTrackerGlobalDisabled}}data-tooltip-content="{{ctx.Locale.Tr "repo.unit_disabled"}}"{{end}}>
-							<input class="enable-system" name="enable_external_tracker" type="checkbox" data-target="#external_issue_box" {{if $isExternalTrackerEnabled}}checked{{end}}>
-							<label>{{ctx.Locale.Tr "repo.settings.use_external_issue_tracker"}}</label>
-						</div>
-					</div>
-					<div class="field tw-pl-4 {{if not $isExternalTrackerEnabled}}disabled{{end}}" id="external_issue_box">
-						<div class="field">
-							<label for="external_tracker_url">{{ctx.Locale.Tr "repo.settings.external_tracker_url"}}</label>
-							<input id="external_tracker_url" name="external_tracker_url" type="url" value="{{(.Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeExternalTracker).ExternalTrackerConfig.ExternalTrackerURL}}">
-							<p class="help">{{ctx.Locale.Tr "repo.settings.external_tracker_url_desc"}}</p>
-						</div>
-						<div class="field">
-							<label for="tracker_url_format">{{ctx.Locale.Tr "repo.settings.tracker_url_format"}}</label>
-							<input id="tracker_url_format" name="tracker_url_format" type="url" value="{{(.Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeExternalTracker).ExternalTrackerConfig.ExternalTrackerFormat}}" placeholder="https://github.com/{user}/{repo}/issues/{index}">
-							<p class="help">{{ctx.Locale.Tr "repo.settings.tracker_url_format_desc"}}</p>
-						</div>
-						<div class="field tw-m-0">
-							<label>{{ctx.Locale.Tr "repo.settings.tracker_issue_style"}}</label>
-							<p class="help">{{ctx.Locale.Tr "repo.settings.tracker_issue_style_desc"}}</p>
-						</div>
-						<div class="flex-text-block flex-wrap tw-gap-4 tw-mb-2">
-							<div>
-								<div class="ui radio checkbox">
-								{{$externalTracker := (.Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeExternalTracker)}}
-								{{$externalTrackerStyle := $externalTracker.ExternalTrackerConfig.ExternalTrackerStyle}}
-									<input class="js-tracker-issue-style" name="tracker_issue_style" type="radio" value="numeric" {{if eq $externalTrackerStyle "numeric"}}checked{{end}}>
-									<label>{{ctx.Locale.Tr "repo.settings.tracker_issue_style.numeric"}} <span class="ui light grey text">#1234</span></label>
-								</div>
-							</div>
-							<div>
-								<div class="ui radio checkbox">
-									<input class="js-tracker-issue-style" name="tracker_issue_style" type="radio" value="alphanumeric" {{if eq $externalTrackerStyle "alphanumeric"}}checked{{end}}>
-									<label>{{ctx.Locale.Tr "repo.settings.tracker_issue_style.alphanumeric"}} <span class="ui light grey text">ABC-123 , DEFG-234</span></label>
-								</div>
-							</div>
-							<div>
-								<div class="ui radio checkbox">
-									<input class="js-tracker-issue-style" name="tracker_issue_style" type="radio" value="regexp" {{if eq $externalTrackerStyle "regexp"}}checked{{end}}>
-									<label>{{ctx.Locale.Tr "repo.settings.tracker_issue_style.regexp"}} <span class="ui light grey text">(ISSUE-\d+) , ISSUE-(\d+)</span></label>
-								</div>
-							</div>
-						</div>
-						<div class="field {{if ne $externalTrackerStyle "regexp"}}disabled{{end}}" id="tracker-issue-style-regex-box">
-							<label for="external_tracker_regexp_pattern">{{ctx.Locale.Tr "repo.settings.tracker_issue_style.regexp_pattern"}}</label>
-							<input id="external_tracker_regexp_pattern" name="external_tracker_regexp_pattern" value="{{(.Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeExternalTracker).ExternalTrackerConfig.ExternalTrackerRegexpPattern}}">
-							<p class="help">{{ctx.Locale.Tr "repo.settings.tracker_issue_style.regexp_pattern_desc"}}</p>
-						</div>
-					</div>
+				</div>
+				<div class="field tw-pl-4 {{if not $isInternalTrackerEnabled}}disabled{{end}}" id="internal_issue_box">
+					{{$issuesCreationRestriction := (.Repository.MustGetUnit ctx ctx.Consts.RepoUnitTypeIssues).IssuesConfig.CreationRestriction}}
+					<label>{{ctx.Locale.Tr "repo.settings.issues.creation_restriction_desc"}}</label>
+					<select class="ui selection dropdown" name="issues_creation_restriction">
+						<option value="reader" {{if eq $issuesCreationRestriction "reader"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_reader"}}</option>
+						<option value="member" {{if eq $issuesCreationRestriction "member"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_member"}}</option>
+						<option value="writer" {{if eq $issuesCreationRestriction "writer"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_writer"}}</option>
+					</select>
 				</div>
 
 				{{if not .IsMirror}}
@@ -163,224 +103,20 @@
 							<label>{{ctx.Locale.Tr "repo.settings.pulls_desc"}}</label>
 						</div>
 					</div>
-					<div class="field{{if not $pullRequestEnabled}} disabled{{end}}" id="pull_box">
+					<div class="field tw-pl-4{{if not $pullRequestEnabled}} disabled{{end}}" id="pull_box">
 						{{$pullCreationRestriction := $prUnit.PullRequestsConfig.CreationRestriction}}
-						<div class="field">
-							<p>{{ctx.Locale.Tr "repo.settings.pulls.creation_restriction_desc"}}</p>
-							<select class="ui selection dropdown" name="pulls_creation_restriction">
-								<option value="reader" {{if eq $pullCreationRestriction "reader"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_reader"}}</option>
-								<option value="member" {{if eq $pullCreationRestriction "member"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_member"}}</option>
-								<option value="writer" {{if eq $pullCreationRestriction "writer"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_writer"}}</option>
-							</select>
-						</div>
-						<div class="field">
-							<p>
-								{{ctx.Locale.Tr "repo.settings.merge_style_desc"}}
-							</p>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="pulls_allow_merge" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.AllowMerge)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.pulls.merge_pull_request"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="pulls_allow_rebase" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.AllowRebase)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.pulls.rebase_merge_pull_request"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="pulls_allow_rebase_merge" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.AllowRebaseMerge)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.pulls.rebase_merge_commit_pull_request"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="pulls_allow_squash" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.AllowSquash)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.pulls.squash_merge_pull_request"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="pulls_allow_fast_forward_only" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.AllowFastForwardOnly)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.pulls.fast_forward_only_merge_pull_request"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="pulls_allow_manual_merge" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.AllowManualMerge)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.pulls.merge_manually"}}</label>
-							</div>
-						</div>
-
-						<div class="field">
-							<p>
-								{{ctx.Locale.Tr "repo.settings.default_merge_style_desc"}}
-							</p>
-							<div class="ui dropdown selection">
-								<select name="pulls_default_merge_style">
-									<option value="merge" {{if or (not $pullRequestEnabled) (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "merge")}}selected{{end}}>{{ctx.Locale.Tr "repo.pulls.merge_pull_request"}}</option>
-									<option value="rebase" {{if or (not $pullRequestEnabled) (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "rebase")}}selected{{end}}>{{ctx.Locale.Tr "repo.pulls.rebase_merge_pull_request"}}</option>
-									<option value="rebase-merge" {{if or (not $pullRequestEnabled) (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "rebase-merge")}}selected{{end}}>{{ctx.Locale.Tr "repo.pulls.rebase_merge_commit_pull_request"}}</option>
-									<option value="squash" {{if or (not $pullRequestEnabled) (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "squash")}}selected{{end}}>{{ctx.Locale.Tr "repo.pulls.squash_merge_pull_request"}}</option>
-									<option value="fast-forward-only" {{if or (not $pullRequestEnabled) (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "fast-forward-only")}}selected{{end}}>{{ctx.Locale.Tr "repo.pulls.fast_forward_only_merge_pull_request"}}</option>
-								</select>{{svg "octicon-triangle-down" 14 "dropdown icon"}}
-								<div class="default text">
-									{{if (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "merge")}}
-										{{ctx.Locale.Tr "repo.pulls.merge_pull_request"}}
-									{{end}}
-									{{if (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "rebase")}}
-										{{ctx.Locale.Tr "repo.pulls.rebase_merge_pull_request"}}
-									{{end}}
-									{{if (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "rebase-merge")}}
-										{{ctx.Locale.Tr "repo.pulls.rebase_merge_commit_pull_request"}}
-									{{end}}
-									{{if (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "squash")}}
-										{{ctx.Locale.Tr "repo.pulls.squash_merge_pull_request"}}
-									{{end}}
-									{{if (eq $prUnit.PullRequestsConfig.DefaultMergeStyle "fast-forward-only")}}
-										{{ctx.Locale.Tr "repo.pulls.fast_forward_only_merge_pull_request"}}
-									{{end}}
-								</div>
-								<div class="menu">
-									<div class="item" data-value="merge">{{ctx.Locale.Tr "repo.pulls.merge_pull_request"}}</div>
-									<div class="item" data-value="rebase">{{ctx.Locale.Tr "repo.pulls.rebase_merge_pull_request"}}</div>
-									<div class="item" data-value="rebase-merge">{{ctx.Locale.Tr "repo.pulls.rebase_merge_commit_pull_request"}}</div>
-									<div class="item" data-value="squash">{{ctx.Locale.Tr "repo.pulls.squash_merge_pull_request"}}</div>
-									<div class="item" data-value="fast-forward-only">{{ctx.Locale.Tr "repo.pulls.fast_forward_only_merge_pull_request"}}</div>
-								</div>
-							</div>
-						</div>
-						<div class="field">
-							<label>{{ctx.Locale.Tr "repo.settings.pulls.default_squash_merge_message"}}</label>
-							{{$squashMergeMessage := $prUnit.PullRequestsConfig.DefaultSquashMergeMessage}}
-							<select class="ui selection dropdown" name="pulls_default_squash_merge_message">
-								<option value="BLANK" {{if eq $squashMergeMessage "BLANK"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.pulls.default_squash_merge_message.title"}}</option>
-								<option value="COMMIT_MESSAGES" {{if eq $squashMergeMessage "COMMIT_MESSAGES"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.pulls.default_squash_merge_message.title_and_commit_details"}}</option>
-								<option value="PR_BODY" {{if eq $squashMergeMessage "PR_BODY"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.pulls.default_squash_merge_message.title_and_description"}}</option>
-							</select>
-						</div>
-						<div class="field">
-							<label>{{ctx.Locale.Tr "repo.settings.pulls.default_target_branch"}}</label>
-							<div class="ui search selection dropdown">
-								<input type="hidden" name="default_target_branch" value="{{$prUnit.PullRequestsConfig.DefaultTargetBranch}}">
-								<div class="default text"></div>
-								{{svg "octicon-triangle-down" 14 "dropdown icon"}}
-								<div class="menu">
-									<div class="item" data-value="">{{ctx.Locale.Tr "repo.settings.pulls.default_target_branch_default" $.Repository.DefaultBranch}}</div>
-									{{range $branchName := $.Branches}}
-										<div class="item" data-value="{{$branchName}}">{{$branchName}}</div>
-									{{end}}
-								</div>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="default_allow_maintainer_edit" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.DefaultAllowMaintainerEdit)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.settings.pulls.default_allow_edits_from_maintainers"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="pulls_allow_merge_update" type="checkbox" {{if $prUnit.PullRequestsConfig.AllowMergeUpdate}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.settings.pulls.allow_merge_update"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="pulls_allow_rebase_update" type="checkbox" {{if $prUnit.PullRequestsConfig.AllowRebaseUpdate}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.settings.pulls.allow_rebase_update"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<label>{{ctx.Locale.Tr "repo.settings.pulls.default_update_style"}}</label>
-							<div class="ui dropdown selection">
-								<select name="pulls_default_update_style">
-									{{range .PullsDefaultUpdateStyleOptions}}
-										<option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Text}}</option>
-									{{end}}
-								</select>{{svg "octicon-triangle-down" 14 "dropdown icon"}}
-								<div class="default text">
-									{{.PullsDefaultUpdateStyleText}}
-								</div>
-								<div class="menu">
-									{{range .PullsDefaultUpdateStyleOptions}}
-										<div class="item" data-value="{{.Value}}">{{.Text}}</div>
-									{{end}}
-								</div>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="default_delete_branch_after_merge" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.DefaultDeleteBranchAfterMerge)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.settings.pulls.default_delete_branch_after_merge"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="enable_autodetect_manual_merge" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.AutodetectManualMerge)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.settings.pulls.enable_autodetect_manual_merge"}}</label>
-							</div>
-						</div>
-						<div class="field">
-							<div class="ui checkbox">
-								<input name="pulls_ignore_whitespace" type="checkbox" {{if and $pullRequestEnabled ($prUnit.PullRequestsConfig.IgnoreWhitespaceConflicts)}}checked{{end}}>
-								<label>{{ctx.Locale.Tr "repo.settings.pulls.ignore_whitespace"}}</label>
-							</div>
-						</div>
+						<label>{{ctx.Locale.Tr "repo.settings.pulls.creation_restriction_desc"}}</label>
+						<select class="ui selection dropdown" name="pulls_creation_restriction">
+							<option value="reader" {{if eq $pullCreationRestriction "reader"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_reader"}}</option>
+							<option value="member" {{if eq $pullCreationRestriction "member"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_member"}}</option>
+							<option value="writer" {{if eq $pullCreationRestriction "writer"}}selected{{end}}>{{ctx.Locale.Tr "repo.settings.creation_restriction_writer"}}</option>
+						</select>
 					</div>
 				{{end}}
 
 				<div class="divider"></div>
 				<div class="field">
-					<button type="submit" class="ui button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
-				</div>
-			</form>
-		</div>
-
-		<h4 class="ui top attached header">
-			{{ctx.Locale.Tr "repo.settings.signing_settings"}}
-		</h4>
-		<div class="ui attached segment">
-			<form class="ui form" method="post">
-				<input type="hidden" name="action" value="signing">
-				<div class="field">
-					<label>{{ctx.Locale.Tr "repo.settings.trust_model"}}</label><br>
-					<div class="field">
-						<div class="ui radio checkbox">
-							<input type="radio" id="trust_model_default" name="trust_model" {{if eq .Repository.TrustModel.String "default"}}checked="checked"{{end}} value="default">
-							<label for="trust_model_default">{{ctx.Locale.Tr "repo.settings.trust_model.default"}}</label>
-							<p class="help">{{ctx.Locale.Tr "repo.settings.trust_model.default.desc"}}</p>
-						</div>
-					</div>
-					<div class="field">
-						<div class="ui radio checkbox">
-							<input type="radio" id="trust_model_collaborator" name="trust_model" {{if eq .Repository.TrustModel.String "collaborator"}}checked="checked"{{end}} value="collaborator">
-							<label for="trust_model_collaborator">{{ctx.Locale.Tr "repo.settings.trust_model.collaborator.long"}}</label>
-							<p class="help">{{ctx.Locale.Tr "repo.settings.trust_model.collaborator.desc"}}</p>
-						</div>
-					</div>
-					<div class="field">
-						<div class="ui radio checkbox">
-							<input type="radio" name="trust_model" id="trust_model_committer" {{if eq .Repository.TrustModel.String "committer"}}checked="checked"{{end}} value="committer">
-							<label for="trust_model_committer">{{ctx.Locale.Tr "repo.settings.trust_model.committer.long"}}</label>
-							<p class="help">{{ctx.Locale.Tr "repo.settings.trust_model.committer.desc"}}</p>
-						</div>
-					</div>
-					<div class="field">
-						<div class="ui radio checkbox">
-							<input type="radio" name="trust_model" id="trust_model_collaboratorcommitter" {{if eq .Repository.TrustModel.String "collaboratorcommitter"}}checked="checked"{{end}} value="collaboratorcommitter">
-							<label for="trust_model_collaboratorcommitter">{{ctx.Locale.Tr "repo.settings.trust_model.collaboratorcommitter.long"}}</label>
-							<p class="help">{{ctx.Locale.Tr "repo.settings.trust_model.collaboratorcommitter.desc"}}</p>
-						</div>
-					</div>
-				</div>
-
-				<div class="divider"></div>
-				<div class="field">
-					<button type="submit" class="ui button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
+					<button type="submit" class="ui primary button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
 				</div>
 			</form>
 		</div>

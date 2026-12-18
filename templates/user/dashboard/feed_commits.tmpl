@@ -1,0 +1,18 @@
+{{$push := ActionContent2Commits .}}
+{{$repoLink := (.GetRepoLink ctx)}}
+{{$repo := .Repo}}
+<div class="tw-flex tw-flex-col tw-gap-1">
+	{{range $pushCommit := $push.Commits}}
+		{{$commitLink := printf "%s/commit/%s" $repoLink $pushCommit.Sha1}}
+		<div class="flex-text-block">
+			{{ctx.RenderUtils.AvatarStackPushCommit $pushCommit}}
+			<span class="tw-flex-1 gt-ellipsis">
+				{{ctx.RenderUtils.RenderCommitMessage $pushCommit.Message $repo}}
+			</span>
+			<a class="ui sha label" href="{{$commitLink}}">{{ShortSha $pushCommit.Sha1}}</a>
+		</div>
+	{{end}}
+</div>
+{{if and (gt $push.Len 1) $push.CompareURL}}
+	<a href="{{AppSubUrl}}/{{$push.CompareURL}}">{{ctx.Locale.Tr "action.compare_commits" $push.Len}} »</a>
+{{end}}

@@ -1,0 +1,12 @@
+[Unit]
+Description=Check ourfruit health / 检查 ourfruit 运行状态
+After=nginx.service ourfruit.service ourfruit-backup.service
+OnFailure=ourfruit-alert@%p.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/ourfruit/check.sh
+TimeoutStartSec=1min
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true

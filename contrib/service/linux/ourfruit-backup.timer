@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily ourfruit backup / 每日备份 ourfruit
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

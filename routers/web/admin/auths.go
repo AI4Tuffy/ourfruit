@@ -35,13 +35,21 @@ func Authentications(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("admin.authentication")
 	ctx.Data["PageIsAdminAuthentications"] = true
 
-	var err error
-	ctx.Data["Sources"], ctx.Data["Total"], err = db.FindAndCount[auth.Source](ctx, auth.FindSourcesOptions{})
+	sources, total, err := db.FindAndCount[auth.Source](ctx, auth.FindSourcesOptions{})
 	if err != nil {
 		ctx.ServerErrorAuto(err)
 		return
 	}
 
+	googleSources := make(map[int64]bool)
+	for _, source := range sources {
+		if source.IsOAuth2() && auth.MustSourceCfg[*oauth2.Source](source).Provider == oauth2.ProviderNameGoogle {
+			googleSources[source.ID] = true
+		}
+	}
+	ctx.Data["Sources"] = sources
+	ctx.Data["Total"] = total
+	ctx.Data["GoogleSources"] = googleSources
 	ctx.HTML(http.StatusOK, tplAuths)
 }
 
@@ -67,8 +75,10 @@ func NewAuthSource(ctx *context.Context) {
 	oauth2providers := oauth2.GetSupportedOAuth2Providers(ctx)
 	ctx.Data["OAuth2Providers"] = oauth2providers
 
-	// only the first as default
-	if len(oauth2providers) > 0 {
+	if ctx.FormString("provider") == "google" {
+		ctx.Data["name"] = "Google"
+		ctx.Data["oauth2_provider"] = oauth2.ProviderNameGoogle
+	} else if len(oauth2providers) > 0 {
 		ctx.Data["oauth2_provider"] = oauth2providers[0].Name()
 	}
 

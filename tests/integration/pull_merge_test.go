@@ -21,7 +21,6 @@ import (
 	user_model "github.com/AI4Tuffy/ourfruit/models/user"
 	"github.com/AI4Tuffy/ourfruit/modules/git"
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
-	"github.com/AI4Tuffy/ourfruit/modules/json"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
 	"github.com/AI4Tuffy/ourfruit/modules/test"
 	"github.com/AI4Tuffy/ourfruit/modules/util"
@@ -74,23 +73,6 @@ func testPullMerge(t *testing.T, session *TestSession, user, repo, pullNum strin
 	}
 
 	return resp
-}
-
-type pullMergeFormProps struct {
-	DefaultMergeStyle string `json:"defaultMergeStyle"`
-	CanMergeNow       bool   `json:"canMergeNow"`
-	CanBypassMerge    bool   `json:"canBypassMerge"`
-	MergeStyles       []struct {
-		Name string `json:"name"`
-	} `json:"mergeStyles"`
-}
-
-func parsePullMergeFormProps(t *testing.T, htmlDoc *HTMLDoc) pullMergeFormProps {
-	t.Helper()
-	var mergeForm pullMergeFormProps
-	require.NoError(t, json.Unmarshal([]byte(htmlDoc.Find("[data-merge-form-props]").AttrOr("data-merge-form-props", "")), &mergeForm))
-	require.NotEmpty(t, mergeForm.MergeStyles)
-	return mergeForm
 }
 
 func TestPullSquashMergeEmpty(t *testing.T) {

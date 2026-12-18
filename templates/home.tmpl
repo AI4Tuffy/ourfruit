@@ -1,63 +1,21 @@
 {{template "base/head" .}}
-<main aria-label="{{ctx.Locale.Tr "home_title"}}" class="page-content home">
-	<section class="home-hero">
-		<h1>{{AppName}}</h1>
-		<p class="home-hero-desc tw-text-balance">{{ctx.Locale.Tr "startpage.app_desc"}}</p>
-		<form class="home-search" action="{{AppSubUrl}}/explore/repos" method="get" role="search">
-			{{svg "octicon-search" 18}}
-			<input name="q" type="search" placeholder="{{ctx.Locale.Tr "home.search_papers"}}" aria-label="{{ctx.Locale.Tr "home.search_papers"}}">
-		</form>
-	</section>
-	<div class="ui container home-layout">
-		<section class="home-main">
-			{{template "base/alert" .}}
-			<div class="flex-left-right home-section-header">
-				<h2>{{ctx.Locale.Tr (printf "repo.paper.feed_%s" .PaperView)}}</h2>
-				<a class="muted" href="{{AppSubUrl}}/explore/repos">{{ctx.Locale.Tr "home.view_all"}} {{svg "octicon-arrow-right" 14}}</a>
-			</div>
-			{{template "paper/shared/feed_views" .}}
-		{{if .Repos}}
-				<div class="home-paper-list">{{template "shared/repo/list" .}}</div>
-			{{else}}
-				<p class="home-card muted">{{ctx.Locale.Tr "home.no_papers"}}</p>
-			{{end}}
-		</section>
-		<aside class="home-side">
-			<div class="home-card">
-				<h3>{{ctx.Locale.Tr "home.publish_title"}}</h3>
-				<p class="muted">{{ctx.Locale.Tr "home.publish_desc"}}</p>
-				{{if .IsSigned}}
-					<a class="ui primary small button" href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus"}} {{ctx.Locale.Tr "home.new_paper"}}</a>
-				{{else if .ShowRegistrationButton}}
-					<a class="ui primary small button" href="{{AppSubUrl}}/user/sign_up">{{ctx.Locale.Tr "register"}}</a>
+<main class="page-content landing" aria-labelledby="landing-title">
+	{{template "base/alert" .}}
+	<div class="landing-hero">
+		<header class="landing-intro">
+			<div class="landing-brand">{{template "shared/wordmark"}}</div>
+			<h1 id="landing-title">{{ctx.Locale.Tr "home.intro_title"}}</h1>
+			<p>{{ctx.Locale.Tr "home.intro_description"}}</p>
+			<div class="landing-actions">
+				{{if .ShowRegistrationButton}}
+					<a class="ui primary button" href="{{AppSubUrl}}/user/sign_up">{{ctx.Locale.Tr "home.intro_signup"}} {{svg "octicon-arrow-right" 18}}</a>
 				{{else}}
-					<a class="ui small button" href="{{AppSubUrl}}/user/login">{{ctx.Locale.Tr "sign_in"}}</a>
+					<a class="ui primary button" href="{{AppSubUrl}}/user/login">{{ctx.Locale.Tr "sign_in"}} {{svg "octicon-arrow-right" 18}}</a>
 				{{end}}
+				<a class="ui basic button" href="{{AppSubUrl}}/explore">{{svg "octicon-telescope" 18}} {{ctx.Locale.Tr "home.explore_repos"}}</a>
 			</div>
-			{{if .MostCitedPapers}}
-				<div class="home-card">
-					<h3>{{ctx.Locale.Tr "home.most_cited"}}</h3>
-					<ol class="home-ranked">
-						{{range $paper := .MostCitedPapers}}
-							<li>
-								<a href="{{$paper.Repo.Link}}">{{$paper.Title}}</a>
-								<a class="muted tw-text-sm" href="{{$paper.Repo.Link}}/citations">{{ctx.Locale.Tr "home.cited_count" $paper.Count}}</a>
-							</li>
-						{{end}}
-					</ol>
-				</div>
-			{{end}}
-			{{if .PaperTopics}}
-				<div class="home-card">
-					<h3>{{ctx.Locale.Tr "home.popular_topics"}}</h3>
-					<div class="label-list">
-						{{range $topic := .PaperTopics}}
-							<a class="ui label" href="{{AppSubUrl}}/explore/repos?q={{QueryEscape $topic}}&topic=1">{{$topic}}</a>
-						{{end}}
-					</div>
-				</div>
-			{{end}}
-		</aside>
+		</header>
+		{{template "shared/landing_art"}}
 	</div>
 </main>
 {{template "base/footer" .}}

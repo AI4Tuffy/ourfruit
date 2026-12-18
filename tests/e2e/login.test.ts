@@ -3,9 +3,44 @@ import {env} from 'node:process';
 import {test, expect, type Page} from '@playwright/test';
 import {apiCreateUser, loginUser, logout, randomString, signInWithPassword} from './utils.ts';
 
-test('homepage', async ({page}) => {
+test('logo opens and closes the sidebar', async ({page}) => {
   await page.goto('/');
-  await expect(page.getByRole('link', {name: 'Home'}).locator('img')).toHaveAttribute('src', '/assets/img/logo.svg');
+  const context = page.locator('#navbar .navbar-context');
+  await expect(context).toHaveText('Home');
+  await expect(context).toBeVisible();
+  const search = page.getByRole('combobox', {name: 'Search papers, organizations and users'});
+  await expect(search).toBeVisible();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', {name: 'Create an account'})).toHaveAttribute('href', '/user/sign_up');
+  await expect(main.getByRole('link', {name: 'Explore papers'})).toHaveAttribute('href', '/explore');
+  const menu = page.getByRole('navigation', {name: 'Navigation Menu'});
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', {name: 'Navigation Menu'}).click();
+  await expect(menu.getByRole('link', {name: 'Home'})).toHaveAttribute('aria-current', 'page');
+  const explore = menu.getByRole('link', {name: 'Explore'});
+  await expect(explore).toHaveAttribute('href', '/explore');
+  await expect(menu.getByRole('link', {name: /^(Papers|Users|Organizations|My papers)$/})).toHaveCount(0);
+  await expect(menu.getByRole('link', {name: 'Sign In'})).toHaveAttribute('href', '/user/login');
+  await page.getByRole('button', {name: 'Close Menu'}).click();
+  await expect(menu).toBeHidden();
+  await expect(context).toBeVisible();
+  await page.setViewportSize({width: 768, height: 800});
+  const navbar = page.locator('#navbar');
+  const position = await navbar.getByRole('search').boundingBox();
+  expect(position!.x + position!.width / 2).toBeCloseTo((await navbar.boundingBox())!.width / 2, 0);
+  await page.getByRole('button', {name: 'Navigation Menu'}).click();
+  await explore.click();
+  await expect(page).toHaveURL(/\/explore$/);
+  await expect(main.getByRole('link', {name: 'Trending', exact: true})).toHaveAttribute('aria-current', 'page');
+  await expect(search).toBeVisible();
+  expect(await navbar.getByRole('search').boundingBox()).toEqual(position);
+  await page.getByRole('navigation', {name: 'Search type'}).getByRole('link', {name: 'Users'}).click();
+  await expect(page).toHaveURL(/\/explore\/users$/);
+  await expect(context).toHaveText('Explore');
+  expect(await navbar.getByRole('search').boundingBox()).toEqual(position);
+  await expect.poll(() => context.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole('button', {name: 'Navigation Menu'}).click();
+  await expect(explore).toHaveAttribute('aria-current', 'page');
 });
 
 test('login form in tab order and logout', async ({page, browserName}) => {
@@ -23,7 +58,10 @@ test('login form in tab order and logout', async ({page, browserName}) => {
   await password.fill(env.OURFRUIT_TEST_E2E_PASSWORD);
   await signIn.click();
   await expect(page.getByRole('link', {name: 'Sign In'})).toBeHidden();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('heading', {name: 'My papers'})).toBeVisible();
   await logout(page);
+  await expect(page.getByRole('main').getByRole('link', {name: 'Create an account'})).toBeVisible();
 });
 
 function totpCode(secret: string, stepOffset: number) {

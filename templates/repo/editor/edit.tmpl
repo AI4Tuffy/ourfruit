@@ -1,39 +1,58 @@
 {{template "base/head" .}}
 <main aria-label="{{.Title}}" class="page-content repository file editor edit">
 	{{template "repo/header" .}}
-	<div class="ui container fluid padded">
+	<div class="ui container {{if .ManuscriptFields}}paper-edit{{else}}fluid padded{{end}}">
 		{{template "base/alert" .}}
 		<div class="repo-view-container">
-			{{template "repo/view_file_tree" .}}
+			{{if not .ManuscriptFields}}{{template "repo/view_file_tree" .}}{{end}}
 			<div class="repo-view-content">
+				{{template "repo/editor/material_tabs" .}}
 				<form class="ui edit form form-fetch-action" method="post" action="{{.CommitFormOptions.TargetFormAction}}"
 					data-text-empty-confirm-header="{{ctx.Locale.Tr "repo.editor.commit_empty_file_header"}}"
 					data-text-empty-confirm-content="{{ctx.Locale.Tr "repo.editor.commit_empty_file_text"}}"
 				>
-					<div class="repo-editor-header">
-						{{template "repo/view_file_tree_toggle_button" .}}
-						{{template "repo/editor/common_breadcrumb" .}}
-					</div>
+					{{if .ManuscriptFields}}
+						<header class="page-intro">
+							<h1 class="page-title">{{ctx.Locale.Tr (Iif .DraftSaveText "repo.paper.edit_draft" "repo.paper.edit_proposed")}}</h1>
+							{{template "shared/fruit_sprig" "write"}}
+						</header>
+						<input type="hidden" id="file-name" value="{{.TreePath}}">
+						<input type="hidden" id="tree_path" name="tree_path" value="{{.TreePath}}">
+					{{else}}
+						{{if .ManuscriptFormatWarning}}<div class="ui warning message tw-block">{{ctx.Locale.Tr "repo.paper.invalid_details"}}</div>{{end}}
+						<div class="repo-editor-header">
+							{{template "repo/view_file_tree_toggle_button" .}}
+							{{template "repo/editor/common_breadcrumb" .}}
+						</div>
+					{{end}}
 					{{if not .NotEditableReason}}
 						<div class="field">
 							<div class="ui top attached header">
 								<div class="flex-left-right">
-									<div class="ui compact small menu small-menu-items repo-editor-menu" data-repo-link="{{.RepoLink}}" data-ref-sub-url="{{.RefTypeNameSubURL}}" data-branch-name="{{.BranchName}}" data-global-init="initTabSwitcher">
-										<a class="active item" data-tab="write">{{svg "octicon-code"}} {{if .IsNewFile}}{{ctx.Locale.Tr "repo.editor.new_file"}}{{else}}{{ctx.Locale.Tr "repo.editor.edit_file"}}{{end}}</a>
-										<a class="item {{if not .CodeEditorConfig.Previewable}}tw-hidden{{end}}" data-tab="preview">{{svg "octicon-eye"}} {{ctx.Locale.Tr "preview"}}</a>
+									<div class="ui compact small menu small-menu-items repo-editor-menu tw-max-w-full tw-flex-wrap" data-repo-link="{{.RepoLink}}" data-ref-sub-url="{{.RefTypeNameSubURL}}" data-branch-name="{{.BranchName}}" data-text-empty-preview="{{ctx.Locale.Tr "repo.editor.nothing_to_preview"}}" data-global-init="initTabSwitcher">
+										<button type="button" class="btn active item" data-tab="write">{{svg (Iif .ManuscriptFields "octicon-pencil" "octicon-code") 16 "not-mobile"}} {{if or .DraftSaveText .ManuscriptFields}}{{ctx.Locale.Tr "repo.paper.write_document"}}{{else if .IsNewFile}}{{ctx.Locale.Tr "repo.editor.new_file"}}{{else}}{{ctx.Locale.Tr "repo.editor.edit_file"}}{{end}}</button>
+										<button type="button" class="btn item {{if not .CodeEditorConfig.Previewable}}tw-hidden{{end}}" data-tab="preview">{{svg "octicon-eye" 16 "not-mobile"}} {{ctx.Locale.Tr "preview"}}</button>
 										{{if not .IsNewFile}}
-										<a class="item" data-tab="diff">{{svg "octicon-diff"}} {{ctx.Locale.Tr "repo.editor.preview_changes"}}</a>
+										<button type="button" class="btn item" data-tab="diff">{{svg (Iif .ManuscriptFields "octicon-columns" "octicon-diff") 16 "not-mobile"}} {{ctx.Locale.Tr "repo.editor.preview_changes"}}</button>
 										{{end}}
 									</div>
-									{{template "repo/editor/options" dict "CodeEditorConfig" $.CodeEditorConfig}}
+									{{if not .ManuscriptFields}}{{template "repo/editor/options" dict "CodeEditorConfig" $.CodeEditorConfig}}{{end}}
 								</div>
 							</div>
 							<div class="ui bottom attached segment tw-p-0">
 								<div class="ui active tab tw-rounded-b" data-tab="write">
-									<textarea id="edit_area" name="content" class="tw-hidden" data-id="repo-{{.Repository.Name}}-{{.TreePath}}"
-										data-code-editor-config="{{JsonUtils.EncodeToString $.CodeEditorConfig}}"
-										placeholder="{{ctx.Locale.Tr "editor.code_editor.placeholder"}}">{{.FileContent}}</textarea>
-									<div class="editor-loading is-loading"></div>
+									{{if .ManuscriptFields}}
+										<div class="paper-fields" data-global-init="initManuscriptFields">
+											{{template "paper/shared/manuscript_fields" .ManuscriptFields}}
+											{{template "paper/shared/reference_list" .ManuscriptFields}}
+										</div>
+										<div class="paper-edit-body">
+											{{template "paper/shared/manuscript_body" dict "BodyFormat" .ManuscriptFields.BodyFormat "Body" .FileContent "Editing" true}}
+										</div>
+									{{else}}
+										<textarea id="edit_area" name="content" class="tw-hidden" data-id="repo-{{.Repository.Name}}-{{.TreePath}}" data-code-editor-config="{{JsonUtils.EncodeToString $.CodeEditorConfig}}" placeholder="{{ctx.Locale.Tr "editor.code_editor.placeholder"}}">{{"\n"}}{{.FileContent}}</textarea>
+										<div class="editor-loading is-loading"></div>
+									{{end}}
 								</div>
 								<div class="ui tab tw-px-4 tw-py-3" data-tab="preview">
 									<div class="editor-loading is-loading"></div>

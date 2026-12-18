@@ -22,11 +22,6 @@ const (
 	TestRepoURL = TestAppURL + "test-owner/test-repo/"
 )
 
-// externalIssueLink an HTML link to an alphanumeric-style issue
-func externalIssueLink(baseURL, class, name string) string {
-	return link(strings.TrimSuffix(baseURL, "/")+"/"+name, class, name)
-}
-
 // numericLink an HTML to a numeric-style issue
 func numericIssueLink(baseURL, class string, index int, marker string) string {
 	return link(strings.TrimSuffix(baseURL, "/")+"/"+strconv.Itoa(index), class, fmt.Sprintf("%s%d", marker, index))
@@ -36,29 +31,6 @@ func numericIssueLink(baseURL, class string, index int, marker string) string {
 func link(href, class, contents string) string {
 	extra := util.Iif(class != "", ` class="`+class+`"`, "")
 	return fmt.Sprintf(`<a href="%s"%s>%s</a>`, href, extra, contents)
-}
-
-var numericMetas = map[string]string{
-	"externalTrackerLinkFormat":    "https://someurl.com/{user}/{repo}/{index}",
-	"user":                         "someUser",
-	"repo":                         "someRepo",
-	"style":                        IssueNameStyleNumeric,
-	"markupAllowShortIssuePattern": "true",
-}
-
-var alphanumericMetas = map[string]string{
-	"externalTrackerLinkFormat":    "https://someurl.com/{user}/{repo}/{index}",
-	"user":                         "someUser",
-	"repo":                         "someRepo",
-	"style":                        IssueNameStyleAlphanumeric,
-	"markupAllowShortIssuePattern": "true",
-}
-
-var regexpMetas = map[string]string{
-	"externalTrackerLinkFormat": "https://someurl.com/{user}/{repo}/{index}",
-	"user":                      "someUser",
-	"repo":                      "someRepo",
-	"style":                     IssueNameStyleRegexp,
 }
 
 // these values should match the TestOrgRepo const above
@@ -72,7 +44,7 @@ func TestRender_IssueIndexPattern(t *testing.T) {
 	// numeric: render inputs without valid mentions
 	test := func(s string) {
 		testRenderIssueIndexPattern(t, s, s, NewTestRenderContext())
-		testRenderIssueIndexPattern(t, s, s, NewTestRenderContext(numericMetas))
+		testRenderIssueIndexPattern(t, s, s, NewTestRenderContext(localMetas))
 	}
 
 	// should not render anything when there are no mentions
@@ -103,34 +75,12 @@ func TestRender_IssueIndexPattern2(t *testing.T) {
 
 	// numeric: render inputs with valid mentions
 	test := func(s, expectedFmt, marker string, indices ...int) {
-		var path, prefix string
-		isExternal := false
-		if marker == "!" {
-			path = "pulls"
-			prefix = "/someUser/someRepo/pulls/"
-		} else {
-			path = "issues"
-			prefix = "https://someurl.com/someUser/someRepo/"
-			isExternal = true
-		}
-
+		path := util.Iif(marker == "!", "pulls", "issues")
 		links := make([]any, len(indices))
 		for i, index := range indices {
 			links[i] = numericIssueLink("/test-owner/test-repo/"+path, "ref-issue", index, marker)
 		}
-		expectedNil := fmt.Sprintf(expectedFmt, links...)
-		testRenderIssueIndexPattern(t, s, expectedNil, NewTestRenderContext(TestAppURL, localMetas))
-
-		class := "ref-issue"
-		if isExternal {
-			class += " ref-external-issue"
-		}
-
-		for i, index := range indices {
-			links[i] = numericIssueLink(prefix, class, index, marker)
-		}
-		expectedNum := fmt.Sprintf(expectedFmt, links...)
-		testRenderIssueIndexPattern(t, s, expectedNum, NewTestRenderContext(TestAppURL, numericMetas))
+		testRenderIssueIndexPattern(t, s, fmt.Sprintf(expectedFmt, links...), NewTestRenderContext(TestAppURL, localMetas))
 	}
 
 	// should render freestanding mentions
@@ -164,98 +114,11 @@ func TestRender_IssueIndexPattern2(t *testing.T) {
 	test("见 #7修复，#8", "见 #7修复，%s", "#", 8)
 }
 
-func TestRender_IssueIndexPattern3(t *testing.T) {
-	setting.AppURL = TestAppURL
-
-	// alphanumeric: render inputs without valid mentions
-	test := func(s string) {
-		testRenderIssueIndexPattern(t, s, s, NewTestRenderContext(alphanumericMetas))
-	}
-	test("")
-	test("this is a test")
-	test("test 123 123 1234")
-	test("#")
-	test("# 123")
-	test("#abcd")
-	test("test #123")
-	test("abc-1234")         // issue prefix must be capital
-	test("ABc-1234")         // issue prefix must be _all_ capital
-	test("ABCDEFGHIJK-1234") // the limit is 10 characters in the prefix
-	test("ABC1234")          // dash is required
-	test("test ABC- test")   // number is required
-	test("test -1234 test")  // prefix is required
-	test("testABC-123 test") // leading space is required
-	test("test ABC-123test") // trailing space is required
-	test("ABC-0123")         // no leading zero
-}
-
-func TestRender_IssueIndexPattern4(t *testing.T) {
-	setting.AppURL = TestAppURL
-
-	// alphanumeric: render inputs with valid mentions
-	test := func(s, expectedFmt string, names ...string) {
-		links := make([]any, len(names))
-		for i, name := range names {
-			links[i] = externalIssueLink("https://someurl.com/someUser/someRepo/", "ref-issue ref-external-issue", name)
-		}
-		expected := fmt.Sprintf(expectedFmt, links...)
-		testRenderIssueIndexPattern(t, s, expected, NewTestRenderContext(alphanumericMetas))
-	}
-	test("OTT-1234 test", "%s test", "OTT-1234")
-	test("test T-12 issue", "test %s issue", "T-12")
-	test("test issue ABCDEFGHIJ-1234567890", "test issue %s", "ABCDEFGHIJ-1234567890")
-}
-
-func TestRender_IssueIndexPattern5(t *testing.T) {
-	setting.AppURL = TestAppURL
-
-	// regexp: render inputs without valid mentions
-	test := func(s, expectedFmt, pattern string, ids, names []string) {
-		metas := regexpMetas
-		metas["regexp"] = pattern
-		links := make([]any, len(ids))
-		for i, id := range ids {
-			links[i] = link("https://someurl.com/someUser/someRepo/"+id, "ref-issue ref-external-issue", names[i])
-		}
-
-		expected := fmt.Sprintf(expectedFmt, links...)
-		testRenderIssueIndexPattern(t, s, expected, NewTestRenderContext(metas))
-	}
-
-	test("abc ISSUE-123 def", "abc %s def",
-		`ISSUE-(\d+)`,
-		[]string{"123"},
-		[]string{"ISSUE-123"},
-	)
-
-	test("abc (ISSUE 123) def", "abc %s def",
-		`\(ISSUE (\d+)\)`,
-		[]string{"123"},
-		[]string{"(ISSUE 123)"},
-	)
-
-	test("abc ISSUE-123 def", "abc %s def",
-		`(ISSUE-(\d+))`,
-		[]string{"ISSUE-123"},
-		[]string{"ISSUE-123"},
-	)
-
-	test("123456: TEST-123456", "%s %s",
-		`(\d+):|TEST-(\d+)`,
-		[]string{"123456", "123456"},
-		[]string{"123456:", "TEST-123456"},
-	)
-
-	testRenderIssueIndexPattern(t, "will not match", "will not match", NewTestRenderContext(regexpMetas))
-}
-
 func TestRender_IssueIndexPattern_NoShortPattern(t *testing.T) {
 	setting.AppURL = TestAppURL
 	metas := map[string]string{
-		"format": "https://someurl.com/{user}/{repo}/{index}",
-		"user":   "someUser",
-		"repo":   "someRepo",
-		"style":  IssueNameStyleNumeric,
+		"user": "someUser",
+		"repo": "someRepo",
 	}
 
 	testRenderIssueIndexPattern(t, "#1", "#1", NewTestRenderContext(metas))
@@ -301,13 +164,12 @@ func TestRender_AutoLink(t *testing.T) {
 func TestRender_FullIssueURLs(t *testing.T) {
 	setting.AppURL = TestAppURL
 	defer testModule.MockVariableValue(&RenderBehaviorForTesting.DisableAdditionalAttributes, true)()
-	testWithMetas := func(metas map[string]string, input, expected string) {
+	test := func(input, expected string) {
 		var result strings.Builder
-		err := postProcess(NewTestRenderContext(metas), []processor{fullIssuePatternProcessor}, strings.NewReader(input), &result)
+		err := postProcess(NewTestRenderContext(localMetas), []processor{fullIssuePatternProcessor}, strings.NewReader(input), &result)
 		assert.NoError(t, err)
 		assert.Equal(t, expected, result.String())
 	}
-	test := func(input, expected string) { testWithMetas(localMetas, input, expected) }
 	test("Here is a link https://git.osgeo.org/gogs/postgis/postgis/pulls/6",
 		"Here is a link https://git.osgeo.org/gogs/postgis/postgis/pulls/6")
 	test("Look here http://localhost:3000/person/repo/issues/4",
@@ -326,13 +188,6 @@ func TestRender_FullIssueURLs(t *testing.T) {
 		"http://localhost:3000/testOrg/testOrgRepo/pulls/2/files")
 	test("http://localhost:3000/test-owner/test-repo/pulls/4",
 		`<a href="http://localhost:3000/test-owner/test-repo/pulls/4" class="ref-issue">#4</a>`)
-
-	testWithMetas(numericMetas, "Reviewed-on: http://localhost:3000/someUser/someRepo/pulls/4",
-		`Reviewed-on: <a href="http://localhost:3000/someUser/someRepo/pulls/4" class="ref-issue">!4</a>`)
-	testWithMetas(numericMetas, "http://localhost:3000/someUser/someRepo/issues/4",
-		`<a href="http://localhost:3000/someUser/someRepo/issues/4" class="ref-issue">#4</a>`)
-	testWithMetas(numericMetas, "http://localhost:3000/person/repo/pulls/4",
-		`<a href="http://localhost:3000/person/repo/pulls/4" class="ref-issue">person/repo#4</a>`)
 }
 
 func TestRegExp_sha1CurrentPattern(t *testing.T) {

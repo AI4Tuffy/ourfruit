@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/AI4Tuffy/ourfruit/models/perm"
 	"github.com/AI4Tuffy/ourfruit/modules/container"
 	"github.com/AI4Tuffy/ourfruit/modules/log"
 	"github.com/AI4Tuffy/ourfruit/modules/setting"
@@ -26,7 +25,7 @@ const (
 	TypeIssues       Type = 2 // issues
 	TypePullRequests Type = 3 // PRs
 	// 4 was TypeReleases, reserved for backward compatibility with existing DB rows
-	TypeExternalTracker Type = 7 // ExternalTracker
+	// 7 was TypeExternalTracker, do not reuse
 )
 
 // Value returns integer value for unit type (used by template)
@@ -49,7 +48,6 @@ var (
 		TypeCode,
 		TypeIssues,
 		TypePullRequests,
-		TypeExternalTracker,
 	}
 
 	// DefaultRepoUnits contains the default unit types
@@ -57,11 +55,6 @@ var (
 		TypeCode,
 		TypeIssues,
 		TypePullRequests,
-	}
-
-	// NotAllowedDefaultRepoUnits contains units that can't be default
-	NotAllowedDefaultRepoUnits = []Type{
-		TypeExternalTracker,
 	}
 
 	disabledRepoUnitsAtomic atomic.Pointer[[]Type] // the units that have been globally disabled
@@ -87,14 +80,7 @@ func validateDefaultRepoUnits(defaultUnits, settingDefaultUnits []Type) []Type {
 
 	// Use setting if not empty
 	if len(settingDefaultUnits) > 0 {
-		units = make([]Type, 0, len(settingDefaultUnits))
-		for _, settingUnit := range settingDefaultUnits {
-			if !settingUnit.CanBeDefault() {
-				log.Warn("Not allowed as default unit: %s", settingUnit.LogString())
-				continue
-			}
-			units = append(units, settingUnit)
-		}
+		units = slices.Clone(settingDefaultUnits)
 	}
 
 	// Remove disabled units
@@ -133,32 +119,18 @@ func (u Type) UnitGlobalDisabled() bool {
 	return slices.Contains(DisabledRepoUnitsGet(), u)
 }
 
-// CanBeDefault checks if the unit type can be a default repo unit
-func (u *Type) CanBeDefault() bool {
-	return !slices.Contains(NotAllowedDefaultRepoUnits, *u)
-}
-
 // Unit is a section of one repository
 type Unit struct {
-	Type          Type
-	NameKey       string
-	URI           string
-	DescKey       string
-	Priority      int
-	MaxAccessMode perm.AccessMode // The max access mode of the unit. i.e. Read means this unit can only be read.
+	Type     Type
+	NameKey  string
+	URI      string
+	DescKey  string
+	Priority int
 }
 
 // IsLessThan compares order of two units
 func (u Unit) IsLessThan(unit Unit) bool {
 	return u.Priority < unit.Priority
-}
-
-// MaxPerm returns the max perms of this unit
-func (u Unit) MaxPerm() perm.AccessMode {
-	if u.Type == TypeExternalTracker {
-		return perm.AccessModeRead
-	}
-	return perm.AccessModeAdmin
 }
 
 // Enumerate all the units
@@ -169,7 +141,6 @@ var (
 		"/",
 		"repo.code.desc",
 		0,
-		perm.AccessModeOwner,
 	}
 
 	UnitIssues = Unit{
@@ -178,16 +149,6 @@ var (
 		"/issues",
 		"repo.issues.desc",
 		1,
-		perm.AccessModeOwner,
-	}
-
-	UnitExternalTracker = Unit{
-		TypeExternalTracker,
-		"repo.ext_issues",
-		"/issues",
-		"repo.ext_issues.desc",
-		101,
-		perm.AccessModeRead,
 	}
 
 	UnitPullRequests = Unit{
@@ -196,15 +157,13 @@ var (
 		"/pulls",
 		"repo.pulls.desc",
 		2,
-		perm.AccessModeOwner,
 	}
 
 	// Units contains all the units
 	Units = map[Type]Unit{
-		TypeCode:            UnitCode,
-		TypeIssues:          UnitIssues,
-		TypeExternalTracker: UnitExternalTracker,
-		TypePullRequests:    UnitPullRequests,
+		TypeCode:         UnitCode,
+		TypeIssues:       UnitIssues,
+		TypePullRequests: UnitPullRequests,
 	}
 )
 

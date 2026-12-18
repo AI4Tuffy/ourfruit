@@ -17,16 +17,17 @@ import (
 	"github.com/AI4Tuffy/ourfruit/modules/git/gitcmd"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func testPullCreate(t *testing.T, session *TestSession, user, repo string, toSelf bool, targetBranch, sourceBranch, title string) *httptest.ResponseRecorder {
-	req := NewRequest(t, "GET", "/"+path.Join(user, repo))
+	req := NewRequest(t, "GET", "/"+path.Join(user, repo, "src/branch", sourceBranch))
 	resp := session.MakeRequest(t, req, http.StatusOK)
 
 	// Click the PR button to create a pull
 	htmlDoc := NewHTMLParser(t, resp.Body)
 	link, exists := htmlDoc.doc.Find("#new-pull-request").Attr("href")
-	assert.True(t, exists, "The template has changed")
+	require.True(t, exists, "The branch view must link to a new proposal")
 
 	targetUser := strings.Split(link, "/")[1]
 	if toSelf && targetUser != user {
@@ -35,13 +36,6 @@ func testPullCreate(t *testing.T, session *TestSession, user, repo string, toSel
 
 	if targetBranch != "master" {
 		link = strings.Replace(link, "master...", targetBranch+"...", 1)
-	}
-	if sourceBranch != "master" {
-		if targetUser == user {
-			link = strings.Replace(link, "...master", "..."+sourceBranch, 1)
-		} else {
-			link = strings.Replace(link, ":master", ":"+sourceBranch, 1)
-		}
 	}
 
 	req = NewRequest(t, "GET", link)

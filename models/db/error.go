@@ -44,12 +44,6 @@ type ErrNotExist struct {
 	ID       int64
 }
 
-// IsErrNotExist checks if an error is an ErrNotExist
-func IsErrNotExist(err error) bool {
-	_, ok := err.(ErrNotExist)
-	return ok
-}
-
 func (err ErrNotExist) Error() string {
 	name := "record"
 	if err.Resource != "" {

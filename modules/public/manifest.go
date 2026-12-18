@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"io"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -29,7 +30,7 @@ type manifestEntry struct {
 
 type manifestDataStruct struct {
 	entries   map[string]*manifestEntry // source path -> entry
-	names     map[string]string         // content-hashed output file -> entry name
+	names     map[string]string         // content-hashed output file -> entry name, empty for files without an own entry
 	modTime   int64
 	checkTime time.Time
 }
@@ -48,6 +49,11 @@ func parseManifest(data []byte) (entries map[string]*manifestEntry, names map[st
 	}
 	names = make(map[string]string, len(entries))
 	for _, entry := range entries {
+		for _, file := range slices.Concat(entry.CSS, entry.Assets) {
+			if _, ok := names[file]; !ok {
+				names[file] = ""
+			}
+		}
 		names[entry.File] = entry.Name
 	}
 	return entries, names
@@ -204,6 +210,12 @@ func AssetFontPreloadURIs(cssSrc string) []string {
 		}
 	}
 	return uris
+}
+
+// IsHashedAsset reports whether the path is a build output whose name changes with its content.
+func IsHashedAsset(hashedPath string) bool {
+	_, ok := getManifestData().names[hashedPath]
+	return ok
 }
 
 // AssetNameFromHashedPath returns the asset entry name for a given hashed asset path.
